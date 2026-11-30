@@ -14,7 +14,8 @@ name: Semantic pack release
 # semantic-f<format>-<pack>-<library release>: the apps from before that format do not take such a tag for a pack's, so
 # they keep the newest pack they can read and never download one they cannot (SemanticPack.parseTag). Such a pack is
 # released only after the apps that read it: their versions are given (desktop, android), each must have a release
-# here, and the notes name them. Every
+# here, and the notes name them. Before that it can be released for a testers' build (trial): no released app sees its
+# tag, and its title and notes say it is a trial; semantic-notes.yml writes them again once the apps are out. Every
 # release is --latest=false and then the Android release is made the Latest again (gh's publishing ignores the flag), so
 # the repository's Latest stays the Android one. Pardes for Android 0.3.0 to 0.4.1 reads only the 30 newest releases,
 # so keep few packs (gh release delete <tag> -R efrul/Pardes --cleanup-tag -y).
@@ -39,6 +40,10 @@ on:
         description: 'For a pack whose model is past format 1: the first Pardes for Android that reads it (0.10.0)'
         required: false
         default: ''
+      trial:
+        description: "A pack past format 1 for a testers' build, before the apps that read it are out"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -87,6 +92,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DESKTOP: ${{ inputs.desktop }}
           ANDROID: ${{ inputs.android }}
+          TRIAL: ${{ inputs.trial }}
         run: |
           set -euo pipefail
           m=pack/pardes-semantic.tar.zst.manifest.json
@@ -97,8 +103,11 @@ jobs:
           # A model past format 1 is said in the tag, which the apps from before that format do not take for a pack's
           format="$(jq -r '.modelFormat // 1' "$m")"
           if [ "$format" -gt 1 ]; then prefix="semantic-f$format"; else prefix=semantic; fi
-          # The apps that read the format come first: until they are out no one is offered the pack
-          if [ "$format" -gt 1 ]; then
+          # A pack every released app would take is no trial
+          if [ "$TRIAL" = true ] && [ "$format" -le 1 ]; then echo "::error::A pack of format 1 cannot be a trial"; exit 1; fi
+          # The apps that read the format come first, but for a testers' build: until they are out no one else is
+          # offered the pack
+          if [ "$format" -gt 1 ] && [ "$TRIAL" != true ]; then
             released="$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 200 --json tagName --jq '.[].tagName')"
             for app in "desktop-$DESKTOP" "android-$ANDROID"; do
               case "$app" in
@@ -143,17 +152,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DESKTOP: ${{ inputs.desktop }}
           ANDROID: ${{ inputs.android }}
+          TRIAL: ${{ inputs.trial }}
         run: |
           set -euo pipefail
+          if [ "$TRIAL" = true ]; then trial=--trial; else trial=; fi
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "::error::$TAG is already released"; exit 1
           fi
-          python3 semantic-model/release_notes.py --desktop "$DESKTOP" --android "$ANDROID" \
+          python3 semantic-model/release_notes.py $trial --desktop "$DESKTOP" --android "$ANDROID" \
             pack/pardes-semantic.tar.zst.manifest.json > notes.md
           gh release create "$TAG" pack/* pardes-model.zip pardes.vec.lucene.zip \
             -R "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "$(python3 semantic-model/release_notes.py --title pack/pardes-semantic.tar.zst.manifest.json)" \
+            --title "$(python3 semantic-model/release_notes.py $trial --title pack/pardes-semantic.tar.zst.manifest.json)" \
             --notes-file notes.md \
             --latest=false
           # With files, gh creates a draft, uploads them and then publishes it, and the publishing makes it the Latest

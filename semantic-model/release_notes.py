@@ -6,9 +6,12 @@ search by meaning" and their version, never "a pack".
     python release_notes.py pack/pardes-semantic.tar.zst.manifest.json > notes.md
     python release_notes.py --title pack/pardes-semantic.tar.zst.manifest.json
     python release_notes.py --desktop 1.1.0 --android 0.10.0 pack/pardes-semantic.tar.zst.manifest.json > notes.md
+    python release_notes.py --trial pack/pardes-semantic.tar.zst.manifest.json > notes.md
 
 A pack whose model is past format 1 (the manifest's modelFormat) is read only by the Pardes that knows the format: its
-notes say from which versions, --desktop and --android, and are refused without them. The models the pack's model
+notes say from which versions, --desktop and --android, and are refused without them. Before those versions are out,
+such a pack may be released for a testers' build (--trial): the released apps do not see its tag, and its title and
+notes say it is a trial. The models the pack's model
 started from (the manifest's bases, Dicta's neodictabert-bilingual-embed when it names none) are each credited with
 their licence, as pardes-model/NOTICE.md credits them.
 """
@@ -18,6 +21,7 @@ import json
 import sys
 
 TITLE = "קובצי החיפוש לפי משמעות, גרסה {pack}"
+TITLE_TRIAL = "קובצי החיפוש לפי משמעות, גרסה {pack} (ניסיון)"
 
 # The models a pack's model starts from, by their names on the Hub: the name, the licence, its link, and the licence's
 # text that travels with the model when the licence asks for a copy (pardes-semantic's pardes_semantic/bases.py)
@@ -56,6 +60,8 @@ NOTES = """\
 READERS = "לפרדס למחשב ולפרדס לאנדרואיד 0.6.0 ומעלה."
 READERS_FROM = ("לפרדס למחשב {desktop} ומעלה ולפרדס לאנדרואיד {android} ומעלה. גרסה ישנה יותר של פרדס לא קוראת את הקבצים "
                 "האלה: מעדכנים קודם את פרדס.")
+READERS_TRIAL = ("**גרסת ניסיון:** בינתיים רק גרסת ניסיון של פרדס למחשב קוראת את הקבצים האלה. הגרסאות של פרדס שכבר יצאו "
+                 "לא רואות אותם ולא קוראות אותם, וממשיכות עם הגרסה הקודמת של הקבצים.")
 
 
 def link(base: str) -> str:
@@ -92,18 +98,24 @@ def main() -> None:
     ap.add_argument("--title", action="store_true", help="the release's title instead of its notes")
     ap.add_argument("--desktop", default="", help="the first Pardes for desktop that reads a pack past format 1")
     ap.add_argument("--android", default="", help="the first Pardes for Android that reads a pack past format 1")
+    ap.add_argument("--trial", action="store_true", help="a pack past format 1 released for a testers' build")
     args = ap.parse_args()
     with open(args.manifest, encoding="utf-8") as f:
         manifest = json.load(f)
+    past = manifest.get("modelFormat", 1) > 1
+    if args.trial and not past:
+        sys.exit("A pack of format 1 is offered to every Pardes: it cannot be a trial")
     if args.title:
-        print(TITLE.format(pack=manifest["pack"]))
+        print((TITLE_TRIAL if args.trial else TITLE).format(pack=manifest["pack"]))
         return
     bases = manifest.get("bases") or [DICTA]
     unknown = [base for base in bases if base not in BASES]
     if unknown:
         sys.exit(f"No credit here for {', '.join(unknown)}: BASES first")
     readers = READERS
-    if manifest.get("modelFormat", 1) > 1:
+    if args.trial:
+        readers = READERS_TRIAL
+    elif past:
         if not args.desktop or not args.android:
             sys.exit("A pack past format 1: say from which Pardes it is read, --desktop and --android")
         readers = READERS_FROM.format(desktop=args.desktop, android=args.android)
