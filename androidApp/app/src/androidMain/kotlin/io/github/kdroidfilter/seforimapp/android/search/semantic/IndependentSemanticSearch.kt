@@ -329,7 +329,8 @@ class IndependentSemanticSearch(
                     // the vectors of another release miss only the lines changed in between (SemanticPackReleases.newest)
                     else -> {
                         Log.i(TAG, "Open model ${spec.id}, ${info.lines} vectors of the library ${info.dbRelease}")
-                        IndependentSemanticSearch(vectorDir, OnnxEmbeddingProvider.open(spec), spec.hybridDenseWeight)
+                        val provider = if (spec.joint != null) JointEmbeddingProvider.open(spec) else OnnxEmbeddingProvider.open(spec)
+                        IndependentSemanticSearch(vectorDir, provider, spec.hybridDenseWeight)
                     }
                 }
             } catch (e: Exception) {

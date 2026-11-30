@@ -443,7 +443,8 @@ class IndependentSemanticSearch(
                         infoln {
                             "[IndependentSemanticSearch] Open model ${spec.id}, ${info.lines} vectors of the library ${info.dbRelease}"
                         }
-                        IndependentSemanticSearch(vectorDir, OnnxEmbeddingProvider.open(spec), spec.hybridDenseWeight)
+                        val provider = if (spec.joint != null) JointEmbeddingProvider.open(spec) else OnnxEmbeddingProvider.open(spec)
+                        IndependentSemanticSearch(vectorDir, provider, spec.hybridDenseWeight)
                     }
                 }
             } catch (e: Exception) {

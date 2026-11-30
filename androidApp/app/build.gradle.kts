@@ -25,8 +25,9 @@ val syncPatchTables by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's semantic search files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the query
-// cleaner, the passages, the precedence of the earlier level, the embedding interface, the lines found by meaning alone
-// counted into the facets (MeaningFacets), the pack's names and manifest fields, and the helpers they use
+// cleaner, the passages, the precedence of the earlier level, the embedding interface, the query model of one index for
+// two models (JointEmbeddingProvider), the lines found by meaning alone counted into the facets (MeaningFacets), the
+// pack's names and manifest fields, and the helpers they use
 // (runSuspendCatching, the bundle's part names and manifest). Their Android variants
 // (same packages and class names) are in src/androidMain/.../android/search/semantic, each with a header naming its
 // changes.
@@ -38,6 +39,7 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/semantic/Passages.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/LevelPrecedence.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/EmbeddingProvider.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/JointEmbeddingProvider.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/MeaningFacets.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPack.kt",
             "io/github/kdroidfilter/seforimapp/core/coroutines/CoroutineUtils.kt",
@@ -97,6 +99,7 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/semantic/MeaningFacetsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/LevelPrecedenceTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/PassagesTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/JointEmbeddingProviderTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/PendingSemanticPackTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPackReleasesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/PackFixtures.kt",

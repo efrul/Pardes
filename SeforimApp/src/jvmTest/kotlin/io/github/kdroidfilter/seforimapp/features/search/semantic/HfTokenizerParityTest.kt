@@ -11,10 +11,13 @@ import kotlin.test.assertTrue
 
 /**
  * The open model's cleaner and tokenizer in Kotlin against the Python ones (the corpus is embedded in Python, the
- * queries in Kotlin): the cases are written by pardes-semantic/make_parity_fixtures.py with the tokenizers library.
+ * queries in Kotlin): the cases are written by pardes-semantic/make_parity_fixtures.py with the tokenizers library, in
+ * [fixtures].
  */
-class HfTokenizerParityTest {
-    private val dir: Path = Path.of(javaClass.getResource("/semantic/parity.jsonl.gz")!!.toURI()).parent
+abstract class TokenizerParityTest(
+    fixtures: String,
+) {
+    private val dir: Path = Path.of(javaClass.getResource("$fixtures/parity.jsonl.gz")!!.toURI()).parent
     private val tokenizer = HfTokenizer.fromFile(dir.resolve("tokenizer.json.gz"))
     private val cases: List<JSONObject> =
         GZIPInputStream(Files.newInputStream(dir.resolve("parity.jsonl.gz"))).bufferedReader().useLines { lines ->
@@ -61,3 +64,12 @@ class HfTokenizerParityTest {
         const val DOCUMENT_MAX_TOKENS = 512
     }
 }
+
+/** Dicta's tokenizer, the open model's. */
+class HfTokenizerParityTest : TokenizerParityTest("/semantic")
+
+/**
+ * BEREL's tokenizer (Dicta's BEREL_3.0, Apache 2.0: the second part of one index for two models, JointEmbeddingProvider)
+ * on the same texts: its normalizer (NFD, two replacements) and pre-tokenizer are not Dicta's.
+ */
+class BerelTokenizerParityTest : TokenizerParityTest("/semantic/berel")

@@ -424,10 +424,17 @@ class SemanticPackInstaller(
             runCatching { OpenModelSpec.read(modelDir.toPath()) }
                 .getOrElse { throw PackProblem.Unusable(it.message ?: it.toString()) }
                 ?: throw PackProblem.Missing("${SemanticPack.MODEL_DIR}/${OpenModelSpec.FILE_NAME}")
-        // The checksums export_onnx.py gives the model's files, when it does
+        // The checksums export_onnx.py gives the model's files, when it does; of a joint model, its parts' (each in its
+        // own pardes-model.json) and its projection's
         val described = JSONObject(File(modelDir, OpenModelSpec.FILE_NAME).readText())
-        for ((key, file) in listOf("onnxSha256" to spec.onnx.toFile(), "tokenizerSha256" to spec.tokenizer.toFile())) {
-            val expected = described.optString(key).ifEmpty { null } ?: continue
+        val models = listOf(spec) + spec.joint?.parts.orEmpty()
+        val checked =
+            models.flatMap { model ->
+                val json = JSONObject(File(model.dir.toFile(), OpenModelSpec.FILE_NAME).readText())
+                listOf(json.optString("onnxSha256") to model.onnx.toFile(), json.optString("tokenizerSha256") to model.tokenizer.toFile())
+            } + listOfNotNull(spec.joint?.let { described.optString("projectionSha256") to it.projection.toFile() })
+        for ((expected, file) in checked) {
+            if (expected.isEmpty()) continue
             if (!sha256(file, job).equals(expected, ignoreCase = true)) throw PackProblem.Corrupted(file.name)
         }
         val index =
