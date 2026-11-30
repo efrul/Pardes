@@ -2689,8 +2689,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/commonMain/composeResources/values/strings.xml`
 
-- **Change:** modified, +549 −1 lines. Feature: every Pardes feature with interface text.
-- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 497 Hebrew strings added in twenty-five blocks,
+- **Change:** modified, +548 −1 lines. Feature: every Pardes feature with interface text.
+- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 506 Hebrew strings added in twenty-five blocks,
   several under a comment naming their feature:
   - library location and move: `library_location_*` (18), `library_move_*` (14), `library_problem_*` (10),
     `library_install_*` (3, the last the library found in the folder chosen for the install);
@@ -2727,8 +2727,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
     `search_switch_scope_base`; right after them, under a comment of their own, the search's area (`SearchArea.kt`):
     `search_area_also` ("גם:"), the kinds `search_area_kind_book`, `…_author`, `…_sage` and `…_topic`,
     `search_area_topic_sources`, `search_area_topic_line`, `search_area_sage_line`, `search_area_sage_mentions`,
-    `search_area_sage_page` ("לדף החכם"), `search_area_sefaria_credit`, the sources' `search_area_sources` ("מקורות
-    שהתוצאות מפנות אליהם") and `search_area_sources_page`;
+    `search_area_sage_page` ("לדף החכם"), `search_area_sefaria_credit`, the sources' title, `search_area_sources`
+    ("מקורות שהתוצאות מפנות אליהם");
   - the commentators' panes and selection: `commentator_pane`, `commentator_reattach`, `commentator_detached_hint`,
     `commentator_not_on_line`, `commentators_all_detached`, `commentators_select_all`, and under a comment the pin of
     the reader's default, `commentators_default_set`, `…_set_hint`, `…_replace`, `…_on` and `…_on_hint`;
@@ -9192,18 +9192,21 @@ the next). The hooks in Zayit's code are in `SearchResultScreen.kt`, `TabsConten
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/area/AreaSources.kt`
 
 - **Feature:** The search's area.
-- **Size:** 109 lines.
-- **What:** the area's sources: `SourcesPart` (a title with the page they are read from, then each source, `SourceRow`:
-  its place in the accent's colour, underlined while the pointer is on it, over its text in the book font, two lines at
-  most, a click anywhere on it showing it in the preview, as a click on a result does) and `CommonSource.asResult` (a
-  source as a result of its own line, for the preview). Each source's count of the books linking to it ("3 ספרים"),
-  which narrowed the results to them, and the line over the narrowed list are gone, as the user asked on 2026-11-27:
+- **Size:** 106 lines.
+- **What:** the area's sources: `SourcesPart` (a title, then each source, `SourceRow`: its place in the accent's
+  colour, underlined while the pointer is on it, over its text in the book font, two lines at most, a click anywhere on
+  it showing it in the preview, as a click on a result does) and `CommonSource.asResult` (a source as a result of its
+  own line, for the preview). Each source's count of the books linking to it ("3 ספרים"), which narrowed the results to
+  them, and the line over the narrowed list are gone, as the user asked on 2026-11-27:
   "למה צריך להיות רשום ליד כל אחד 3 ספרים? גם רואים מיד כמה מקורות יש. לחיצה גם מסננת את התוצאות - אין בזה צורך שרק תציג את הספר כמו שלחיצה על תוצאה בחיפוש עושה ואז לחיצה על הספר פותחת לשונית".
+  The page they are read from, which followed the title ("· לפי 20 התוצאות הראשונות", wrapped onto two more lines in a
+  narrow pane), is gone too, as the user asked on 2026-11-30: "אין צורך בשורה של "לפי 20 תוצאות" היא סתם מכבידה ולא
+  נראית טוב".
 - **Reached from:** `SearchArea`; `SearchAreaPane.kt` (`asResult`).
 - **Follows:** the line of common sources it replaces (`SearchStatusLine`'s grey 13 sp text), and Zayit's `ResultLink`
   (the accent, the underline on hover, the hand) for the whole source.
 - **Tests:** `AreaSourcesTest`, `SearchPanelsSettingsUiTest`; seen in the app (שמע ישראל: the source in the preview,
-  2026-11-27).
+  2026-11-27; שמנים ופתילות לנר חנוכה: the title alone, 2026-11-30).
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/area/SearchAreaPane.kt`
 

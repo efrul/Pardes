@@ -28,7 +28,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.core.presentation.typography.FontCatalog
-import io.github.kdroidfilter.seforimapp.features.search.domain.CommonSources
 import io.github.kdroidfilter.seforimapp.features.search.readingSecondary
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimapp.framework.search.CommonSource
@@ -43,7 +42,6 @@ import org.jetbrains.jewel.ui.component.Icon
 import org.jetbrains.jewel.ui.component.Text
 import seforimapp.seforimapp.generated.resources.Res
 import seforimapp.seforimapp.generated.resources.search_area_sources
-import seforimapp.seforimapp.generated.resources.search_area_sources_page
 
 /**
  * The sources the first results link to (docs/COMMON_SOURCES_PLAN.md), each its place and its text, a click showing it
@@ -65,7 +63,6 @@ internal fun ColumnScope.SourcesPart(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Icon(Link, contentDescription = null, tint = grey, modifier = Modifier.size(16.dp))
         Text(stringResource(Res.string.search_area_sources), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = grey)
-        Text("· " + stringResource(Res.string.search_area_sources_page, CommonSources.PAGE), fontSize = 12.sp, color = grey)
     }
     sources.forEach { source -> SourceRow(source, font, grey) { onShow(source) } }
 }
