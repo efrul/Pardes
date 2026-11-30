@@ -156,7 +156,7 @@ class JointEmbeddingProviderTest {
                 .put("dimension", dimension)
                 .put("cleaner", OpenModelCleaner.ID)
                 .put("queryPrefix", "query: ")
-        Files.writeString(partDir.resolve(OpenModelSpec.FILE_NAME), json.toString())
+        Files.write(partDir.resolve(OpenModelSpec.FILE_NAME), json.toString().toByteArray())
     }
 
     private fun writeProjection(values: FloatArray) {
@@ -181,7 +181,7 @@ class JointEmbeddingProviderTest {
                 .put("dimension", dimension)
                 .put("cleaner", OpenModelCleaner.ID)
                 .put("hybridDenseWeight", 3.0)
-        Files.writeString(dir.resolve(OpenModelSpec.FILE_NAME), json.toString())
+        Files.write(dir.resolve(OpenModelSpec.FILE_NAME), json.toString().toByteArray())
     }
 
     private fun assertClose(
