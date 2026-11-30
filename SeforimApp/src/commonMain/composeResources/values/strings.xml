@@ -976,7 +976,6 @@
     <string name="search_area_sage_page">לדף החכם</string>
     <string name="search_area_sefaria_credit">מתוך החכמים והנושאים של ספריא</string>
     <string name="search_area_sources">מקורות שהתוצאות מפנות אליהם</string>
-    <string name="search_area_sources_page">לפי %1$d התוצאות הראשונות</string>
     <string name="search_tab_all">הכל</string>
     <string name="search_book_details">פרטי הספר</string>
     <string name="search_back_to_all">→ חזרה לכל התוצאות (מוצגות התוצאות מ%1$s)</string>
