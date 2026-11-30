@@ -29,16 +29,21 @@ object SemanticPack {
     /** What the manifest says of the installed pack ([PackInfo]), kept in its model's folder. */
     const val INFO_NAME = "pardes-pack.json"
 
-    private val TAG = Regex("""^semantic-(\d+)-(.+)$""")
+    // `semantic-<pack>-<library>`, and `semantic-f<format>-<pack>-<library>` for a model past format 1: an app from
+    // before that format knows the first form alone, so it never downloads a pack it cannot read
+    private val TAG = Regex("""^semantic-(?:f(\d+)-)?(\d+)-(.+)$""")
 
-    /** A pack's release tag: its number and its library release. */
+    /** A pack's release tag: its number, its library release, and its model's format (pardes-model.json's). */
     data class Tag(
         val pack: Int,
         val library: String,
+        val format: Int = 1,
     )
 
     fun parseTag(tag: String): Tag? =
-        TAG.matchEntire(tag)?.let { match -> match.groupValues[1].toIntOrNull()?.let { Tag(it, match.groupValues[2]) } }
+        TAG.matchEntire(tag)?.destructured?.let { (format, pack, library) ->
+            pack.toIntOrNull()?.let { number -> format.ifEmpty { "1" }.toIntOrNull()?.let { Tag(number, library, it) } }
+        }
 
     /**
      * A library release as packs name it (`v3-20261012193827`, SeforimLibrary's tag) and as the library does

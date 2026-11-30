@@ -53,6 +53,9 @@ data class OpenModelSpec(
         private const val FORMAT = 1
         private const val FORMAT_JOINT = 2
 
+        /** The newest format [read] takes: a pack whose model is of a later one is not for this app (SemanticPack). */
+        const val NEWEST_FORMAT = FORMAT_JOINT
+
         /** The spec in [dir], or null when [dir] has none; throws when the manifest is unusable. */
         fun read(dir: Path): OpenModelSpec? {
             val file = dir.resolve(FILE_NAME)

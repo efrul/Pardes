@@ -114,6 +114,11 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   pack works on every library release and is never refused for another), downloaded or imported from the release's files, unpacked beside the library and swapped in at the next start; while
   none is in use, every start opens the settings on that card, which says how to install one (`SemanticPackPrompt`);
   `docs/SEMANTIC_PLAN.md` has the plan and its state.
+- A pack whose model is past format 1 (the manifest's `modelFormat`, which `package_pack.py` takes from
+  `pardes-model.json`) is tagged `semantic-f<format>-<pack>-<library>`. An app from before that format does not take
+  such a tag for a pack's (`SemanticPack.parseTag`), so it keeps the newest pack it reads instead of downloading 2 GB it
+  would refuse; every app offers the newest pack among those it reads (`OpenModelSpec.NEWEST_FORMAT`). So the app that
+  reads a new format is released before the first pack of that format.
 
 ## Android (Pardes for Android)
 

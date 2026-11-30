@@ -6,6 +6,7 @@ package io.github.kdroidfilter.seforimapp.features.search.semantic.pack
 import android.util.Log
 import io.github.kdroidfilter.seforimapp.android.data.USER_AGENT
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
+import io.github.kdroidfilter.seforimapp.features.search.semantic.OpenModelSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -59,10 +60,11 @@ class SemanticPackReleases(
     }
 
     /**
-     * The newest pack, or null when none is out yet: the highest number, and of that pack's builds, the one made on the
-     * library release [library] (release_info.txt) when there is one, else the one on the newest library. A pack works
-     * on every library release: SeforimLibrary keeps a line's id from release to release (its DELTA_UPDATE_WORKFLOW.md),
-     * so an index built on another release lacks only the lines changed in between.
+     * The newest pack this app reads ([OpenModelSpec.NEWEST_FORMAT]), or null when none is out yet: the highest number,
+     * and of that pack's builds, the one made on the library release [library] (release_info.txt) when there is one, else
+     * the one on the newest library. A pack works on every library release: SeforimLibrary keeps a line's id from release
+     * to release (its DELTA_UPDATE_WORKFLOW.md), so an index built on another release lacks only the lines changed in
+     * between.
      */
     suspend fun newest(library: String?): Available? = select(list(), library)
 
@@ -92,7 +94,7 @@ class SemanticPackReleases(
                 .asSequence()
                 .filter { !it.draft && !it.prerelease }
                 .mapNotNull { release ->
-                    SemanticPack.parseTag(release.tag)?.let { tag ->
+                    SemanticPack.parseTag(release.tag)?.takeIf { it.format <= OpenModelSpec.NEWEST_FORMAT }?.let { tag ->
                         Available(release.tag, tag.pack, tag.library, release.page, release.assets.associateBy { it.name })
                     }
                 }.filter { SemanticPack.MANIFEST_NAME in it.assets }
