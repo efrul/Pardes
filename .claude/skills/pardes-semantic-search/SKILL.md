@@ -118,7 +118,9 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   `pardes-model.json`) is tagged `semantic-f<format>-<pack>-<library>`. An app from before that format does not take
   such a tag for a pack's (`SemanticPack.parseTag`), so it keeps the newest pack it reads instead of downloading 2 GB it
   would refuse; every app offers the newest pack among those it reads (`OpenModelSpec.NEWEST_FORMAT`). So the app that
-  reads a new format is released before the first pack of that format.
+  reads a new format is released before the first pack of that format: `semantic-release.yml` takes the first versions
+  that read it (`desktop`, `android`), refuses while either has no release, and `release_notes.py` names them in the
+  notes, with a credit and a licence for every model the pack started from (the manifest's `bases`).
 
 ## Android (Pardes for Android)
 

@@ -5,15 +5,31 @@ search by meaning" and their version, never "a pack".
 
     python release_notes.py pack/pardes-semantic.tar.zst.manifest.json > notes.md
     python release_notes.py --title pack/pardes-semantic.tar.zst.manifest.json
+    python release_notes.py --desktop 1.1.0 --android 0.10.0 pack/pardes-semantic.tar.zst.manifest.json > notes.md
+
+A pack whose model is past format 1 (the manifest's modelFormat) is read only by the Pardes that knows the format: its
+notes say from which versions, --desktop and --android, and are refused without them. The models the pack's model
+started from (the manifest's bases, Dicta's neodictabert-bilingual-embed when it names none) are each credited with
+their licence, as pardes-model/NOTICE.md credits them.
 """
 
 import argparse
 import json
+import sys
 
 TITLE = "קובצי החיפוש לפי משמעות, גרסה {pack}"
 
+# The models a pack's model starts from, by their names on the Hub: the name, the licence, its link, and the licence's
+# text that travels with the model when the licence asks for a copy (pardes-semantic's pardes_semantic/bases.py)
+DICTA = "dicta-il/neodictabert-bilingual-embed"
+BASES = {
+    DICTA: ("neodictabert-bilingual-embed", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/", None),
+    "dicta-il/BEREL_3.0": ("BEREL_3.0", "Apache 2.0", "https://www.apache.org/licenses/LICENSE-2.0",
+                           "LICENSE-Apache-2.0.txt"),
+}
+
 NOTES = """\
-הקבצים של החיפוש לפי משמעות בפרדס, גרסה {pack}: המודל ואינדקס הווקטורים של כל הספרייה. מורידים אותם פעם אחת, בנפרד מהיישום ומהספרייה, והם מתאימים לכל גרסה של הספרייה. לפרדס למחשב ולפרדס לאנדרואיד 0.6.0 ומעלה.
+הקבצים של החיפוש לפי משמעות בפרדס, גרסה {pack}: המודל ואינדקס הווקטורים של כל הספרייה. מורידים אותם פעם אחת, בנפרד מהיישום ומהספרייה, והם מתאימים לכל גרסה של הספרייה. {readers}
 
 **התקנה מתוך פרדס**
 בהגדרות › ניהול נתונים › חיפוש לפי משמעות לוחצים **הורדה והתקנה**. פרדס מוריד את הקבצים, בודק אותם, והחיפוש לפי משמעות פועל מההפעלה הבאה.
@@ -28,26 +44,73 @@ NOTES = """\
 4. פותחים את פרדס.
 
 **מה יש כאן**
-- `pardes-model`: המודל לשאילתות, נגזר מ־[neodictabert-bilingual-embed](https://huggingface.co/dicta-il/neodictabert-bilingual-embed) של דיקטה, מאומן לספרייה. ONNX int8, ‏{dimension} ממדים (`{model}`).
+- `pardes-model`: {models} ONNX int8, ‏{dimension} ממדים (`{model}`).
 - `pardes.vec.lucene`: אינדקס הווקטורים של הספרייה כולה, {lines} שורות. נבנה על הספרייה מגרסת SeforimLibrary ‏`{library}`, ומתאים גם לגרסאות האחרות שלה.
 
 **רישיון**
-המודל נגזר מ־neodictabert-bilingual-embed של דיקטה: המרכז הישראלי לניתוח טקסטים, ומופץ לפי [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). מי שמעביר אותו הלאה מעביר גם את `pardes-model/NOTICE.md`. דיקטה אינה ממליצה על פרדס.
+{licence} מי שמעביר אותו הלאה מעביר גם את {travels}. דיקטה אינה ממליצה על פרדס.
 
 פרדס מבוסס על [זית](https://github.com/kdroidFilter/Zayit) מאת אליהו גמבש ואינו מטעמו: הוא לא יצר אותו, אינו אחראי לו ואינו נותן לו תמיכה. המודל והאינדקס הם של פרדס, ואינם באים מהחיפוש הסמנטי של זית.
 """
+
+READERS = "לפרדס למחשב ולפרדס לאנדרואיד 0.6.0 ומעלה."
+READERS_FROM = ("לפרדס למחשב {desktop} ומעלה ולפרדס לאנדרואיד {android} ומעלה. גרסה ישנה יותר של פרדס לא קוראת את הקבצים "
+                "האלה: מעדכנים קודם את פרדס.")
+
+
+def link(base: str) -> str:
+    return f"[{BASES[base][0]}](https://huggingface.co/{base})"
+
+
+def models(bases: list[str]) -> str:
+    """What pardes-model holds, by the models it started from."""
+    if len(bases) == 1:
+        return f"המודל לשאילתות, נגזר מ־{link(bases[0])} של דיקטה, מאומן לספרייה."
+    names = " ומ־".join(link(base) for base in bases)
+    count = "שני" if len(bases) == 2 else str(len(bases))
+    return (f"{count} מודלים לשאילתות, שהווקטורים שלהם מחוברים לווקטור אחד. הם נגזרים מ־{names} של דיקטה, "
+            "ומאומנים לספרייה.")
+
+
+def licence(bases: list[str]) -> str:
+    by = "של דיקטה: המרכז הישראלי לניתוח טקסטים"
+    if len(bases) == 1:
+        name, title, url, _ = BASES[bases[0]]
+        return f"המודל נגזר מ־{name} {by}, ומופץ לפי [{title}]({url})."
+    each = " ומ־".join(f"{BASES[base][0]} (לפי [{BASES[base][1]}]({BASES[base][2]}))" for base in bases)
+    return f"המודל נגזר מ־{each}, שניהם {by}." if len(bases) == 2 else f"המודל נגזר מ־{each}, כולם {by}."
+
+
+def travels(bases: list[str]) -> str:
+    files = ["`pardes-model/NOTICE.md`"] + [f"`pardes-model/{BASES[base][3]}`" for base in bases if BASES[base][3]]
+    return " ואת ".join(files)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("manifest", help="the pack's pardes-semantic.tar.zst.manifest.json")
     ap.add_argument("--title", action="store_true", help="the release's title instead of its notes")
+    ap.add_argument("--desktop", default="", help="the first Pardes for desktop that reads a pack past format 1")
+    ap.add_argument("--android", default="", help="the first Pardes for Android that reads a pack past format 1")
     args = ap.parse_args()
     with open(args.manifest, encoding="utf-8") as f:
         manifest = json.load(f)
+    if args.title:
+        print(TITLE.format(pack=manifest["pack"]))
+        return
+    bases = manifest.get("bases") or [DICTA]
+    unknown = [base for base in bases if base not in BASES]
+    if unknown:
+        sys.exit(f"No credit here for {', '.join(unknown)}: BASES first")
+    readers = READERS
+    if manifest.get("modelFormat", 1) > 1:
+        if not args.desktop or not args.android:
+            sys.exit("A pack past format 1: say from which Pardes it is read, --desktop and --android")
+        readers = READERS_FROM.format(desktop=args.desktop, android=args.android)
     values = {"pack": manifest["pack"], "model": manifest["model"], "dimension": manifest["dimension"],
-              "library": manifest["library"], "lines": f"{manifest['lines']:,}"}
-    print((TITLE if args.title else NOTES).format(**values), end="\n" if args.title else "")
+              "library": manifest["library"], "lines": f"{manifest['lines']:,}", "readers": readers,
+              "models": models(bases), "licence": licence(bases), "travels": travels(bases)}
+    print(NOTES.format(**values), end="")
 
 
 if __name__ == "__main__":
