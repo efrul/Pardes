@@ -30,6 +30,11 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   feed-forward output that drifts most, when that passes (tune14: the third layer's `ffn/w3`, 0.939 → 0.993, 8 MB
   more), and `pardes-model.json`'s `quantization` names it.
 - **Mean pooling and L2 are in the ONNX graph**; output `sentence_embedding` [batch, dim]. Queries get `"query: "`.
+- **A passage table is its model's** (`passage-table.bin` beside the model, named in its `pardes-model.json` under
+  `passageTable`): its header names the id of the model it was learnt from, the app refuses any other (and then weighs
+  every passage by the model, as without a table), and the installer checks its sha256. A new model, tokenizer or
+  cleaner is a new table: `highlight_table.py passages`, `train`, `export`, then `fixtures` into
+  `SeforimApp/src/jvmTest/resources/semantic/` and `PassageTableParityTest` (desktop, and Android on a device).
 
 ## Pitfalls already solved
 
@@ -47,6 +52,26 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   quotes stay `"`): the cutter must not end a sentence at an entity's `;`. Check a change with the real model on
   the whole library: a page of 25 is refined in 0.8 s on average (1.5 s p90) on 4 CPUs, a line already embedded
   (the preview, the reader) in under 1 ms.
+- **The passage table** (2026-12-01; `PassageTable`, `PassagePicks`, pardes-semantic's `highlight_table.py` and
+  `eval-pool/results-static-highlights.md`): a row of int8 for each piece of the vocabulary, a passage's vector the sum
+  of its pieces' rows. A page comes with the table's pick in bold (`HybridSearchEngine.resolvePage`, `quickPassages`),
+  and the model then reads only the passages within `gap` of the table's closest, `top` at most (0.15 and 5: a third
+  of the passages); `refinedSnippets` gives only the lines the model changes.
+  - **The int8 model's vector of a passage depends on the run it is in** (dynamic quantization takes its ranges from
+    the whole batch): the model's own pick changes with the batch in 5% of the lines, and the app's int8 pick is the
+    fp32 model's in 93.5%. Measure a change of the highlights on the same vectors (`highlight_table.py measure`: 95.9%
+    with the rule), and read the app's own number (`PassagesBench`: 93.2%, against a model run in other batches)
+    beside that bound; against fp32 the rule gives 91.0%.
+  - **Tried, and worse or no better:** rows of unit length (the index's quantization: 4% lost; one scale for the whole
+    table loses nothing); fewer dimensions by PCA (192: 0.8 points lost); the table fitted to the model's choice among a
+    line's passages, with pseudo-queries (72% alone became 65%); the query's words in a passage added to the table's
+    score; always the table's first three (never above 94% of the model's picks, for 40% of its work).
+  - **The tokenizer, not the table, is the cost:** 0.1 ms a passage in Kotlin (the pre-tokenizer's long alternation)
+    against 5 µs to weigh it, so `PassagePicks` keeps the last passages' pieces. The file is mapped (0.5 MB of heap);
+    `PassageTable.open` reads it whole where a runtime maps no file.
+  - **Android's unit tests did not compile on 2026-12-01**, before this change: three of desktop's tests copied there
+    name what Android's variants lack (`SessionViews`, `PendingSemanticPack.renameWaiting`,
+    `SemanticPackReleases.infoOf`). To run the others, leave those three out of `syncDesktopSemanticTests` for the run.
 - Gradle can't resolve the Kotlin plugin through the plugins portal in the cloud container: compile the semantic
   package with a standalone kotlinc (`kotlin-compiler-embeddable` from Maven Central) plus SeforimLibrary's
   `search/` types, and let the PR's CI run Gradle.

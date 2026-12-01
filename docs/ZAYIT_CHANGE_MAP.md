@@ -31,13 +31,13 @@ every file Pardes adds.
   - **Merge risk:** what a merge of the next Zayit release will meet there.
   - **Smaller:** how the change could shrink, when it can.
   - **Tests**, and **Notes** where something needs saying.
-- **Section 2, files Pardes adds inside Zayit's modules** (415 files, by feature): code that sits among
+- **Section 2, files Pardes adds inside Zayit's modules** (429 files, by feature): code that sits among
   Zayit's own and must read like it.
   - **Size**, **What**.
   - **Reached from:** the hook in Zayit's code.
   - **Follows:** the Zayit code it copies or extends.
   - **Tests**, and **Notes** where something needs saying.
-- **Section 3, Pardes's own trees** (811 files: androidApp/, semantic-model/, branding/, siddur-open/, docs/,
+- **Section 3, Pardes's own trees** (812 files: androidApp/, semantic-model/, branding/, siddur-open/, docs/,
   workflows, skills, …): a row each, what the file is and where it comes from.
 - **Section 4** lists the departures from Zayit's style still to fix. **Section 5** is Zayit after the base,
   **section 6** why GitHub does not show Pardes as a fork.
@@ -7989,7 +7989,7 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/HybridSearchEngine.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 821 lines.
+- **Size:** 864 lines.
 - **What:** `HybridSearchEngine`, a `SearchEngine` that fuses the words' search (Zayit's `LuceneSearchEngine`, through
   `LongQuerySearchEngine`) with the dense search (`IndependentSemanticSearch`): `fusedScores` is Reciprocal Rank Fusion
   with three weights measured in docs/fusion-compare (a lexical hit holding a query of three words or more word for word
@@ -7997,23 +7997,25 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
   out; every line gains for the query's words close together in its best window, `coverage`), on the candidates' lines
   read once from the library (`candidateLines`); then it keeps the first lexical hits at places 2 and 4 (`keepLeaders`),
   recognizes a quote held word for word (`holdsQuote`), applies the earlier level's precedence (`LevelPrecedence`),
-  highlights by meaning, counts the meaning's lines in the facets and lists them with how far each stands out of the dense side's candidates
-  (`MeaningFacets`, `standingOf`), and falls back to the words alone
-  when the model or the index cannot load. Its session gives views of its list (`SessionViews`: the lines of some
-  books, in the list's order, paged from the first with no search), for the category tabs; none when the list goes on
-  past what it holds (the words alone, past their candidates). Some of the meaning's own lines are read alone on
-  request (`meaningHits`). It is a `WordsEngine`: its words' search (`words`) can
-  be asked apart, for a list of every line they find in the library's order (`CatalogOrderSession`). A dense side whose walk came back short is searched again from the words'
-  first 64 hits (`DENSE_SEEDS`), and a debug line times the two sides, the candidates' lines and their ordering. The
-  passages closest in meaning (`passagesByMeaning`) are worked out one request at a time (`passageWork`, the default
-  dispatcher's threads left to the searches), and stop between the model's runs when cancelled; a session's pages'
-  passages stop when it closes (`Refining`), each view of it with its own.
+  highlights by meaning, counts the meaning's lines in the facets and lists them with how far each stands out of the
+  dense side's candidates (`MeaningFacets`, `standingOf`), and falls back to the words alone when the model or the index
+  cannot load. Its session gives views of its list (`SessionViews`: the lines of some books, in the list's order, paged
+  from the first with no search), for the category tabs; none when the list goes on past what it holds (the words alone,
+  past their candidates). Some of the meaning's own lines are read alone on request (`meaningHits`). It is a
+  `WordsEngine`: its words' search (`words`) can be asked apart, for a list of every line they find in the library's
+  order (`CatalogOrderSession`). A dense side whose walk came back short is searched again from the words' first 64 hits
+  (`DENSE_SEEDS`), and a debug line times the two sides, the candidates' lines and their ordering. The passages closest
+  in meaning (`passagesByMeaning`) are worked out one request at a time (`passageWork`, the default dispatcher's threads
+  left to the searches), and stop between the model's runs when cancelled; a session's pages' passages stop when it
+  closes (`Refining`), each view of it with its own. With a passage table in the pack, a page comes with the passage the
+  table picks in each line already in bold (`quickRanges`, as the page is resolved), and the refined snippets that
+  follow are only those of the lines where the model picks another.
 - **Reached from:** `InstalledSemanticSearch.kt` (`installedSemanticSearch.hybrid`).
 - **Follows:** Zayit's `SemanticSearchFeature` interface and its private `HybridSearchEngine`, of the same name and role
   (not its code, which Pardes has not).
 - **Tests:** `HybridSearchEngineDenseTest`, `HybridSearchEngineFallbackTest`, `HybridSearchEngineFusionTest`,
-  `HybridSearchEngineKeepLeadersTest`, `LevelPrecedenceTest`, `MeaningFacetsTest`, `DenseTrapTest`, `RefiningTest`;
-  measured by `ScopeFlowBench` (docs/scope-search-speed).
+  `HybridSearchEngineKeepLeadersTest`, `HybridSearchEnginePassagesTest`, `LevelPrecedenceTest`, `MeaningFacetsTest`,
+  `DenseTrapTest`, `RefiningTest`; measured by `ScopeFlowBench` (docs/scope-search-speed).
 - **Notes:** its KDoc opens with "Independent Hybrid Search Engine for Pardes Desktop:", a title rather than Zayit's
   plain sentence; with some 17 functions it passes `detekt.yml`'s 15. The fusion's measurements, before and after:
   `docs/fusion-compare/IMPLEMENTATION.md`.
@@ -8033,18 +8035,22 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/IndependentSemanticSearch.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 478 lines.
-- **What:** `IndependentSemanticSearch`, the dense search: the query embedded (`EmbeddingProvider`), the nearest lines in
-  the pack's vector index (`pardes.vec.lucene`), in the base books or a set of books, as `DenseHit`s; `bestPassages`, the
-  passage of a found line closest in meaning, which stops between the model's runs when told (`keepGoing`); it opens the pack beside the library and checks that the index and the
-  model share their id. A small scope is scored exactly (`exactSearch`); any other is walked on the graph by itself
-  (`graphWalk`), without Lucene's exact search of every vector, and a walk that comes back short, fallen among a
-  repeated line's identical vectors, starts again at the `seeds` it is given (`SeededKnnVectorQuery`) or tells its
-  caller (`onShort`). The last queries' vectors are kept (`searchVector`), and a debug line times the model and each
-  field. A joint model (one index for two models, `pardes-model.json` format 2) is opened as a `JointEmbeddingProvider`.
+- **Size:** 516 lines.
+- **What:** `IndependentSemanticSearch`, the dense search: the query embedded (`EmbeddingProvider`), the nearest lines
+  in the pack's vector index (`pardes.vec.lucene`), in the base books or a set of books, as `DenseHit`s; `bestPassages`,
+  the passage of a found line closest in meaning, which stops between the model's runs when told (`keepGoing`); with a
+  model that came with a passage table, the model reads only the passages its table holds close to the closest
+  (`narrowed`), none of a line where one stands alone, and `quickPassages` gives the table's own pick at once
+  (`picksAtOnce`); it opens the pack beside the library and checks that the index and the model share their id. A small
+  scope is scored exactly (`exactSearch`); any other is walked on the graph by itself (`graphWalk`), without Lucene's
+  exact search of every vector, and a walk that comes back short, fallen among a repeated line's identical vectors,
+  starts again at the `seeds` it is given (`SeededKnnVectorQuery`) or tells its caller (`onShort`). The last queries'
+  vectors are kept (`searchVector`), and a debug line times the model and each field. A joint model (one index for two
+  models, `pardes-model.json` format 2) is opened as a `JointEmbeddingProvider`.
 - **Reached from:** `HybridSearchEngine.kt`, `InstalledPack.kt`.
 - **Follows:** Pardes's own.
-- **Tests:** `HybridSearchEngineDenseTest`, `DenseTrapTest`, `PassagesTest`; measured by `ScopeSearchBench`.
+- **Tests:** `HybridSearchEngineDenseTest`, `DenseTrapTest`, `PassagesTest`, `HybridSearchEnginePassagesTest`; measured
+  by `ScopeSearchBench` and `PassagesBench`.
 - **Notes:** the class has no KDoc. It opens its index with `FSDirectory.open`, where Zayit's own Lucene code uses
   `NIOFSDirectory` in a GraalVM native image ("GraalVM native image does not support MMapDirectory"); to check on the
   native builds.
@@ -8052,24 +8058,26 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/EmbeddingProvider.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 23 lines.
+- **Size:** 36 lines.
 - **What:** `EmbeddingProvider`, the interface between the model and the search: a query's vector, passages' vectors
-  (stopped before a run of the model when `keepGoing` says so).
+  (stopped before a run of the model when `keepGoing` says so), and of a model that came with a passage table, which
+  passages of each found line are worth a run of the model (`narrowsPassages`, `narrowPassages`: `PassagePicks`).
 - **Reached from:** `IndependentSemanticSearch.kt`, `OnnxEmbeddingProvider.kt`.
 - **Follows:** Pardes's own.
-- **Tests:** `HybridSearchEngineDenseTest`, `PassagesTest`, `MeaningFacetsTest` (fakes of it).
+- **Tests:** `HybridSearchEngineDenseTest`, `HybridSearchEnginePassagesTest`, `PassagesTest`, `MeaningFacetsTest` (fakes
+  of it).
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/JointEmbeddingProvider.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 101 lines.
-- **What:** `JointEmbeddingProvider`, the query model of one index for two models (`pardes-model.json` format 2:
-  tune14 and BEREL, pardes-semantic's `joint_model.py`): each part embeds the query with its own cleaner, prefix and
-  tokenizer, each vector normalised and times the square root of its weight, side by side, projected by
-  `projection.f32` and normalised, as pardes-semantic's `joint_vectors.py` made the index's vectors (`embedJoint`; the
-  int8 search vector, `embed`). A part of Hebrew alone (`hebrewOnly`: BEREL) is left out of a query without a Hebrew
-  letter. The passages (`embedQuery`, `embedPassages`) are the first part's alone; `open` reads the projection and opens
-  each part's ONNX model.
+- **Size:** 108 lines.
+- **What:** `JointEmbeddingProvider`, the query model of one index for two models (`pardes-model.json` format 2: tune14
+  and BEREL, pardes-semantic's `joint_model.py`): each part embeds the query with its own cleaner, prefix and tokenizer,
+  each vector normalised and times the square root of its weight, side by side, projected by `projection.f32` and
+  normalised, as pardes-semantic's `joint_vectors.py` made the index's vectors (`embedJoint`; the int8 search vector,
+  `embed`). A part of Hebrew alone (`hebrewOnly`: BEREL) is left out of a query without a Hebrew letter. The passages
+  (`embedQuery`, `embedPassages`, and `narrowPassages` by its passage table) are the first part's alone; `open` reads
+  the projection and opens each part's ONNX model.
 - **Reached from:** `IndependentSemanticSearch.kt` (a joint spec), `ScopeSearchBench.kt`.
 - **Follows:** pardes-semantic's `joint_vectors.py` and `eval-pool/pack_ranks.py`'s `query_embedder`, the same
   arithmetic.
@@ -8079,24 +8087,28 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/OnnxEmbeddingProvider.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 144 lines.
-- **What:** `OnnxEmbeddingProvider`, a query embedded with the ONNX model into the int8 vector the index is searched with:
-  the model's cleaning, prefix and tokenizer (`HfTokenizer`; `HebrewNormalizer` and `WordPieceTokenizer` for the legacy
-  model), ONNX Runtime's session, the sentence embedding's output; passages in runs of similar lengths, stopped before
-  a run when told.
-- **Reached from:** `IndependentSemanticSearch.kt`, `VectorIndexBuilder.kt`.
+- **Size:** 171 lines.
+- **What:** `OnnxEmbeddingProvider`, a query embedded with the ONNX model into the int8 vector the index is searched
+  with: the model's cleaning, prefix and tokenizer (`HfTokenizer`; `HebrewNormalizer` and `WordPieceTokenizer` for the
+  legacy model), ONNX Runtime's session, the sentence embedding's output; passages in runs of similar lengths, stopped
+  before a run when told. The last query's vector is kept (`lastQuery`): a search embeds its query for the index and
+  again for its lines' passages, in one run of the model. Its model's passage table, when the pack has one, is opened
+  with it (`PassagePicks`, logged; a table that cannot be used is left out with a warning) and answers `narrowPassages`.
+- **Reached from:** `IndependentSemanticSearch.kt`, `JointEmbeddingProvider.kt`, `VectorIndexBuilder.kt`.
 - **Follows:** Pardes's own; ONNX Runtime's Java API.
-- **Tests:** `VectorIndexBuilderTest`, `HfTokenizerParityTest` (its tokenizer).
+- **Tests:** `VectorIndexBuilderTest`, `HfTokenizerParityTest` (its tokenizer); measured by `PassagesBench`.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/HfTokenizer.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 347 lines.
+- **Size:** 359 lines.
 - **What:** `HfTokenizer`, a HuggingFace `tokenizer.json` read and applied in Kotlin, with no native library: the open
-  model's normalizers, pre-tokenizers, WordPiece model and post-processor.
-- **Reached from:** `OnnxEmbeddingProvider.kt`.
+  model's normalizers, pre-tokenizers, WordPiece model and post-processor; `pieces`, a text's ids alone, none cut and no
+  special token around them, which a passage table sums.
+- **Reached from:** `OnnxEmbeddingProvider.kt`, `PassagePicks.kt`.
 - **Follows:** HuggingFace's `tokenizers` library, matched case for case.
-- **Tests:** `HfTokenizerParityTest` (ids equal to the `tokenizers` library's, from `parity.jsonl.gz`).
+- **Tests:** `HfTokenizerParityTest` (ids equal to the `tokenizers` library's, from `parity.jsonl.gz`),
+  `PassageTableParityTest` (a passage's pieces).
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/WordPieceTokenizer.kt`
 
@@ -8133,18 +8145,49 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/OpenModelSpec.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 126 lines.
-- **What:** `OpenModelSpec`, the model as `pardes-model.json` describes it next to the ONNX file: its id (the weights and
-  the cleaner), ONNX and tokenizer files, dimension, output, query and document prefixes, the query's token limit, the
-  cleaner, the attribution, and the fusion's dense weight. Of the query model of one index for two models (format 2),
-  also its parts (`Joint`: each part a model of its own in its folder, their weights, the parts of Hebrew alone
-  (`hebrewOnly`), the projection and its shape, checked against the parts' dimensions), its first part standing for it
-  where one model is asked for (files, prefixes, limits: the passages' model). `NEWEST_FORMAT`, the newest format it
-  reads, which the choice of a pack among the releases keeps to.
+- **Size:** 129 lines.
+- **What:** `OpenModelSpec`, the model as `pardes-model.json` describes it next to the ONNX file: its id (the weights
+  and the cleaner), ONNX and tokenizer files, dimension, output, query and document prefixes, the query's token limit,
+  the cleaner, the attribution, the fusion's dense weight, and its passage table with its rule when it came with one
+  (`passageTable`: `PassagePicks.Spec`). Of the query model of one index for two models (format 2), also its parts
+  (`Joint`: each part a model of its own in its folder, their weights, the parts of Hebrew alone (`hebrewOnly`), the
+  projection and its shape, checked against the parts' dimensions), its first part standing for it where one model is
+  asked for (files, prefixes, limits: the passages' model). `NEWEST_FORMAT`, the newest format it reads, which the
+  choice of a pack among the releases keeps to.
 - **Reached from:** `IndependentSemanticSearch.kt`, `OnnxEmbeddingProvider.kt`, `JointEmbeddingProvider.kt`,
-  `InstalledPack.kt`, `SemanticPackInstaller.kt`, `SemanticPackReleases.kt`.
-- **Follows:** pardes-semantic's `export_onnx.py` and `joint_model.py`, which write the file.
-- **Tests:** `PackFixtures`, `SemanticPackInstallerTest`, `JointEmbeddingProviderTest`.
+  `PassagePicks.kt`, `InstalledPack.kt`, `SemanticPackInstaller.kt`, `SemanticPackReleases.kt`.
+- **Follows:** pardes-semantic's `export_onnx.py`, `joint_model.py` and `highlight_table.py`, which write the file.
+- **Tests:** `PackFixtures`, `SemanticPackInstallerTest`, `JointEmbeddingProviderTest`, `PassagePicksTest`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/PassageTable.kt`
+
+- **Feature:** Semantic search.
+- **Size:** 153 lines.
+- **What:** `PassageTable`, a model's passage table (pardes-semantic's `highlight_table.py`): a row of int8 values for
+  each piece of the tokenizer's vocabulary, learnt from the model itself, a passage's vector the sum of its pieces'
+  rows; `scores` weighs passages against the model's vector of a query by their cosine, with no run of the model. `open`
+  reads the file's header and refuses a table of another model or dimension, a file that is not a whole table and a row
+  the table does not have; the rows are mapped read-only, most frequent pieces first, or read whole where the runtime
+  maps no file.
+- **Reached from:** `PassagePicks.kt`.
+- **Follows:** pardes-semantic's `pardes_semantic/passage_table.py`, which writes the file and is the same arithmetic in
+  Python; the public "static embeddings" method (Model2Vec's). Nothing of another app's model.
+- **Tests:** `PassageTableTest`, `PassageTableParityTest`; measured by `PassagesBench`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/PassagePicks.kt`
+
+- **Feature:** Semantic search.
+- **Size:** 100 lines.
+- **What:** `PassagePicks`, the rule over a `PassageTable`: of a found line's passages, the model has to read those the
+  table holds within `gap` of its closest, `top` of them at most, the closest first (`narrow`, `closest`); one alone is
+  the pick, with no run of the model. `Spec` is the table as the model's `pardes-model.json` names it (`passageTable`:
+  the file, its `gap` and `top`); `open` makes a model's picks from its spec and tokenizer, and throws on a table that
+  cannot be used. The last 2,048 passages' pieces are kept: cutting a passage into pieces costs far more than weighing
+  it.
+- **Reached from:** `OnnxEmbeddingProvider.kt`, `OpenModelSpec.kt`.
+- **Follows:** pardes-semantic's `passage_table.candidates`, the same rule, as measured there
+  (`eval-pool/results-static-highlights.md`).
+- **Tests:** `PassagePicksTest`, `PassageTableParityTest`, `PassagesTest`, `HybridSearchEnginePassagesTest`.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/Passages.kt`
 
@@ -8233,11 +8276,13 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPackInstaller.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 523 lines.
+- **Size:** 540 lines.
 - **What:** `SemanticPackInstaller`: a pack downloaded (`download`) or found among files the user downloaded (`resolve`:
   a bundle in parts with its manifest, zips a browser renamed, unzipped folders), unpacked into a staging folder,
-  checked part by part and against the library and the model (the model's files against their sha256s; of a joint
-  model, each part's and the projection's), then scheduled for the next start; `stagedInfo`, what the staged pack's manifest said of it; `PackProblem`, why not.
+  checked part by part and against the library and the model (the model's files against their sha256s; of a joint model,
+  each part's and the projection's; a model's passage table too, which must be there when the model names one:
+  `describedFiles`), then scheduled for the next start; `stagedInfo`, what the staged pack's manifest said of it;
+  `PackProblem`, why not.
 - **Reached from:** `SemanticPackViewModel.kt`, `PendingSemanticPack.kt`, `LibraryLocation.kt` (its leftovers).
 - **Follows:** Zayit's library install (`BundleManifest`, the parts and their checks) in spirit.
 - **Tests:** `SemanticPackInstallerTest`.
@@ -8432,13 +8477,75 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/PassagesTest.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 177 lines.
+- **Size:** 226 lines.
 - **What:** a line cut into sentences and clauses, each verbatim, covering the line in order; the passage closest in
-  meaning picked; a passage embedded once; a very long line's passages; a model that cannot embed passages; work told
-  to stop runs no more of the model.
+  meaning picked; a passage embedded once; a very long line's passages; a model that cannot embed passages; work told to
+  stop runs no more of the model; with a passage table, the table's pick at once, the model reading the passages it
+  holds close and none where one stands alone.
 - **Reached from:** the JVM tests.
 - **Follows:** Kotlin Test.
 - **Tests:** it is one (unit).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/PassageTableTest.kt`
+
+- **Feature:** Semantic search.
+- **Size:** 150 lines.
+- **What:** a passage weighed by the sum of its pieces' rows; a piece without a row adds nothing; the rows read where
+  the file holds them, whatever the length of the model's id; the rows read onto the heap weigh as the mapped ones; a
+  table of another model or dimension, a file cut short, lengthened or of something else, and a row the table does not
+  have are refused. `PassageTableFixtures` writes a table file for tests.
+- **Reached from:** the JVM tests.
+- **Follows:** Kotlin Test.
+- **Tests:** it is one (unit, on temporary files).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/PassagePicksTest.kt`
+
+- **Feature:** Semantic search.
+- **Size:** 132 lines.
+- **What:** the rule: a passage that stands alone is the pick; the passages within the gap of the closest, the closest
+  first; no more than the top and never fewer than one; passages as close as each other in the line's order (the cases
+  pardes-semantic's `test_passage_table.py` holds too); each line's passages weighed by a table; a model's table read
+  with its rule, or the one measured; a model without a table, and a table of another model or a missing one.
+  `HfTokenizerFixtures` makes a small tokenizer for tests.
+- **Reached from:** the JVM tests.
+- **Follows:** Kotlin Test.
+- **Tests:** it is one (unit).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/PassageTableParityTest.kt`
+
+- **Feature:** Semantic search.
+- **Size:** 99 lines.
+- **What:** the passage table in Kotlin against the Python one, on a cut of the real table and 16 lines of the base
+  books, each against the model's vector of a query of its own words (`passage-table.bin.gz`,
+  `passage-table-parity.json.gz`): a passage's pieces, the line's cut into passages, each passage's closeness to the
+  query (within 1e-6) and the passages left to the model.
+- **Reached from:** the JVM tests.
+- **Follows:** `HfTokenizerParityTest`.
+- **Tests:** it is one (unit, fixtures).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/HybridSearchEnginePassagesTest.kt`
+
+- **Feature:** Semantic search.
+- **Size:** 208 lines.
+- **What:** with a passage table, a page comes with the table's passage of each line in bold, no passage through the
+  model, and the refined snippets are those of the lines the model picks otherwise, none once they are shown; without a
+  table, a page comes with nothing in bold and the model's passages follow, as before.
+- **Reached from:** the JVM tests.
+- **Follows:** `HybridSearchEngineDenseTest`.
+- **Tests:** it is one (unit, on a temporary vector index).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/PassagesBench.kt`
+
+- **Feature:** Semantic search.
+- **Size:** 239 lines.
+- **What:** a `main` that measures meaning highlights with the model's passage table and without it, by the app's own
+  code, on the lines of real searches (the cases of pardes-semantic's `highlight_table.py cases`, read from the library
+  `SEFORIMAPP_DATABASE_PATH` names and cleaned as a results snippet is): how often a line ends with the passage the
+  model picks when it reads them all, how many passages the model reads, what a search's lines cost at once, after the
+  model and without the table, and what the table holds of the heap and of its file. Numbers only.
+- **Reached from:** run by hand (`docs/scope-search-speed/tools/bench.init.gradle`).
+- **Follows:** `ScopeSearchBench`.
+- **Tests:** a bench.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/Refining.kt`
 
@@ -8498,9 +8605,9 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/pack/PackFixtures.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 185 lines.
-- **What:** `PackFixtures`, small packs as `package_pack.py` and `semantic-release.yml` make them (bundles in parts, zips,
-  manifests, a model description), and a library to put them beside.
+- **Size:** 194 lines.
+- **What:** `PackFixtures`, small packs as `package_pack.py` and `semantic-release.yml` make them (bundles in parts,
+  zips, manifests, a model description, a passage table beside the model when asked), and a library to put them beside.
 - **Reached from:** `SemanticPackInstallerTest`, `PendingSemanticPackTest`, `SemanticPackReleasesTest`.
 - **Follows:** Zayit's test helpers.
 - **Tests:** a helper of the tests.
@@ -8508,11 +8615,13 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPackInstallerTest.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 245 lines.
-- **What:** fifteen tests: a bundle in parts unpacked and checked, any part finding the rest, damaged or missing parts,
-  renamed zips found by what they hold, unzipped folders copied (naming no pack, as the zips' copy of the manifest does), a pack of another library release staged, an index of
-  another model or a stray file refused, staging scheduled, the installed pack read as the search opens it, a pack in
-  use with no number named after the newest release when it is that one (its model, lines and library release).
+- **Size:** 261 lines.
+- **What:** sixteen tests: a bundle in parts unpacked and checked, any part finding the rest, damaged or missing parts,
+  renamed zips found by what they hold, unzipped folders copied (naming no pack, as the zips' copy of the manifest
+  does), a pack of another library release staged, an index of another model or a stray file refused, a model's passage
+  table checked as its other files (changed or missing, it is named), staging scheduled, the installed pack read as the
+  search opens it, a pack in use with no number named after the newest release when it is that one (its model, lines and
+  library release).
 - **Reached from:** the JVM tests.
 - **Follows:** Kotlin Test.
 - **Tests:** it is one (unit, on temporary folders).
@@ -8601,6 +8710,27 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 - **What:** the open model's `tokenizer.json` (940 KB gzipped), Dicta's, CC BY 4.0, for the parity test.
 - **Reached from:** `HfTokenizerParityTest`.
 - **Follows:** Dicta's model files.
+- **Tests:** a fixture.
+
+#### `SeforimApp/src/jvmTest/resources/semantic/passage-table.bin.gz`
+
+- **Feature:** Semantic search.
+- **Size:** binary.
+- **What:** a cut of tune14's passage table (102 KB gzipped): the rows of the 426 pieces the parity cases hold, in the
+  format the app reads, written by pardes-semantic's `highlight_table.py fixtures`.
+- **Reached from:** `PassageTableParityTest`.
+- **Follows:** Pardes's own data, learnt from Pardes's model (derived from Dicta's, CC BY 4.0).
+- **Tests:** a fixture.
+
+#### `SeforimApp/src/jvmTest/resources/semantic/passage-table-parity.json.gz`
+
+- **Feature:** Semantic search.
+- **Size:** binary.
+- **What:** the passage table's parity cases (64 KB gzipped): 16 lines of the base books the tokenizer's fixtures draw
+  from, their passages and pieces, the model's vector of a query of a few of each line's words, and what the Python
+  table gives: each passage's closeness and the passages left to the model, with the rule's gap and top.
+- **Reached from:** `PassageTableParityTest`.
+- **Follows:** Pardes's own data.
 - **Tests:** a fixture.
 
 #### `SeforimApp/src/jvmTest/resources/semantic/berel/LICENSE-Apache-2.0.txt`
@@ -10787,7 +10917,7 @@ dealt into groups the search holds. Hook: `ArrangeLayout.kt`.
 
 ## 3. Pardes's own trees
 
-Every other file Pardes adds (811 files): Pardes for Android (`androidApp/`), branding, documents,
+Every other file Pardes adds (812 files): Pardes for Android (`androidApp/`), branding, documents,
 workflows, skills, the feedback service and the rest, a row each: what the file is, and where it comes from
 (Pardes's own, a port or a copy of a named Zayit or Pardes for desktop file, or a third party's). A note follows
 the description where something needs saying.
@@ -11344,15 +11474,15 @@ build leaves out for it.
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/TitleIndex.kt` | Builds Pardes for desktop's title index (books and authors by name) once per library, off the main thread, from the catalog and three queries, as desktop's AppCoreBindings builds it. | Pardes's own; the index's classes are desktop's, compiled unchanged (syncDesktopSearch) |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/reference/RepositoryReferenceSource.kt` | `RepositoryReferenceSource`: the `ReferenceSource` over the repository; a TOC entry's lines are read in lists Android 8-11's SQLite can bind (`SqlVariableLimit`), a section reaching 9,400 lines. | Android variant of Zayit 0.6.10's SeforimApp/src/jvmMain/.../features/search/domain/reference/RepositoryReferenceSource.kt (same package and class) |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/BookLevels.kt` | `BookLevels` (a book's level, from Mikra to the latest authors, for the precedence of the earlier level among the lines that hold the query as a sentence) and `LibraryLines`, read through the app's own `SqlDriver` instead of a JDBC connection. | Android variant of Pardes for desktop's features/search/semantic/BookLevels.kt (same package and names; changes marked "Android:") |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/HfTokenizer.kt` | `HfTokenizer`: the open model's HuggingFace tokenizer.json read and applied in Kotlin (normalizers, pre-tokenizers, WordPiece, post-processor); Oniguruma's Unicode `\w`, `\d` and `\s` spelled out, because Android's ICU regex refuses `UNICODE_CHARACTER_CLASS`. | Android variant of Pardes for desktop's features/search/semantic/HfTokenizer.kt (same package and names; changes marked "Android:") |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/HybridSearchEngine.kt` | `HybridSearchEngine`: the full-text engine fused with the dense search by RRF (the model's dense weight, the lexical leaders that hold a quote, the earlier level first), snippets refined and highlighted by meaning, the reader's smart find, the fallback to words alone, and `lexicalEngine` for the facets; its session tells the lines found by meaning alone (`meaningBookCounts`, and `meaningLines` with how far each stands above the dense candidates, `standingOf`, as desktop since 2026-11-12); it logs with android.util.Log and reads the library through the app's connection. *Note:* Its fusion is RRF alone: desktop's `fusedScores` (2026-11-09) is not ported. | Android variant of Pardes for desktop's features/search/semantic/HybridSearchEngine.kt (same package and names; changes marked "Android:") |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/IndependentSemanticSearch.kt` | `IndependentSemanticSearch` and `DenseHit`: the KNN search of pardes.vec.lucene (HNSW) opened with `NIOFSDirectory`, with the model looked for beside the index only, and no legacy model; the passage of each found line closest in meaning (`bestPassages`), stopping between the model's runs when `keepGoing` says so, as desktop since 2026-11-12; a joint model (format 2) opened as desktop's `JointEmbeddingProvider`. | Android variant of Pardes for desktop's features/search/semantic/IndependentSemanticSearch.kt (same package and names; changes marked "Android:") |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/OnnxEmbeddingProvider.kt` | `OnnxEmbeddingProvider`: embeds a query, and passages of found lines, with the int8 ONNX model on onnxruntime-android into the vector the index is searched with, passages stopping between the model's runs when `keepGoing` says so (desktop's `EmbeddingProvider` since 2026-11-12); no legacy model. | Android variant of Pardes for desktop's features/search/semantic/OnnxEmbeddingProvider.kt (same package and names; changes marked "Android:") |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/OpenModelSpec.kt` | `OpenModelSpec`: the open model's pardes-model.json (its id, files, cleaner, prefixes and dense weight, of a joint model, format 2, its parts and projection, and the newest format it reads), read with `Files.readAllBytes`, since Android 8 has no `Files.readString`. | Android variant of Pardes for desktop's features/search/semantic/OpenModelSpec.kt (same package and names; changes marked "Android:") |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/HfTokenizer.kt` | `HfTokenizer`: the open model's HuggingFace tokenizer.json read and applied in Kotlin (normalizers, pre-tokenizers, WordPiece, post-processor), and a text's pieces alone for a passage table (`pieces`); Oniguruma's Unicode `\w`, `\d` and `\s` spelled out, because Android's ICU regex refuses `UNICODE_CHARACTER_CLASS`. | Android variant of Pardes for desktop's features/search/semantic/HfTokenizer.kt (same package and names; changes marked "Android:") |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/HybridSearchEngine.kt` | `HybridSearchEngine`: the full-text engine fused with the dense search by RRF (the model's dense weight, the lexical leaders that hold a quote, the earlier level first), snippets refined and highlighted by meaning (with a passage table, the table's passage in bold as a page is made, then only the lines the model changes, as desktop since 2026-12-01), the reader's smart find, the fallback to words alone, and `lexicalEngine` for the facets; its session tells the lines found by meaning alone (`meaningBookCounts`, and `meaningLines` with how far each stands above the dense candidates, `standingOf`, as desktop since 2026-11-12); it logs with android.util.Log and reads the library through the app's connection. *Note:* Its fusion is RRF alone: desktop's `fusedScores` (2026-11-09) is not ported. | Android variant of Pardes for desktop's features/search/semantic/HybridSearchEngine.kt (same package and names; changes marked "Android:") |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/IndependentSemanticSearch.kt` | `IndependentSemanticSearch` and `DenseHit`: the KNN search of pardes.vec.lucene (HNSW) opened with `NIOFSDirectory`, with the model looked for beside the index only, and no legacy model; the passage of each found line closest in meaning (`bestPassages`), stopping between the model's runs when `keepGoing` says so, as desktop since 2026-11-12; with a passage table the model reads only the passages the table holds close, and `quickPassages` gives the table's pick at once, as desktop since 2026-12-01; a joint model (format 2) opened as desktop's `JointEmbeddingProvider`. | Android variant of Pardes for desktop's features/search/semantic/IndependentSemanticSearch.kt (same package and names; changes marked "Android:") |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/OnnxEmbeddingProvider.kt` | `OnnxEmbeddingProvider`: embeds a query, and passages of found lines, with the int8 ONNX model on onnxruntime-android into the vector the index is searched with, passages stopping between the model's runs when `keepGoing` says so (desktop's `EmbeddingProvider` since 2026-11-12); the last query's vector kept, and the model's passage table opened with it when the pack has one (`PassagePicks`), as desktop since 2026-12-01; no legacy model. | Android variant of Pardes for desktop's features/search/semantic/OnnxEmbeddingProvider.kt (same package and names; changes marked "Android:") |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/OpenModelSpec.kt` | `OpenModelSpec`: the open model's pardes-model.json (its id, files, cleaner, prefixes and dense weight, of a joint model, format 2, its parts and projection, a passage table and its rule when the model came with one, and the newest format it reads), read with `Files.readAllBytes`, since Android 8 has no `Files.readString`. | Android variant of Pardes for desktop's features/search/semantic/OpenModelSpec.kt (same package and names; changes marked "Android:") |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/VectorIndexBuilder.kt` | The read side of `VectorIndexBuilder`: the vector index's names and `readInfo` (the model it was embedded with, its lines), which the search and the pack installer check; building the index stays a desktop tool. | Android variant of Pardes for desktop's features/search/semantic/VectorIndexBuilder.kt (same package and names; changes marked "Android:"), without the builder |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/InstalledPack.kt` | `InstalledPack`: the semantic pack beside a library as the settings show it, checked as the search opens it, plus `libraryVersion` from release_info.txt. | Android variant of Pardes for desktop's features/search/semantic/pack/InstalledPack.kt (same package and names; changes marked "Android:") |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/PendingSemanticPack.kt` | `PendingSemanticPack`: puts a staged pack's two folders in place at the next start, before the search opens (the old moved aside, the new moved in, the old deleted, rolled back on failure), the request kept in the app's files folder. | Android variant of Pardes for desktop's features/search/semantic/pack/PendingSemanticPack.kt (same package and names; changes marked "Android:") |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/SemanticPackInstaller.kt` | `SemanticPackInstaller` and `PackProblem`: installs a pack into the staging folder beside the library, read part by part as it downloads (sha256 of each) or from files picked with the system picker, with desktop's manifest, model and index checks (a joint model's parts and projection too) and its estimate of the room needed. | Android variant of Pardes for desktop's features/search/semantic/pack/SemanticPackInstaller.kt (same package and names; changes marked "Android:") |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/SemanticPackInstaller.kt` | `SemanticPackInstaller` and `PackProblem`: installs a pack into the staging folder beside the library, read part by part as it downloads (sha256 of each) or from files picked with the system picker, with desktop's manifest, model and index checks (a joint model's parts and projection, and a model's passage table too) and its estimate of the room needed. | Android variant of Pardes for desktop's features/search/semantic/pack/SemanticPackInstaller.kt (same package and names; changes marked "Android:") |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/SemanticPackReleases.kt` | `SemanticPackReleases`: the released semantic packs whose model's format this app reads, from the GitHub API or, when it cannot be reached, the site's semantic.json, read with Android's `HttpURLConnection` and the app's user agent. | Android variant of Pardes for desktop's features/search/semantic/pack/SemanticPackReleases.kt (same package and names; changes marked "Android:") |
 
 #### The code: the app's own update (update/)
@@ -11508,6 +11638,7 @@ build leaves out for it.
 | File | What it is | Where it comes from |
 |---|---|---|
 | `androidApp/app/src/androidInstrumentedTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/HfTokenizerParityTest.kt` | On-device test: the open model's cleaner and tokenizer in Kotlin against the Python ones, on Android's own ICU regex and normalizer (`cleanerMatchesCleanPy`, `queryIdsMatchTheTokenizersLibrary`, `documentIdsMatchTheTokenizersLibrary`), reading desktop's parity fixtures from the test's assets (`syncParityFixtures`). *Note:* Test names in camelCase, where Zayit's tests are sentences in backticks: Android's dex refuses spaces in names below API 30. | Android variant of Pardes for desktop's jvmTest HfTokenizerParityTest: the same cases and checks |
+| `androidApp/app/src/androidInstrumentedTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/PassageTableParityTest.kt` | On-device test: the model's passage table in Kotlin against the Python one, on Android's own ICU regex, normalizer and file mapping (`aPassagesPiecesMatchTheTokenizersLibrary`, `theLinesAreCutIntoThePassagesTheTableWasMeasuredOn`, `eachPassageIsAsCloseToTheQueryAsThePythonTableHoldsIt`, `thePassagesLeftToTheModelAreThePythonRules`), reading desktop's parity fixtures from the test's assets (`syncParityFixtures`), the table copied out to a file. *Note:* Test names in camelCase, as `HfTokenizerParityTest`'s. | Android variant of Pardes for desktop's jvmTest PassageTableParityTest: the same cases and checks |
 | `androidApp/app/src/androidInstrumentedTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/SemanticReferenceTest.kt` | On-device test: with semantic pack 2 installed beside the device's library (model `student@695cbe2/pardes-clean-1`), three reference queries find the five lines desktop's `IndependentSemanticSearch` found for each (measured on 2026-10-28) among the first ten, and the time and memory of each step are logged; skipped without the pack. *Note:* camelCase test name, as HfTokenizerParityTest. | Pardes's own |
 | `androidApp/app/src/androidUnitTest/kotlin/io/github/kdroidfilter/seforimapp/android/data/CommentatorSelectionTest.kt` | JVM tests of `CommentatorSelection`: thirteen of Pardes for desktop's cases (a commentator kept for the book, whole groups, "כל המפרשים", hidden groups, exclusions), named in backticks. | Port of Pardes for desktop's CommentatorSelectionTest, without its ContentState and CommentatorGroup tests |
 | `androidApp/app/src/androidUnitTest/kotlin/io/github/kdroidfilter/seforimapp/android/data/KleiKodeshDictionaryTest.kt` | JVM tests of the Klei Kodesh pack's reading on small packs written inline: its books, texts and related words, the entries made from the indexes and the text dictionaries. *Note:* camelCase test names, where Zayit's tests, and CommentatorSelectionTest beside it, are sentences in backticks. | Port of Pardes for desktop's KleiKodeshDictionaryTest |

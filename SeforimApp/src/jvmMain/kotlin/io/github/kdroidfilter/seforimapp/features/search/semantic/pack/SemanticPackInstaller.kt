@@ -424,16 +424,8 @@ class SemanticPackInstaller(
             runCatching { OpenModelSpec.read(modelDir.toPath()) }
                 .getOrElse { throw PackProblem.Unusable(it.message ?: it.toString()) }
                 ?: throw PackProblem.Missing("${SemanticPack.MODEL_DIR}/${OpenModelSpec.FILE_NAME}")
-        // The checksums export_onnx.py gives the model's files, when it does; of a joint model, its parts' (each in its
-        // own pardes-model.json) and its projection's
-        val described = JSONObject(File(modelDir, OpenModelSpec.FILE_NAME).readText())
-        val models = listOf(spec) + spec.joint?.parts.orEmpty()
-        val checked =
-            models.flatMap { model ->
-                val json = JSONObject(File(model.dir.toFile(), OpenModelSpec.FILE_NAME).readText())
-                listOf(json.optString("onnxSha256") to model.onnx.toFile(), json.optString("tokenizerSha256") to model.tokenizer.toFile())
-            } + listOfNotNull(spec.joint?.let { described.optString("projectionSha256") to it.projection.toFile() })
-        for ((expected, file) in checked) {
+        for ((expected, file) in describedFiles(spec)) {
+            if (!file.isFile) throw PackProblem.Missing(file.name)
             if (expected.isEmpty()) continue
             if (!sha256(file, job).equals(expected, ignoreCase = true)) throw PackProblem.Corrupted(file.name)
         }
@@ -520,4 +512,29 @@ class SemanticPackInstaller(
             return HexFormat.of().formatHex(digest.digest())
         }
     }
+}
+
+/**
+ * The files of the model [spec] with the checksum its pardes-model.json gives each, empty where it gives none
+ * (pardes-semantic/export_onnx.py): the ONNX model and the tokenizer, of a joint model those of its parts (each in its own
+ * pardes-model.json) and its projection, and a model's passage table (highlight_table.py), beside it.
+ */
+private fun describedFiles(spec: OpenModelSpec): List<Pair<String, File>> {
+    val models = listOf(spec) + spec.joint?.parts.orEmpty()
+    val ofModels =
+        models.flatMap { model ->
+            val json = JSONObject(File(model.dir.toFile(), OpenModelSpec.FILE_NAME).readText())
+            val table = json.optJSONObject("passageTable")
+            listOfNotNull(
+                json.optString("onnxSha256") to model.onnx.toFile(),
+                json.optString("tokenizerSha256") to model.tokenizer.toFile(),
+                table?.let { it.optString("sha256") to File(model.dir.toFile(), it.getString("file")) },
+            )
+        }
+    val projection =
+        spec.joint?.let { joint ->
+            val described = JSONObject(File(spec.dir.toFile(), OpenModelSpec.FILE_NAME).readText())
+            described.optString("projectionSha256") to joint.projection.toFile()
+        }
+    return ofModels + listOfNotNull(projection)
 }

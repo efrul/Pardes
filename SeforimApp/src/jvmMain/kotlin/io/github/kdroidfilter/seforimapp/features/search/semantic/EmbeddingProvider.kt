@@ -20,4 +20,17 @@ interface EmbeddingProvider : AutoCloseable {
         texts: List<String>,
         keepGoing: () -> Boolean = { true },
     ): List<FloatArray>? = null
+
+    /** Whether [narrowPassages] answers: the model came with a passage table ([PassagePicks]). */
+    val narrowsPassages: Boolean get() = false
+
+    /**
+     * For each of [lines] (a found line's passages, plain), the passages the model has to weigh against [query] (a
+     * vector of [embedQuery]) to pick the closest, as indices of the line's, the closest by the model's passage table
+     * first: no run of the model, and one index alone is the pick. Null without a passage table.
+     */
+    fun narrowPassages(
+        query: FloatArray,
+        lines: List<List<String>>,
+    ): List<List<Int>>? = null
 }

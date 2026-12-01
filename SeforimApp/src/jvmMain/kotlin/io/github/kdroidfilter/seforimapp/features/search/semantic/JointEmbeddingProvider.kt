@@ -13,8 +13,8 @@ import kotlin.math.sqrt
  * without a Hebrew letter: its vector of an English search drew the joint one away from the lines (of tune14's first
  * ten, 0.6 kept with it, 7.8 without it; pardes-semantic/eval-pool/results-joint.md).
  *
- * The passages closest in meaning ([embedQuery], [embedPassages]) are the first part's alone, the query and the
- * passages both in its own space: the second model would add its cost to every page's highlights.
+ * The passages closest in meaning ([embedQuery], [embedPassages], [narrowPassages]) are the first part's alone, the
+ * query and the passages both in its own space: the second model would add its cost to every page's highlights.
  */
 class JointEmbeddingProvider(
     private val parts: List<EmbeddingProvider>,
@@ -66,6 +66,13 @@ class JointEmbeddingProvider(
         texts: List<String>,
         keepGoing: () -> Boolean,
     ): List<FloatArray>? = parts.first().embedPassages(texts, keepGoing)
+
+    override val narrowsPassages: Boolean get() = parts.first().narrowsPassages
+
+    override fun narrowPassages(
+        query: FloatArray,
+        lines: List<List<String>>,
+    ): List<List<Int>>? = parts.first().narrowPassages(query, lines)
 
     override fun close() {
         for (part in parts) part.close()

@@ -26,6 +26,7 @@ internal object PackFixtures {
     const val DIMENSION = 4
     const val LIBRARY = "20261012193827"
     const val LIBRARY_TAG = "v3-$LIBRARY"
+    const val PASSAGE_TABLE = "passage-table.bin"
 
     /** A library folder: its database and its release. */
     fun library(
@@ -38,19 +39,23 @@ internal object PackFixtures {
             File(this, "release_info.txt").writeText(release)
         }
 
-    /** The pack's two folders in [dir]; [tag] tells packs apart (it is in the model's files). */
+    /**
+     * The pack's two folders in [dir]; [tag] tells packs apart (it is in the model's files). With [passageTable], the
+     * model comes with a passage table of that content ([PASSAGE_TABLE]), named in its pardes-model.json.
+     */
     fun folders(
         dir: File,
         tag: String = "new",
         model: String = MODEL,
         indexModel: String = model,
         library: String? = LIBRARY,
+        passageTable: String? = null,
     ): File {
         val modelDir = File(dir, SemanticPack.MODEL_DIR).apply { mkdirs() }
         val onnx = File(modelDir, "model.int8.onnx").apply { writeText("onnx $tag") }
         val tokenizer = File(modelDir, "tokenizer.json").apply { writeText("{\"tokenizer\": \"$tag\"}") }
         File(modelDir, "NOTICE.md").writeText("notice")
-        File(modelDir, OpenModelSpec.FILE_NAME).writeText(
+        val described =
             JSONObject()
                 .put("format", 1)
                 .put("id", model)
@@ -60,8 +65,12 @@ internal object PackFixtures {
                 .put("cleaner", OpenModelCleaner.ID)
                 .put("onnxSha256", sha256(onnx.readBytes()))
                 .put("tokenizerSha256", sha256(tokenizer.readBytes()))
-                .toString(2),
-        )
+        if (passageTable != null) {
+            File(modelDir, PASSAGE_TABLE).writeText(passageTable)
+            val table = JSONObject().put("file", PASSAGE_TABLE).put("sha256", sha256(passageTable.toByteArray()))
+            described.put("passageTable", table.put("gap", 0.12).put("top", 5))
+        }
+        File(modelDir, OpenModelSpec.FILE_NAME).writeText(described.toString(2))
         val indexDir = File(dir, SemanticPack.INDEX_DIR)
         FSDirectory.open(indexDir.toPath()).use { directory ->
             IndexWriter(directory, IndexWriterConfig()).use { writer ->

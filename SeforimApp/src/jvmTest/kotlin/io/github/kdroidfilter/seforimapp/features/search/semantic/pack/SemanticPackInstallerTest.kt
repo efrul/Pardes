@@ -164,6 +164,22 @@ class SemanticPackInstallerTest {
     }
 
     @Test
+    fun `a model's passage table is checked as its other files are`() {
+        val tabled = PackFixtures.folders(File(root, "tabled"), passageTable = "the table")
+        val table = File(tabled, "pardes-model/${PackFixtures.PASSAGE_TABLE}")
+        val model = File(tabled, "pardes-model/pardes-model.json")
+
+        runBlocking { installer.stage(installer.resolve(model)) }
+        assertEquals("the table", File(installer.stagingDir, "pardes-model/${PackFixtures.PASSAGE_TABLE}").readText())
+
+        // Another table than the one the model names: it would pick other passages than the model does
+        table.writeText("another table")
+        assertEquals(table.name, assertFailsWith<PackProblem.Corrupted> { runBlocking { installer.stage(installer.resolve(model)) } }.name)
+        table.delete()
+        assertEquals(table.name, assertFailsWith<PackProblem.Missing> { runBlocking { installer.stage(installer.resolve(model)) } }.name)
+    }
+
+    @Test
     fun `a file outside the pack's folders is refused`() {
         for (name in listOf("../escaped.txt", "other/file.txt")) {
             val downloads = PackFixtures.bundle(source, File(root, "downloads-${name.length}"), extra = listOf(name))
