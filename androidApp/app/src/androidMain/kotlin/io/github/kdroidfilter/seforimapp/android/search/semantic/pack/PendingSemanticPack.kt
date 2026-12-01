@@ -15,6 +15,7 @@ import java.nio.file.StandardCopyOption
  * opens the search (MainActivity, [runOnce]): each old folder is renamed aside, the new one moved in (a rename: it is on
  * the library's drive), and the old ones deleted once both are in. A failure puts the old ones back, both: a model and an
  * index of two packs don't work together. A start stopped halfway goes on at the next one, the request still there.
+ * A small update ([PackUpdate]) brings the model's folder alone ([Request.folders]): the index in use stays where it is.
  *
  * The request is kept in the app's own files folder ([markerDir]): the library's folder. A library gone from it since
  * drops the pack; another release of the library keeps it, since a pack works on every release
@@ -25,9 +26,12 @@ object PendingSemanticPack {
     private const val MARKER_NAME = "pending-semantic-pack.txt"
     private const val FAILURE_NAME = "semantic-pack-failure.txt"
     private const val OLD_SUFFIX = ".old"
+    private const val FOLDERS_KEY = "folders="
 
+    /** The pack staged beside [libraryDir], and the folders it brings: both, or of a small update the model's alone. */
     data class Request(
         val libraryDir: File,
+        val folders: List<String> = SemanticPack.FOLDERS,
     )
 
     sealed interface Outcome {
@@ -46,15 +50,19 @@ object PendingSemanticPack {
         request: Request,
         markerDir: File,
     ) {
-        File(markerDir, MARKER_NAME).writeText(request.libraryDir.absolutePath)
+        val folders = if (request.folders == SemanticPack.FOLDERS) "" else "\n$FOLDERS_KEY${request.folders.joinToString(",")}"
+        File(markerDir, MARKER_NAME).writeText(request.libraryDir.absolutePath + folders)
     }
 
-    // The folder is the first line: Pardes 1.0.0 wrote the library's release on a second one
+    // The folder is the first line: Pardes 1.0.0 wrote the library's release on a second one. The folders of a pack
+    // that does not bring both are on a line of their own
     fun read(markerDir: File): Request? =
         runCatching {
             val lines = File(markerDir, MARKER_NAME).takeIf { it.isFile }?.readLines() ?: return null
             val dir = lines.firstOrNull()?.trim()?.ifEmpty { null } ?: return null.also { clear(markerDir) }
-            Request(File(dir))
+            val named = lines.drop(1).firstOrNull { it.startsWith(FOLDERS_KEY) }.orEmpty()
+            val folders = named.removePrefix(FOLDERS_KEY).split(',').filter { it in SemanticPack.FOLDERS }
+            Request(File(dir), folders.ifEmpty { SemanticPack.FOLDERS })
         }.onFailure { Log.w(TAG, "Unreadable request: ${it.message}") }.getOrNull()
 
     fun clear(markerDir: File) {
@@ -91,7 +99,7 @@ object PendingSemanticPack {
         val lib = request.libraryDir
         val staged = SemanticPackInstaller.stagingDirOf(lib)
         // Each folder staged, or already in place: moved in by a start that was stopped before it ended
-        val complete = SemanticPack.FOLDERS.all { isNew(File(staged, it)) || isNew(File(lib, it)) }
+        val complete = request.folders.all { isNew(File(staged, it)) || isNew(File(lib, it)) }
         val dropped =
             when {
                 !File(lib, "seforim.db").isFile -> "no library in $lib"
@@ -99,12 +107,12 @@ object PendingSemanticPack {
                 else -> null
             }
         if (dropped != null) {
-            restore(lib, staged, move)
+            restore(request, staged, move)
             staged.deleteRecursively()
             return Outcome.Dropped(dropped)
         }
         try {
-            for (name in SemanticPack.FOLDERS) {
+            for (name in request.folders) {
                 val current = File(lib, name)
                 if (isNew(current)) continue
                 val old = File(lib, name + OLD_SUFFIX)
@@ -116,11 +124,11 @@ object PendingSemanticPack {
                 move(File(staged, name), current)
             }
         } catch (e: Exception) {
-            restore(lib, staged, move)
+            restore(request, staged, move)
             staged.deleteRecursively()
             return Outcome.Failed(e.message ?: e.toString())
         }
-        for (name in SemanticPack.FOLDERS) {
+        for (name in request.folders) {
             File(lib, name + OLD_SUFFIX).deleteRecursively()
             File(File(lib, name), SemanticPackInstaller.STAGED_MARK).delete()
         }
@@ -133,11 +141,12 @@ object PendingSemanticPack {
 
     /** What was there before the pack: the new folders out, the old ones back in place. */
     private fun restore(
-        lib: File,
+        request: Request,
         staged: File,
         move: (File, File) -> Unit,
     ) {
-        for (name in SemanticPack.FOLDERS) {
+        val lib = request.libraryDir
+        for (name in request.folders) {
             val current = File(lib, name)
             val old = File(lib, name + OLD_SUFFIX)
             runCatching {

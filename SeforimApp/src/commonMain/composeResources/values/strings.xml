@@ -242,6 +242,8 @@
     <string name="semantic_pack_unreadable">אי אפשר לקרוא את הקבצים (%1$s), ולכן החיפוש לפי משמעות כבוי.</string>
     <string name="semantic_pack_checking">בודק אם יש קבצים להורדה…</string>
     <string name="semantic_pack_available">גרסה %1$s של הקבצים זמינה להורדה: %2$s, ובזמן ההתקנה צריך %3$s פנויים.</string>
+    <!-- The newest pack as a small update of the one in use: the model's files that changed, the index stays as it is -->
+    <string name="semantic_pack_available_update">גרסה %1$s של הקבצים זמינה כעדכון קטן של הגרסה המותקנת: %2$s להורדה.</string>
     <string name="semantic_pack_up_to_date">זו הגרסה האחרונה של הקבצים.</string>
     <string name="semantic_pack_none_yet">עוד אין קבצים להורדה.</string>
     <string name="semantic_pack_unreachable">אין כרגע חיבור ל־GitHub, ולכן אי אפשר להוריד מכאן.</string>

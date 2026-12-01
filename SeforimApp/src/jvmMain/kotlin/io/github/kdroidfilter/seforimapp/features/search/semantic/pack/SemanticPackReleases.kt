@@ -74,6 +74,21 @@ class SemanticPackReleases(
         }
 
     /**
+     * The small update that makes the pack [installed], of the model [model], the pack [pack]; null when its manifest
+     * lists none from that pack, when [pack] is of another model, or when the release lacks the update's file.
+     */
+    suspend fun updateOf(
+        pack: Available,
+        installed: Int,
+        model: String,
+    ): PackUpdate? {
+        val manifest = pack.assets[SemanticPack.MANIFEST_NAME] ?: return null
+        val text = runSuspendCatching { fetchText(manifest.url) }.getOrNull() ?: return null
+        if (PackInfo.parseOrNull(text)?.model != model) return null
+        return PackUpdate.listed(text).firstOrNull { it.from == installed && it.file in pack.assets }
+    }
+
+    /**
      * The releases of the repository, newest first: the API's, else the site's copy [siteUrl] (the semantic packs' by
      * default; Sefaria's data has its own, SefariaPack); throws IOException when neither list can be read.
      */

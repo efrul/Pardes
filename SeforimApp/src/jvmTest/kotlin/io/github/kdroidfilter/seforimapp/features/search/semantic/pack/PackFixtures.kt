@@ -171,6 +171,42 @@ internal object PackFixtures {
         sha256: String,
     ): JSONObject = JSONObject().put("file", name).put("size", size).put("sha256", sha256)
 
+    /**
+     * The small update in [out] that makes the pack [from], whose model is in [base], the pack [info] of [pack], as
+     * package_pack.py --update-from writes it: its description, then the model's files [base] lacks or holds otherwise.
+     * [removed] names files of [base] the pack has no more; [extra] adds entries with these names.
+     */
+    fun update(
+        base: File,
+        pack: File,
+        out: File,
+        from: Int,
+        info: PackInfo,
+        removed: List<String> = emptyList(),
+        extra: List<String> = emptyList(),
+    ): File {
+        val described = JSONObject(info.toJson()).put("formatVersion", 1).put("from", from).put("removed", JSONArray(removed))
+        val held = contents(File(base, SemanticPack.MODEL_DIR))
+        val modelDir = File(pack, SemanticPack.MODEL_DIR)
+        val changed =
+            modelDir.walk().filter { it.isFile }.sorted().filter { file ->
+                held[file.relativeTo(modelDir).invariantSeparatorsPath] != sha256(file.readBytes())
+            }
+        val bytes = ByteArrayOutputStream()
+        TarArchiveOutputStream(ZstdOutputStream(bytes)).use { tar ->
+            val entries =
+                listOf(SemanticPack.UPDATE_INFO_NAME to described.toString(2).toByteArray()) +
+                    changed.map { it.relativeTo(pack).invariantSeparatorsPath to it.readBytes() } +
+                    extra.map { it to "extra".toByteArray() }
+            for ((name, data) in entries) {
+                tar.putArchiveEntry(TarArchiveEntry(name).apply { size = data.size.toLong() })
+                tar.write(data)
+                tar.closeArchiveEntry()
+            }
+        }
+        return File(out.apply { mkdirs() }, "pardes-semantic.update-from-$from.tar.zst").apply { writeBytes(bytes.toByteArray()) }
+    }
+
     /** One of a pack's two zips: [folder] of [source], as `zip -r` writes it, named [name] in [out]. */
     fun zip(
         source: File,

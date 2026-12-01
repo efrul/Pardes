@@ -55,6 +55,7 @@ import org.jetbrains.jewel.ui.component.OutlinedButton
 import org.jetbrains.jewel.ui.component.Text
 import seforimapp.seforimapp.generated.resources.Res
 import seforimapp.seforimapp.generated.resources.semantic_pack_available
+import seforimapp.seforimapp.generated.resources.semantic_pack_available_update
 import seforimapp.seforimapp.generated.resources.semantic_pack_cancel
 import seforimapp.seforimapp.generated.resources.semantic_pack_checking
 import seforimapp.seforimapp.generated.resources.semantic_pack_description
@@ -391,6 +392,8 @@ private fun availableText(
         is SemanticPackViewModel.Available.Pack ->
             if (offered(available, installed) == null) {
                 stringResource(Res.string.semantic_pack_up_to_date)
+            } else if (available.update != null) {
+                stringResource(Res.string.semantic_pack_available_update, available.pack.pack, formatBytes(available.update.size))
             } else {
                 val bytes = available.pack.bundleBytes
                 stringResource(

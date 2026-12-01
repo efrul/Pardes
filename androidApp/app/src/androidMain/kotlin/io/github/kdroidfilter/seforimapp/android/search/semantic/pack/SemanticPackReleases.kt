@@ -68,6 +68,21 @@ class SemanticPackReleases(
      */
     suspend fun newest(library: String?): Available? = select(list(), library)
 
+    /**
+     * The small update that makes the pack [installed], of the model [model], the pack [pack]; null when its manifest
+     * lists none from that pack, when [pack] is of another model, or when the release lacks the update's file.
+     */
+    suspend fun updateOf(
+        pack: Available,
+        installed: Int,
+        model: String,
+    ): PackUpdate? {
+        val manifest = pack.assets[SemanticPack.MANIFEST_NAME] ?: return null
+        val text = runSuspendCatching { fetchText(manifest.url) }.getOrNull() ?: return null
+        if (PackInfo.parseOrNull(text)?.model != model) return null
+        return PackUpdate.listed(text).firstOrNull { it.from == installed && it.file in pack.assets }
+    }
+
     /** The releases of the repository, newest first; throws IOException when neither list can be read. */
     suspend fun list(): List<Release> =
         runSuspendCatching { json.decodeFromString(ListSerializer(Release.serializer()), fetchText(API_URL)) }

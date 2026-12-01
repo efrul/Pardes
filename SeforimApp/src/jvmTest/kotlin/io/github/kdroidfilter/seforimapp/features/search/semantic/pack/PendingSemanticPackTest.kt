@@ -107,6 +107,59 @@ class PendingSemanticPackTest {
     }
 
     @Test
+    fun `a small update brings the model alone, and the index in use stays where it is`() {
+        PackFixtures.folders(library, tag = "old")
+        val index = PackFixtures.contents(File(library, SemanticPack.INDEX_DIR))
+        stage()
+        File(staging, SemanticPack.INDEX_DIR).deleteRecursively()
+        val model = PackFixtures.contents(File(staging, SemanticPack.MODEL_DIR)) - SemanticPackInstaller.STAGED_MARK
+        val request = PendingSemanticPack.Request(library, listOf(SemanticPack.MODEL_DIR))
+        PendingSemanticPack.schedule(request, markers)
+        assertEquals(request, PendingSemanticPack.read(markers))
+
+        assertEquals(PendingSemanticPack.Outcome.Installed, PendingSemanticPack.runOnce(markers))
+
+        assertEquals(model, PackFixtures.contents(File(library, SemanticPack.MODEL_DIR)))
+        assertEquals(index, PackFixtures.contents(File(library, SemanticPack.INDEX_DIR)))
+        assertFalse(staging.exists())
+        assertFalse(File(library, "${SemanticPack.MODEL_DIR}.old").exists())
+    }
+
+    @Test
+    fun `a small update that can't go in leaves the model in use, and a whole pack never goes in by half`() {
+        PackFixtures.folders(library, tag = "old")
+        val old = oldContents()
+        stage()
+        File(staging, SemanticPack.INDEX_DIR).deleteRecursively()
+        var moves = 0
+        // The second rename, the new model's into place, fails: the old one is already aside
+        val failing: (File, File) -> Unit = { from, to ->
+            if (++moves == 2) throw IOException("locked")
+            Files.move(from.toPath(), to.toPath())
+        }
+
+        val outcome = PendingSemanticPack.apply(PendingSemanticPack.Request(library, listOf(SemanticPack.MODEL_DIR)), failing)
+
+        assertEquals(PendingSemanticPack.Outcome.Failed("locked"), outcome)
+        assertEquals(old, oldContents())
+        assertTrue(File(staging, "${SemanticPack.MODEL_DIR}/${SemanticPackInstaller.STAGED_MARK}").isFile)
+        // The same staging asked for as a whole pack: without its index it is no pack, and nothing moves
+        assertIs<PendingSemanticPack.Outcome.Dropped>(PendingSemanticPack.apply(PendingSemanticPack.Request(library)))
+        assertEquals(old, oldContents())
+    }
+
+    @Test
+    fun `a request names the folders only of a pack that does not bring both`() {
+        PendingSemanticPack.schedule(PendingSemanticPack.Request(library), markers)
+        assertEquals(library.absolutePath, File(markers, "pending-semantic-pack.txt").readText())
+        // Pardes 1.0.0 wrote the library's release on a second line: no folders
+        File(markers, "pending-semantic-pack.txt").writeText("${library.absolutePath}\n20261012193827\n")
+        assertEquals(PendingSemanticPack.Request(library), PendingSemanticPack.read(markers))
+        File(markers, "pending-semantic-pack.txt").writeText("${library.absolutePath}\nfolders=elsewhere,../x\n")
+        assertEquals(PendingSemanticPack.Request(library), PendingSemanticPack.read(markers))
+    }
+
+    @Test
     fun `a pack goes in over another release of the library, and not where the library is gone`() {
         PackFixtures.folders(library, tag = "old")
         stage()

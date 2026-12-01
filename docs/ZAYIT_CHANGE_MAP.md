@@ -2689,7 +2689,7 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/commonMain/composeResources/values/strings.xml`
 
-- **Change:** modified, +548 −1 lines. Feature: every Pardes feature with interface text.
+- **Change:** modified, +550 −1 lines. Feature: every Pardes feature with interface text.
 - **What:** one string removed, `font_rashi_amiti` (the font is gone), and 506 Hebrew strings added in twenty-five blocks,
   several under a comment naming their feature:
   - library location and move: `library_location_*` (18), `library_move_*` (14), `library_problem_*` (10),
@@ -8252,15 +8252,20 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPack.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 83 lines.
+- **Size:** 125 lines.
 - **What:** `SemanticPack`, a pack's two folders beside the library (`pardes-model/`, `pardes.vec.lucene/`), its repository
   and names, and its release's tag (`parseTag`: the pack's number, its library release and its model's format,
   `semantic-f<format>-<pack>-<library>` for a model past format 1, a tag the apps from before that format do not take for
-  a pack's, so they never download a pack they cannot read); `PackInfo`, what its manifest says beyond the bundle's files.
+  a pack's, so they never download a pack they cannot read); `PackInfo`, what its manifest says beyond the bundle's files;
+  `PackUpdate`, a small update the manifest lists (`updates`: the pack it is for, its file, size and sha256), which makes
+  that pack, installed, the manifest's by the model's files that differ, the index the same in both; `listed` reads
+  them from a manifest, and `describedOrNull` what an update's first file says of it (`UPDATE_INFO_NAME`: the pack it
+  is for and that pack's files that are gone, beside the `PackInfo` of the pack it makes). Since 2026-12-01: pack 7 was
+  pack 6 with a passage table of 25 MB, and the user asked why it took a download of 1.93 GB.
 - **Reached from:** `InstalledPack.kt`, `PendingSemanticPack.kt`, `SemanticPackInstaller.kt`, `SemanticPackCard.kt`,
   `DafDownloads.kt`.
-- **Follows:** pardes-semantic's `package_pack.py`, which makes the packs.
-- **Tests:** `PackFixtures`, `SemanticPackInstallerTest`, `SemanticPackReleasesTest` (the tag).
+- **Follows:** pardes-semantic's `package_pack.py`, which makes the packs and, with `--update-from`, their updates.
+- **Tests:** `PackFixtures`, `SemanticPackInstallerTest`, `SemanticPackReleasesTest` (the tag, the updates listed).
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/pack/InstalledPack.kt`
 
@@ -8278,22 +8283,29 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPackInstaller.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 540 lines.
+- **Size:** 692 lines.
 - **What:** `SemanticPackInstaller`: a pack downloaded (`download`) or found among files the user downloaded (`resolve`:
   a bundle in parts with its manifest, zips a browser renamed, unzipped folders), unpacked into a staging folder,
   checked part by part and against the library and the model (the model's files against their sha256s; of a joint model,
   each part's and the projection's; a model's passage table too, which must be there when the model names one:
   `describedFiles`), then scheduled for the next start; `stagedInfo`, what the staged pack's manifest said of it;
-  `PackProblem`, why not.
+  `PackProblem`, why not. A small update (`Source.Update`, since 2026-12-01) is downloaded in place of the bundle when
+  `download` is given one (its file alone, 16 MB for pack 7 from pack 6), or found among the user's files by what it
+  holds (`isUpdate`: its first file is its description). `update` stages the model's folder alone: the files of the
+  model in use (`copyModelInUse`, never written to), but those the update says are gone, the update's files over them,
+  only under the model's folder (`target`), and what the update says the pack holds; refused when the pack in use is
+  not the one it is for, or when it is not the one its manifest lists (`fitting`). `verify` then checks the staged
+  model as any pack's, against the index in use, which is neither staged nor replaced, and `schedule` names the
+  folders staged (`stagedFolders`).
 - **Reached from:** `SemanticPackViewModel.kt`, `PendingSemanticPack.kt`, `LibraryLocation.kt` (its leftovers).
 - **Follows:** Zayit's library install (`BundleManifest`, the parts and their checks) in spirit.
 - **Tests:** `SemanticPackInstallerTest`.
-- **Notes:** with some 22 functions it passes `detekt.yml`'s 15.
+- **Notes:** with some 28 functions it passes `detekt.yml`'s 15 (22 before the small update).
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/pack/PendingSemanticPack.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 232 lines.
+- **Size:** 241 lines.
 - **What:** `PendingSemanticPack.runOnce`: at the next start, before anything opens the search, a staged pack takes the
   old one's place (each old folder renamed aside, the new one moved in, the old deleted), a failed move put back, a start
   stopped half way ended by the next, a failure told once. A failed start keeps the request and the unpacked pack
@@ -8302,7 +8314,10 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
   (Windows, while the app before "restart now" still has its files open) is tried again every quarter of a second for
   ten seconds (`renameWaiting`: `AccessDeniedException` or a plain `FileSystemException`, never a name taken or a
   folder missing). Both since 2026-11-13, step 3 of request 36 in `docs/DESKTOP_STAGE2_PLAN.md`, which the user asked
-  for whatever their Windows test shows: before, a failed start deleted the pack it had unpacked.
+  for whatever their Windows test shows: before, a failed start deleted the pack it had unpacked. A request names the
+  folders its pack brings (`Request.folders`, on a line of their own in the request, `folders=`, which an earlier
+  Pardes does not read and so drops the pack): both, or of a small update the model's alone, and only those are moved
+  in, put back or required to be staged, so the index in use stays where it is (2026-12-01).
 - **Reached from:** `main.kt`, `SemanticPackInstaller.kt`, `SemanticPackCard.kt`.
 - **Follows:** Zayit's `PendingDbCleanup`, a step left for the next start.
 - **Tests:** `PendingSemanticPackTest`.
@@ -8310,12 +8325,14 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPackReleases.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 135 lines.
+- **Size:** 150 lines.
 - **What:** `SemanticPackReleases`, the packs released with `semantic-*` tags: the GitHub API's list, or the site's copy
   when the API cannot be reached (`list`, the semantic packs' copy by default, Sefaria's data's own when it asks for it,
   `siteUrl`, since 2026-11-27); the newest pack among those whose model's format this app reads (the tag's, up to
   `OpenModelSpec.NEWEST_FORMAT`), and of its builds the installed library's, else the newest library's;
-  what a pack's manifest says it holds (`infoOf`). The lists are read through `ReleaseLists`, shared with the daf's.
+  what a pack's manifest says it holds (`infoOf`), and the small update it lists for one who holds an earlier pack of
+  the same model, when the release has its file (`updateOf`, 2026-12-01). The lists are read through `ReleaseLists`,
+  shared with the daf's.
 - **Reached from:** `SemanticPackViewModel.kt`, `SemanticPackCard.kt`, `SemanticPackInstaller.kt`,
   `PendingSemanticPack.kt`, `IndependentSemanticSearch.kt`, `StartOffers.kt`, `SefariaPack.kt` (`list`).
 - **Follows:** Zayit's `GitHubReleaseFetcher` use for library releases.
@@ -8324,8 +8341,9 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/semantic/SemanticPackCard.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 419 lines.
-- **What:** Settings › ניהול נתונים's card for the semantic search: the pack in use or offered, its download or import,
+- **Size:** 422 lines.
+- **What:** Settings › ניהול נתונים's card for the semantic search: the pack in use or offered (as a small update of the one in
+  use, with the update's size, when it has one: `semantic_pack_available_update`), its download or import,
   the work's progress and problems, a pack that waits for the restart named by its version while the one above it is
   said to be in use until then (the user took the old pack's line for the import's result, 2026-11-11), and how to install one with or without internet; the card comes into view when the settings were opened for it.
   A start that could not put the pack in place is told with its reason: tried again at the next start while the pack
@@ -8339,11 +8357,15 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/semantic/SemanticPackViewModel.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 197 lines.
+- **Size:** 225 lines.
 - **What:** `SemanticPackViewModel`: the pack beside the library, the newest release for it, and installing one,
   downloaded or imported, with its progress; a pack that waits for the next start is known by its number (`Work.Ready`,
   from what was staged, also when the settings are opened again before the restart); a pack in use with no number is
   given the newest release's when it is that pack (`InstalledPack.named`), and so is not offered again as an update.
+  An earlier pack in use is offered the newest as its small update when the manifest lists one (`Available.Pack.update`,
+  `updateOf`), and `install` downloads that in place of the pack; an update that does not fit the pack in use is
+  refused by the installer, and the pack whole is then offered, for the user to choose (never 1.9 GB behind an offer
+  of 16 MB).
   `restart` hands Nucleus's single-instance lock to the new instance first (`SingleInstanceManager.releaseForHandoff`,
   as Nucleus's NSIS update does): `AppRestarter.restartApplication` starts it before this one has closed, and a new
   instance that finds the lock still held quits, the pack waiting for a start by hand (2026-11-13, request 36).
@@ -8609,9 +8631,10 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/pack/PackFixtures.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 194 lines.
+- **Size:** 230 lines.
 - **What:** `PackFixtures`, small packs as `package_pack.py` and `semantic-release.yml` make them (bundles in parts,
-  zips, manifests, a model description, a passage table beside the model when asked), and a library to put them beside.
+  zips, manifests, a model description, a passage table beside the model when asked, a small update from one pack's
+  model to another's as `package_pack.py --update-from` writes it), and a library to put them beside.
 - **Reached from:** `SemanticPackInstallerTest`, `PendingSemanticPackTest`, `SemanticPackReleasesTest`.
 - **Follows:** Zayit's test helpers.
 - **Tests:** a helper of the tests.
@@ -8619,13 +8642,17 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPackInstallerTest.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 261 lines.
-- **What:** sixteen tests: a bundle in parts unpacked and checked, any part finding the rest, damaged or missing parts,
+- **Size:** 374 lines.
+- **What:** twenty tests: a bundle in parts unpacked and checked, any part finding the rest, damaged or missing parts,
   renamed zips found by what they hold, unzipped folders copied (naming no pack, as the zips' copy of the manifest
   does), a pack of another library release staged, an index of another model or a stray file refused, a model's passage
   table checked as its other files (changed or missing, it is named), staging scheduled, the installed pack read as the
   search opens it, a pack in use with no number named after the newest release when it is that one (its model, lines and
-  library release).
+  library release); a small update staged as the newer pack's model alone, the pack in use and the user's file left as
+  they are, scheduled with its one folder and put in place over the index in use; the files the newer pack has no more
+  left out, and the update checked against its manifest's sha256 and pack; an update of another pack or model than the
+  one in use, or with none in use, refused; a file outside the model's folder refused, and a model the update leaves
+  with a table that is not the one it names.
 - **Reached from:** the JVM tests.
 - **Follows:** Kotlin Test.
 - **Tests:** it is one (unit, on temporary folders).
@@ -8633,12 +8660,14 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/pack/PendingSemanticPackTest.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 233 lines.
+- **Size:** 286 lines.
 - **What:** the staged pack taking the old one's place, a first pack, a failed move put back with the pack kept staged,
   a fresh pack whose second folder cannot go in, a start stopped half way, another release of the library, a failure
   told once and the pack put in place at the next start, a pack dropped at the last of its starts (and a new request's
-  own count), and the wait for a folder in use (`renameWaiting`: waited for, not for a name taken, given up after ten
-  seconds).
+  own count), the wait for a folder in use (`renameWaiting`: waited for, not for a name taken, given up after ten
+  seconds), a small update's model going in alone with the index left where it is, one that cannot go in leaving the
+  model in use (and the same staging dropped when asked for as a whole pack), and a request naming its folders only
+  when it does not bring both (an earlier Pardes's second line read as none).
 - **Reached from:** the JVM tests.
 - **Follows:** Kotlin Test.
 - **Tests:** it is one (unit, on temporary folders).
@@ -8646,12 +8675,13 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPackReleasesTest.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 129 lines.
+- **Size:** 154 lines.
 - **What:** the newest published pack chosen whatever its library release, the installed library's build preferred, a
   pack whose model is of a format the app cannot read left out, the API's list read and the site's when the API cannot
   be, a tag read for its pack, its library release and its model's format (and a tag with a format unknown to the apps
   from before it), a library release the same in a tag and in `release_info`, a pack's manifest read for what it holds
-  (nothing when it cannot be).
+  (nothing when it cannot be), and for the small update it lists to one who holds an earlier pack (none for another
+  pack or model, a release without the file, or a manifest that lists none).
 - **Reached from:** the JVM tests.
 - **Follows:** Kotlin Test.
 - **Tests:** it is one (unit).
@@ -8659,8 +8689,9 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/settings/semantic/SemanticPackCardUiTest.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 139 lines.
-- **What:** the card says how to install a pack while none is in use (only the zips without a connection), offers nothing
+- **Size:** 151 lines.
+- **What:** the card says how to install a pack while none is in use (only the zips without a connection), offers a newer
+  pack that comes as a small update by the update's size, offers nothing
   once one is ready or in use, names the version that waits for the restart and says the one in use is in use until
   then (with a number or without), and comes into view when opened for.
 - **Reached from:** the JVM tests.
@@ -10990,14 +11021,14 @@ the description where something needs saying.
 | `.github/scripts/daf_release.py` | Makes a daf-<n> release's files from pardes-rashi-ocr's layouts: each tractate's layout gzipped, pardes-daf.zip of them all to unpack beside the library, the manifest Pardes for desktop downloads them by (sha256 of each file and of its layout), and the release's tag, title and notes. Each tractate has a version of its own, written in its file's header and in the manifest: 1 at first, one more in a release where its layout is not the one of the release before (--previous, that release's manifest, whose contentSha256 is the layout's without its version), the same otherwise, so that a tractate that did not change is the same file byte for byte; the notes name the tractates that changed, and say where the lines' places were measured: on scans of a later edition that keeps the Vilna Shas's page line for line, from which only each line's break and place were taken. | Pardes's own |
 | `.github/scripts/test_daf_release.py` | The release script's tests, run by hand or by pytest and by daf-release.yml before it builds: a tractate's version goes up only in a release where its layout changed (the other's file the same bytes), the version at the head of the file, a layout that comes with a version of its own the same layout, and every tractate's first version after a release without versions or with none before. | Pardes's own |
 | `.github/workflows/android-release.yml` | Workflow, run by hand only (inputs prerelease and note), that builds Pardes for Android's release APK signed with Pardes's key from the repository's secrets, checks its certificate, the lucene-android API 26 gate and the release dex, and publishes `android-<versionName>-<run>` as the Latest release with the APK, the complete source with SeforimLibrary and the desktop-to-phone transfer scripts. *Note:* The notes come from androidApp/CHANGELOG.md's section for the version, and the run stops without one. Zayit's release and site workflows (deploy.yaml, pages.yaml) are removed here. | Pardes's own |
-| `.github/workflows/android-site.yml` | Workflow that deploys androidApp/site to GitHub Pages with the transfer scripts, both changelogs (changelog.md, changelog-desktop.md) and the releases.json, semantic.json, daf.json, sefaria.json and downloads.json snapshots; runs on pushes to main that touch them, after every successful Android, Desktop, Semantic pack, Daf layouts or Sefaria data release, and by hand. *Note:* The Android updater reads releases.json and changelog.md, Pardes for desktop semantic.json, daf.json and sefaria.json (SemanticPackReleases, DafDownloads, SefariaPack), so their shapes are a contract (its header). | Pardes's own; Zayit's pages.yaml, which deployed Zayit's website/, was removed |
+| `.github/workflows/android-site.yml` | Workflow that deploys androidApp/site to GitHub Pages with the transfer scripts, both changelogs (changelog.md, changelog-desktop.md) and the releases.json, semantic.json, daf.json, sefaria.json and downloads.json snapshots; (semantic.json lists a pack's files the app downloads: the bundle's manifest and parts, and since 2026-12-01 its small updates); runs on pushes to main that touch them, after every successful Android, Desktop, Semantic pack, Daf layouts or Sefaria data release, and by hand. *Note:* The Android updater reads releases.json and changelog.md, Pardes for desktop semantic.json, daf.json and sefaria.json (SemanticPackReleases, DafDownloads, SefariaPack), so their shapes are a contract (its header). | Pardes's own; Zayit's pages.yaml, which deployed Zayit's website/, was removed |
 | `.github/workflows/change-map.yml` | Workflow that runs check_change_map.py --committed on every push and pull request, with the whole history (the map's base must be there): a red run names the files to describe. Its job, Change map, is the check main's ruleset requires, by that name. | Pardes's own |
 | `.github/workflows/daf-release.yml` | Workflow that publishes the daf view's layouts as a release daf-<n> (daf_release.py, after its tests), from this repository's branch daf-layouts, where pardes-rashi-ocr pushes its layouts/*.json, with the manifest of the release before it downloaded for each tractate's version; the notes say what the words are (Wikisource's Gemara under CC BY-SA through Sefaria, the Vilna Rashi and Tosafot) and where the lines' places were measured (scans of a later edition that keeps the Vilna Shas's page), and the files go out under CC BY-SA. | Pardes's own |
 | `.github/workflows/desktop-release.yml` | Workflow, run by hand only, that builds Pardes for desktop through branding/ (Windows x64 GraalVM and arm64 JVM as NSIS, Linux x64 and arm64 as deb, rpm and pacman, macOS Apple Silicon and Intel as dmg and zip), writes Nucleus's latest*.yml update feeds and the complete source, and publishes `desktop-<x.y.z>-<run>` with --latest=false. *Note:* Version and notes from desktop/CHANGELOG.md's top section; GITHUB_REF=refs/tags/v<version> set in the Gradle shell for Versioning. No Zayit secrets, add-ons or Rust installer wrapper; optional Linux GPG and PARDES_FEEDBACK_URL secrets. A build gets 300 minutes, for the Apple Silicon Mac's native image: 2 h 54 for 1.0.9, and 3 h 06 to 3 h 25 in CI for main of 2026-11-18, past the 180 it had. 602 lines. *Note:* From 2026-11-23 to 2026-11-24 each build job took Google's mirror of Maven Central as a fallback, for the kosherkotlin 3.0.5 that Maven Central had stopped serving; it went with the move to 4.0.1, as a build must not fetch a version its author withdrew. | Pardes's own, built as Zayit's deploy.yaml (removed here) builds its platforms |
 | `.github/workflows/feedback-service.yml` | Workflow that tests the feedback service in Miniflare and, with its Cloudflare secrets, masks the account's name, e-mail and workers.dev subdomain, creates the D1 database the first time, applies the migrations, deploys the Worker and sets its admin token; runs by hand and on pushes to main that touch feedback-service/. *Note:* Without the secrets a push only tests. It deploys from main, the default branch (38ba9543), while CLAUDE.md keeps Zayit's line that PRs target master. | Pardes's own |
 | `.github/workflows/sefaria-release.yml` | Workflow, run by hand only (inputs number, dump and note), that builds Sefaria's data for Pardes for desktop from sefaria-data/ with the app's own builder (the test SefariaPackGen, so that the file is the one the app reads) and publishes `sefaria-<n>` (one more than the newest by default) with the data's file gzipped and its manifest, the notes saying what the data is and repeating sefaria-data/NOTICE.txt, --latest=false and then the Android release made the Latest again, as daf-release.yml does. *Note:* No private package's token, as every Pardes build; it refuses a number already released. The data waits for Sefaria's permission (docs/SEFARIA_LESSONS.md): a release publishes it. | Pardes's own |
 | `.github/workflows/semantic-notes.yml` | Workflow, run by hand with a pack's tag (default semantic-2-v3-20261012193827; for a pack whose model is past format 1, also the versions of the apps that read it), that writes a released semantic pack's title and notes again from semantic-model/release_notes.py and the release's manifest, then makes the newest Android release the Latest again. | Pardes's own |
-| `.github/workflows/semantic-release.yml` | Workflow, run by hand with a Kaggle dataset name (default pardes-semantic-pack-2), that downloads a semantic pack file by file from a private Kaggle dataset, checks it against its manifest (sizes, sha256), zips pardes-model/ and pardes.vec.lucene/ for installing by hand, and publishes `semantic-<pack>-<library>` (`semantic-f<format>-<pack>-<library>` when the manifest's modelFormat, checked against pardes-model.json's own format, is past 1: the apps from before that format do not take such a tag for a pack's; such a pack is released only with the versions of the apps that read it, desktop and android, each of which must have a release here, and its notes name them, or as a trial for a testers' build, before those apps are out) with --latest=false, making the Android release the Latest again. *Note:* Secret KAGGLE_API_TOKEN; it refuses a dataset name with an owner and masks the token's account in the log. It installs six beside kaggle, which imports it without asking for it. | Pardes's own |
+| `.github/workflows/semantic-release.yml` | Workflow, run by hand with a Kaggle dataset name (default pardes-semantic-pack-2), that downloads a semantic pack file by file from a private Kaggle dataset, checks it against its manifest (sizes, sha256), zips pardes-model/ and pardes.vec.lucene/ for installing by hand, and publishes `semantic-<pack>-<library>` (`semantic-f<format>-<pack>-<library>` when the manifest's modelFormat, checked against pardes-model.json's own format, is past 1: the apps from before that format do not take such a tag for a pack's; such a pack is released only with the versions of the apps that read it, desktop and android, each of which must have a release here, and its notes name them, or as a trial for a testers' build, before those apps are out) with --latest=false, making the Android release the Latest again. The small updates the manifest lists (`updates`, package_pack.py --update-from: `pardes-semantic.update-from-<N>.tar.zst`) are checked by name, size and sha256 and released with the pack; run again on a pack already released, it adds the updates its dataset has gained and the manifest that lists them, and writes the notes again, only when the bundle is the one released (2026-12-01: the update from pack 6 added to pack 7). *Note:* Secret KAGGLE_API_TOKEN; it refuses a dataset name with an owner and masks the token's account in the log. It installs six beside kaggle, which imports it without asking for it. | Pardes's own |
 
 #### Branding: Pardes for desktop's name, pictures and texts
 
@@ -11338,7 +11369,7 @@ one test added; `siddur-open/README.md`).
 |---|---|---|
 | `semantic-model/NOTICE.md` | The credit of the semantic search's model: Dicta's neodictabert-bilingual-embed under CC BY 4.0, and for a model whose base is Dicta's BEREL 3.0 (as the teacher released as `tuned-f65e398`) BEREL's credit under the Apache License 2.0, whose text travels with such a model, with the paper Dicta ask to cite; what Pardes changed (fine-tuned and distilled when `pardes-model.json` says derived, converted to ONNX with pooling and L2 in the graph, int8), that the vector index was computed with it and that a passage table that comes with a model was learnt from that model alone, and what the models learn from besides the library's texts: Klei Kodesh's index and Torat Emet's dictionary from run 3 on, and from 2026-11-19 the searches users graded in the app and sent with their consent, with, from 2026-11-23, searches they sent without grading, whose results a language model graded, and from 2026-11-24 statements of Mikropedia Talmudit's entries with the passages they cite. A copy of efrul/pardes-semantic's `NOTICE.md`, which travels with every model. Pardes for Android shows it in Settings › רישיונות. | Pardes's own; Dicta's attribution terms |
 | `semantic-model/README.md` | Hebrew note that the model moved on 2026-11-05 to its own repository, efrul/pardes-semantic (its pipeline, tests, results and the models as releases), and what stays here: NOTICE.md and release_notes.py. | Pardes's own |
-| `semantic-model/release_notes.py` | The title and notes of a semantic pack's release, from the pack's manifest: semantic-release.yml publishes a new pack with them and semantic-notes.yml writes them again; they say "the files of the search by meaning", never "a pack"; they credit every model the pack's model started from with its licence (the manifest's bases: Dicta's neodictabert-bilingual-embed under CC BY 4.0, BEREL_3.0 under Apache 2.0, whose text travels with the model), and for a pack whose model is past format 1 they name the first Pardes for desktop and for Android that read it (--desktop, --android), refused without them, or say it is a trial for a testers' build (--trial); for a pack whose model brings a passage table (the manifest's passageTable) they say what it gives. | Pardes's own |
+| `semantic-model/release_notes.py` | The title and notes of a semantic pack's release, from the pack's manifest: semantic-release.yml publishes a new pack with them and semantic-notes.yml writes them again; they say "the files of the search by meaning", never "a pack"; they credit every model the pack's model started from with its licence (the manifest's bases: Dicta's neodictabert-bilingual-embed under CC BY 4.0, BEREL_3.0 under Apache 2.0, whose text travels with the model), and for a pack whose model is past format 1 they name the first Pardes for desktop and for Android that read it (--desktop, --android), refused without them, or say it is a trial for a testers' build (--trial); for a pack whose model brings a passage table (the manifest's passageTable) they say what it gives, and for a pack that comes as a small update to one who holds an earlier pack (the manifest's updates) they say to whom, how small, and how to take it, in the app or from the file. | Pardes's own |
 
 ### Pardes for Android (`androidApp/`)
 
@@ -11472,7 +11503,7 @@ build leaves out for it.
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/ScopeItems.kt` | The search bar's picked books and categories (`ScopeItem`, `ScopeItems`): each once, in the order picked, and the scope they make, in Android's own `SearchScope`. | Android variant of Pardes for desktop's features/search/domain/ScopeItems.kt (same package and names) |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/SearchEntityFinder.kt` | What a search names, for the panel beside its results (`SearchEntityFinder`: a book or an author named exactly, compared by desktop's `searchKey`), `BookDetailsLoader` (categories, authors and their years, main parts, editions), the authors' eras and years (`AUTHOR_ERAS`, `authorYears`) and `plainPersonLinks`. | Port of Zayit 0.6.10's features/search/domain SearchEntityFinder.kt and BookDetailsLoader.kt, and features/author/AuthorScreen.kt's eras |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/SearchService.kt` | `SearchService`: opens desktop's search on the installed library when first used (the full-text engine, the lookup, the acronyms, Pardes's title index and lexicon), inside `HybridSearchEngine` when a semantic pack is beside the library and the device can run it, opens again when the library changes, reports the index's state, and adds `SearchEngine.countFacets`, which stops when cancelled. | Pardes's own, after Pardes for desktop's AppCoreBindings (the search engine, the semantic search, the lookup) |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/SemanticPackManager.kt` | `SemanticPackManager`: the state of the semantic pack card in Settings › ניהול נתונים (the pack beside the library, the newest release) and installing one, downloaded or from picked files, to go in at the next start; one per process, kept alive by `SemanticPackService`. | Port of Pardes for desktop's features/settings/semantic/SemanticPackViewModel |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/SemanticPackManager.kt` | `SemanticPackManager`: the state of the semantic pack card in Settings › ניהול נתונים (the pack beside the library, the newest release, and its small update when the pack in use has one) and installing one, downloaded or from picked files, to go in at the next start; an update that does not fit is refused and the pack whole then offered; one per process, kept alive by `SemanticPackService`. | Port of Pardes for desktop's features/settings/semantic/SemanticPackViewModel |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/SemanticPackService.kt` | Foreground data-sync service that keeps the process alive while `SemanticPackManager` downloads or unpacks a pack of some 2 GB, with the card's wording in its notification. | Pardes's own |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/SemanticSearchSupport.kt` | `SemanticSearchSupport`: whether the device can run the semantic search (a 64-bit process, not a low-memory device), read once at start. | Pardes's own |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/TitleIndex.kt` | Builds Pardes for desktop's title index (books and authors by name) once per library, off the main thread, from the catalog and three queries, as desktop's AppCoreBindings builds it. | Pardes's own; the index's classes are desktop's, compiled unchanged (syncDesktopSearch) |
@@ -11485,9 +11516,9 @@ build leaves out for it.
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/OpenModelSpec.kt` | `OpenModelSpec`: the open model's pardes-model.json (its id, files, cleaner, prefixes and dense weight, of a joint model, format 2, its parts and projection, a passage table and its rule when the model came with one, and the newest format it reads), read with `Files.readAllBytes`, since Android 8 has no `Files.readString`. | Android variant of Pardes for desktop's features/search/semantic/OpenModelSpec.kt (same package and names; changes marked "Android:") |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/VectorIndexBuilder.kt` | The read side of `VectorIndexBuilder`: the vector index's names and `readInfo` (the model it was embedded with, its lines), which the search and the pack installer check; building the index stays a desktop tool. | Android variant of Pardes for desktop's features/search/semantic/VectorIndexBuilder.kt (same package and names; changes marked "Android:"), without the builder |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/InstalledPack.kt` | `InstalledPack`: the semantic pack beside a library as the settings show it, checked as the search opens it, plus `libraryVersion` from release_info.txt. | Android variant of Pardes for desktop's features/search/semantic/pack/InstalledPack.kt (same package and names; changes marked "Android:") |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/PendingSemanticPack.kt` | `PendingSemanticPack`: puts a staged pack's two folders in place at the next start, before the search opens (the old moved aside, the new moved in, the old deleted, rolled back on failure), the request kept in the app's files folder. | Android variant of Pardes for desktop's features/search/semantic/pack/PendingSemanticPack.kt (same package and names; changes marked "Android:") |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/SemanticPackInstaller.kt` | `SemanticPackInstaller` and `PackProblem`: installs a pack into the staging folder beside the library, read part by part as it downloads (sha256 of each) or from files picked with the system picker, with desktop's manifest, model and index checks (a joint model's parts and projection, and a model's passage table too) and its estimate of the room needed. | Android variant of Pardes for desktop's features/search/semantic/pack/SemanticPackInstaller.kt (same package and names; changes marked "Android:") |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/SemanticPackReleases.kt` | `SemanticPackReleases`: the released semantic packs whose model's format this app reads, from the GitHub API or, when it cannot be reached, the site's semantic.json, read with Android's `HttpURLConnection` and the app's user agent. | Android variant of Pardes for desktop's features/search/semantic/pack/SemanticPackReleases.kt (same package and names; changes marked "Android:") |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/PendingSemanticPack.kt` | `PendingSemanticPack`: puts a staged pack's two folders in place at the next start, before the search opens (the old moved aside, the new moved in, the old deleted, rolled back on failure), or of a small update the model's folder alone, as the request names (`Request.folders`, as desktop since 2026-12-01), the request kept in the app's files folder. | Android variant of Pardes for desktop's features/search/semantic/pack/PendingSemanticPack.kt (same package and names; changes marked "Android:") |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/SemanticPackInstaller.kt` | `SemanticPackInstaller` and `PackProblem`: installs a pack into the staging folder beside the library, read part by part as it downloads (sha256 of each) or from files picked with the system picker, with desktop's manifest, model and index checks (a joint model's parts and projection, and a model's passage table too) and its estimate of the room needed; a small update of the pack in use (`Source.Update`, as desktop since 2026-12-01) is read as it downloads or from the one file picked, and stages the model's folder alone, from the model in use and the update's files over it, checked against the index in use. | Android variant of Pardes for desktop's features/search/semantic/pack/SemanticPackInstaller.kt (same package and names; changes marked "Android:") |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/SemanticPackReleases.kt` | `SemanticPackReleases`: the released semantic packs whose model's format this app reads, from the GitHub API or, when it cannot be reached, the site's semantic.json, read with Android's `HttpURLConnection` and the app's user agent; `updateOf`, the small update a pack's manifest lists for the pack in use, as desktop since 2026-12-01. | Android variant of Pardes for desktop's features/search/semantic/pack/SemanticPackReleases.kt (same package and names; changes marked "Android:") |
 
 #### The code: the app's own update (update/)
 
@@ -11585,7 +11616,7 @@ build leaves out for it.
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/settings/DbDeltaUpdateSection.kt` | `DbDeltaUpdateSection`, the incremental update card: its status, a progress bar while a phase runs, "check for updates", the update found with its size and the metered-network warning, "הורד עכשיו", cancel until the database part is committed, and dismiss. | Port of desktop 0.6.10's features/settings/dbupdate/DbDeltaUpdateSection.kt, its English literals in Hebrew |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/settings/LibraryLocationSection.kt` | "מיקום הספרייה": where the library is (the phone or a memory card), moving it to the other place with its progress and cancel, and switching to, or deleting, a library found in the other place. | Pardes's own; sizes counted as desktop's LibraryLocation.size, with the semantic pack |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/settings/LicencesSettings.kt` | Settings › רישיונות: Pardes's licence (the repository's AGPL-3.0 with §7b) and the credits of everything the APK carries (libraries, icons, fonts, the model, Klei Kodesh's and other data, the stars, the Temple painting), each licence text opened offline from assets/licenses (`LicenceDoc`, `Credit`), the Creative Commons ones online. *Note:* The Bona Nova SC credit says 2017; its OFL text says 2020. | Pardes's own (desktop has no such page) |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/settings/SemanticPackSection.kt` | `SemanticPackSection`, the semantic search card in Settings › ניהול נתונים: the files beside the library and their version, download or import (files picked together), progress, problems, the room an install needs, "לפתוח את המסך הזה בכל הפעלה", framed and scrolled into view when the settings open on it; hidden where the device cannot run it. | Port of Pardes for desktop's features/settings/semantic/SemanticPackCard |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/settings/SemanticPackSection.kt` | `SemanticPackSection`, the semantic search card in Settings › ניהול נתונים: the files beside the library and their version, download or import (files picked together), a newer pack offered as a small update by the update's size, progress, problems, the room an install needs, "לפתוח את המסך הזה בכל הפעלה", framed and scrolled into view when the settings open on it; hidden where the device cannot run it. | Port of Pardes for desktop's features/settings/semantic/SemanticPackCard |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/settings/SemanticPackStrings.kt` | `SemanticPackStrings`, the semantic card's and its notification's texts (desktop's `semantic_pack_*` and `semantic_problem_*`), with Android's own lines for picking files and the library's storage. *Note:* Text for users in Kotlin constants, where Zayit keeps it in strings.xml. | Pardes for desktop's strings.xml semantic keys, with Android's additions |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/settings/SettingsComponents.kt` | The settings pages' controls: the page column, `SettingsCard` (marked with an accent border when opened for it), `SettingCheckCard`, check rows, labelled controls, action rows, `ZDropdown`, `ZTextField`, the error banner, links and `MarkdownText`. *Note:* `ErrorBanner` and `MarkdownText` repeat onboarding/OnboardingComponents.kt's. | Port of desktop 0.6.10's settings components (SectionCard, SettingCard, the dropdowns) |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/settings/SettingsPages.kt` | The settings pages: כללי (the app's header card with the update's banner and line, the three checkbox cards, and Android's automatic update check at start), תצוגה, פרופיל, and גופנים (each font with a verse preview). | Port of desktop 0.6.10's features/settings/ui GeneralSettingsScreen, DisplaySettingsScreen, ProfileSettingsScreen and FontsSettingsScreen |

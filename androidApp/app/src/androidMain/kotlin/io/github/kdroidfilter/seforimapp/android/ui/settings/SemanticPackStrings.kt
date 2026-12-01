@@ -20,6 +20,7 @@ internal object SemanticPackStrings {
     const val unreadable = "אי אפשר לקרוא את הקבצים (%1\$s), ולכן החיפוש לפי משמעות כבוי."
     const val checking = "בודק אם יש קבצים להורדה…"
     const val available = "גרסה %1\$s של הקבצים זמינה להורדה: %2\$s, ובזמן ההתקנה צריך %3\$s פנויים."
+    const val availableUpdate = "גרסה %1\$s של הקבצים זמינה כעדכון קטן של הגרסה המותקנת: %2\$s להורדה."
     const val upToDate = "זו הגרסה האחרונה של הקבצים."
     const val noneYet = "עוד אין קבצים להורדה."
     const val unreachable = "אין כרגע חיבור ל־GitHub, ולכן אי אפשר להוריד מכאן."

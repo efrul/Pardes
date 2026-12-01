@@ -74,6 +74,30 @@ class SemanticPackReleasesTest {
     }
 
     @Test
+    fun `a pack comes as a small update to one who holds the pack its manifest lists one from`() {
+        val update = PackUpdate(6, "pardes-semantic.update-from-6.tar.zst", 15_638_201, "55ab")
+        val listed = release("semantic-f2-7-v3-20261012193827", extra = listOf(update.file))
+        val pack = assertNotNull(SemanticPackReleases.select(listOf(listed), null))
+        val manifest =
+            """{"formatVersion":1,"pack":7,"model":"joint@test","library":"v3-20261012193827","lines":7,"passageTable":true,""" +
+                """"updates":[{"from":6,"file":"${update.file}","size":${update.size},"sha256":"${update.sha256}"}]}"""
+        val releases = SemanticPackReleases { manifest }
+
+        assertEquals(update, runBlocking { releases.updateOf(pack, installed = 6, model = "joint@test") })
+        // Another pack in use, or the same number of another model: the pack whole
+        assertNull(runBlocking { releases.updateOf(pack, installed = 5, model = "joint@test") })
+        assertNull(runBlocking { releases.updateOf(pack, installed = 6, model = "student@test/pardes-clean-1") })
+        // The release without the update's file, a manifest that lists none, and one that can't be read
+        val without = assertNotNull(SemanticPackReleases.select(listOf(release("semantic-f2-7-v3-20261012193827")), null))
+        assertNull(runBlocking { releases.updateOf(without, installed = 6, model = "joint@test") })
+        val plain = """{"formatVersion":1,"pack":7,"model":"joint@test","library":"v3-20261012193827","lines":7}"""
+        assertNull(runBlocking { SemanticPackReleases { plain }.updateOf(pack, installed = 6, model = "joint@test") })
+        assertNull(runBlocking { SemanticPackReleases { throw IOException("HTTP 404") }.updateOf(pack, 6, "joint@test") })
+        // The update is not counted in what the pack whole downloads
+        assertEquals(PART_BYTES * 2, pack.bundleBytes)
+    }
+
+    @Test
     fun `the API's list is read, and the site's when the API can't be`() {
         val api =
             """[{"tag_name":"semantic-2-v3-20261012193827","draft":false,"prerelease":false,"html_url":"page",""" +
@@ -110,6 +134,7 @@ class SemanticPackReleasesTest {
         draft: Boolean = false,
         prerelease: Boolean = false,
         manifest: Boolean = true,
+        extra: List<String> = emptyList(),
     ) = SemanticPackReleases.Release(
         tag = tag,
         draft = draft,
@@ -120,7 +145,7 @@ class SemanticPackReleasesTest {
                 SemanticPackReleases.Asset("${SemanticPack.BUNDLE_NAME}.part02", PART_BYTES, "u2"),
                 SemanticPackReleases.Asset(SemanticPack.MODEL_ZIP, PART_BYTES, "u3"),
                 if (manifest) SemanticPackReleases.Asset(SemanticPack.MANIFEST_NAME, 900, "u4") else null,
-            ),
+            ) + extra.map { SemanticPackReleases.Asset(it, PART_BYTES, "u-$it") },
     )
 
     private companion object {

@@ -75,6 +75,8 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   - **Android's unit tests did not compile on 2026-12-01**, before this change: three of desktop's tests copied there
     name what Android's variants lack (`SessionViews`, `PendingSemanticPack.renameWaiting`,
     `SemanticPackReleases.infoOf`). To run the others, leave those three out of `syncDesktopSemanticTests` for the run.
+    Android's `PendingSemanticPack` also drops a staged pack that can't go in, where desktop keeps it for the next
+    start: the cases of desktop's `PendingSemanticPackTest` that assert the keeping can't pass there.
 - Gradle can't resolve the Kotlin plugin through the plugins portal in the cloud container: compile the semantic
   package with a standalone kotlinc (`kotlin-compiler-embeddable` from Maven Central) plus SeforimLibrary's
   `search/` types, and let the PR's CI run Gradle.
@@ -142,6 +144,24 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   pack works on every library release and is never refused for another), downloaded or imported from the release's files, unpacked beside the library and swapped in at the next start; while
   none is in use, every start opens the settings on that card, which says how to install one (`SemanticPackPrompt`);
   `docs/SEMANTIC_PLAN.md` has the plan and its state.
+- **A pack's small update** (2026-12-01; `PackUpdate`, `package_pack.py --update-from`): a pack that differs from an
+  earlier one by files of its model alone, its index the same file for file, also brings
+  `pardes-semantic.update-from-<N>.tar.zst`, listed in the manifest's `updates`: its description first
+  (`pardes-update.json`), then the model's files that changed. An app that holds pack N downloads it in place of the
+  bundle (pack 7 from pack 6: 16 MB of 1.93 GB), stages the model alone, from the model in use and the update over it,
+  checks it against the index in use, and swaps the model's folder alone at the next start
+  (`PendingSemanticPack.Request.folders`). An update that does not fit is refused, and the whole pack is offered: never
+  download 1.9 GB behind a 16 MB offer.
+  - To add one to a pack already released: `package_pack.py --verify <pack> --model … --index … --update-from <the
+    earlier pack, unpacked as installed>`, upload the pack's folder to its dataset again, and run `semantic-release.yml`
+    on the same dataset: it adds the update's file and the manifest to the release and writes the notes again, only
+    when the bundle is the one released.
+  - Before asking a user to download a pack again, compare it with the one they hold: pack 7 was announced as a 1.9 GB
+    download for a 25 MB table, and the user had to ask why.
+  - Kaggle unpacks `.zip`, `.tar` and `.tar.gz` uploads, not `.tar.zst`: an update is a `.tar.zst`, as the bundle.
+  - The site's `semantic.json` lists only the files whose names start with `pardes-semantic.` (`android-site.yml`,
+    which a `workflow_run` runs from `main`'s copy): until the change is on `main`, an app that reads the site's list
+    sees no update and is offered the whole pack.
 - A pack whose model is past format 1 (the manifest's `modelFormat`, which `package_pack.py` takes from
   `pardes-model.json`) is tagged `semantic-f<format>-<pack>-<library>`. An app from before that format does not take
   such a tag for a pack's (`SemanticPack.parseTag`), so it keeps the newest pack it reads instead of downloading 2 GB it

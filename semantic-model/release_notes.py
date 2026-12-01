@@ -11,7 +11,9 @@ search by meaning" and their version, never "a pack".
 A pack whose model is past format 1 (the manifest's modelFormat) is read only by the Pardes that knows the format: its
 notes say from which versions, --desktop and --android, and are refused without them. Before those versions are out,
 such a pack may be released for a testers' build (--trial): the released apps do not see its tag, and its title and
-notes say it is a trial. A pack whose model brings a passage table (the manifest's passageTable) says what it gives.
+notes say it is a trial. A pack whose model brings a passage table (the manifest's passageTable) says what it gives,
+and a pack that comes as a small update to one who holds an earlier pack (the manifest's updates, package_pack.py
+--update-from) says to whom, how small, and how to take it.
 The models the pack's model
 started from (the manifest's bases, Dicta's neodictabert-bilingual-embed when it names none) are each credited with
 their licence, as pardes-model/NOTICE.md credits them.
@@ -42,7 +44,7 @@ NOTES = """\
 **בלי חיבור ל־GitHub מתוך פרדס**
 מורידים בדפדפן, גם במחשב אחר, רק את שני קובצי ה־zip: `pardes-model.zip` ו־`pardes.vec.lucene.zip`. באותו מסך לוחצים **ייבוא מקבצים…** ובוחרים אחד מהם. שאר הקבצים כאן הם בשביל ההורדה מתוך פרדס.
 
-**התקנה ידנית**
+{updates}**התקנה ידנית**
 1. סוגרים את פרדס.
 2. מוחקים מתיקיית הספרייה את התיקיות הישנות `pardes-model` ו־`pardes.vec.lucene`, אם יש. מחליפים את שתיהן יחד: מודל ואינדקס מגרסאות שונות לא עובדים זה עם זה.
 3. פורסים את שני קובצי ה־zip לתיקיית הספרייה, ליד `seforim.db`. הגדרות › ניהול נתונים › מיקום הספרייה מראה איפה היא.
@@ -61,6 +63,13 @@ NOTES = """\
 # A pack whose model brings a passage table (the manifest's passageTable, pardes-semantic's highlight_table.py)
 TABLE = ("- טבלת קטעים (`passage-table.bin`, בתוך `pardes-model`): בעזרתה ההדגשה לפי משמעות מופיעה יחד עם התוצאות בשורות "
          "שהטבלה בטוחה בהן, והמודל משלים אחריה את שאר השורות. גרסה של פרדס שלא מכירה את הטבלה מתעלמת ממנה.\n")
+
+# A pack that comes as a small update to one who holds an earlier pack (the manifest's updates): only the model's files
+# that changed, the index stays the installed one
+UPDATE = ("**מי שגרסה {base} של הקבצים כבר מותקנת אצלו**\n"
+          "פרדס מוריד רק עדכון קטן, {size}, במקום כל הקבצים: באותו מסך לוחצים **עדכון לגרסה {pack}**. בלי חיבור ל־GitHub "
+          "מתוך פרדס מורידים בדפדפן רק את `{file}`, ובוחרים אותו ב**ייבוא מקבצים…**. גרסה של פרדס שעוד לא מכירה עדכונים "
+          "קטנים מורידה את כל הקבצים.\n\n")
 
 READERS = "לפרדס למחשב ולפרדס לאנדרואיד 0.6.0 ומעלה."
 READERS_FROM = ("לפרדס למחשב {desktop} ומעלה ולפרדס לאנדרואיד {android} ומעלה. גרסה ישנה יותר של פרדס לא קוראת את הקבצים "
@@ -97,6 +106,16 @@ def travels(bases: list[str]) -> str:
     return " ואת ".join(files)
 
 
+def megabytes(size: int) -> str:
+    return f"{max(1, round(size / 1e6))}MB"
+
+
+def updates(manifest: dict) -> str:
+    """How one who holds an earlier pack takes this one, for each update the manifest lists."""
+    return "".join(UPDATE.format(base=update["from"], size=megabytes(update["size"]), pack=manifest["pack"],
+                                 file=update["file"]) for update in manifest.get("updates", []))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("manifest", help="the pack's pardes-semantic.tar.zst.manifest.json")
@@ -127,7 +146,7 @@ def main() -> None:
     values = {"pack": manifest["pack"], "model": manifest["model"], "dimension": manifest["dimension"],
               "library": manifest["library"], "lines": f"{manifest['lines']:,}", "readers": readers,
               "models": models(bases), "licence": licence(bases), "travels": travels(bases),
-              "table": TABLE if manifest.get("passageTable") else ""}
+              "table": TABLE if manifest.get("passageTable") else "", "updates": updates(manifest)}
     print(NOTES.format(**values), end="")
 
 
