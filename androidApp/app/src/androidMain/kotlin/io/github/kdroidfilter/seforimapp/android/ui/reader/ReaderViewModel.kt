@@ -49,6 +49,9 @@ enum class ReaderPane(val title: String) {
     Sources("מקורות"),
     Notes("הערות"),
     BookInfo("פרטי הספר"),
+
+    // Every match of the find, while it is open (Pardes desktop's FindResultsPane)
+    FindResults(FIND_RESULTS_PANE),
 }
 
 /** A request to bring a line into view; [top] puts it at the top (a TOC jump), else only when hidden. */
@@ -1079,12 +1082,31 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
      */
     fun openFind(query: String? = null, focus: Boolean = true) {
         _state.update { it.copy(find = it.find.copy(open = true, query = query ?: it.find.query, focusRequest = it.find.focusRequest + if (focus) 1 else 0)) }
+        // Pardes desktop: the results pane with the find, as the user left it
+        if (app.prefs.findResultsShown.value && ReaderPane.FindResults !in _state.value.panes) showPane(ReaderPane.FindResults)
         recomputeFind()
     }
 
     fun closeFind() {
         findJob?.cancel()
         _state.update { it.copy(find = it.find.copy(open = false, current = null)) }
+        closePane(ReaderPane.FindResults)
+    }
+
+    /** Pardes desktop's results pane of the find (FindResultsSettings): shown or hidden while a find is open, for every tab. */
+    fun toggleFindResults() {
+        val shown = ReaderPane.FindResults !in _state.value.panes
+        app.prefs.setFindResultsShown(shown)
+        if (shown) showPane(ReaderPane.FindResults) else closePane(ReaderPane.FindResults)
+    }
+
+    /** A line of the results pane ([lineIndex]): its first match, the text taken to it (Pardes desktop's BookFindHub.goTo). */
+    fun goToFindLine(lineIndex: Int) {
+        val f = _state.value.find
+        val matches = f.results?.takeIf { f.resultsQuery == f.query } ?: return
+        val match = matches.nextAfterLine(lineIndex - 1, forward = true)?.takeIf { it.lineIndex == lineIndex } ?: return
+        ensureLoaded(match.lineIndex)
+        _state.update { it.copy(find = it.find.copy(current = match), scrollRequest = ScrollRequest(match.lineIndex, match.lineId, top = false)) }
     }
 
     fun setFindQuery(query: String) {

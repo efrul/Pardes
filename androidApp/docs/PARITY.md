@@ -269,12 +269,12 @@ desktop as it is (the bar's suggestions). Ported on 2026-12-01:
 | The passage beside the results read as a book (`a5d9d1ec`): its text selected under the reader's menu of what a passage not opened can do, 30 more lines past an end up to 600, a tap on a line opening the book once no second tap follows | **Ported** for the tablets' preview: `ui/search/PassageReading.kt` (desktop's reading; the reader's selection, its bar and sheet with the passage's actions, `SelectionMenuSpec.only`); its lines in a list keyed by line, so lines added before keep what is read in place. A link in it opens only itself (`9bebe0e0`) already: a link's click is not the line's on Android |
 | "More from it" shows the book alone, and the way back brings the tabs picked back (`a8d625e1`) | **Ported**: `SearchViewModel.showMoreFromBook` and `backFromBook`. Its other half (one book's screen only for a book checked alone) needs desktop's tree of books with checks, which Android has not |
 | The find in a book: a maqaf, a paseq or a run of spaces between two words found by the query's space (`f236a01e`: כה אמר finds כֹּה־אָמַר and כֹּה ׀ אָמַר) | **Ported**: `ReaderText.kt`'s matching (desktop's HebrewSearch.kt port), with desktop's `FindWordBreaksTest` |
+| The find in a book: every match in a pane, under the contents' entries by their places, each line's piece and count, by meaning the passage closest in bold, the current line kept in view, a line gone to, the entries searched (`ec08be05`, `0e92d00e`, `705bc172`, `9f3c09fc`) | **Ported**: `ui/reader/FindResultsPane.kt` (desktop's rows, pieces and places word for word), its toggle first of the find bar's actions, kept for every tab under desktop's `find_results.shown`; on a tablet on the text's start side, on a phone one of the panes under the text while the find is open; desktop's tests of them. Its keys (up and down, Enter, Escape) have no touch counterpart |
 
 Not ported yet, in the order planned:
 
 | Desktop | Why not yet |
 |---|---|
-| The find in a book: every match in a pane beside the text, under the contents' entries, searched, by meaning in bold (`ec08be05`, `0e92d00e`, `705bc172`) | Next |
 | A search's tree of books, the whole library with checks that are the tabs' marks (`9c56b4ac`, `8494d481`, `7fd52aa2`, `3d9693cb`), and one book's screen only for a book checked alone there (`a8d625e1`) | After the find: the tabs and the bar's chips do it on a phone; a tablet's pane could hold it |
 | Sefaria's topics, sages, sugyot and Krupnik's dictionary, its pack, its Home widgets, the search's area and its common sources (`f80c87c3` … `2ec10632`, desktop 1.0.12) | Large: after the above |
 | The daf view (צורת הדף: desktop 1.0.7 to 1.0.11), the scans, a book's own pages | Large: after Sefaria |

@@ -68,6 +68,10 @@ class AppPrefs(context: Context) {
     private val _showWallpaper = MutableStateFlow(sp.getBoolean(KEY_WALLPAPER, true))
     val showWallpaper: StateFlow<Boolean> = _showWallpaper.asStateFlow()
 
+    /** Pardes desktop's FindResultsSettings: the find's results in a pane beside the text, for every tab (request 55). */
+    private val _findResultsShown = MutableStateFlow(sp.getBoolean(KEY_FIND_RESULTS, false))
+    val findResultsShown: StateFlow<Boolean> = _findResultsShown.asStateFlow()
+
     /** Pardes desktop's HomeLogoSettings: the Home's big name above its search bar (request 67 of its stage 3). */
     private val _showHomeLogo = MutableStateFlow(sp.getBoolean(KEY_HOME_LOGO, true))
     val showHomeLogo: StateFlow<Boolean> = _showHomeLogo.asStateFlow()
@@ -257,6 +261,11 @@ class AppPrefs(context: Context) {
         sp.edit().putBoolean(KEY_WALLPAPER, show).apply()
     }
 
+    fun setFindResultsShown(shown: Boolean) {
+        _findResultsShown.value = shown
+        sp.edit().putBoolean(KEY_FIND_RESULTS, shown).apply()
+    }
+
     fun setShowHomeLogo(show: Boolean) {
         _showHomeLogo.value = show
         sp.edit().putBoolean(KEY_HOME_LOGO, show).apply()
@@ -368,6 +377,7 @@ class AppPrefs(context: Context) {
         _showNikud.value = true
         _showWallpaper.value = true
         _showHomeLogo.value = true
+        _findResultsShown.value = false
         _closeTreeOnOpen.value = false
         _keepScreenOn.value = true
         _persistSession.value = true
@@ -427,6 +437,8 @@ class AppPrefs(context: Context) {
         private const val KEY_LINE_HEIGHT = "line_height"
         private const val KEY_WALLPAPER = "show_home_wallpaper"
         private const val KEY_HOME_LOGO = "home_logo.shown"
+        // Desktop's key; not in a backup, as on desktop (how this device lays its panes)
+        private const val KEY_FIND_RESULTS = "find_results.shown"
         private const val KEY_CLOSE_TREE = "close_tree_on_new_book"
         private const val KEY_SCREEN_ON = "keep_screen_awake_on_book"
         private const val KEY_PERSIST_SESSION = "persist_session"

@@ -424,6 +424,9 @@ fun ReaderScreen(
                     onNext = { vm.navigateFind(true, vm.lines[listState.firstVisibleItemIndex]?.lineIndex ?: listState.firstVisibleItemIndex) },
                     onClose = vm::closeFind,
                     onToggleSmart = if (findToggle) vm::toggleFindSmart else null,
+                    // Pardes desktop's pane of every match; under 300dp (Jelly Star) the field keeps its room
+                    resultsShown = ReaderPane.FindResults in state.panes,
+                    onToggleResults = if (compactFind) null else vm::toggleFindResults,
                     compact = compactFind,
                     // Phone: the bar spans the text, on a band of the card's colour, so the text scrolls under a clean
                     // edge rather than showing slivers of a line around the bar (the text makes room for the band)
@@ -753,6 +756,7 @@ private fun WideReader(
     var notesW by rememberSaveable { mutableFloatStateOf(300f) }
     var targumW by rememberSaveable { mutableFloatStateOf(300f) }
     var detailsW by rememberSaveable { mutableFloatStateOf(280f) }
+    var findW by rememberSaveable { mutableFloatStateOf(300f) }
     var referencesW by rememberSaveable { mutableFloatStateOf(400f) }
     var bottomH by rememberSaveable { mutableFloatStateOf(0.42f) }
     var sourcesShare by rememberSaveable { mutableFloatStateOf(0.34f) }
@@ -761,6 +765,8 @@ private fun WideReader(
     val showSources = ReaderPane.Sources in state.panes
     val showReferences = ReaderPane.References in state.panes
     val showNotes = ReaderPane.Notes in state.panes
+    // Pardes desktop's pane of every match of the find, on the text's start side while the find is open
+    val showFindResults = ReaderPane.FindResults in state.panes && state.find.open && book != null
     val showDetails = bookDetails && book != null
     // The side panes give way so the text keeps at least 42% of the room between the rails (an 840dp tablet with the
     // TOC and book details open left it ~150dp); the stored widths stay as dragged
@@ -768,7 +774,7 @@ private fun WideReader(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val room = maxWidth.value - 12f - 2 * ((if (compactRails) 48f else 64f) + 6f)
         val side = (if (state.showTree) treeW + 8f else 0f) + (if (state.showToc && book != null) tocW + 8f else 0f) +
-            (if (showNotes && book != null) notesW + 8f else 0f) + (if (showReferences) referencesW + 8f else 0f) +
+            (if (showNotes && book != null) notesW + 8f else 0f) + (if (showFindResults) findW + 8f else 0f) + (if (showReferences) referencesW + 8f else 0f) +
             (if (showTargum) targumW + 8f else 0f) + (if (showDetails) detailsW + 8f else 0f)
         val fit = if (side > 0f && room - side < room * 0.42f) ((room * 0.58f) / side).coerceIn(0.3f, 1f) else 1f
         Row(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 6.dp)) {
@@ -812,6 +818,12 @@ private fun WideReader(
                     }
                 }
                 SplitHandle(vertical = false) { d -> notesW = (notesW - d / fit).coerceIn(220f, 480f) }
+            }
+            if (showFindResults) {
+                Island(Modifier.width((findW * fit).dp).fillMaxHeight()) {
+                    FindResultsPane(vm, state, Modifier.fillMaxSize()) { search -> PaneHeader(FIND_RESULTS_PANE, vm::toggleFindResults) { search() } }
+                }
+                SplitHandle(vertical = false) { d -> findW = (findW - d / fit).coerceIn(220f, 480f) }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
                 val total = maxHeight
@@ -1254,6 +1266,7 @@ private fun PhoneBody(
                         if (book.hasSourceConnection) add(ReaderPane.Sources)
                         add(ReaderPane.Notes)
                         add(ReaderPane.BookInfo)
+                        if (state.find.open) add(ReaderPane.FindResults)
                     }
                     val tabs: @Composable () -> Unit = { PhonePaneTabs(shown, kinds, vm::showPane, vm::closePhonePane, dragModifier) }
                     when (shown) {
@@ -1265,6 +1278,12 @@ private fun PhoneBody(
                         ReaderPane.BookInfo -> Column(Modifier.fillMaxSize()) {
                             tabs()
                             BookDetailsPane(vm, onOpenPart = { onOpenBookAt(vm.bookId, it) }, onOpenAuthor = onOpenAuthor)
+                        }
+                        ReaderPane.FindResults -> FindResultsPane(vm, state, Modifier.fillMaxSize()) { search ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.weight(1f)) { tabs() }
+                                search()
+                            }
                         }
                     }
                 }
