@@ -1,13 +1,20 @@
 package io.github.kdroidfilter.seforimapp.features.home.widgets.study
 
+import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,16 +73,24 @@ internal fun BooksRows(
                 Choice("הכול", chosen.size == books.size) { extras.chosen = books.mapTo(LinkedHashSet()) { it.id } }
                 Choice("נקה", false) { extras.chosen = emptySet() }
             }
-            LazyColumn(Modifier.fillMaxWidth().height(BOOKS_LIST_HEIGHT.dp).testTag("study-books")) {
-                items(books, key = { it.id }) { book ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Checkbox(
-                            checked = book.id in chosen,
-                            onCheckedChange = { on -> extras.chosen = if (on) chosen + book.id else chosen - book.id },
-                        )
-                        Text(if (book.isBaseBook) "${book.title} (ספר יסוד)" else book.title)
+            // The list scrolls under a scrollbar at the end, as the other lists do
+            val listState = rememberLazyListState()
+            Box(Modifier.fillMaxWidth().height(BOOKS_LIST_HEIGHT.dp)) {
+                LazyColumn(Modifier.fillMaxSize().padding(end = 12.dp).testTag("study-books"), state = listState) {
+                    items(books, key = { it.id }) { book ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Checkbox(
+                                checked = book.id in chosen,
+                                onCheckedChange = { on -> extras.chosen = if (on) chosen + book.id else chosen - book.id },
+                            )
+                            Text(if (book.isBaseBook) "${book.title} (ספר יסוד)" else book.title)
+                        }
                     }
                 }
+                VerticalScrollbar(
+                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                    adapter = rememberScrollbarAdapter(listState),
+                )
             }
             Hint("מפרשים נכללים רק אם סימנת אותם")
         }
@@ -159,12 +174,6 @@ internal fun TrackingRows(extras: PlanExtras) {
                     TrackingMode.FULL -> "מדווחים בכל יום: הושלם, חלקית או לא; יום שלא דווח לא נספר"
                 },
             )
-        }
-    }
-    FormRow("שעת התחלה") {
-        Column {
-            TextField(extras.timeField, Modifier.width(96.dp).testTag("study-time"), placeholder = { Text("06:30") })
-            Hint("ביום הראשון, מהשעה הזו")
         }
     }
     FormRow("היום מתחלף") {

@@ -10149,7 +10149,8 @@ its book or category is found in one field as the search's bar finds them, with 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyWidget.kt`
 
 - **Feature:** Daily study plans.
-- **Size:** 606 lines.
+- **Since 2026-12-01:** the stop (where an evolving plan stopped), the history and the edit buttons are stacked in one column on hover, so they take no width beside the card; the stop moved from beside the card into that column.
+- **Size:** 608 lines.
 - **What:** the Home widget `StudyWidget` ("הלימוד שלי", 6×4 cells, from 4×3 to 12×8) and its card `StudyCard`: a row
   for each plan with the box ticked once the day's part is learnt, the book, the part, its pace, its day of study and a
   bar of how far into the book it reaches, a pencil on hover to edit it, and "+ תוכנית חדשה"; `shownPlan` reads a plan's
@@ -10193,7 +10194,7 @@ its book or category is found in one field as the search's bar finds them, with 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPlanEditor.kt`
 
 - **Feature:** Daily study plans.
-- **Size:** 778 lines.
+- **Size:** 776 lines.
 - **What:** since 2026-12-01 the editor's rows scroll under a `VerticalScrollbar` at the end, as the dropdowns' lists do (the bar was missing). `StudyPlanEditor`, a plan's editor in a window of its own (`JewelDecoratedDialog`, as `WidgetOptionsDialog`):
   the book or the category studied ("לומדים", request 64 of stage 3), found in one field as the search's bar finds them
   (`SourceField`, in `StudySourceField.kt`: the split of 2026-11-22 for `detekt.yml` and request 74's marking of its
@@ -10401,7 +10402,8 @@ says (2026-12-01); a tab restored keeps its own view. Hooks: `BookContentViewMod
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPlanSettings.kt`
 
 - **Feature:** Daily study plans (the daily portion's upgrade).
-- **Size:** 234 lines.
+- **Since 2026-12-01:** the books list (`BooksRows`) scrolls under a `VerticalScrollbar` at its end, as the other lists do; the start-time row ("שעת התחלה") is no longer shown, its value is kept as it was.
+- **Size:** 243 lines.
 - **What:** the editor's rows for what a plan holds besides: `NameRows`, `BooksRows` (the books of a category with a box each, "ספרי יסוד",
   "הכול", "נקה"; the commentaries only when ticked), `EndRow` ("מסיימים ב־", a unit or the content's end), `CustomUnitRows`
   ("יחידה משלי": so many lines, with a name), `TrackingRows` (the three ways to report, the start time) and `StatusRow`

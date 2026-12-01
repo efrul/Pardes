@@ -532,17 +532,17 @@ private fun PlanRow(
                 }
             }
         }
-        // Where an evolving plan's day stopped: the next day goes on from there
-        if (plan.plan.evolving && part is DayPart.Part) {
-            IconButton(
-                onClick = { onStop(plan) },
-                modifier = Modifier.size(24.dp).alpha(if (hovered) 1f else 0f).testTag("study-stop-${plan.plan.id}"),
-            ) {
-                Icon(AllIconsKeys.Actions.Checked, contentDescription = "סמן איפה עצרת", tint = info)
-            }
-        }
-        // The history's way above the edit button, small and shown on hover as it is, taking no width of its own
+        // The stop, the history and the edit button, small and shown on hover, stacked so they take no width beside the card
         Column {
+            // Where an evolving plan's day stopped: the next day goes on from there
+            if (plan.plan.evolving && part is DayPart.Part) {
+                IconButton(
+                    onClick = { onStop(plan) },
+                    modifier = Modifier.size(24.dp).alpha(if (hovered) 1f else 0f).testTag("study-stop-${plan.plan.id}"),
+                ) {
+                    Icon(AllIconsKeys.Actions.Checked, contentDescription = "סמן איפה עצרת", tint = info)
+                }
+            }
             if (plan.history.isNotEmpty()) {
                 IconButton(
                     onClick = { onHistory(plan.plan) },
