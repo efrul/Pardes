@@ -423,6 +423,13 @@
     <string name="book_daf_adjust">התאמת העמוד</string>
     <string name="book_daf_adjust_tooltip">התאמת העמוד: סגנון העמוד, גודל האותיות, הטורים, התרגום וצורת העמוד, לכל הספרים או לספר הזה</string>
     <string name="book_daf_own_style">סגנון משלו לספר „%1$s”</string>
+    <!-- Pardes: when a book opened anew opens in the daf -->
+    <string name="daf_open_title">פתיחה בצורת הדף</string>
+    <string name="daf_open_description">ספר שנפתח מחדש, ממסך הבית, מעץ הספרים, מחיפוש, מקישור או מתוכנית לימוד, נפתח בצורת הדף שלו: מסכת בצורת הדף של הגמרא, וספר אחר בעמודים שלו אם הם מופעלים. ספר שאין לו צורת דף נפתח כטקסט. באפשרות אף פעם, כל ספר נפתח כטקסט.</string>
+    <string name="daf_open_label">נפתח בצורת הדף</string>
+    <string name="daf_open_last">כשזו הבחירה האחרונה</string>
+    <string name="daf_open_always">תמיד</string>
+    <string name="daf_open_never">אף פעם</string>
     <string name="daf_selection_title">סימון הבחירה בדף</string>
     <string name="daf_selection_description">איך הדף מסמן את מה שנבחר, בצורת הדף של הגמרא ובעמודים של שאר הספרים: בהדגשה מאחורי המילים, או בפס בצד השורות כמו בתצוגת הטקסט. המילים שמפרש מצטט מודגשות תמיד.</string>
     <string name="daf_selection_selected">הקטע הנבחר</string>
