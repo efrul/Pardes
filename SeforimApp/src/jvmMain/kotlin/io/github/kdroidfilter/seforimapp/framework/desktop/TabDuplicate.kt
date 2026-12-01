@@ -22,6 +22,7 @@ internal fun duplicateDestination(
                 endLineId = null,
                 openNotes = false,
                 shnayimMikra = false,
+                dafView = false,
             )
         is TabsDestination.Search -> destination.copy(scope = SearchScope.Global, globalExtended = false)
         else -> destination

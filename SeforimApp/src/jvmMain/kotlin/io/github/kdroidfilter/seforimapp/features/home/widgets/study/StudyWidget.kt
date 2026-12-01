@@ -48,6 +48,7 @@ import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetCardLoading
 import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetMenuItem
 import io.github.kdroidfilter.seforimapp.features.home.widgets.rememberAccentColor
 import io.github.kdroidfilter.seforimapp.features.home.widgets.shownDateHere
+import io.github.kdroidfilter.seforimapp.features.settings.daf.opensInDaf
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.Category
@@ -257,6 +258,8 @@ internal object StudyWidget : HomeWidget {
                                 tabId = UUID.randomUUID().toString(),
                                 lineId = lineId,
                                 endLineId = endLineId,
+                                // Pardes: the portion in the daf, a tractate's or a book's own pages, as Settings › צורת הדף says
+                                dafView = opensInDaf(graph.appSettings),
                             ),
                         )
                     }

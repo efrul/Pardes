@@ -770,8 +770,8 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/settings/AppSettings.kt`
 
-- **Change:** modified, +330 −0 lines. Feature: Daf view, Two pages side by side, Library location, Semantic search packs, Feedback mode, the open
-  smart siddur, The Home's big name shown or hidden.
+- **Change:** modified, +338 −0 lines. Feature: Daf view, Two pages side by side, Library location, Semantic search packs, Feedback mode, the open
+  smart siddur, The Home's big name shown or hidden, The last view kept.
 - **What:**
   - **Daf view:** flows and getters/setters for its zoom (`daf_page_zoom`, 0.3 to 4, browser-like `DAF_ZOOM_LEVELS`;
     a size since request 73 of the list after the public release, 1 a row of pages 1000 dp wide, `PageFit.kt`, under
@@ -814,6 +814,8 @@ The entries of this section by kind:
     `IsraeliPrayerCustom`'s name), after Zayit's three siddur preferences. Both are portable.
   - **The Home's big name:** `HomeLogoSettings.shown`'s key among `PORTABLE_KEYS`, as the wallpaper's (request 67 of
     stage 3), with a comment marked "Pardes:".
+  - **The last view:** `isLastViewDaf` and `setLastViewDaf` (`last_view_daf`, false by default), the view last chosen in a
+    tab, the daf or not, which a book opened anew opens in.
   - Imports: `PreferencesSettings`, `flow.update`, `UUID`, `Preferences`, `OpenSiddurSwitch`, `HomeLogoSettings`.
 - **Why:** Zayit keeps every preference here with its flow, so Pardes's features keep theirs here too (`8d3825e7` and
   the daf commits, `58586e1a`, `cb0f0a27`, `90f8a24a`, `ddf604d8`). The siddur's switch is the one preference here
@@ -831,7 +833,7 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/presentation/tabs/TabsContent.kt`
 
-- **Change:** modified, +66 −8 lines. Feature: Search in categories, Feedback mode, Result tabs, Results in the library's order,
+- **Change:** modified, +67 −8 lines. Feature: Search in categories, Feedback mode, Result tabs, Results in the library's order,
   Desktop link, The user's PDF books, Search modes, Two tabs side by side, A search from anywhere, Common sources line,
   The search's area, The search's area pane.
 - **What:**
@@ -871,6 +873,7 @@ The entries of this section by kind:
   link of their own: a search made again from the bar searches in them). A desktop's link pasted into a bar opens
   its desktop from here, where the window and the desktops are at hand (the bar's view model has neither). A PDF book
   of the user's opens in a tab of its own (request 28), and every destination has a branch in these two `when`s.
+  - `BookContent`'s `dafView` is put in the tab's saved state (`StateKeys.DAF_VIEW`) beside `shnayimMikra`.
 - **Kind:** Pardes feature hook.
 - **Merge risk:** small to medium: one-line additions inside Zayit's callback and action builders, which Zayit extends
   when it adds a search action.
@@ -1333,9 +1336,9 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/BookContentViewModel.kt`
 
-- **Change:** modified, +98 −11 lines. Feature: Daf view, Scan view, PDF books, Commentators in their own panes,
+- **Change:** modified, +122 −11 lines. Feature: Daf view, Scan view, PDF books, Commentators in their own panes,
   Commentator selection kept, Reader's default commentators, Find results pane, A book's own pages, Sefaria's content,
-  The search's area pane.
+  The search's area pane, The last view kept.
 - **What:**
   - `onEvent` handles `ToggleDafView` and `ToggleScanView` (flip `dafView` and `scanView`, one at a time: the
     text, the daf and the scan are a tractate's three views), `DetachCommentator`, `ReattachCommentator` and
@@ -1373,6 +1376,12 @@ The entries of this section by kind:
     comment marked "Pardes:" and its import, after `ToggleTopics`.
   - `ToggleTopics` turns `SefariaSettings.topicsPane` (the pane of the line's topics), with a comment marked "Pardes:"
     and its import.
+  - `ToggleDafView` and `ToggleScanView` keep the view chosen (`appSettings.setLastViewDaf`). `openInLastView`: a book opened
+    anew (`loadBook` on a book change, `OpenBookAtLine` on another book, `loadBookById` at a line, and `init` for a tab with no
+    saved state of its own, `persistedBookId` null) opens in the daf as `opensInDaf` says (the view last chosen, always or never), a
+    tractate's daf or a book's own pages (a book with neither shows its text: the panel shows a daf only where there is one);
+    a book opened on a line with `StateKeys.DAF_VIEW` set opens in the daf, as `SHNAYIM_MIKRA` sets shnayim mikra; a tab
+    restored keeps its own `dafView`.
 - **Why:** as for `BookContentEvent.kt` (`4efa3e3c`, `d85afee7`, `831ad272`, `3c6bae9b`, `49b456d4`); a PDF book
   opens in the reading screen as the library's books do, "בדומה להצגת גמרא סרוקה" (request 45), its contents are
   searched as theirs (request 53, "למה אין חיפוש בתוכן עניינים?"), and the search bar opens it (request 54). The topics' pane is one setting for every tab, as the find results'.
@@ -2689,8 +2698,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/commonMain/composeResources/values/strings.xml`
 
-- **Change:** modified, +548 −1 lines. Feature: every Pardes feature with interface text.
-- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 506 Hebrew strings added in twenty-five blocks,
+- **Change:** modified, +555 −1 lines. Feature: every Pardes feature with interface text.
+- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 512 Hebrew strings added in twenty-five blocks,
   several under a comment naming their feature:
   - library location and move: `library_location_*` (18), `library_move_*` (14), `library_problem_*` (10),
     `library_install_*` (3, the last the library found in the folder chosen for the install);
@@ -2806,6 +2815,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
     name and its button's in the search's end bar, `search_area_pane` ("על החיפוש"), and the button's tooltip,
     `search_area_pane_tooltip` (what the pane shows, and that it is dragged to any side, sized and opened in a window of
     its own).
+  - when a book opens in the daf, under a comment before the selection's card: `daf_open_title`, `daf_open_description`,
+    `daf_open_label`, `daf_open_last`, `daf_open_always`, `daf_open_never`.
 - **Why:** Zayit keeps every interface text here, in Hebrew (`AGENTS.md`), so Pardes's features do too. Pardes's own
   texts that replace Zayit's (the app's name, the about texts) are not here but in the brand overlay
   (`branding/pardes/composeResources`).
@@ -3969,14 +3980,15 @@ library). The hooks in Zayit's files are in `BookContentView.kt`, `BookContentPa
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/daf/DafSettingsScreen.kt`
 
-- **Feature:** Daf view, A book's own pages.
-- **Size:** 31 lines.
+- **Feature:** Daf view, A book's own pages, The last view kept.
+- **Size:** 33 lines.
 - **What:** `DafSettingsScreen`, Settings › צורת הדף: the layouts' card (`DafLayoutsCard`), the scans' card
   (`DafScansCard`, request 48), and the card of the other books' own pages, an experiment (`BookDafCard`). The page had the switches of
   the unsure lines and of the review mode until 2026-11-12, when the review went into the menu for good and the
   marks to the button beside the daf, and under the card the link to the folder of the reader's reviews, which is in
   Settings › משוב since that day; the daf's two fonts stay among the fonts (the user's word of 2026-11-11).
   Since 2026-11-24 `DafSelectionCard` stands between the scans' card and the books' pages' (request 102 of stage 3).
+  Since 2026-12-01 `DafOpenCard` comes first: when a book opened anew opens in the daf.
 - **Reached from:** `SettingsNavHost.kt` (`SettingsDestination.Daf`), from `SettingsSidebar.kt`'s item.
 - **Follows:** Zayit's settings screens (a scrolling column of cards with the same paddings).
 - **Tests:** none of the screen; `DafLayoutsCardUiTest` covers its first card; the second and the third, tried in the app.
@@ -5326,10 +5338,10 @@ in the strip's order as read, from the right (stage 3, request 47's "where else 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/framework/desktop/TabDuplicate.kt`
 
 - **Feature:** A copy of a tab.
-- **Size:** 28 lines.
+- **Size:** 29 lines.
 - **What:** `duplicateDestination(destination, state)`, the destination of a copy of a tab, which then opens where the
   tab is from the state copied with it: a book tab at the book read last (`selectedBookId`; the destination keeps the
-  book it was opened with) with no line, end line, notes or shnayim mikra of its own, which would win over the state's
+  book it was opened with) with no line, end line, notes, shnayim mikra or daf view of its own, which would win over the state's
   place; a search tab with the global scope and base books (its scope would replace the state's,
   `seedNavigationScope`); any other tab as it is.
 - **Reached from:** `DesktopManager.kt` (`duplicateTab`).
@@ -10088,7 +10100,7 @@ its book or category is found in one field as the search's bar finds them, with 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyWidget.kt`
 
 - **Feature:** Daily study plans.
-- **Size:** 434 lines.
+- **Size:** 437 lines.
 - **What:** the Home widget `StudyWidget` ("הלימוד שלי", 6×4 cells, from 4×3 to 12×8) and its card `StudyCard`: a row
   for each plan with the box ticked once the day's part is learnt, the book, the part, its pace, its day of study and a
   bar of how far into the book it reaches, a pencil on hover to edit it, and "+ תוכנית חדשה"; `shownPlan` reads a plan's
@@ -10103,6 +10115,7 @@ its book or category is found in one field as the search's bar finds them, with 
   the library (`ShownPlan.found`), a part of several days shown every day of its period ("שבוע 3") and ticked on its
   first day (`markDay`), a whole book opened at its start, a category's part opened in its first unit's book, marked
   through its units there, and "הקטגוריה לא נמצאה בספרייה", "סיימת את הקטגוריה".
+- **Daf view:** a portion opens in its daf (`TabsDestination.BookContent.dafView`) as Settings › צורת הדף says (`opensInDaf`: when the daf was the view last chosen in a tab, always, or never): a tractate's, or a book's own pages.
 - **Reached from:** the widget registry (`availableHomeWidgets`, generated by `:widgetprocessor` from every `HomeWidget`
   object).
 - **Follows:** Zayit's `ShnayimMikraWidget` (a tick per part of the day, a click that opens it marked, the shown date),
@@ -10200,6 +10213,56 @@ its book or category is found in one field as the search's bar finds them, with 
 - **Reached from:** the JVM tests.
 - **Follows:** `LearningSplitCardUiTest` (the card drawn with its data, `runDesktopComposeUiTest`).
 - **Tests:** it is one (UI).
+
+### The last view kept
+
+A book opened anew, from the Home, the tree, a search, a link or the study plans, opens in its daf (צורת הדף), a
+tractate's or a book's own pages, when the daf was the view last chosen in a tab, always, or never, as Settings › צורת הדף
+says (2026-12-01); a tab restored keeps its own view. Hooks: `BookContentViewModel.kt`, `AppSettings.kt`,
+`TabsContent.kt`, `TabDuplicate.kt`, `StudyWidget.kt`, `DafSettingsScreen.kt`, `strings.xml`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/state/StateKeys.kt`
+
+- **Change:** modified, +1 −0 lines. Feature: The last view kept.
+- **Why:** a tab opened in the daf needs a key in its saved state, as shnayim mikra has.
+- **What:**
+  - `DAF_VIEW`, the key of a tab opened in its daf, beside `SHNAYIM_MIKRA`.
+- **Kind:** Pardes feature hook.
+- **Merge risk:** small: one constant.
+- **Smaller:** already minimal.
+- **Tests:** none of its own.
+
+#### `navigation/src/commonMain/kotlin/io/github/kdroidfilter/seforim/tabs/TabsDestination.kt`
+
+- **Change:** modified, +2 −0 lines. Feature: The last view kept.
+- **Why:** a tab the app opens on a book (the study plans' portion) opens in the daf when that was the view last chosen.
+- **What:**
+  - `BookContent.dafView` (false by default), a book opened in its daf, beside `shnayimMikra`; a session saved before decodes with it false.
+- **Kind:** Pardes feature hook.
+- **Merge risk:** small: a field with a default at the end of a data class.
+- **Smaller:** already minimal.
+- **Tests:** none of its own.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/daf/DafOpenCard.kt`
+
+- **Feature:** The last view kept.
+- **Size:** 93 lines.
+- **What:** `DafOpenMode` (the view last chosen, always, never), `DafOpenSettings` (`daf_open`: `mode`, none set read as the
+  view last chosen), `opensInDaf` (as the mode says: `AppSettings.isLastViewDaf`, true or false), and `DafOpenCard`, Settings ›
+  צורת הדף's card "פתיחה בצורת הדף": "כשזו הבחירה האחרונה", "תמיד" or "אף פעם" (`StyleChoice`, as the selection's card).
+- **Reached from:** `DafSettingsScreen.kt`, `BookContentViewModel.kt` (`openInLastView`), `StudyWidget.kt`.
+- **Follows:** `DafSelectionCard.kt`.
+- **Tests:** `DafOpenSettingsTest`.
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/settings/daf/DafOpenSettingsTest.kt`
+
+- **Feature:** The last view kept.
+- **Size:** 43 lines.
+- **What:** by default a book opens in the daf only when the daf was the view last chosen; always, whatever it was, after
+  a restart too; never, as its text, even when the daf was the view last chosen.
+- **Reached from:** the JVM tests.
+- **Follows:** `HomeBackgroundSettingsTest`'s settings on a `PropertiesSettings`.
+- **Tests:** it is one (unit).
 
 ### One marking in every popup
 
