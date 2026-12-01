@@ -11,7 +11,8 @@ search by meaning" and their version, never "a pack".
 A pack whose model is past format 1 (the manifest's modelFormat) is read only by the Pardes that knows the format: its
 notes say from which versions, --desktop and --android, and are refused without them. Before those versions are out,
 such a pack may be released for a testers' build (--trial): the released apps do not see its tag, and its title and
-notes say it is a trial. The models the pack's model
+notes say it is a trial. A pack whose model brings a passage table (the manifest's passageTable) says what it gives.
+The models the pack's model
 started from (the manifest's bases, Dicta's neodictabert-bilingual-embed when it names none) are each credited with
 their licence, as pardes-model/NOTICE.md credits them.
 """
@@ -49,13 +50,17 @@ NOTES = """\
 
 **מה יש כאן**
 - `pardes-model`: {models} ONNX int8, ‏{dimension} ממדים (`{model}`).
-- `pardes.vec.lucene`: אינדקס הווקטורים של הספרייה כולה, {lines} שורות. נבנה על הספרייה מגרסת SeforimLibrary ‏`{library}`, ומתאים גם לגרסאות האחרות שלה.
+{table}- `pardes.vec.lucene`: אינדקס הווקטורים של הספרייה כולה, {lines} שורות. נבנה על הספרייה מגרסת SeforimLibrary ‏`{library}`, ומתאים גם לגרסאות האחרות שלה.
 
 **רישיון**
 {licence} מי שמעביר אותו הלאה מעביר גם את {travels}. דיקטה אינה ממליצה על פרדס.
 
 פרדס מבוסס על [זית](https://github.com/kdroidFilter/Zayit) מאת אליהו גמבש ואינו מטעמו: הוא לא יצר אותו, אינו אחראי לו ואינו נותן לו תמיכה. המודל והאינדקס הם של פרדס, ואינם באים מהחיפוש הסמנטי של זית.
 """
+
+# A pack whose model brings a passage table (the manifest's passageTable, pardes-semantic's highlight_table.py)
+TABLE = ("- טבלת קטעים (`passage-table.bin`, בתוך `pardes-model`): בעזרתה ההדגשה לפי משמעות מופיעה יחד עם התוצאות, והמודל "
+         "משלים אחריה את השורות שהטבלה אינה בטוחה בהן. גרסה של פרדס שלא מכירה את הטבלה מתעלמת ממנה.\n")
 
 READERS = "לפרדס למחשב ולפרדס לאנדרואיד 0.6.0 ומעלה."
 READERS_FROM = ("לפרדס למחשב {desktop} ומעלה ולפרדס לאנדרואיד {android} ומעלה. גרסה ישנה יותר של פרדס לא קוראת את הקבצים "
@@ -121,7 +126,8 @@ def main() -> None:
         readers = READERS_FROM.format(desktop=args.desktop, android=args.android)
     values = {"pack": manifest["pack"], "model": manifest["model"], "dimension": manifest["dimension"],
               "library": manifest["library"], "lines": f"{manifest['lines']:,}", "readers": readers,
-              "models": models(bases), "licence": licence(bases), "travels": travels(bases)}
+              "models": models(bases), "licence": licence(bases), "travels": travels(bases),
+              "table": TABLE if manifest.get("passageTable") else ""}
     print(NOTES.format(**values), end="")
 
 

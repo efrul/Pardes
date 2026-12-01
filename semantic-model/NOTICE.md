@@ -16,7 +16,9 @@ Pardes project trained it for search, with mean pooling, on the same pairs as it
 Changes by the Pardes project: when `pardes-model.json` says `"derived": true`, fine-tuned on the library's own texts
 (passages its links pair, questions on its lines) and, for a model of fewer dimensions than Dicta's 768, distilled into
 it; in every case converted to ONNX (mean pooling and L2 normalisation added to the graph) and its weights quantized to
-int8. The vectors of the Pardes semantic index were computed with this model.
+int8. The vectors of the Pardes semantic index were computed with this model. A passage table that comes with a model
+(`passage-table.bin`, named in its `pardes-model.json`) was learnt from that model alone, from its vectors of passages
+of the library's lines.
 
 Models trained from run 3 on also learn from pairs made from:
 - Klei Kodesh's index of the library's reference works (Sefer HeAruch, Mikropedia Talmudit, Metzudat Tzion), their own
