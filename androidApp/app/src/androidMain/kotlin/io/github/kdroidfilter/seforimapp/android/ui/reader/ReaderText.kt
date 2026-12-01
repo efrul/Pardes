@@ -143,6 +143,8 @@ internal fun normalizeQueryForHebrew(raw: String): String {
     s = s.replace(TEAMIM_REGEX, "")
     s = s.replace(NIKUD_REGEX, "")
     s = s.replace('־', ' ')
+    // Pardes desktop: a paseq parts words as a maqaf does, and a run of spaces is one, as in the text (wordBreaksAsSpaces)
+    s = s.replace(PASEQ, ' ').replace(WORD_BREAKS, " ")
     s = s.replace("״", "").replace("׳", "")
     s = replaceFinalsWithBase(s)
     return s.lowercase()
@@ -180,7 +182,8 @@ internal fun findAllMatchesOriginal(text: String, query: String): List<IntRange>
 /** [findAllMatchesOriginal] for a query already through [normalizeQueryForHebrew]. */
 internal fun findAllMatchesNormalized(text: String, q: String): List<IntRange> {
     if (q.length < 2) return emptyList()
-    val (plain, map) = stripDiacriticsWithMap(text)
+    // Pardes desktop: the text's maqaf and paseq as the query's space (request 55 of its stage 3)
+    val (plain, map) = wordBreaksAsSpaces(stripDiacriticsWithMap(text))
     val plainSearch = replaceFinalsWithBase(plain).lowercase()
     val out = mutableListOf<IntRange>()
     var from = 0
@@ -194,6 +197,40 @@ internal fun findAllMatchesNormalized(text: String, q: String): List<IntRange> {
     }
     return out
 }
+
+// Pardes desktop (f236a01e, request 55 of its stage 3): the find missed half the "כה אמר" of Isaiah, written כֹּה־אָמַר and
+// כֹּה&thinsp;׀ אָמַר, as the query's maqaf is a space and the text's was not.
+
+/**
+ * [stripped] (a text and its index map, as [stripDiacriticsWithMap] gives them) with each run of what parts two words,
+ * spaces of any width, a maqaf or a paseq, as one space mapped to the run's first character: the query's are one
+ * space too ([normalizeQueryForHebrew]), so כה אמר finds כֹּה־אָמַר and כֹּה ׀ אָמַר, highlighted on their own letters.
+ */
+private fun wordBreaksAsSpaces(stripped: Pair<String, IntArray>): Pair<String, IntArray> {
+    val (plain, map) = stripped
+    val out = StringBuilder(plain.length)
+    val outMap = IntArray(plain.length)
+    var count = 0
+    var changed = false
+    for (i in plain.indices) {
+        val ch = plain[i]
+        val breaks = ch.isWhitespace() || ch == MAQAF || ch == PASEQ
+        if (breaks && count > 0 && out[count - 1] == ' ') {
+            changed = true
+            continue
+        }
+        if (breaks && ch != ' ') changed = true
+        out.append(if (breaks) ' ' else ch)
+        outMap[count++] = map[i]
+    }
+    return if (changed) out.toString() to outMap.copyOf(count) else stripped
+}
+
+private const val MAQAF = '\u05BE'
+private const val PASEQ = '\u05C0'
+
+// A run of spaces of any width, in a query
+private val WORD_BREAKS = Regex("\\s+")
 
 // ---- Highlighting (Highlighting.kt) ----
 
