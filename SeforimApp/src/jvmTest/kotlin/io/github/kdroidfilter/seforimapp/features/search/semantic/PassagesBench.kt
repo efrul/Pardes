@@ -46,9 +46,9 @@ private class Counting(
 
 /**
  * Meaning highlights with the model's passage table and without it, on the lines of real searches, by the app's own
- * code ([IndependentSemanticSearch.quickPassages] and [IndependentSemanticSearch.bestPassages]): how often a line ends
- * with the passage the model picks when it reads them all, how much of the model's work is left, what a search's lines
- * cost at each stage, and what the table holds in memory.
+ * code ([IndependentSemanticSearch.quickPassages] and [IndependentSemanticSearch.bestPassages]): how many lines get
+ * their passage at once, how often a line ends with the passage the model picks when it reads them all, how much of the
+ * model's work is left, what a search's lines cost at each stage, and what the table holds in memory.
  *
  * `SEFORIMAPP_DATABASE_PATH` names seforim.db, with a pack's `pardes-model/` beside it, its model with a passage table.
  * The first argument is the cases of pardes-semantic's `highlight_table.py cases`: searches and the ids of their lines,
@@ -71,10 +71,13 @@ fun main(args: Array<String>) {
     val lines = searches.sumOf { it.lines.size }
     val passages = searches.sumOf { search -> search.lines.sumOf { minOf(Passages.split(it).size, MAX_PASSAGES) } }
     println("${searches.size} searches, $lines lines of more than one passage, $passages passages")
-    println("the table alone, at once: the model's passage in ${measured.quickAgree} lines (${percent(measured.quickAgree, lines)})")
     println(
-        "the table, then the model where it is not sure: ${measured.bestAgree} lines (${percent(measured.bestAgree, lines)}); " +
-            "the highlight moves in ${measured.moved} (${percent(measured.moved, lines)})",
+        "at once, where the table decides alone: ${measured.atOnce} lines (${percent(measured.atOnce, lines)}), " +
+            "the model's passage in ${measured.atOnceAgree} of them (${percent(measured.atOnceAgree, measured.atOnce)})",
+    )
+    println(
+        "then the model, where it has to pick: the model's passage in ${measured.bestAgree} lines " +
+            "(${percent(measured.bestAgree, lines)}); a passage shown at once moved in ${measured.moved}",
     )
     println(
         "the model read ${measured.readWithTable} passages with the table (${percent(measured.readWithTable, measured.readWithout)} " +
@@ -83,7 +86,7 @@ fun main(args: Array<String>) {
     println("a search's lines (${"%.1f".format(lines.toDouble() / searches.size)} on average), ms: median, 90th percentile, all together")
     println("  at once, the query's vector with it (a search's first page): ${stats(measured.first)}")
     println("  at once, the query's vector kept (its next pages):           ${stats(measured.quick)}")
-    println("  then the model, where the table is not sure:                 ${stats(measured.best)}")
+    println("  then the model, where it has to pick:                        ${stats(measured.best)}")
     println("  the model alone, without the table (as before):              ${stats(measured.without)}")
     // What the system holds of the file for the searches' table, before a second table maps it again below
     val file = described.file.toFile()
@@ -116,7 +119,8 @@ private const val MAX_PASSAGES = 32
 private const val NANOS_PER_MILLI = 1e6
 
 private class Measured {
-    var quickAgree = 0
+    var atOnce = 0
+    var atOnceAgree = 0
     var bestAgree = 0
     var moved = 0
     var readWithTable = 0
@@ -165,9 +169,12 @@ private fun Measured.add(
     val model = checkNotNull(without.bestPassages(search.query, search.lines))
     this.without += millis(withoutStarted)
     for (i in search.lines.indices) {
-        if (quick[i] == model[i]) quickAgree++
+        // Every line here is of more than one passage: a passage at once is the table's own
+        val shown = quick[i]
+        if (shown != null) atOnce++
+        if (shown != null && shown == model[i]) atOnceAgree++
         if (best[i] == model[i]) bestAgree++
-        if (best[i] != quick[i]) moved++
+        if (shown != null && shown != best[i]) moved++
     }
 }
 

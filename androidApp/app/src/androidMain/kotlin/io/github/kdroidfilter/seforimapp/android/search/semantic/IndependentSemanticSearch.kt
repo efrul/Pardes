@@ -240,9 +240,11 @@ class IndependentSemanticSearch(
     val picksAtOnce: Boolean get() = embeddingProvider.narrowsPassages
 
     /**
-     * For each of [texts], the passage the model's passage table holds closest in meaning to [query], at once: the
-     * model runs for the query's own vector alone, which the search has kept. Null for a text that is a single passage,
-     * as [bestPassages], whose pick is another where the table is not sure. Null when the model came without a table.
+     * For each of [texts], the passage to show in bold at once, before the model has read any: the text itself when it
+     * is a single passage, and the passage the model's passage table holds closest in meaning to [query] when it holds
+     * no other close to it, which is the passage [bestPassages] gives for the text too. Null for a text whose passages
+     * the model has to weigh: its pick comes with [bestPassages], so a passage shown is never taken back. The model
+     * runs for the query's own vector alone, which the search has kept. Null when the model came without a table.
      */
     fun quickPassages(
         query: String,
@@ -251,9 +253,15 @@ class IndependentSemanticSearch(
     ): List<String?>? {
         if (!picksAtOnce) return null
         val ranges = texts.map { text -> candidates(Passages.split(text)) { matches(text) } }
-        if (ranges.none { it.size > 1 }) return texts.map { null }
-        val closest = narrowed(queryVector(query) ?: return null, texts, ranges) ?: return null
-        return texts.indices.map { i -> if (ranges[i].size <= 1) null else texts[i].substring(closest[i].first()) }
+        if (ranges.none { it.size > 1 }) return texts.map { it.trim() }
+        val kept = narrowed(queryVector(query) ?: return null, texts, ranges) ?: return null
+        return texts.indices.map { i ->
+            when {
+                ranges[i].size <= 1 -> texts[i].trim()
+                kept[i].size == 1 -> texts[i].substring(kept[i].single())
+                else -> null
+            }
+        }
     }
 
     // Of each text's passages ([ranges]), those the model has to weigh against [query], the closest by its passage table

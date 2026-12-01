@@ -629,10 +629,11 @@ private fun LineHit.holdsLine(): Boolean = rawText.isNotBlank() && lineEnd > lin
 private fun LineHit.line(): String = rawText.substring(lineStart, lineEnd)
 
 /**
- * For each of [hits], the passage of its found line that [semantic]'s passage table holds closest in meaning to [query]
- * (the whole line when it is a single clause), as a range of the hit's text: what the page shows in bold at once,
- * without a run of the model on its passages. None for a hit without its line, and none at all when the model is not
- * loaded, came without a table, or its table fails: the lines are then highlighted once the model has read them.
+ * For each of [hits], the passage of its found line that [semantic]'s passage table picks alone as the closest in
+ * meaning to [query] (the whole line when it is a single clause), as a range of the hit's text: what the page shows in
+ * bold at once, without a run of the model on its passages. None for a hit without its line or whose passages the
+ * model has to weigh, and none at all when the model is not loaded, came without a table, or its table fails: those
+ * lines are highlighted once the model has read them, so a highlight shown never moves.
  * [matches] are the query's words in a text, for a very long line (IndependentSemanticSearch.bestPassages).
  */
 private suspend fun quickRanges(
@@ -654,9 +655,9 @@ private suspend fun quickRanges(
         } ?: return none
     val picked = none.toMutableList()
     shown.forEachIndexed { i, at ->
-        // As SearchEngine.highlights places a passage: a single clause is the passage itself
-        val passage = passages[i] ?: texts[i].trim()
-        val start = if (passage.isEmpty()) -1 else texts[i].indexOf(passage)
+        // Placed as SearchEngine.highlights places a passage
+        val passage = passages[i]?.ifEmpty { null } ?: return@forEachIndexed
+        val start = texts[i].indexOf(passage)
         if (start >= 0) picked[at] = listOf((start + hits[at].lineStart) until (start + hits[at].lineStart + passage.length))
     }
     return picked

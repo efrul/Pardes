@@ -20,8 +20,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The passage a page of [HybridSearchEngine] shows in bold: with a passage table, the table's pick as the page is made,
- * then the model's where it picks another; without one, the model's once it has read the page.
+ * The passage a page of [HybridSearchEngine] shows in bold: with a passage table, as the page is made where the table
+ * decides alone, and the model's pick once it has read the lines it has to; without one, the model's once it has read
+ * the page. A passage shown in bold is never taken back.
  */
 class HybridSearchEnginePassagesTest {
     private val root = createTempDirectory().toFile()
@@ -147,22 +148,23 @@ class HybridSearchEnginePassagesTest {
     }
 
     @Test
-    fun `with a passage table a page comes with the table's passages in bold, and the model changes only what it picks otherwise`(): Unit =
+    fun `with a passage table a page comes with the passages the table is sure of in bold, and the model's follow where it picks`(): Unit =
         runBlocking {
             val provider = Provider(table = true)
             engine(provider).use { engine ->
                 val session = engine.openSession("שבת", 5)!!
                 val page = session.nextPage(25)!!.hits
+                // Nothing in bold yet in the first line, where the table holds two passages close
                 assertEquals(
                     listOf(
-                        "ובשבת ויום טוב אומרים מזמורים אחרים. דיני תפילה ותחנונים בכל יום. [וכן נוהגים בכל המקומות.]",
+                        LINES.getValue(1L),
                         "ובשבת אומרים מזמור שיר ליום השבת. [ובחול אומרים מזמור אחר לגמרי.]",
                         "[אין כאן אלא משפט אחד ויחיד בלבד]",
                     ),
                     page.map { it.snippet },
                 )
                 assertEquals(0, provider.read)
-                // The model read the two passages the table held close in the first line, and picked the other one
+                // The model read those two passages, and picked between them; the other lines stay as they came
                 val refined = session.refinedSnippets(page)
                 assertEquals(
                     mapOf(1L to "[ובשבת ויום טוב אומרים מזמורים אחרים.] דיני תפילה ותחנונים בכל יום. וכן נוהגים בכל המקומות."),

@@ -54,9 +54,12 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   (the preview, the reader) in under 1 ms.
 - **The passage table** (2026-12-01; `PassageTable`, `PassagePicks`, pardes-semantic's `highlight_table.py` and
   `eval-pool/results-static-highlights.md`): a row of int8 for each piece of the vocabulary, a passage's vector the sum
-  of its pieces' rows. A page comes with the table's pick in bold (`HybridSearchEngine.resolvePage`, `quickPassages`),
-  and the model then reads only the passages within `gap` of the table's closest, `top` at most (0.15 and 5: a third
-  of the passages); `refinedSnippets` gives only the lines the model changes.
+  of its pieces' rows. The model reads only the passages within `gap` of the table's closest, `top` at most (0.15 and
+  5: a third of the passages), and none where one stands alone. A page comes with bold only where no model is needed
+  (`HybridSearchEngine.resolvePage`, `quickPassages`): the lines the table decides alone and those of one passage, 43%
+  of the lines of real searches; `refinedSnippets` then gives the model's pick for the others.
+  - **A highlight shown never moves** (the user's decision, 2026-12-01): the first trial bolded the table's closest in
+    every line at once, and in a quarter of the lines the model then moved it. Don't bring that back.
   - **The int8 model's vector of a passage depends on the run it is in** (dynamic quantization takes its ranges from
     the whole batch): the model's own pick changes with the batch in 5% of the lines, and the app's int8 pick is the
     fp32 model's in 93.5%. Measure a change of the highlights on the same vectors (`highlight_table.py measure`: 95.9%

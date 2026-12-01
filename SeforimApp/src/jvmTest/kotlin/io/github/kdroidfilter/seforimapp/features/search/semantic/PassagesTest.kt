@@ -150,8 +150,11 @@ class PassagesTest {
                 "ובשבת אומרים מזמור שיר ליום השבת. ובחול אומרים מזמור אחר לגמרי.",
                 "אין כאן אלא משפט אחד ויחיד בלבד",
             )
-        // At once, the table's own: no passage goes through the model
-        assertEquals(listOf("וכן נוהגים בכל המקומות.", "ובחול אומרים מזמור אחר לגמרי.", null), search.quickPassages("שבת", texts))
+        // At once, where the table decides alone and where a line is one passage; nothing where the model has to pick
+        assertEquals(
+            listOf(null, "ובחול אומרים מזמור אחר לגמרי.", "אין כאן אלא משפט אחד ויחיד בלבד"),
+            search.quickPassages("שבת", texts),
+        )
         assertEquals(0, provider.passages)
         // The model picks among the two the table holds close, and leaves the line it is sure of to it
         assertEquals(
