@@ -625,15 +625,18 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/ui/DisplaySettingsScreen.kt`
 
-- **Change:** modified, +22 −2 lines. Feature: The Home's big name shown or hidden, Commentators a page in a tall pane.
+- **Change:** modified, +26 −10 lines. Feature: The Home's big name shown or hidden, Commentators a page in a tall pane, The Home's acrylic background.
 - **What:** `HomeLogoCard()` right after the wallpaper's card, with a comment marked "Pardes:", and its import.
   Since 2026-11-24 `MaxCommentatorsPerPageCard` takes its title and its description (Zayit's by default), and a second
   one, under a comment marked "Pardes:", is the tall pane's (`CommentariesPaneSettings.tallMaxPerPage`, request 99 of
-  stage 3), right under Zayit's own.
+  stage 3), right under Zayit's own. Since 2026-11-27 `HomeBackgroundCard()`, under a comment marked "Pardes:", stands in the place of Zayit's switch of
+  the wallpaper (`settings_show_home_wallpaper`), which is no longer shown on its own: the card's one choice of the wallpaper,
+  an acrylic or none sets it (none is the switch off), and its imports are gone.
 - **Why:** request 67 of `docs/DESKTOP_STAGE3_PLAN.md` (2026-11-19): "אפשרות בהגדרות תצוגה להסתיר את הכיתוב הגדול של פרדס
-  בדף הבית"; the card sits with the Home's other look, its wallpaper.
+  בדף הבית"; the card sits with the Home's other look, its wallpaper. The background: the wallpaper, an acrylic with no image, or none, one choice where
+  the wallpaper's switch was, rather than a switch and a choice that say the same.
 - **Kind:** Pardes feature hook.
-- **Merge risk:** small: one line among the cards, and two parameters with defaults and a second call of Zayit's card.
+- **Merge risk:** small: a few lines among the cards, and two parameters with defaults and a second call of Zayit's card.
 - **Smaller:** already minimal.
 - **Tests:** tried in the app.
 
@@ -770,8 +773,8 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/settings/AppSettings.kt`
 
-- **Change:** modified, +330 −0 lines. Feature: Daf view, Two pages side by side, Library location, Semantic search packs, Feedback mode, the open
-  smart siddur, The Home's big name shown or hidden.
+- **Change:** modified, +334 −0 lines. Feature: Daf view, Two pages side by side, Library location, Semantic search packs, Feedback mode, the open
+  smart siddur, The Home's big name shown or hidden, The Home's acrylic background.
 - **What:**
   - **Daf view:** flows and getters/setters for its zoom (`daf_page_zoom`, 0.3 to 4, browser-like `DAF_ZOOM_LEVELS`;
     a size since request 73 of the list after the public release, 1 a row of pages 1000 dp wide, `PageFit.kt`, under
@@ -814,6 +817,8 @@ The entries of this section by kind:
     `IsraeliPrayerCustom`'s name), after Zayit's three siddur preferences. Both are portable.
   - **The Home's big name:** `HomeLogoSettings.shown`'s key among `PORTABLE_KEYS`, as the wallpaper's (request 67 of
     stage 3), with a comment marked "Pardes:".
+  - **The Home's acrylic background:** `HomeBackgroundSettings`' two keys (`acrylic`, `acrylicOpacity`)
+    among `PORTABLE_KEYS`, under a comment marked "Pardes:", beside the Home's big name's, and its import.
   - Imports: `PreferencesSettings`, `flow.update`, `UUID`, `Preferences`, `OpenSiddurSwitch`, `HomeLogoSettings`.
 - **Why:** Zayit keeps every preference here with its flow, so Pardes's features keep theirs here too (`8d3825e7` and
   the daf commits, `58586e1a`, `cb0f0a27`, `90f8a24a`, `ddf604d8`). The siddur's switch is the one preference here
@@ -1862,9 +1867,9 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/HomeView.kt`
 
-- **Change:** modified, +609 −121 lines. Feature: Search in categories, Search in several books and categories, Book and
+- **Change:** modified, +617 −122 lines. Feature: Search in categories, Search in several books and categories, Book and
   author titles search, PDF books, Search modes, The Home's big name shown or hidden, A card's book in place of the
-  Home, Daily study plans, One marking in every popup, Scrolling alike.
+  Home, Daily study plans, One marking in every popup, Scrolling alike, The Home's acrylic background.
 - **What:**
   - `BookSuggestion`, `CatBookRow` and `catBookRows` become `internal`, for tests.
   - `CatBookRow.Category`: a category to search in. `catBookRows` orders references, books named by their title, a title
@@ -1950,6 +1955,8 @@ The entries of this section by kind:
     held), and its key-up reached the results page's bar, whose row marked was the text search, the list's first, so
     it searched again; and Tab alone on that row searched as Enter does. A fix for both brands, to drop once upstream
     has one.
+  - **The acrylic background:** with `HomeBackgroundSettings.acrylic` on, `AcrylicBackground` (its opacity as
+    chosen, `readableOpacity`) is drawn in the wallpaper's place, and the wallpaper is neither drawn nor decoded.
 - **Why:** a search in a whole category (`54180126`), in several books and categories together picked with Tab
   (`574f3d55`, `7eb98872`), in a category's base books alone (`37d4fe60`, `941bdfab`), books and authors found by name
   (`67fe471e`), and a new tab's bar empty as in Zayit (`03c84c1f`). The user asked on 2026-11-09 that an author no longer
@@ -2689,8 +2696,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/commonMain/composeResources/values/strings.xml`
 
-- **Change:** modified, +548 −1 lines. Feature: every Pardes feature with interface text.
-- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 506 Hebrew strings added in twenty-five blocks,
+- **Change:** modified, +555 −1 lines. Feature: every Pardes feature with interface text.
+- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 513 Hebrew strings added in twenty-five blocks,
   several under a comment naming their feature:
   - library location and move: `library_location_*` (18), `library_move_*` (14), `library_problem_*` (10),
     `library_install_*` (3, the last the library found in the folder chosen for the install);
@@ -2806,6 +2813,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
     name and its button's in the search's end bar, `search_area_pane` ("על החיפוש"), and the button's tooltip,
     `search_area_pane_tooltip` (what the pane shows, and that it is dragged to any side, sized and opened in a window of
     its own).
+  - the Home's background (`settings_home_background`, its description, `_image`, `_acrylic`, `_none`, `_acrylic_opacity`),
+    under a comment, beside the wallpaper's.
 - **Why:** Zayit keeps every interface text here, in Hebrew (`AGENTS.md`), so Pardes's features do too. Pardes's own
   texts that replace Zayit's (the app's name, the about texts) are not here but in the brand overlay
   (`branding/pardes/composeResources`).
@@ -10200,6 +10209,66 @@ its book or category is found in one field as the search's bar finds them, with 
 - **Reached from:** the JVM tests.
 - **Follows:** `LearningSplitCardUiTest` (the card drawn with its data, `runDesktopComposeUiTest`).
 - **Tests:** it is one (UI).
+
+### The Home's acrylic background
+
+Since 2026-11-27: an option in the Home's background settings, besides the
+wallpaper image, for an acrylic with no image at all: a translucent surface with a soft blur, its opacity to choose,
+the text's readability kept, and the wallpaper as it was; since 2026-12-01 one choice of the wallpaper, the acrylic or
+none, in the place of the wallpaper's own switch. Hooks: `HomeView.kt`, `DisplaySettingsScreen.kt`,
+`AppSettings.kt`, `strings.xml`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/display/HomeBackgroundSettings.kt`
+
+- **Feature:** The Home's acrylic background.
+- **Size:** 45 lines.
+- **What:** `HomeBackgroundSettings`, a `SettingsGroup` (`home_background`): `acrylic` (off) and `acrylicOpacity`, one setting
+  for every window; `HomeBackground` (the wallpaper, an acrylic or none) and `homeBackground`, which reads it from `acrylic`
+  and the wallpaper's own switch; the opacities to choose from (`ACRYLIC_OPACITIES`), `readableOpacity` (not below 0.3, so
+  that the text stays readable) for a value hand-edited or of a later version, and `nearestIndex` for a combo box shown a
+  value it does not offer.
+- **Reached from:** `HomeBackgroundCard.kt`, `HomeView.kt`, `AppSettings.kt` (the portable keys).
+- **Follows:** `HomeLogoSettings.kt`.
+- **Tests:** `HomeBackgroundSettingsTest`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/display/HomeBackgroundCard.kt`
+
+- **Feature:** The Home's acrylic background.
+- **Size:** 113 lines.
+- **What:** Settings › תצוגה: the Home's background, one choice of "תמונת רקע", "רקע אקרילי" or "ללא רקע" (the wallpaper's
+  own switch on, the acrylic, or the switch off), and, with the acrylic, its opacity, each a combo box in a card as
+  `AntiAliasingCard`'s.
+- **Reached from:** `DisplaySettingsScreen.kt`.
+- **Follows:** `HomeLogoCard.kt` and `DisplaySettingsScreen.kt`'s `AntiAliasingCard`.
+- **Tests:** `HomeBackgroundSettingsTest` (its values); its look is seen in the app.
+- **Notes:** the texts are `strings.xml`'s (`settings_home_background*`).
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/HomeAcrylic.kt`
+
+- **Feature:** The Home's acrylic background.
+- **Size:** 100 lines.
+- **What:** `AcrylicBackground`: no image at all. The window has nothing of its own behind it to blur, so the acrylic is made of what
+  an acrylic is: the accent's light in two soft spots, blurred (`Modifier.blur`, none at 0), under the panel's own colour at
+  the opacity chosen, with a faint grain (`grainTile`, a tile of light and dark specks, always the same). The surface is the
+  panel's colour, so the text over it keeps the contrast the panel gives it.
+  Its light is blurred by a fixed `LIGHT_BLUR` (a setting of it made no difference that could be seen).
+  In the dark theme the accent's light under a dark panel turned muddy and the grain read as noise: there the light is two
+  soft radial gradients, the accent's and a cool one, fading to nothing (`drawLight`), with a finer grain (`DARK_*_ALPHA`).
+- **Reached from:** `HomeView.kt`.
+- **Follows:** `HomeView.kt`'s wallpaper layers.
+- **Tests:** `HomeBackgroundSettingsTest` (its values); its look is seen in the app.
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/settings/display/HomeBackgroundSettingsTest.kt`
+
+- **Feature:** The Home's acrylic background.
+- **Size:** 85 lines.
+- **What:** the wallpaper the background until another is chosen; the one choice read from the acrylic first, then the
+  wallpaper's switch; the acrylic and its opacity kept after a restart, with the wallpaper's switch; observed, and portable
+  with the other preferences; reset with the group; an opacity that cannot be used brought to one that can; the combo box's
+  nearest value.
+- **Reached from:** the JVM tests.
+- **Follows:** `SettingTest`.
+- **Tests:** it is one (unit).
 
 ### One marking in every popup
 
