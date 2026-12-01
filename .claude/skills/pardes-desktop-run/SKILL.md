@@ -202,3 +202,14 @@ its stale report (`rm -f SeforimApp/build/reports/ktlint/*/*.txt`) if ktlint the
   never the Gradle daemon running the app) and the search came back at once (2026-11-12).
 - A drag-selection in a side pane (the targumim) drawn too fast selects nothing: steps of 10 px, 0.08 s apart, from
   inside a word.
+- **A path typed into the GTK file picker can lose a letter** (`/build/` came out `/uild/`, 2026-12-01): paste it,
+  `printf '<path>' | xclip -selection clipboard`, click the path field, `xdotool key ctrl+a ctrl+v`, and read the field
+  in a crop before `Return`.
+- **A search that takes 7 to 11 s where it took a second** (the log's `fused in … ms: words …`) is the words' index
+  read from the disk: hashing or copying gigabytes beside the run (a pack's files) pushed it out of the page cache.
+  `cat <library>/seforim.db.lucene/* <library>/pardes.vec.lucene/* > /dev/null` brings it back (2 minutes), and the
+  compile daemons of earlier builds are stopped first.
+- **The app reaches GitHub from the container** (`JAVA_TOOL_OPTIONS` carries the proxy): the settings' pack card reads
+  the real releases, and a pack or its update is downloaded from them (2026-12-01).
+- To catch what a page shows first and what follows, press `Return` and take frames in a loop
+  (`for i in $(seq -w 1 26); do import -window root f$i.png; done`), then compare them by their dark pixels in a crop.
