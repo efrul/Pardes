@@ -10193,8 +10193,8 @@ its book or category is found in one field as the search's bar finds them, with 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPlanEditor.kt`
 
 - **Feature:** Daily study plans.
-- **Size:** 765 lines.
-- **What:** `StudyPlanEditor`, a plan's editor in a window of its own (`JewelDecoratedDialog`, as `WidgetOptionsDialog`):
+- **Size:** 778 lines.
+- **What:** since 2026-12-01 the editor's rows scroll under a `VerticalScrollbar` at the end, as the dropdowns' lists do (the bar was missing). `StudyPlanEditor`, a plan's editor in a window of its own (`JewelDecoratedDialog`, as `WidgetOptionsDialog`):
   the book or the category studied ("לומדים", request 64 of stage 3), found in one field as the search's bar finds them
   (`SourceField`, in `StudySourceField.kt`: the split of 2026-11-22 for `detekt.yml` and request 74's marking of its
   rows both took it out of this file); the depths of a book's table of contents as buttons, a daf where

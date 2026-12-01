@@ -1,5 +1,6 @@
 package io.github.kdroidfilter.seforimapp.features.home.widgets.study
 
+import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
@@ -182,18 +185,26 @@ internal fun StudyPlanEditor(
     }
 
     EditorWindow(onClose) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            NameRows(fields.extras)
-            BookRows(fields, levels, shownLevel, units, startIndex, names = names, shownName = shownName)
-            if (fields.byCategory) BooksRows(fields.extras, allBooks)
-            EndRow(fields.extras, units, startIndex)
-            ScheduleRows(fields, inIsrael)
-            TrackingRows(fields.extras)
-            preview?.let { (part, range) -> PreviewBox(part, range, fields.periodDays) }
-            if (plan.id != 0L) StatusRow(plan, inIsrael, state.studyClock(plan.dayChange), state.studyNow(plan.dayChange), onClose)
+        // The rows scroll under a scrollbar at the end, as the dropdowns' lists do (the bar was missing here)
+        val scroll = rememberScrollState()
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(scroll).padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                NameRows(fields.extras)
+                BookRows(fields, levels, shownLevel, units, startIndex, names = names, shownName = shownName)
+                if (fields.byCategory) BooksRows(fields.extras, allBooks)
+                EndRow(fields.extras, units, startIndex)
+                ScheduleRows(fields, inIsrael)
+                TrackingRows(fields.extras)
+                preview?.let { (part, range) -> PreviewBox(part, range, fields.periodDays) }
+                if (plan.id != 0L) StatusRow(plan, inIsrael, state.studyClock(plan.dayChange), state.studyNow(plan.dayChange), onClose)
+            }
+            VerticalScrollbar(
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                adapter = rememberScrollbarAdapter(scroll),
+            )
         }
         Spacer(Modifier.height(8.dp))
         Divider(orientation = Orientation.Horizontal)
