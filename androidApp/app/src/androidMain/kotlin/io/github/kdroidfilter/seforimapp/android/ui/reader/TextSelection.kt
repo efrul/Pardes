@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FindInPage
 import androidx.compose.material.icons.outlined.Link
@@ -142,12 +143,16 @@ enum class SelectionAction(val label: String, val icon: ImageVector, val mainOnl
 
     /** Touch stand-in for Ctrl+click: taps add or remove lines. */
     MultiSelect("בחירה מרובה", Icons.Outlined.SelectAll, mainOnly = true),
+
+    /** The passage beside the search results: its book opened at the line (Pardes desktop's PassageReading, a5d9d1ec). */
+    OpenBook("פתח ספר", Icons.AutoMirrored.Outlined.MenuBook),
 }
 
 /**
  * What a selectable area offers: [main] for the book's text, else a pane column; [canCopyWithoutNikud] decides
  * desktop's condition (the book has diacritics, they are shown and the selection holds some); [onAction] gets the
- * selected text; [onHighlight] a palette colour ([Color.Transparent] clears).
+ * selected text; [onHighlight] a palette colour ([Color.Transparent] clears). A text not in a book open (the passage
+ * beside the search results) offers [only] those actions, and no highlight without [highlights].
  */
 @Stable
 class SelectionMenuSpec(
@@ -156,6 +161,8 @@ class SelectionMenuSpec(
     val onAction: (SelectionAction, String) -> Unit,
     val onHighlight: (Color, String) -> Unit,
     val canOpenInPlace: Boolean = false,
+    val only: Set<SelectionAction>? = null,
+    val highlights: Boolean = true,
 )
 
 /**
@@ -715,7 +722,7 @@ private fun BoxScope.SelectionBar(
         } else {
             BarButton(Icons.Outlined.ContentCopy, "העתקה") { act { spec.onAction(SelectionAction.Copy, it) } }
             // Desktop's highlighter beside "highlight" (0.6.8 c33a13ee)
-            BarButton(Highlighter, "סמן") { palette = true }
+            if (spec.highlights) BarButton(Highlighter, "סמן") { palette = true }
             if (spec.main) BarButton(NotebookPen, "הוסף הערה") { act { spec.onAction(SelectionAction.AddNote, it) } }
             BarButton(Icons.Outlined.MoreHoriz, "עוד") { act(onMore) }
         }
@@ -767,13 +774,14 @@ private fun SelectionSheet(text: String, spec: SelectionMenuSpec, onDismiss: () 
                 val lit = dictionaryLit(app, text)
                 LaunchedEffect(lit != null) { if (lit != null) runCatching { DictionaryLookup.read(app) } }
                 SelectionAction.entries.forEach { action ->
-                    val shown = when (action) {
-                        SelectionAction.CopyWithoutNikud -> spec.canCopyWithoutNikud(text)
+                    val shown = when {
+                        spec.only != null && action !in spec.only -> false
+                        action == SelectionAction.CopyWithoutNikud -> spec.canCopyWithoutNikud(text)
                         // Only where there is punctuation: nikud and teamim alone the copy without nikud takes out
-                        SelectionAction.CopyLettersOnly -> text.isNotBlank() && hasPunctuation(text)
-                        SelectionAction.OpenInDictionary -> lit != null
-                        SelectionAction.OpenInPlace -> spec.canOpenInPlace
-                        else -> spec.main || !action.mainOnly
+                        action == SelectionAction.CopyLettersOnly -> text.isNotBlank() && hasPunctuation(text)
+                        action == SelectionAction.OpenInDictionary -> lit != null
+                        action == SelectionAction.OpenInPlace -> spec.canOpenInPlace
+                        else -> spec.only != null || spec.main || !action.mainOnly
                     }
                     if (shown) {
                         SheetRow(action.icon, action.label, enabled = action != SelectionAction.OpenInDictionary || lit == true) {
@@ -784,7 +792,7 @@ private fun SelectionSheet(text: String, spec: SelectionMenuSpec, onDismiss: () 
                 }
                 // "סמן" and its six swatches (about 310dp in a row); on a narrower phone (Jelly Star) the swatches take a
                 // row of their own and shrink to share it, rather than the last ones being cut off
-                BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
+                if (spec.highlights) BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
                     val stacked = maxWidth < 320.dp
                     val dot = if (stacked) ((maxWidth - 8.dp * 5) / 6).coerceIn(24.dp, 34.dp) else 34.dp
                     val swatches: @Composable () -> Unit = {

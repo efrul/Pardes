@@ -486,15 +486,26 @@ class SearchViewModel(
             }
             side(window.subList(0, at).asReversed()).asReversed() + window[at] + side(window.subList(at + 1, window.size))
         }
+        return highlighted(lines, hit.lineId, query)
+    }
+
+    /**
+     * The book's lines [from]–[to] of [hit]'s passage, read as the preview goes past one of its ends (Pardes desktop's
+     * PassageReading): the query's words highlighted, as on the passage's other lines.
+     */
+    suspend fun passageLines(hit: SearchResult, from: Int, to: Int): List<PreviewLine> =
+        withContext(Dispatchers.IO) { highlighted(repo.getLines(hit.bookId, from, to), foundId = null, query = _state.value.executedQuery) }
+
+    // Desktop rememberPreviewHighlights: in the found line ([foundId]), the search's own highlights (the passage closest
+    // in meaning, or the query's words); in the others, the words, or nothing when the search highlights by meaning
+    private suspend fun highlighted(lines: List<Line>, foundId: Long?, query: String): List<PreviewLine> {
         val engine = runCatching { engine() }.getOrNull()
-        // Desktop rememberPreviewHighlights: in the found line, the search's own highlights (the passage closest in
-        // meaning, or the query's words); in the others, the words, or nothing when the search highlights by meaning
         val byMeaning = engine != null && query.isNotBlank() && engine.highlightsByMeaning(query)
         return lines.map { line ->
             val text = buildAnnotatedFromHtml(line.content, PREVIEW_LAYOUT_SIZE).text
             val ranges = when {
                 engine == null || query.isBlank() -> emptyList()
-                line.id == hit.lineId -> runCatching { engine.highlights(listOf(text), query).single().ranges }
+                line.id == foundId -> runCatching { engine.highlights(listOf(text), query).single().ranges }
                     .onFailure { if (it is CancellationException) throw it }.getOrElse { engine.highlightRanges(text, query) }
                 byMeaning -> emptyList()
                 else -> engine.highlightRanges(text, query)
@@ -718,6 +729,10 @@ class SearchViewModel(
 
     private var beforeBook: BeforeBook? = null
 
+    // Pardes desktop (a8d625e1): the tabs picked when one book's results were shown ("more from it"), and their
+    // categories: the book is shown alone, and they come back with the way back; null without
+    private var marksBeforeBook: Pair<Set<Long>, Set<Long>>? = null
+
     /** Narrows the results to one book ("more from it"), keeping the full ones to come back to. */
     fun showMoreFromBook(bookId: Long) {
         viewModelScope.launch {
@@ -732,16 +747,21 @@ class SearchViewModel(
                         .also { session = null }
                 }
             }
-            _state.update { it.copy(bookFilterIds = it.bookFilterIds + bookId) }
+            // Pardes desktop: the book alone, whatever tabs are picked: they come back with it
+            marksBeforeBook = _state.value.let { it.pickedTabs to it.selectedCategoryIds }
+            _state.update { it.copy(bookFilterIds = setOf(bookId), pickedTabs = emptySet(), selectedCategoryIds = emptySet()) }
             executeFilteredSearch()
         }
     }
 
     /** Back to the full results as they were (results, pages, tabs, place in the list): no new search. */
     fun backFromBook() {
+        // Pardes desktop: the tabs as they were before the book's results
+        val marks = marksBeforeBook
+        marksBeforeBook = null
         val saved = beforeBook ?: run {
             // Without kept results (a search cut short): drop the book filter, one search
-            _state.update { it.copy(bookFilterIds = emptySet()) }
+            _state.update { it.copy(bookFilterIds = emptySet(), pickedTabs = marks?.first.orEmpty(), selectedCategoryIds = marks?.second.orEmpty()) }
             clearScopeIfNoFilter()
             executeFilteredSearch()
             return
@@ -770,6 +790,7 @@ class SearchViewModel(
     private fun dropBeforeBook() {
         beforeBook?.session?.let { s -> viewModelScope.launch(Dispatchers.IO + NonCancellable) { runCatching { s.close() } } }
         beforeBook = null
+        marksBeforeBook = null
     }
 
     // With no filter left, the search runs everywhere again (desktop maybeClearFiltersIfNoneChecked)

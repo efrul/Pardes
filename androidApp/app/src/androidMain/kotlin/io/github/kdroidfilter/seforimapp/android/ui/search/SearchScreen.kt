@@ -628,6 +628,9 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                                 preview = shown,
                                 pieces = breadcrumbs[shown.hit.lineId],
                                 textSize = textSize,
+                                // Its book, for the copy with its source (desktop's PassagePreview.book)
+                                book = vm.selectedBook.collectAsState().value,
+                                readLines = { from, to -> vm.passageLines(shown.hit, from, to) },
                                 onOpen = { openResult(shown.hit) },
                                 onOpenLine = { lineId -> openBookAt(shown.hit.bookId, lineId) },
                                 // Two fingers on the passage zoom the text, as in the books (desktop 0.6.5 e3051846)

@@ -557,7 +557,7 @@ private fun mainAction(
             vm.setMultiSelect(true)
             resolveLineRangeFromSelection(text, lines)?.first?.takeIf { it.id !in state.selectedLineIds }?.let { vm.toggleLine(it) }
         }
-        SelectionAction.OpenInPlace -> Unit
+        SelectionAction.OpenInPlace, SelectionAction.OpenBook -> Unit
     }
 }
 
