@@ -270,6 +270,8 @@ desktop as it is (the bar's suggestions). Ported on 2026-12-01:
 | "More from it" shows the book alone, and the way back brings the tabs picked back (`a8d625e1`) | **Ported**: `SearchViewModel.showMoreFromBook` and `backFromBook`. Its other half (one book's screen only for a book checked alone) needs desktop's tree of books with checks, which Android has not |
 | The find in a book: a maqaf, a paseq or a run of spaces between two words found by the query's space (`f236a01e`: כה אמר finds כֹּה־אָמַר and כֹּה ׀ אָמַר) | **Ported**: `ReaderText.kt`'s matching (desktop's HebrewSearch.kt port), with desktop's `FindWordBreaksTest` |
 | The find in a book: every match in a pane, under the contents' entries by their places, each line's piece and count, by meaning the passage closest in bold, the current line kept in view, a line gone to, the entries searched (`ec08be05`, `0e92d00e`, `705bc172`, `9f3c09fc`) | **Ported**: `ui/reader/FindResultsPane.kt` (desktop's rows, pieces and places word for word), its toggle first of the find bar's actions, kept for every tab under desktop's `find_results.shown`; on a tablet on the text's start side, on a phone one of the panes under the text while the find is open; desktop's tests of them. Its keys (up and down, Enter, Escape) have no touch counterpart |
+| A copy of a tab, "שכפל לשונית" (`170a4b5b`) | **Ported**: `AppViewModel.duplicateTab` (the tab's state under a new id, a book at the line read, beside it, selected and pinned as it is), in the tab's menu after its own items |
+| A whole desktop as one link, "העתק קישור למרחב", opened from the search bar as a new desktop (`1da53fc2`) | **Ported** as the workspace's link: `ui/shell/WorkspaceLink.kt` (desktop's form, so links go between the computer and the phone), the last row of the workspaces' menu, and the bar opening one pasted (`workspaceTarget`, `openWorkspaceLink`); desktop's tests of its form |
 
 Not ported yet, in the order planned:
 
@@ -278,7 +280,7 @@ Not ported yet, in the order planned:
 | A search's tree of books, the whole library with checks that are the tabs' marks (`9c56b4ac`, `8494d481`, `7fd52aa2`, `3d9693cb`), and one book's screen only for a book checked alone there (`a8d625e1`) | After the find: the tabs and the bar's chips do it on a phone; a tablet's pane could hold it |
 | Sefaria's topics, sages, sugyot and Krupnik's dictionary, its pack, its Home widgets, the search's area and its common sources (`f80c87c3` … `2ec10632`, desktop 1.0.12) | Large: after the above |
 | The daf view (צורת הדף: desktop 1.0.7 to 1.0.11), the scans, a book's own pages | Large: after Sefaria |
-| The user's PDF books, the open smart siddur, fonts of one's own, feedback, a copy of a tab, a desktop as one link | Large or touch-specific: after the daf |
+| The user's PDF books, the open smart siddur, fonts of one's own, feedback | Large or touch-specific: after the daf |
 | The keys, the focus stops, the popups' marking, the tabs' strip (scroll, short titles, Ctrl+Tab, the hidden list's search), two tabs side by side, the settings' window, panes at the window's edge and their layout kept, a split-off commentator's pane (`4b19b1add`), the find bar's second row in a narrow window (`8a0a37c97`), the results page in a narrow pane (`42f16a3fb`), Zayit's and Otzaria's searches in the feedback | Desktop's windows, mouse and keyboard: no counterpart on a phone, or only with a hardware keyboard |
 
 ## Engine and data

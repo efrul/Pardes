@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DesktopWindows
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PushPin
@@ -40,7 +41,8 @@ class TabMenuItem(val label: String, val icon: ImageVector, val onClick: () -> U
  * A tab's context menu, desktop 0.6.10 core/presentation/tabs/TabsView.kt TabActionsMenu (1456-1573: 0.6.1's menu,
  * moved there by ec91acdc) in its order and words: pin, "העבר ל<מרחב>" for each other workspace, copy link, close all,
  * close others, close right / left. Bulk closes skip pinned tabs. Android adds "שתף" (the link through the share sheet)
- * and, for a pinned tab that has no ×, "סגור לשונית".
+ * and, for a pinned tab that has no ×, "סגור לשונית"; Pardes desktop's "שכפל לשונית" comes after its own and before the
+ * closing ones.
  * "פתח בחלון חדש" is left out: one window. In the phone's vertical list ([vertical]) "right" and "left" become
  * above and below.
  */
@@ -60,6 +62,8 @@ fun tabMenuItems(context: Context, appVm: AppViewModel, index: Int, vertical: Bo
             add(TabMenuItem("העתק קישור", Icons.Outlined.Link) { copyLink(context, link) })
             add(TabMenuItem("שתף", Icons.Outlined.Share) { shareLink(context, tab.title, link) })
         }
+        // Pardes desktop: a copy of the tab with its reading state (request 59 of its stage 3)
+        add(TabMenuItem("שכפל לשונית", Icons.Outlined.ContentCopy) { appVm.duplicateTab(index) })
         if (tab.pinned) add(TabMenuItem("סגור לשונית", Icons.Outlined.Close) { appVm.closeTab(index) })
         add(TabMenuItem("סגור את כל הלשוניות", Icons.Outlined.Close) { appVm.closeAll() })
         if (count > 1) add(TabMenuItem("סגור לשוניות אחרות", Icons.Outlined.Close) { appVm.closeOthers(index) })

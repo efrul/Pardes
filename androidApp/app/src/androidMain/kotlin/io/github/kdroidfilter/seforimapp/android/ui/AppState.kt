@@ -1,6 +1,5 @@
 package io.github.kdroidfilter.seforimapp.android.ui
 
-import io.github.kdroidfilter.seforimapp.features.search.domain.SearchMode
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
@@ -16,7 +15,11 @@ import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.SavedSession
 import io.github.kdroidfilter.seforimapp.android.data.SearchScope
 import io.github.kdroidfilter.seforimapp.android.data.SessionStore
+import io.github.kdroidfilter.seforimapp.android.ui.shell.WorkspaceLink
+import io.github.kdroidfilter.seforimapp.android.ui.shell.toShareLink
+import io.github.kdroidfilter.seforimapp.android.ui.shell.workspaceShareLink
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -706,6 +709,44 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
         mutate { st -> st.copy(workspaces = st.workspaces.filterNot { it.id == id }) }
     }
 
+    /**
+     * Pardes desktop's "העתק קישור למרחב" (1da53fc2): the shown workspace as one link, each tab where it is read now (a
+     * book at the line at the top of its screen, a search with the words it last ran); null when none can be linked to.
+     */
+    fun workspaceLink(): String? {
+        val s = state.value
+        val links = s.tabs.map { withAnchor(it.destination, tabStates[it.id]).toShareLink() }
+        return workspaceShareLink(s.activeWorkspace?.name ?: workspaceName(1), links, s.selectedIndex)
+    }
+
+    /**
+     * A workspace's link pasted into a search bar ([link], its tabs those whose books the library has, titled): a new
+     * workspace with those tabs, which the app switches to, as to one made in the menu. A link without a name gets the
+     * next default one, and so does one whose name a workspace here has already: the first is named alike everywhere.
+     */
+    fun openWorkspaceLink(link: WorkspaceLink) {
+        if (link.tabs.isEmpty()) return
+        val s = state.value
+        val name =
+            link.name.takeIf { it.isNotBlank() && s.workspaces.none { workspace -> workspace.name == it } }
+                ?: workspaceName(s.workspaces.size + 1)
+        val workspace = Workspace(UUID.randomUUID().toString(), name)
+        val tabs =
+            link.tabs.map { destination ->
+                Tab(destination = destination, title = (destination as? Destination.Book)?.title ?: (destination as? Destination.Search)?.query.orEmpty())
+            }
+        putDormant()
+        mutate { st ->
+            st.copy(
+                workspaces = st.workspaces + workspace,
+                activeWorkspaceId = workspace.id,
+                tabs = tabs,
+                selectedIndex = link.selected.coerceIn(0, tabs.lastIndex),
+                overlays = st.overlays.filterNot { it == Overlay.Tabs },
+            )
+        }
+    }
+
     fun moveWorkspace(from: Int, to: Int) {
         mutate { s ->
             if (from !in s.workspaces.indices || to !in s.workspaces.indices || from == to) return@mutate s
@@ -717,6 +758,31 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
      * Moves a tab to the end of another workspace with its reading state, under a new id (desktop moveTabToDesktop).
      * The last tab stays.
      */
+    /**
+     * Pardes desktop's "שכפל לשונית" (170a4b5b, as Chrome's "Duplicate"): a copy of the tab at [index] with its reading
+     * state, beside it on the + side, selected and pinned as it is. A book's copy opens where the tab is read now (the
+     * line at the top of its screen), with no passage, notes or Shnayim Mikra of its own; a search's runs as the tab's.
+     */
+    fun duplicateTab(index: Int) {
+        val tab = state.value.tabs.getOrNull(index) ?: return
+        val newId = UUID.randomUUID().toString()
+        val saved = tabStates[tab.id]
+        saved?.let { tabStates[newId] = it }
+        val destination =
+            when (val d = tab.destination) {
+                is Destination.Book ->
+                    d.copy(lineId = saved?.anchorLineId?.takeIf { it > 0 } ?: d.lineId, endLineId = null, shnayimMikra = false, openNotes = false)
+                else -> d
+            }
+        val copy = tab.copy(id = newId, destination = destination, openerId = tab.id, generation = 0)
+        mutate { s ->
+            val tabs = s.tabs.toMutableList()
+            val at = constrained(tabs, pinned = tab.pinned, index = index + 1)
+            tabs.add(at, copy)
+            s.copy(tabs = tabs, selectedIndex = at, overlays = s.overlays.filterNot { it == Overlay.Tabs })
+        }
+    }
+
     fun moveTabToWorkspace(index: Int, workspaceId: String) {
         val s = state.value
         val tab = s.tabs.getOrNull(index) ?: return

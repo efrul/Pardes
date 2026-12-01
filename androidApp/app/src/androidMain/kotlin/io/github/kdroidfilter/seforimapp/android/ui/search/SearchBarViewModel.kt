@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import io.github.kdroidfilter.seforimapp.android.data.SearchScope
 import io.github.kdroidfilter.seforimapp.android.search.SearchService
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
+import io.github.kdroidfilter.seforimapp.android.ui.shell.WorkspaceLink
+import io.github.kdroidfilter.seforimapp.android.ui.shell.parseWorkspaceLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.parseZayitDeepLink
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.CategoryHit
@@ -639,6 +641,23 @@ class SearchBarViewModel(
                 ?: restoringMultiScope
                 ?: SearchScope.Global
         }
+    }
+
+    /**
+     * A workspace's link pasted into the bar (Pardes desktop's DesktopLink, 1da53fc2): its tabs whose books the library
+     * has, titled as their tabs will be; null when it is no such link, or the library has none of its books.
+     */
+    suspend fun workspaceTarget(query: String): WorkspaceLink? {
+        val link = parseWorkspaceLink(query.trim()) ?: return null
+        val kept =
+            link.tabs.withIndex().mapNotNull { (index, destination) ->
+                when (destination) {
+                    is Destination.Book -> catching { repository.getBookCore(destination.bookId) }?.let { index to destination.copy(title = it.title) }
+                    else -> index to destination
+                }
+            }
+        if (kept.isEmpty()) return null
+        return WorkspaceLink(link.name, kept.map { it.second }, kept.indexOfFirst { it.first == link.selected }.coerceAtLeast(0))
     }
 
     /** A zayit:// link pasted into the bar opens its target instead of a search (desktop submitSearch); null otherwise. */

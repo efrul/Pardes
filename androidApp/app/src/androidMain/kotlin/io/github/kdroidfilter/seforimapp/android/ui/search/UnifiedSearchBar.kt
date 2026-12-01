@@ -580,6 +580,11 @@ fun UnifiedSearchBar(
         // The results page keeps its bar, focused: the search sheet would stay over the results, so the keyboard goes
         if (!wide && shortScreen) hideKeyboard()
         scope.launch {
+            // Pardes desktop: a workspace's link opens a new workspace with its tabs
+            vm.workspaceTarget(q)?.let { workspace ->
+                appVm?.openWorkspaceLink(workspace)
+                return@launch
+            }
             val link = vm.deepLinkTarget(q)
             if (link != null) currentActions.openDestination(link) else currentActions.textSearch(q, barScope, extended)
         }
