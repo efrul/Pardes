@@ -3262,9 +3262,11 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/HomeWidgetsState.kt`
 
-- **Change:** modified, +2 −0 lines. Feature: Default zmanim.
+- **Change:** modified, +4 −1 lines. Feature: Default zmanim.
 - **What:** `zmanimOpinion`, `ZmanimOpinion.DEFAULT` for everyone but עדות המזרח (who keep the אור החיים), with its
   comment: the base, its line that named the luach dropped, has none.
+  - Since the history's upgrade (2026-11-29): `userLocation` is `internal` (not `private`), with a comment: the user's own place, whatever is picked on the globe,
+    from which a study plan's day changes at sunset or first light (`StudyDay.kt`).
 - **Why:** as for `EarthWidgetZmanimView.kt`.
 - **Kind:** licence removal.
 - **Merge risk:** small; Zayit's master has the same line (`3732514`).
@@ -3301,6 +3303,18 @@ alone. Every entry below that says "Search in categories" is part of that revers
 - **Tests:** none: Pardes does not compile it; the open siddur's screen (`addons/siddur/open`) has the same line.
 
 ### Onboarding
+
+#### `luach/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/luach/LuachMonth.kt`
+
+- **Change:** modified, +18 −5 lines. Feature: Daily study plans (the history on the luach).
+- **What:** `LuachMonth` takes two parameters more at its end, both doing nothing by default: `dayMark`, drawn along the
+  bottom of each day's cell (`DayCell`'s `mark`), and `isMarked`, days drawn as selected beside `selected`; `onSwap` may be null, which leaves out the header's swap button (`MonthHeader`), for the history, whose month is the Hebrew one alone.
+- **Why:** a study plan's history shows its days on the app's own luach (`StudyHistoryViews.kt`'s `CalendarView`), its
+  holidays and its look, each day with its mark.
+- **Kind:** Pardes feature hook.
+- **Merge risk:** small; two parameters with defaults, a line in `DayCell`; the Calendar widget and `LuachPopup` call it as before.
+- **Smaller:** already minimal.
+- **Tests:** `CalendarMonthTest` (the month's layout, unchanged).
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/onboarding/diskspace/AvailableDiskSpaceScreen.kt`
 
@@ -10022,7 +10036,7 @@ its book or category is found in one field as the search's bar finds them, with 
 #### `SeforimApp/src/commonMain/sqldelight/io/github/kdroidfilter/seforimapp/db/StudyPlans.sq`
 
 - **Feature:** Daily study plans.
-- **Size:** 86 lines.
+- **Size:** 290 lines.
 - **What:** the tables `study_plan` (the book by id, title and categories' titles; the depth; the first unit by its
   headings, `\u001F` between two; how many a day; the first day as an epoch day; the weekdays as bits, Sunday lowest;
   whether to start again; the order) and `study_plan_done` (a plan's days marked learnt, key `planId, day`), and their
@@ -10030,7 +10044,23 @@ its book or category is found in one field as the search's bar finds them, with 
   `unmarkDone` and `selectDoneOn`. Since request 64 of stage 3, `study_plan_more`, what a plan holds besides, made in
   a user DB of before by `CREATE TABLE IF NOT EXISTS` (a plan without a row is a book's by its depth, a part a day): its
   category by id (0 for a book), in its base books alone, its unit by name, and the days of a part; with `selectMore`,
-  `saveMore` (`INSERT OR REPLACE`), `deleteMore`, and `isDone` (a plan's tick on a day).
+  `saveMore` (`INSERT OR REPLACE`) and `deleteMore`. Since the daily portion's upgrade (2026-11-27): five tables, made in a user DB of before by `CREATE TABLE IF NOT EXISTS` (a plan without a row is as it was):
+  `study_plan_meta` (name, description, the day the user ended it, how its days are reported, the headings of the last unit,
+  the minute it starts at, its start put off), `study_plan_goal` (the goals after the first, from which day each holds),
+  `study_plan_pause` (the days paused, an open one without an end), `study_plan_report` (a day's report: done, partly or
+  not, one a day, `INSERT OR REPLACE`) and `study_plan_book` (the books a category's plan studies, by id and title); their
+  queries (`selectMeta`, `saveMeta`, `selectGoals`, `saveGoal`, `openPause`, `closePause`, `deletePause`, `saveReport`,
+  `selectReportsOf`, `selectReportsOn`, `saveBook`, `selectBooks`, the `delete…Of` of each) and `selectOne`, `selectDoneOf`.
+  `study_plan_done` stays: its marks are read as days done, `markDone` kept for them, `isDone` gone for the reports'.
+  Since the history's upgrade (2026-11-29): `study_plan_tracking`, the tracking modes after the first (from which day each holds; made in a
+  user DB of before by `CREATE TABLE IF NOT EXISTS`, a plan without a row read by its one mode throughout), with `selectTrackings`,
+  `saveTracking` and `deleteTrackingsOf`.
+  `savePause` too (a pause with its end, to put a day's pause back).
+  `study_plan_day` too (when a plan's day changes, 0 midnight, 1 sunset, 2 first light; a plan without a row changes at midnight, as it did; made
+  by `CREATE TABLE IF NOT EXISTS`), with `selectDayChanges`, `saveDayChange`, `deleteDayChange`.
+  `study_plan_evolving` (a plan with no goal; a plan without a row has one, as it did) and `study_plan_stop` (the units done by the end of a day, `planId, day`), both made by
+  `CREATE TABLE IF NOT EXISTS`, with their queries (`selectEvolving`, `saveEvolving`, `deleteEvolving`, `selectStopsOf`, `saveStop`, `deleteStop`, `deleteStopsOf`).
+  `study_plan_note` too (a note on a day of a plan, `planId, day, note`; made by `CREATE TABLE IF NOT EXISTS`), with `selectNotesOf`, `saveNote`, `deleteNote`, `deleteNotesOf`.
 - **Reached from:** `StudyPlanStore.kt` (through SQLDelight's generated `UserSettingsDb`).
 - **Follows:** Zayit's user-DB `.sq` files beside it, created with `IF NOT EXISTS`, and `CommentatorDefaults.sq`, which
   keeps a book by names so that a new library finds it.
@@ -10039,13 +10069,30 @@ its book or category is found in one field as the search's bar finds them, with 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/study/StudyPlanStore.kt`
 
 - **Feature:** Daily study plans.
-- **Size:** 195 lines.
+- **Size:** 605 lines.
 - **What:** `StudyPlan` (a plan's book, depth, first unit, pace, first day, weekdays and restart) and `StudyPlanStore`,
   the plans and their ticks in the user DB: `plans`, `save` (a new one last, its id), `delete` (with its ticks),
   `doneOn` and `setDone`, and a `revision` flow; the weekdays as one number (`toMask`, `weekdaysOf`). Since request 64
   of stage 3, a plan's `category`, `baseBooksOnly`, `unitName` (`DAF_UNIT`, `BOOK_UNIT`) and `periodDays`, kept in
   `study_plan_more` (`saveMore`: a row only for a plan that needs one, deleted with the plan), and `isDone` (a plan's
-  tick on a day, a part of several days ticked on its first).
+  tick on a day, a part of several days ticked on its first). Since the daily portion's upgrade (2026-11-27): `StudyPlan` gains its name, description, `tracking`, `end`, `books` (`PlanBookRef`), `startMinute`, `postponedDays`,
+  `startGoal` with `goalChanges`, `pauses` and `finished` (all with defaults, so a plan of before is read as it was), and
+  `firstDay` and `state`; `StudyPlanStore` takes a clock, and keeps reports (`setReport`, `reportOn`, `reportsOf`,
+  `reportsOn`, a mark of before read as done, `setDone` and `doneOn` as they were), `pause`, `resume`, `finish`,
+  `postpone` (once) and the goal's change: `save` records a goal changed after the plan began as a change from today
+  (`settleGoal`) and leaves the goal it began with, so the days before keep their parts; `delete` takes all it holds.
+  Since the history's upgrade (2026-11-29): a change of the tracking holds from the day it is made, as a goal's does: `StudyPlan` gains `startTracking`,
+  `trackingChanges` and `trackingOn(day)`; `save` settles it (`settleTracking`): after the plan began a mode changed is a change from
+  today (the same day's replaced, one back to the mode before it leaving none) and `study_plan_meta.tracking` stays the mode the plan began
+  with, which is what a plan of before had, so its history reads as it did; before it began, it is the mode it begins with; `delete` takes
+  the changes too.
+  `setReports` (many days reported or taken back at once; `setReport` is one of them) and `setDaysPaused` (days paused alone or taken out
+  of a pause, kept as `withDayPaused` joins and splits the periods).
+  `StudyPlan.dayChange` (kept in `study_plan_day`, a plan at midnight keeping no row) and `save(plan, day)`: the day a changed goal or tracking mode holds
+  from is the plan's own, the store's today when none is given.
+  `StudyPlan.evolving` (a plan with no goal, which goes on each day from where the user stopped), kept in `study_plan_evolving`; `stopsOf` and `setStop` (the units
+  done by the end of a day; marking one reports the day done, a day reported partly staying so; null takes it back); `delete` takes them too.
+  `notesOf` and `setNote` (a note on a day, trimmed, a blank one taking it away); `delete` takes them too.
 - **Reached from:** `AppCoreBindings.kt` (`provideStudyPlanStore`), `AppGraph.kt`, `StudyWidget.kt`,
   `StudyPlanEditor.kt`.
 - **Follows:** Zayit's user-DB stores (`ShnayimMikraStore`: a SQLDelight table, `Dispatchers.IO`, a `revision` flow).
@@ -10054,7 +10101,7 @@ its book or category is found in one field as the search's bar finds them, with 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyParts.kt`
 
 - **Feature:** Daily study plans.
-- **Size:** 275 lines.
+- **Size:** 310 lines.
 - **What:** the units of a plan and the day's part, plain functions: a table of contents in reading order
   (`readingOrder`), the depths worth studying by (`studyLevels`, more than one entry each), a depth's units with their
   headings and the line the next one starts on (`studyUnits`), where a plan starts by headings (`startIndexOf`), what a
@@ -10064,7 +10111,8 @@ its book or category is found in one field as the search's bar finds them, with 
   the days before, past the end from the start again or done), and the texts (`partLabel` "פרקים כג–כז",
   `perPeriodLabel` "10 פרקים בשבוע", `weekdaysLabel`). Since request 64 of stage 3: a unit's book (`StudyUnit.bookId`)
   and a category's books with their contents (`PlanBook`); a category's units are `StudyBooks.kt`'s and the parts of
-  several days `StudyPeriods.kt`'s, moved there on 2026-11-22, `detekt.yml` holding a file to 15 functions.
+  several days `StudyPeriods.kt`'s, moved there on 2026-11-22, `detekt.yml` holding a file to 15 functions. Since the daily portion's upgrade (2026-11-27): `DayPart.Paused`, `dayPartFrom` (the day's part after the units that went by, each day by its own goal;
+  `dayPart` is it for a plan with no change) and `StudyUnit`'s `firstLine` and `lastLine`, for a unit the user cut by lines.
 - **Reached from:** `StudyWidget.kt`, `StudyPlanEditor.kt`.
 - **Follows:** the luach widgets' day reckoning (`LuachData.kt`: `JewishCalendar` by date and region).
 - **Tests:** `StudyPartsTest`.
@@ -10073,12 +10121,13 @@ its book or category is found in one field as the search's bar finds them, with 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyBooks.kt`
 
 - **Feature:** Daily study plans (request 64 of stage 3).
-- **Size:** 94 lines.
+- **Size:** 138 lines.
 - **What:** a whole category studied book after book: a daf of two amudim (`dafUnits`), a book's units by a unit's name
   (`bookUnits`: the depth so named, or its amuds two by two for a daf), a category's books one after the other
   (`categoryUnits`: each a unit, or its units by the name, its title first among their headings; a book without the
   unit as one), and the names a category or a book can be learnt by (`categoryUnitNames`, the commonest first, a daf, a
-  book; `bookUnitNames`). Moved out of `StudyParts.kt` on 2026-11-22, `detekt.yml` holding a file to 15 functions.
+  book; `bookUnitNames`). Moved out of `StudyParts.kt` on 2026-11-22, `detekt.yml` holding a file to 15 functions. Since the daily portion's upgrade (2026-11-27): `ChunkUnit` (so many lines of a book, with a name of the user's), `chunkOf` (read from a
+  plan's unit name, `#20#חצי עמוד`) and `chunkUnits` (a book's lines in runs, the last the rest).
 - **Reached from:** `StudyWidget.kt`, `StudyPlanEditor.kt`.
 - **Follows:** Pardes's `StudyParts.kt` (`studyLevels`, `studyUnits`).
 - **Tests:** `StudyPartsTest`.
@@ -10100,7 +10149,7 @@ its book or category is found in one field as the search's bar finds them, with 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyWidget.kt`
 
 - **Feature:** Daily study plans.
-- **Size:** 437 lines.
+- **Size:** 606 lines.
 - **What:** the Home widget `StudyWidget` ("הלימוד שלי", 6×4 cells, from 4×3 to 12×8) and its card `StudyCard`: a row
   for each plan with the box ticked once the day's part is learnt, the book, the part, its pace, its day of study and a
   bar of how far into the book it reaches, a pencil on hover to edit it, and "+ תוכנית חדשה"; `shownPlan` reads a plan's
@@ -10114,8 +10163,23 @@ its book or category is found in one field as the search's bar finds them, with 
   marked so as the bar's chip (`scope_base_books_label`: "שולחן ערוך (ספרי יסוד)"), whether its book or category is in
   the library (`ShownPlan.found`), a part of several days shown every day of its period ("שבוע 3") and ticked on its
   first day (`markDay`), a whole book opened at its start, a category's part opened in its first unit's book, marked
-  through its units there, and "הקטגוריה לא נמצאה בספרייה", "סיימת את הקטגוריה".
+  through its units there, and "הקטגוריה לא נמצאה בספרייה", "סיימת את הקטגוריה". Since the daily portion's upgrade (2026-11-27): `shownPlan` takes the plan's `reports` and reckons by `PlanCalendar` (`StudySchedule.kt`): the books a
+  category's plan was given (`chosenBooks`), the range it studies (`planRange`), a pause ("התוכנית מושהית"), an ended
+  plan ("התוכנית הסתיימה") and its history and statistics (`ShownPlan.report`, `history`, `stats`, `startIndex`);
+  `linesOf` opens a unit cut by lines; `markDay` counts from the plan's first day; `newPlan` ends where its content does;
+  `StudyCard` takes `onReport` and `onHistory` (with defaults): beside the box, `ReportChip`s for a day partly done and, unless
+  only the days done are reported, not done, the run of days and the share kept (`statsText`) and "היסטוריה"
+  (`viewedPlan`, the window composed in `Detached`).
+  Since the history's upgrade (2026-11-29): the card's "היסטוריה" is a small history icon, shown on hover above the pencil (since 2026-12-01; beside it before), in place of the
+  text under the report buttons.
+  A plan's day by its clock (`shownPlan` takes `clock`; `ShownPlan.day` and `isToday`; the card reports on the plan's own day, and reads
+  the plans again when the day changes, `rememberStudyTick`).
+  An evolving plan: `shownPlan` takes the `stops` (`ShownPlan.stops`, `unitsBefore`); its part reads "המשך מ־…", its pace "מתפתח, בלי הגבלה", and a small check icon on hover
+  beside the history's opens `StudyStopWindow` (`stoppedPlan`, composed in `Detached`).
+  The card's box and the chips beside it are one mark that goes round (`DayMark`: ticked, a dash, empty), and takes no more room than the box did; `onDone` and the chips are gone (`StudyCard` takes `onReport` alone);
+  `ShownPlan.notes`.
 - **Daf view:** a portion opens in its daf (`TabsDestination.BookContent.dafView`) as Settings › צורת הדף says (`opensInDaf`: when the daf was the view last chosen in a tab, always, or never): a tractate's, or a book's own pages.
+- **Speed (2026-12-01):** the plans are read on `Dispatchers.Default`, not on the UI thread; a plan's book, units and their name are read once for what they are made of (`readPlanUnits`, cached by `PlanUnitsKey`: the library, the book or category, the books chosen, the depth and the unit), not again at each mark; measured in the app on a large plan, about 60 ms a read less.
 - **Reached from:** the widget registry (`availableHomeWidgets`, generated by `:widgetprocessor` from every `HomeWidget`
   object).
 - **Follows:** Zayit's `ShnayimMikraWidget` (a tick per part of the day, a click that opens it marked, the shown date),
@@ -10129,7 +10193,7 @@ its book or category is found in one field as the search's bar finds them, with 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPlanEditor.kt`
 
 - **Feature:** Daily study plans.
-- **Size:** 660 lines.
+- **Size:** 765 lines.
 - **What:** `StudyPlanEditor`, a plan's editor in a window of its own (`JewelDecoratedDialog`, as `WidgetOptionsDialog`):
   the book or the category studied ("לומדים", request 64 of stage 3), found in one field as the search's bar finds them
   (`SourceField`, in `StudySourceField.kt`: the split of 2026-11-22 for `detekt.yml` and request 74's marking of its
@@ -10146,7 +10210,14 @@ its book or category is found in one field as the search's bar finds them, with 
   or a category's), `rememberPreview`, `EditorWindow`, `BookRows` with `UnitRows` (the unit studied by), `ScheduleRows`
   and `EditorButtons` (split on 2026-11-13, and again on 2026-11-22, to meet `detekt.yml`, whose
   `:SeforimApp:detektJvmMainSourceSet` had not been run on it); `pathOf`, a category's
-  path of titles, internal, serves `StudySourceField.kt` too.
+  path of titles, internal, serves `StudySourceField.kt` too. Since the daily portion's upgrade (2026-11-27): the editor's rows for what a plan holds besides are `StudyPlanSettings.kt`'s, over
+  `PlanExtras` (`StudyPlanExtras.kt`): the name and description, the books of a category chosen from all of its (its base
+  books to begin with, `initialBooks`: choosing a category no longer brings its commentaries), where it ends, a unit of the
+  user's own, how its days are reported, the minute it starts at, and its state. `PlanFields` is `internal`, as are
+  `EditorWindow` (with a title, for the history's), `Choice`, `FormRow` and `Hint`; `rememberPreview` reckons by
+  the plan's calendar, a goal changed after the plan began from today.
+  Since the history's upgrade (2026-11-29): the preview and the save take the plan's own day by the clock the fields choose; the status row gets the saved plan's clock.
+  "אופן הלימוד"'s choice hides the pace's row ("הספק"); the preview takes the stops.
 - **Reached from:** `StudyWidget.kt` (`Detached`).
 - **Follows:** Zayit's `WidgetOptionsDialog` (the window, its title bar and bottom bar) and its settings' fields.
 - **Tests:** none of the editor itself; tried in the app (תהילים from פרק כג, five a day, the preview "פרקים כג–כז";
@@ -10195,11 +10266,23 @@ its book or category is found in one field as the search's bar finds them, with 
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/core/study/StudyPlanStoreTest.kt`
 
 - **Feature:** Daily study plans.
-- **Size:** 103 lines.
+- **Size:** 468 lines.
 - **What:** a plan kept with every field, a new one last, changed in place; a day's tick marked and unmarked; a plan
   deleted with its ticks; the weekdays as one number and back. Since request 64 of stage 3: a category's plan keeps its
   category, its base books alone, its unit and its days, and a book's plain plan none; a part of several days ticked on
-  its first day, and unticked with its plan.
+  its first day, and unticked with its plan. Since the daily portion's upgrade (2026-11-27): the store's clock; a day's one report, replaced and taken back; the marks of before read as days done and replaced by
+  a report; the name, description, tracking, end, start minute and books kept, a plain plan keeping no more; a goal
+  changed after the plan began a change from today (the first goal kept), before it the goal it begins with; a pause and
+  its end, a pause of one day leaving no trace; a plan ended and opened again; the start put off once; a plan deleted
+  with all it holds. The goal's edit of the first test is now a change from the day. Run in the Gradle build.
+  Since the history's upgrade (2026-11-29): a tracking mode changed after the plan began a change from today, kept apart from the one it began
+  with, replaced the same day and left out when it goes back; before the plan began, the mode it begins with.
+  Many days reported and taken back at once; a day paused alone and taken out, in a longer pause too.
+  A plan's day change kept (a plan at midnight keeping none); a goal changed holding from the day given.
+  An evolving plan kept and the stops marked, replaced and taken back, the day reported done (a day partly done staying so), and deleted with the plan.
+  A note written, replaced, taken away by a blank one, and gone with the plan.
+  Its plan of every extra is a new plan reported every day from its first (`startTracking` as `tracking`), and made plain again
+  before its first day, where a mode changed replaces the first one (`settleTracking`) rather than being kept from a day on.
 - **Reached from:** the JVM tests.
 - **Follows:** Zayit's store tests (an in-memory `UserSettingsDb`).
 - **Tests:** it is one (unit).
@@ -10207,9 +10290,12 @@ its book or category is found in one field as the search's bar finds them, with 
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyCardUiTest.kt`
 
 - **Feature:** Daily study plans.
-- **Size:** 131 lines.
+- **Size:** 218 lines.
 - **What:** the card with three plans: the day's parts, the paces and days, one ticked ("סיימת להיום"), one with no
-  study that day; a click on a part opens it, and on the day without study opens where the plan holds.
+  study that day; a click on a part opens it, and on the day without study opens where the plan holds. Since the daily portion's upgrade (2026-11-27): a day reported partly done and not done by their buttons, the run and the share shown, the history opened,
+  and no button for a day not done where only the days done are reported.
+  The card's mark going round (done, partly, not done, done) and starting ticked where the days missed are reported.
+  The lists the reports are compared with are typed (`listOf<Pair<Long, DayReport?>>`): Kotlin 2.4 cannot infer them.
 - **Reached from:** the JVM tests.
 - **Follows:** `LearningSplitCardUiTest` (the card drawn with its data, `runDesktopComposeUiTest`).
 - **Tests:** it is one (UI).
@@ -10220,6 +10306,242 @@ A book opened anew, from the Home, the tree, a search, a link or the study plans
 tractate's or a book's own pages, when the daf was the view last chosen in a tab, always, or never, as Settings › צורת הדף
 says (2026-12-01); a tab restored keeps its own view. Hooks: `BookContentViewModel.kt`, `AppSettings.kt`,
 `TabsContent.kt`, `TabDuplicate.kt`, `StudyWidget.kt`, `DafSettingsScreen.kt`, `strings.xml`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/study/StudyTracking.kt`
+
+- **Feature:** Daily study plans (the daily portion's upgrade).
+- **Size:** 285 lines.
+- **What:** how a plan's days are reported and counted, in plain Kotlin on `java.time` alone (no Compose, no DB, so that it can be
+  taken out of Pardes): `DayReport` (done, partly, not), `TrackingMode` (only the days done, only the days not done, every
+  day: what a day without a report means; switching loses no report), `PlanState`, `GoalChange`, `PausePeriod`,
+  `DayOutcome`, `dayOutcome` (a day's outcome: not counted before the start, in the future, paused, on a day without
+  study, or today without a report), `StudyStats` (each kind of day, the share of the goal kept) and `studyStats` (the runs of
+  days done: rest, pause and today's pending day do not end one, a day partly done, missed or unreported does).
+  Since the history's upgrade (2026-11-29): `TrackingChange` and `trackingOn` (the mode in force on a day), so that switching the mode
+  leaves the days before it read as they were, and `HistoryFilter` (all, done, partly, not done, missing: not done or never reported).
+  And `withDayPaused` (a day paused alone or taken out of a pause: a longer pause is split, the periods that meet are joined) and `daysBetween`
+  (the days from one to another in a list's order).
+  And `defaultReport`, `shownReport` and `nextReport`: what a day with no report shows as (done where the days missed are reported, else not done), and the report a click on its mark goes to,
+  round done, partly, not done and done again.
+- **Reached from:** `StudyPlanStore.kt`, `StudyProgress.kt`, `StudyPlanEditor.kt`, `StudyHistory.kt`, `StudyWidget.kt`.
+- **Follows:** Pardes's `StudyParts.kt` (plain functions over data, the logic apart from the widget).
+- **Tests:** `StudyTrackingTest`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudySchedule.kt`
+
+- **Feature:** Daily study plans (the daily portion's upgrade).
+- **Size:** 210 lines.
+- **What:** the days of a plan and how far into its content each reaches: `PlanCalendar` (the first day, the day it was ended, the
+  goal at the start and its changes, the pauses, the days of study) walks the days once (`days`) with the units that went by
+  before each, every day counted by the goal in force on it, a pause moving the plan on not at all (a part of several days
+  paused at its start is skipped); `unitsBefore`, `partsBefore`; `StudyPlan.calendar`; `planRange` (the units from where a
+  plan starts through where it ends: a plan with no end goes on to the content's end, whole, as before; one that restarts
+  goes round inside its range) and `canPostpone` (the start put off by a day, once, before it has begun).
+  Since the history's upgrade (2026-11-29): `startedBy` takes the moment a plan's first day begins from the plan's `StudyClock` (the sunset before it,
+  or its first light), the minute it starts at holding when it is later; `calendar` and `canPostpone` take the clock (midnight's by default).
+  An evolving plan: `PlanCalendar` takes `stops` and `evolving` (no goal and no part of several days: each day's part is the one unit to go on from, the units done being those of
+  the last stop before it, a day without a stop leaving them as they were), `calendar(…, stops)`, and `unitsDoneAt`, `continueIndex` and `stopIndex` (the units done by a unit chosen,
+  the unit to go on from, the unit a number of units done reaches; by the rounds when the plan starts again).
+- **Reached from:** `StudyWidget.kt` (`shownPlan`), `StudyProgress.kt`, `StudyPlanEditor.kt` (`rememberPreview`), `StudyPlanSettings.kt`.
+- **Follows:** Pardes's `StudyPeriods.kt` (a part of several days from its anchor) and `studyDaysBetween`, which it replaces for the plan's days.
+- **Tests:** `StudyScheduleTest`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyProgress.kt`
+
+- **Feature:** Daily study plans (the daily portion's upgrade).
+- **Size:** 86 lines.
+- **What:** what a plan's days were: `HistoryDay` (a calendar day, what the user reported, its outcome), `historyOf` (every day from the
+  first through now, a day after the content's end not counted, a part of several days one day of the history, reported on
+  its first and still to come while its period runs) and `statsOf`.
+- **Reached from:** `StudyWidget.kt` (`shownPlan`), `StudyHistory.kt`.
+  Since the history's upgrade (2026-11-29): each day is read by the mode in force on it (`StudyPlan.trackingOn`).
+  `historyOf` takes the plan's `today` (the civil date of `now` by default).
+  `BookProgress` and `bookProgress`: each book of the range with how many of its units were done.
+- **Follows:** `StudyTracking.kt`'s `dayOutcome` and `studyStats`.
+- **Tests:** `StudyScheduleTest`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyHistory.kt`
+
+- **Feature:** Daily study plans (the daily portion's upgrade).
+- **Size:** 320 lines.
+- **What:** a plan's history in a window of its own (`StudyHistoryWindow`, in `EditorWindow`): the days by outcome, the share of the goal
+  kept, the current run and the best, how far into the content the plan is, and each day, the latest first, with its part,
+  what it was, its goal where the plan's goal changed, and buttons (`ReportChip`) to report it again, done, partly or not, a
+  report pressed again taken back (`historyRows`, `trackingLabel`, `outcomeLabel`).
+  Since the history's upgrade (2026-11-29): the days are listed one to a line, dated as the luach dates them (`hebrewDateLabel`: weekday,
+  day and month, the year only when it is not this one, the civil date short), under a filter (`FilterChips`, `filterLabel`: all, done,
+  partly, not done, missing) that `historyRows` takes, with the statistics in two lines and a note when the tracking was changed.
+  Then days can be chosen (`HistorySelection`, `SelectionTools`, `SelectionBar` of `StudyHistorySelection.kt`) and reported or paused together,
+  and each row has a small button to pause that day alone or take it out of a pause.
+  It takes the plan's day by its clock.
+  Since 2026-12-01: the plan is read on `Dispatchers.Default`, not on the UI thread, with "טוען…" until it is, and the rows of the views are remembered by the plan read.
+  The filter of what is missing (the X) is offered only to a plan reported every day, now or once (`historyFilters`): elsewhere a day with no report is done or not done by itself, and no day can be missing.
+  The row of an evolving plan reads "מ־… עד …" (the unit it went on from, and the one the user stopped at).
+  The window is redrawn with few words: a plan's name, the icons of its views (the list in blocks by Hebrew month, the calendar, the books), the filters drawn as the marks they list, the
+  statistics on a line, and below, the one day chosen (its mark, a pause, a note) or the days chosen (`SelectionBar`); the days are chosen with a click, Shift for a range and Ctrl for one more (`HistoryContext`,
+  `onPick`); `rowUnits`, `dayLabel`.
+- **Reached from:** `StudyWidget.kt` (`Detached`, from the card's "היסטוריה").
+- **Follows:** `StudyPlanEditor.kt`'s window.
+- **Tests:** tried in the app: none yet (see the notes).
+- **Notes:** the Hebrew texts are literals in Kotlin, as in Pardes's other widgets; not run or seen: the build was not available when it was written.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPlanExtras.kt`
+
+- **Feature:** Daily study plans (the daily portion's upgrade).
+- **Size:** 104 lines.
+- **What:** what the editor sets besides what it did: `PlanExtras` (the name, description, start time, a unit of the user's, the tracking
+  mode, the end, the books chosen), `formatMinute` and `parseMinute` ("06:30"), and `initialBooks` (a category's books before
+  the user changes any: its base books, or all when it has none; a plan of before keeps the books it studied).
+  Since the history's upgrade (2026-11-29): `PlanExtras.dayChange`.
+  `PlanExtras.evolving`.
+- **Reached from:** `StudyPlanEditor.kt` (`PlanFields.extras`), `StudyPlanSettings.kt`.
+- **Follows:** `PlanFields` (state kept in `mutableStateOf` and `TextFieldState`).
+- **Tests:** `StudyScheduleTest` (the minute and the books).
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPlanSettings.kt`
+
+- **Feature:** Daily study plans (the daily portion's upgrade).
+- **Size:** 234 lines.
+- **What:** the editor's rows for what a plan holds besides: `NameRows`, `BooksRows` (the books of a category with a box each, "ספרי יסוד",
+  "הכול", "נקה"; the commentaries only when ticked), `EndRow` ("מסיימים ב־", a unit or the content's end), `CustomUnitRows`
+  ("יחידה משלי": so many lines, with a name), `TrackingRows` (the three ways to report, the start time) and `StatusRow`
+  (pause, take up again, end, open again, put the start off by a day: each done at once and closing the editor).
+  Since the history's upgrade (2026-11-29): "היום מתחלף" (at midnight, at sunset, at first light) in `TrackingRows`; `StatusRow` pauses, resumes and ends by the plan's own day.
+  "אופן הלימוד" (a fixed amount, or evolving) in `TrackingRows`.
+- **Reached from:** `StudyPlanEditor.kt`.
+- **Follows:** `StudyPlanEditor.kt`'s rows (`FormRow`, `Choice`, `Hint`) and Zayit's `ListComboBox` fields.
+- **Tests:** tried in the app: none yet (see the notes).
+- **Notes:** the Hebrew texts are literals in Kotlin; not run or seen: the build was not available when it was written.
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/core/study/StudyTrackingTest.kt`
+
+- **Feature:** Daily study plans (the daily portion's upgrade).
+- **Size:** 201 lines.
+- **What:** a day's outcome in each of the three tracking modes, a day partly done, the days not counted, switching the mode losing no
+  report, the statistics and the runs, a pause's period, the codes read.
+  Since the history's upgrade (2026-11-29): the mode in force on a day, and what each history filter lists.
+  A day paused alone, joined to the pauses it meets and taken out of one; the days between two.
+  The mark's round.
+- **Reached from:** the JVM tests.
+- **Follows:** `StudyPartsTest`.
+- **Tests:** it is one (unit).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyScheduleTest.kt`
+
+- **Feature:** Daily study plans (the daily portion's upgrade).
+- **Size:** 466 lines.
+- **What:** a goal changed from a day leaving the days before as they were; a pause; a plan ended; the start put off, once, and its
+  weekdays unchanged; a plan stopping at the end of its content and not going on to another; a range that restarts; a part of
+  several days; the history by mode and its statistics; days not counted; the start minute; units of the user's; a plan
+  with no change reckoned as before (`dayPart`); the start time read; a category's books before the user changes any.
+  Since the history's upgrade (2026-11-29): a change of the mode leaving the days before it as they were.
+  A plan whose day changes at sunset or first light starting by its clock, and the minute to start at.
+  An evolving plan going on from the last stop (no stop, a day without study, rounds), and the plan with a goal as before.
+  The books' progress.
+- **Reached from:** the JVM tests.
+- **Follows:** `StudyPartsTest`.
+- **Tests:** it is one (unit).
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyHistorySelection.kt`
+
+- **Feature:** Daily study plans (the history's upgrade).
+- **Size:** 64 lines.
+- **What:** many days of a plan's history chosen at once: `HistorySelection` (one by one, all of the list, or a range from a first day to a last; ending the
+  choice forgets it), `reportableDays` and `pausedDays` (which of the days chosen can be reported or paused, and which taken out of a pause),
+  `SelectionTools` (begin or end, all, range, none) and `SelectionBar` (report them done, partly or not, take the reports back, pause them or
+  take them out of a pause).
+  Redone: no button to begin choosing; `HistorySelection.click(day, listed, shift, toggle)`.
+- **Reached from:** `StudyHistory.kt`.
+- **Follows:** `StudyHistory.kt`'s buttons (`HoverBox` texts).
+- **Tests:** `StudyHistorySelectionTest`.
+- **Notes:** the Hebrew texts are literals in Kotlin, as in Pardes's other widgets; not run or seen: the build was not available when it was written.
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyRoundsTest.kt`
+
+- **Feature:** Daily study plans (the history's rounds).
+- **Size:** 52 lines.
+- **What:** a day's round, how many times the plan went round its range before it (one round for a plan that does not start
+  again), and each round's progress by book: an earlier round whole, the last from the range's start, the first from
+  where the plan starts (`roundOf`, `roundProgress` of `StudyHistoryViews.kt`).
+- **Reached from:** the JVM tests.
+- **Follows:** `StudyScheduleTest`.
+- **Tests:** it is one (unit).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyHistorySelectionTest.kt`
+
+- **Feature:** Daily study plans (the history's upgrade).
+- **Size:** 58 lines.
+- **What:** a day picked and let go, a range from the first day to the last whichever comes first, all of the list and ending the choice, and the days
+  that can be reported, paused or taken out of a pause.
+  Redone for a click, Ctrl and Shift.
+- **Reached from:** the JVM tests.
+- **Follows:** `StudyScheduleTest`.
+- **Tests:** it is one (unit).
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/study/StudyClock.kt`
+
+- **Feature:** Daily study plans (the history's upgrade).
+- **Size:** 82 lines.
+- **What:** when a plan's day changes, in plain Kotlin on `java.time` alone: `DayChange` (midnight, sunset, first light; the codes read, one not known being
+  midnight), `SunTimes` (sunset and first light of a date, null where the sun gives none) and `StudyClock` (`dayAt` the day it is at a moment, `dayStart` the moment a day
+  begins, `nextChange` the moment the next begins; where the sun gives no time the day changes at midnight).
+- **Reached from:** `StudyPlanStore.kt`, `StudySchedule.kt`, `StudyDay.kt`, `StudyWidget.kt`.
+- **Follows:** `StudyTracking.kt`.
+- **Tests:** `StudyClockTest`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyDay.kt`
+
+- **Feature:** Daily study plans (the history's upgrade).
+- **Size:** 80 lines.
+- **What:** a plan's clock at the user's own place: `studyClock`, `studyNow`, `studyToday` of `HomeWidgetsState`, the sun's times being the Home's zmanim (`computeZmanimTimes`, the community's
+  opinion, the user's place and whether it is in Israel; sunset and `alosHashachar`, each date computed once), and `rememberStudyTick`, a number that goes up when the day changes
+  for a plan at sunset or first light, checked at least every minute.
+- **Reached from:** `StudyWidget.kt`, `StudyHistory.kt`, `StudyPlanEditor.kt`.
+- **Follows:** `ZmanimWidget.kt`'s use of `computeZmanimTimes`.
+- **Tests:** none of its own (the clock it builds is `StudyClockTest`'s); not run or seen: the build was not available when it was written.
+- **Notes:** the Hebrew texts are literals in Kotlin, as in Pardes's other widgets.
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/core/study/StudyClockTest.kt`
+
+- **Feature:** Daily study plans (the history's upgrade).
+- **Size:** 93 lines.
+- **What:** the day at midnight, at sunset (through the midnight after it) and at first light, from either side of the edge; the next change; where a day begins; no sun; the codes.
+- **Reached from:** the JVM tests.
+- **Follows:** `StudyTrackingTest`.
+- **Tests:** it is one (unit).
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyStop.kt`
+
+- **Feature:** Daily study plans (the history's upgrade).
+- **Size:** 101 lines.
+- **What:** `StudyStopWindow`, in `EditorWindow`: the unit an evolving plan's day stopped at, chosen from the units from where the plan starts (the one the day went on from by default), saved with
+  the day reported done, or taken back ("בטל סימון").
+- **Reached from:** `StudyWidget.kt` (`Detached`, from the card's check icon).
+- **Follows:** `StudyPlanEditor.kt`'s window and `EndRow`'s combo box.
+- **Tests:** tried in the app: none yet (see the notes); the logic it uses is `StudyScheduleTest`'s.
+- **Notes:** the Hebrew texts are literals in Kotlin, as in Pardes's other widgets; not run or seen: the build was not available when it was written.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyDayMarks.kt`
+
+- **Feature:** Daily study plans (the history's upgrade).
+- **Size:** 179 lines.
+- **What:** what a day shows as, drawn with no words: `DayMark` (the card's box, going round: ticked, a dash, empty), `DayDot` (a square coloured by a day's outcome), `HistoryView`, and the drawn icons
+  `ViewIcon`, `CrossIcon` and `NoteIcon`, `handClickable`.
+- **Reached from:** `StudyWidget.kt`, `StudyHistory.kt`, `StudyHistoryViews.kt`.
+- **Follows:** the card's box as it was (`Checkbox`) and `ReportChip`, both gone.
+- **Tests:** `StudyCardUiTest` (the mark); not run or seen: the build was not available when it was written.
+- **Notes:** the Hebrew texts are literals in Kotlin, as in Pardes's other widgets.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyHistoryViews.kt`
+
+- **Feature:** Daily study plans (the history's upgrade).
+- **Size:** 564 lines.
+- **What:** the views of a plan's history: `MonthBlocks` (the days in blocks by Hebrew month, a line each: since 2026-12-01 a month's head is its name and how many of its days were done of those counted (`MonthHead`), a thin line parts the weeks (`WeekLine`), and a row (`DayLine`) is its mark, its date as the luach's cells write it, the day of the month large and its weekday under it (`DayDate`), the book in the text's colour and where in it after it (`PartText`), and its note under them; today's row is tinted with the accent, a row under the pointer lightly; `monthBlocks` reckons a Hebrew date once a month, not once a day: on a large plan the window drew in 0.7 s rather than 1.8, a mark in 0.25 s rather than 0.8), `CalendarView` (the history on the app's own luach, `LuachMonth`, a Hebrew month at a time with its holidays: each day's portion (`partOfRow`) and mark along the bottom of its cell through `dayMark`, the days chosen through `isMarked`), `BooksView` (since 2026-12-01 a plan that went round its range more than once shows one round at a time, the last at first, the earlier chosen by `RoundChips`, each marked when some of its days are not done, to be completed (`roundOf`, `roundProgress`, which also mends the progress of a plan past its first round, shown whole before), and a day with a note has a dot in its square (`NoteDot`); a block for each book (`BookBlock`):
+  its progress and a square for each day that went through it), and what is done with the days chosen: `DayDetail` (the one day's mark, pause and note) and `SelectionBar` (the marks they all take, a pause, the end of it).
+- **Reached from:** `StudyHistory.kt`.
+- **Follows:** `StudyHistory.kt`'s window.
+- **Tests:** `StudyHistorySelectionTest` (the choosing), `StudyScheduleTest` (the books' progress); not run or seen: the build was not available when it was written.
+- **Notes:** the Hebrew texts are literals in Kotlin, as in Pardes's other widgets.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/state/StateKeys.kt`
 

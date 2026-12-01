@@ -61,7 +61,7 @@ import seforimapp.luach.generated.resources.luach_today
 import java.time.LocalDate
 
 /**
- * A month of the luach, Hebrew or civil ([civil], swapped by [onSwap]), with [selected] marked: its arrows page
+ * A month of the luach, Hebrew or civil ([civil], swapped by [onSwap], when it is given), with [selected] marked: its arrows page
  * through the months, a click on a day picks it. The Calendar widget's, and the day picker of the
  * siddur and the Earth widget ([LuachPopup]).
  */
@@ -71,13 +71,17 @@ fun LuachMonth(
     today: LocalDate,
     inIsrael: Boolean,
     civil: Boolean,
-    onSwap: () -> Unit,
+    onSwap: (() -> Unit)?,
     onSelect: (LocalDate) -> Unit,
     /** Today, the selection and the holiday names. */
     accent: Color,
     modifier: Modifier = Modifier,
     /** Shown as a header button that brings the pick back to today. */
     onToday: (() -> Unit)? = null,
+    /** Pardes: what a day's cell shows of the caller's under its dates (a study plan's mark in its history); none by default. */
+    dayMark: (@Composable (LocalDate) -> Unit)? = null,
+    /** Pardes: whether a day is marked as selected, beside [selected] (the days chosen in a study plan's history). */
+    isMarked: (LocalDate) -> Boolean = { false },
 ) {
     // Any day of the month on show; follows the date picked elsewhere (a zman card, the Earth orbit)
     var shown by remember(selected) { mutableStateOf(selected) }
@@ -116,13 +120,14 @@ fun LuachMonth(
                             DayCell(
                                 day = day,
                                 isToday = day?.date == today,
-                                isSelected = day?.date == selected,
+                                isSelected = day?.date == selected || day?.date?.let(isMarked) == true,
                                 showTag = showTags,
                                 stacked = stacked,
                                 civil = civil,
                                 accent = accent,
                                 onClick = { day?.let { onSelect(it.date) } },
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
+                                mark = dayMark,
                             )
                         }
                     }
@@ -256,7 +261,7 @@ private fun MonthHeader(
     month: CalendarMonth,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    onSwap: () -> Unit,
+    onSwap: (() -> Unit)?,
     onToday: (() -> Unit)?,
 ) {
     // The earlier month sits at the start of the reading direction; Jewel icons don't mirror themselves
@@ -270,7 +275,8 @@ private fun MonthHeader(
             Text(month.subtitle, fontSize = 11.sp, color = JewelTheme.globalColors.text.info, maxLines = 1)
         }
         onToday?.let { StepButton(AllIconsKeys.General.Locate, stringResource(Res.string.luach_today), it) }
-        StepButton(AllIconsKeys.Actions.SwapPanels, stringResource(Res.string.luach_swap), onSwap)
+        // Pardes: no swap where the caller shows the Hebrew month alone (a study plan's history)
+        onSwap?.let { StepButton(AllIconsKeys.Actions.SwapPanels, stringResource(Res.string.luach_swap), it) }
         StepButton(towardsEnd, stringResource(Res.string.luach_next_month), onNext)
     }
 }
@@ -307,6 +313,7 @@ private fun DayCell(
     accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    mark: (@Composable (LocalDate) -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(8.dp)
     val hover = remember { MutableInteractionSource() }
@@ -378,6 +385,12 @@ private fun DayCell(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+        // Pardes: the caller's mark of the day, along the cell's bottom
+        mark?.let { dayMark ->
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp)) {
+                dayMark(day.date)
             }
         }
     }
