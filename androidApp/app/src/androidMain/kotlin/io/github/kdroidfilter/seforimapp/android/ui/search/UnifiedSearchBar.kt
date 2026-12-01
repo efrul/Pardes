@@ -175,7 +175,7 @@ private const val SEARCH_TEXT_ROW_IN_CATEGORY = "חיפוש בכל ספרי %2\$
 // Pardes desktop: books and categories picked, one at least in its base books alone (its chip says so)
 private const val SEARCH_TEXT_ROW_IN_SCOPE = "חיפוש ב%2\$s: %1\$s"
 // Pardes desktop: a category in its base books alone (the texts without their commentaries), its suggestion and its chip
-private const val CATEGORY_BASE_BOOKS_ONLY = "ספרי יסוד בלבד"
+internal const val CATEGORY_BASE_BOOKS_ONLY = "ספרי יסוד בלבד"
 private const val SCOPE_BASE_BOOKS_LABEL = "%1\$s (ספרי יסוד)"
 private const val SEARCH_IN_BOOK_PLACEHOLDER = "מה לחפש בספר זה? פרק, סימן או כל מילה"
 private const val ROW_ACTION_OPEN = "פתיחה"
@@ -241,7 +241,7 @@ class SearchBarActions(
 )
 
 /** A row of the book-stage list; see [catBookRows] for their order. */
-private sealed interface CatBookRow {
+internal sealed interface CatBookRow {
     data class Jump(val reference: ResolvedReference) : CatBookRow
 
     data object TextSearch : CatBookRow
@@ -264,7 +264,7 @@ private sealed interface CatBookRow {
  * is no title being typed (Pardes desktop): `משנה תורה` is the category, not the first of its books, and it comes before
  * the books only an acronym names so (a library may call משנה תורה, הלכות שבת `משנה תורה`); a book's own title before it.
  */
-private fun catBookRows(
+internal fun catBookRows(
     query: String,
     jumps: List<ResolvedReference>,
     textSearch: Boolean,
@@ -274,34 +274,50 @@ private fun catBookRows(
     textSearchFirst: Boolean = false,
 ): List<CatBookRow> {
     val key = query.searchKey()
+    // The books of the author named as typed, all of them, after the categories named so (Pardes desktop 48702782)
+    val (authorBooks, listedBooks) = books.partition { it.ofAuthor }
     val (exactCategories, otherCategories) = categories.partition { it.title.searchKey() == key }
     val (exactAuthors, otherAuthors) = authors.partition { author ->
         listOfNotNull(author.name, AuthorNames.display(author.name), author.alias).any { it.searchKey() == key }
     }
-    val (namedBooks, otherBooks) = books.partition { it.exactAcronym || it.book.title.searchKey() == key }
+    val (namedBooks, otherBooks) = listedBooks.partition { it.exactAcronym || it.book.title.searchKey() == key }
     val (titledBooks, acronymBooks) = namedBooks.partition { it.book.title.searchKey() == key }
     val typedTitle =
         otherBooks.firstOrNull()?.takeIf { book ->
-            val title =
-                book.book.title
-                    .searchKey()
-                    .replace(",", "")
-            namedBooks.isEmpty() && exactCategories.isEmpty() && ' ' in key && title.startsWith(key)
+            namedBooks.isEmpty() && exactCategories.isEmpty() && ' ' in key && book.titleKey().startsWith(key)
         }
+    // A named author first, before the categories and books named so; the author of a book typed right after it
+    // (Pardes desktop dc165f70, 8157fe35)
+    val typedBooks = (titledBooks + listOfNotNull(typedTitle)).map { it.book.title }
+    val (bookAuthors, laterAuthors) = otherAuthors.partition { it.ofBook in typedBooks }
+    // The base books the text begins (שמואל: שמואל א and ב) right after the text search (Pardes desktop dc165f70)
+    val begunBooks =
+        otherBooks
+            .filter { it !== typedTitle && it.book.isBaseBook && it.titleKey().startsWith(key) }
+            .takeIf { it.size <= MAX_BEGUN_BOOKS }
+            .orEmpty()
     return buildList {
         if (textSearch && textSearchFirst) add(CatBookRow.TextSearch)
         jumps.mapTo(this) { CatBookRow.Jump(it) }
         titledBooks.mapTo(this) { CatBookRow.BookRow(it) }
         typedTitle?.let { add(CatBookRow.BookRow(it)) }
+        (exactAuthors + bookAuthors).mapTo(this) { CatBookRow.Author(it) }
         exactCategories.mapTo(this) { CatBookRow.Category(it) }
+        authorBooks.mapTo(this) { CatBookRow.BookRow(it) }
         acronymBooks.mapTo(this) { CatBookRow.BookRow(it) }
-        exactAuthors.mapTo(this) { CatBookRow.Author(it) }
         if (textSearch && !textSearchFirst) add(CatBookRow.TextSearch)
-        otherAuthors.mapTo(this) { CatBookRow.Author(it) }
+        begunBooks.mapTo(this) { CatBookRow.BookRow(it) }
+        laterAuthors.mapTo(this) { CatBookRow.Author(it) }
         otherCategories.mapTo(this) { CatBookRow.Category(it) }
-        otherBooks.filter { it !== typedTitle }.mapTo(this) { CatBookRow.BookRow(it) }
+        otherBooks.filter { it !== typedTitle && it !in begunBooks }.mapTo(this) { CatBookRow.BookRow(it) }
     }
 }
+
+// A book's title as it is compared with the text typed
+private fun BookSuggestionDto.titleKey(): String = book.title.searchKey().replace(",", "")
+
+// The most base books a text may begin for them to come before the authors and categories it names (שולחן ערוך's five)
+private const val MAX_BEGUN_BOOKS = 5
 
 /**
  * In a book, the other books and categories [query] names, to add to its search: the categories named exactly as typed
@@ -1452,10 +1468,10 @@ private fun Message(text: String) {
 }
 
 /** What a suggestion row leads to, shown by its icon. */
-private enum class SuggestionKind { PLACE, TEXT_SEARCH, AUTHOR, BOOK, CATEGORY }
+internal enum class SuggestionKind { PLACE, TEXT_SEARCH, AUTHOR, BOOK, CATEGORY }
 
 /** One thing a suggestion row does: its keys (`↵`, `Tab`) and what it does. */
-private class RowAction(val keys: String, val label: String, val onClick: () -> Unit)
+internal class RowAction(val keys: String, val label: String, val onClick: () -> Unit)
 
 @Composable
 private fun SuggestionIcon(kind: SuggestionKind, size: androidx.compose.ui.unit.Dp) {
@@ -1483,7 +1499,7 @@ private fun SuggestionIcon(kind: SuggestionKind, size: androidx.compose.ui.unit.
  * row does already ([onClick]), so every row keeps one line.
  */
 @Composable
-private fun SuggestionRow(
+internal fun SuggestionRow(
     parts: List<String>,
     kind: SuggestionKind,
     highlighted: Boolean,

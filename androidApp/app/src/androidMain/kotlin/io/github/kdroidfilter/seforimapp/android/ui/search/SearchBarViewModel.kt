@@ -14,10 +14,12 @@ import io.github.kdroidfilter.seforimapp.features.search.domain.CategoryHit
 import io.github.kdroidfilter.seforimapp.features.search.domain.CategorySuggestions
 import io.github.kdroidfilter.seforimapp.features.search.domain.ScopeItem
 import io.github.kdroidfilter.seforimapp.features.search.domain.ScopeItems
+import io.github.kdroidfilter.seforimapp.features.search.domain.booksOfAuthorNamed
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.ReferenceParser
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.ReferenceResolver
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.RepositoryReferenceSource
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.ResolvedReference
+import io.github.kdroidfilter.seforimapp.features.search.domain.withTheirBooks
 import io.github.kdroidfilter.seforimapp.framework.search.LuceneLookupSearchService
 import io.github.kdroidfilter.seforimapp.framework.search.LuceneLookupSearchService.AuthorHit
 import io.github.kdroidfilter.seforimapp.framework.search.MIN_BOOK_QUERY_LENGTH
@@ -51,6 +53,8 @@ data class BookSuggestionDto(
     val exactAcronym: Boolean = false,
     // Its title typed, whole or begun, or an acronym: its author is offered too
     val namesBook: Boolean = false,
+    // A book of the author the text names, listed after the folders of their name (Pardes desktop 48702782)
+    val ofAuthor: Boolean = false,
 )
 
 @Immutable
@@ -201,6 +205,8 @@ class SearchBarViewModel(
                             coroutineScope {
                                 // Books: same acronym-aware suggestions as the book tree search
                                 val booksDeferred = async(Dispatchers.Default) { bookSuggestions(lookup, q) }
+                                // The books of the author the text names, all of them (Pardes desktop 48702782)
+                                val authorBooksDeferred = async(Dispatchers.IO) { if (addingScopes) emptyList() else booksOfAuthorTyped(lookup, q) }
                                 val authorsDeferred = async(Dispatchers.IO) {
                                     if (addingScopes) return@async emptyList()
                                     catching {
@@ -221,7 +227,9 @@ class SearchBarViewModel(
                                                 .filter { it.namesBook }
                                                 .take(MAX_NAMED_BOOKS)
                                                 .flatMap { book -> index.authorsOfBook(book.book.id).map { it.copy(ofBook = book.book.title) } }
-                                            AuthorNames.withAuthorsOfBooks(byName, ofBooks, MAX_AUTHOR_SUGGESTIONS) { it.id }
+                                            // The author named by a book of theirs says so, beside its row (Pardes desktop 8157fe35)
+                                            val named = byName.withTheirBooks(ofBooks, q)
+                                            AuthorNames.withAuthorsOfBooks(named, ofBooks, MAX_AUTHOR_SUGGESTIONS) { it.id }
                                         }
                                     }.orEmpty()
                                 }
@@ -229,7 +237,7 @@ class SearchBarViewModel(
                                 val categoriesDeferred = async(Dispatchers.IO) {
                                     categoriesNamed(q, limit = MAX_CATEGORY_SUGGESTIONS)
                                 }
-                                Suggestions(booksDeferred.await(), jumpsDeferred.await(), authorsDeferred.await(), categoriesDeferred.await())
+                                Suggestions(authorBooksDeferred.await().withOthers(booksDeferred.await()), jumpsDeferred.await(), authorsDeferred.await(), categoriesDeferred.await())
                             }
                         }
                         // An author picked while the lookup ran (a restored author tab, or "חיפוש בתוך"): their books are
@@ -302,7 +310,22 @@ class SearchBarViewModel(
         return books to categories
     }
 
-    // The library's categories with their paths, for the suggestions (the app's, read once from its catalog)
+    // The books of the author [q] names exactly, all of them, base books first (Pardes desktop 48702782, request 41 of
+    // its stage 3)
+    private suspend fun booksOfAuthorTyped(lookup: LuceneLookupSearchService?, q: String): List<BookSuggestionDto> {
+        val index = lookup ?: return emptyList()
+        return catching {
+            booksOfAuthorNamed(q, { index.suggestAuthors(it, limit = AUTHOR_NAMED_CANDIDATES) }, repository::getAuthorDetails)
+                .map { BookSuggestionDto(it, buildCategoryPathTitlesCached(it.categoryId) + it.title, ofAuthor = true) }
+        }.orEmpty()
+    }
+
+    // These books, then [others] not among them
+    private fun List<BookSuggestionDto>.withOthers(others: List<BookSuggestionDto>): List<BookSuggestionDto> {
+        val ids = mapTo(HashSet()) { it.book.id }
+        return this + others.filter { it.book.id !in ids }
+    }
+
     // The categories [q] names, and the commentaries on a book it names by their time (Pardes desktop af94fd72)
     private suspend fun categoriesNamed(q: String, limit: Int): List<CategoryHit> = catching { service.categories().named(q, limit) }.orEmpty()
 
@@ -777,3 +800,6 @@ internal fun dedupAdjacent(parts: List<String>): List<String> {
     }
     return out
 }
+
+// Pardes desktop: the authors a text may name exactly, whose books are listed (request 41 of its stage 3)
+private const val AUTHOR_NAMED_CANDIDATES = 3

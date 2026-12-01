@@ -56,7 +56,8 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
 // Desktop's search-bar logic that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): the categories the typed
 // text names (CategorySuggestions, with the names' comparison key it uses), the commentaries on a book of one time
 // searched as a category (CommentaryGroups: "ראשונים על בבא בתרא"), the results listed in the library's order
-// (CatalogOrderSearch, with its facets counted once, RecentFacets), a category's base books (BaseBooks), how
+// (CatalogOrderSearch, with its facets counted once, RecentFacets), the books of an author named as typed (AuthorBooks),
+// a category's base books (BaseBooks), how
 // authors' names are shown and matched (AuthorNames), and the books and authors found by name
 // (framework/search/titles: the title index, its reading of names and acronyms, after Klei Kodesh's Kitvei Hakodesh, and
 // its loader, given the library's rows by android/search/TitleIndex.kt), the typed references (ReferenceParser,
@@ -74,6 +75,7 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/framework/search/titles/BookTitleIndexLoader.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/BaseBooks.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/CommentaryGroups.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/domain/AuthorBooks.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/CatalogOrderSearch.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/RecentFacets.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/reference/ReferenceParser.kt",
@@ -104,6 +106,39 @@ val syncDesktopReader by tasks.registering(Sync::class) {
         include("io/github/kdroidfilter/seforimapp/catalog/CatalogPresets.kt")
     }
     into(layout.buildDirectory.dir("generated/desktopReader"))
+}
+
+// Pardes desktop's Home files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the daily study plans'
+// store (core/study/StudyPlanStore) and the reckoning of their parts (features/home/widgets/study: StudyParts, StudyBooks,
+// StudyPeriods). Their card and editor are drawn again in src/androidMain/.../android/ui/home/widgets.
+val syncDesktopHome by tasks.registering(Sync::class) {
+    from(desktopApp) {
+        include(
+            "io/github/kdroidfilter/seforimapp/core/study/StudyPlanStore.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyParts.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyBooks.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPeriods.kt",
+        )
+    }
+    into(layout.buildDirectory.dir("generated/desktopHome"))
+}
+
+// Pardes desktop's tables of the user database that Android's SQLite 3.18 runs as they are (SeforimApp/src/commonMain
+// /sqldelight, as-is): the reader's default commentators and the daily study plans, in the same user_settings.db, so
+// that a backup moves them between the two.
+val syncDesktopUserSchema by tasks.registering(Sync::class) {
+    from(rootDir.resolve("../SeforimApp/src/commonMain/sqldelight")) {
+        include(
+            "io/github/kdroidfilter/seforimapp/db/CommentatorDefaults.sq",
+            "io/github/kdroidfilter/seforimapp/db/StudyPlans.sq",
+        )
+    }
+    into(layout.buildDirectory.dir("generated/desktopUserSchema"))
+}
+
+// SQLDelight reads its folders without the task that fills one
+tasks.matching { it.name.endsWith("UserSettingsDbInterface") || it.name.endsWith("UserSettingsDbMigration") }.configureEach {
+    dependsOn(syncDesktopUserSchema)
 }
 
 // Desktop's region lists (features/zmanim/data, as-is): their names are the stored region values, shared with desktop.
@@ -147,6 +182,11 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             // The results in the library's order (CatalogOrderSearch, RecentFacets)
             "io/github/kdroidfilter/seforimapp/features/search/domain/CatalogOrderSessionTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/RecentFacetsTest.kt",
+            // The books of an author named as typed (AuthorBooks)
+            "io/github/kdroidfilter/seforimapp/features/search/domain/AuthorBooksTest.kt",
+            // The daily study plans' store and parts (syncDesktopHome)
+            "io/github/kdroidfilter/seforimapp/core/study/StudyPlanStoreTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPartsTest.kt",
             // The reader's copy of the words alone and its commentator kept from line to line (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/core/LettersOnlyTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentatorTest.kt",
@@ -218,6 +258,8 @@ kotlin {
             kotlin.srcDir(syncDesktopZmanim)
             // Desktop's copy of the words alone and the commentator kept from line to line (see syncDesktopReader).
             kotlin.srcDir(syncDesktopReader)
+            // Desktop's study plans' store and parts (see syncDesktopHome).
+            kotlin.srcDir(syncDesktopHome)
             // Desktop icons (the search telescope).
             kotlin.srcDir(desktopRoot.resolve("icons/src/commonMain/kotlin"))
             dependencies {
@@ -495,11 +537,14 @@ sqldelight {
             // v0.6.1), vendored: notes, highlights, visit history, favorites and shnayim mikra, so a desktop file
             // imported with --with-notes is read as is.
             // sqldelight-user-legacy: the two UPSERTs as Android 8-10's SQLite can run them (no schema of its own).
-            // sqldelight-user-pardes: Pardes's own tables, beside desktop's (the reading time).
+            // sqldelight-user-pardes: Pardes's own tables, beside desktop's (the reading time, in two statements as
+            // Android 8-10's SQLite has no UPSERT).
             srcDirs.setFrom(
                 file("src/androidMain/sqldelight-user"),
                 file("src/androidMain/sqldelight-user-legacy"),
                 file("src/androidMain/sqldelight-user-pardes"),
+                // Pardes desktop's own tables, as they are (see syncDesktopUserSchema)
+                syncDesktopUserSchema,
             )
         }
     }

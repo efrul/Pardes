@@ -118,6 +118,7 @@ val availableHomeWidgets: List<HomeWidget> by lazy {
         MeasuresWidget,
         SkyWidget,
         SolarSystemWidget,
+        StudyWidget,
         TempleCountdownWidget,
         ZmanimWidget,
     )

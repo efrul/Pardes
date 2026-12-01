@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
+import io.github.kdroidfilter.seforimapp.core.study.StudyPlanStore
 import io.github.kdroidfilter.seforimapp.db.UserSettingsDb
 import io.github.kdroidfilter.seforimapp.db.User_notes
 import kotlinx.coroutines.CancellationException
@@ -87,6 +88,9 @@ class UserDataStore(context: Context) {
 
     /** How long each book was read, per day (Pardes's own, for the Home's learning split). */
     val readingTime = ReadingTimeStore(db)
+
+    /** The daily study plans of the Home's "הלימוד שלי" (Pardes desktop's StudyPlanStore, as it is). */
+    val studyPlans = StudyPlanStore(db)
 
     /** The reader's default commentators (Pardes desktop's CommentatorDefaults), read with the library's categories. */
     val commentatorDefaults = CommentatorDefaults(db) { (context.applicationContext as ZayitApplication).search.categories() }

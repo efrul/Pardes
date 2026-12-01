@@ -262,15 +262,16 @@ desktop as it is (the bar's suggestions). Ported on 2026-12-01:
 | The result tabs filter the list found, several at once (`cebdf671`, `14973fee`), and are the bar's categories (`4daf43fd`) | **Ported**: a tap picks a tab alone, a long press (desktop's Ctrl+click) adds one or takes it out; with the semantic search the fused list is filtered with no new search (`SessionViews.view`), else the categories are searched as before; picked after a search of the whole library, they become the bar's chips (`scopeChanges`). The bar does not take the keyboard then (desktop's `focusBar`): it would cover the results on a phone |
 | The results in the library's order (`ce4b774d`, `a37f5fa0`, `302207ce`, `0c856c75`) | **Ported**: desktop's `CatalogOrderSearch.kt` and `RecentFacets.kt` built unchanged (and their tests), `LibraryCategories.bookOrder`, the status line's "מיון לפי סדר הספרייה" / "מיון לפי רלוונטיות" and "ועוד N קרובות פחות:", kept with the tab (`Destination.Search.catalogOrder`) |
 | The search by meaning a toggle at the bar's end (`2a07d54e`, `e3ecf7a5`, `cd1be955`, `ffa131b5`) | **Ported**: `search/SearchModes.kt` (desktop's, its settings on AppPrefs under `search_mode.last`), `ui/search/SearchModeSwitch.kt`; on the results it searches again in the tab and is kept with it, on the Home it is the next search's |
+| An author's name brings all his books (`48702782`, `2ee87a6b`), an author named by a book of his so marked (`8157fe35`) | **Ported**: desktop's `AuthorBooks.kt` built unchanged; the bar's rows in desktop's order (`catBookRows`) |
+| The Home's study plans (הלימוד שלי, `063e0e60`, `fa5b187d`, `f269a204`): a book or a whole category, by the depths of its contents, a daf or a unit's name, so many for so many days, the days of the week, the day's part ticked, a tap opening it | **Ported**: desktop's `StudyPlanStore`, `StudyParts`, `StudyBooks`, `StudyPeriods` and the `study_plan` tables built unchanged (in the backups, as desktop's), their tests run on the port; the card (`StudyWidget.kt`) and the editor over the screen (`StudyPlanEditor.kt`) are Android's, the reckoning between them desktop's (`StudyPlans.kt`) |
 
 Not ported yet, in the order planned:
 
 | Desktop | Why not yet |
 |---|---|
-| An author's name brings all his books (`48702782`, `2ee87a6b`) | Next |
 | The passage beside the results read as a book (`a5d9d1ec`), a link in it opens only itself (`9bebe0e0`), one book's screen for one book (`a8d625e1`) | Next |
 | The find in a book: a maqaf or paseq found by a space (`f236a01e`), every match in a pane (`ec08be05`, `0e92d00e`, `705bc172`) | Next |
-| The Home's study plans (הלימוד שלי, `063e0e60`, `fa5b187d`, `f269a204`), its big lettering hidden (`ff3d2c09`), arrange for more widgets (`14d7ed23`) | Next |
+| The Home's big lettering hidden (`ff3d2c09`), arrange for more widgets (`14d7ed23`) | Next |
 | Sefaria's topics, sages, sugyot and Krupnik's dictionary, its pack, its Home widgets, the search's area and its common sources (`f80c87c3` … `2ec10632`, desktop 1.0.12) | Large: after the above |
 | The daf view (צורת הדף: desktop 1.0.7 to 1.0.11), the scans, a book's own pages | Large: after Sefaria |
 | The user's PDF books, the open smart siddur, fonts of one's own, feedback, a copy of a tab, a desktop as one link | Large or touch-specific: after the daf |
