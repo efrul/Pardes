@@ -352,6 +352,8 @@ fun UnifiedSearchBar(
     // A change empties the bar as a new one starts (the Home's, once a book opened in its place)
     resetKey: Int = 0,
     onTextChange: (String) -> Unit = {},
+    // At the field's end, after its clear button: the search by meaning's toggle (Pardes desktop's trailing)
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val ui by vm.uiState.collectAsState()
     val c = Zayit.colors
@@ -887,6 +889,7 @@ fun UnifiedSearchBar(
                         Icon(Icons.Outlined.Close, SEARCH_CLEAR, tint = c.textSecondary, modifier = Modifier.size(16.dp))
                     }
                 }
+                trailing?.invoke()
             }
         }
 

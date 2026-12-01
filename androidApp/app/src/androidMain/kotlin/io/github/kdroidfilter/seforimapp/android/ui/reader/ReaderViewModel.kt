@@ -1,5 +1,6 @@
 package io.github.kdroidfilter.seforimapp.android.ui.reader
 
+import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import android.util.Log
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
@@ -282,7 +283,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
     }
 
     private suspend fun load() {
-        val book = repository.getBookCore(bookId) ?: run {
+        val book = repository.getBookCore(bookId)?.withLinkedPanes() ?: run {
             _state.update { it.copy(loading = false) }
             return
         }
@@ -294,7 +295,10 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             catId = c.parentId
         }
         val diacritics = chain.firstOrNull()?.let { DiacriticsMode.fromStored(app.userData.categoryDiacritics(it.id)) } ?: DiacriticsMode.All
+        // The book's own, else the reader's default, set on it or on a book beside it (Pardes desktop 24f7c58e: also when it
+        // shows none), else the library's
         val commentators = app.prefs.commentatorSelection(bookId)
+            ?: runCatching { app.userData.commentatorDefaults.of(bookId) }.getOrNull()
             ?: CommentatorSelection(remembered = runCatching { repository.getDefaultCommentatorIdsForBook(bookId).toSet() }.getOrDefault(emptySet()))
         val requested = destination.lineId?.let { repository.getLine(it) }?.takeIf { it.bookId == bookId }
         // Opened plainly: the first TOC leaf's first line is selected (desktop loadBookData), its section when it heads one.
@@ -393,7 +397,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             if (!loadedChunks.add(c)) continue
             val start = c * CHUNK
             val loaded = try {
-                repository.getLines(bookId, start, start + CHUNK - 1)
+                readChunk(start)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -408,6 +412,32 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
         }
     }
 
+    /**
+     * The lines of the chunk that starts at [start], with the links Pardes adds to the texts (the verses the Talmud quotes,
+     * the marks of the notes: Pardes desktop's TextLinks, as its LinesPagingSource adds them to each page it loads), off
+     * the main thread.
+     */
+    private suspend fun readChunk(start: Int): List<Line> {
+        val read = repository.getLines(bookId, start, start + CHUNK - 1)
+        return withContext(Dispatchers.IO) {
+            if (TextLinks.covers(bookId)) TextLinks.decorate(bookId, read) { ids -> repository.getLinesByIds(ids.toList()) } else read
+        }
+    }
+
+    /**
+     * This book with the panes its links allow where its flags say none: the library's חברותא and its notes have links
+     * both ways and no flag, so that the notes could not be opened as commentaries on חברותא, nor the Gemara as its
+     * source (Pardes desktop e4a35b2d, LibraryLinks.connectionsOf, once a book).
+     */
+    private suspend fun Book.withLinkedPanes(): Book {
+        if (hasCommentaryConnection && hasSourceConnection) return this
+        val linked = app.libraryLinks.connectionsOf(id)
+        return copy(
+            hasCommentaryConnection = hasCommentaryConnection || linked.commentedOn,
+            hasSourceConnection = hasSourceConnection || linked.comments,
+        )
+    }
+
     /** [index]'s chunk read now, and the next one when [index] is in its second half (the screen goes on into it). */
     private suspend fun loadChunksNow(index: Int, totalLines: Int) {
         val chunk = index / CHUNK
@@ -416,7 +446,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             if (c * CHUNK >= max(1, totalLines) || !loadedChunks.add(c)) continue
             val start = c * CHUNK
             val loaded = try {
-                repository.getLines(bookId, start, start + CHUNK - 1)
+                readChunk(start)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -442,7 +472,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             val start = c * CHUNK
             if ((max(start, from)..min(start + CHUNK - 1, last)).any { lines[it] == null }) {
                 val loaded = try {
-                    repository.getLines(bookId, start, start + CHUNK - 1)
+                    readChunk(start)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -665,6 +695,19 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
         updateCommentators { if (checked) it.groupChecked(group, members) else it.groupUnchecked(group, members) }
     }
 
+    /** Sets the commentators the book shows as the reader's default for it and for the books beside it (Pardes desktop). */
+    fun setCommentatorsDefault() = launchSafely("Commentators default") {
+        app.userData.commentatorDefaults.set(bookId, _state.value.commentators)
+    }
+
+    /**
+     * Lets go of the reader's default the book takes: the books that took it open with the library's own again. What
+     * the book shows now stays, so that setting it again brings the same default back.
+     */
+    fun clearCommentatorsDefault() = launchSafely("Commentators default cleared") {
+        app.userData.commentatorDefaults.clear(bookId)
+    }
+
     private fun updateCommentators(change: (CommentatorSelection) -> CommentatorSelection) {
         _state.update { s ->
             val commentators = change(s.commentators)
@@ -728,7 +771,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
     private suspend fun placeLinks(kind: LinePlaces, lineIds: List<Long>): List<LineReference> {
         val key = kind to lineIds
         synchronized(placeLinksCache) { placeLinksCache[key] }?.let { return it }
-        val links = linePlaceLinks(kind, repository, lineIds)
+        val links = linePlaceLinks(kind, repository, lineIds, app.libraryLinks)
         synchronized(placeLinksCache) { placeLinksCache[key] = links }
         return links
     }

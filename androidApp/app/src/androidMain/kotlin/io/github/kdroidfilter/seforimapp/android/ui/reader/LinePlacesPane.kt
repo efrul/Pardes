@@ -214,6 +214,7 @@ private val ReferenceKind.label: String?
             ReferenceKind.EinMishpat -> REFERENCES_EIN_MISHPAT
             ReferenceKind.MesoratHashas -> REFERENCES_MESORAT_HASHAS
             ReferenceKind.Reference -> null
+            ReferenceKind.More -> REFERENCES_MORE
         }
 
 private fun String.fill(vararg args: Any): String = String.format(Locale.ROOT, this, *args)
@@ -229,6 +230,7 @@ private const val REFERENCES_SUMMARY = "%1\$d ספרים · %2\$d מקומות"
 private const val REFERENCES_MORE_FROM_BOOK = "עוד %1\$d מקומות מ%2\$s"
 private const val REFERENCES_ONE_MORE_FROM_BOOK = "עוד מקום אחד מ%1\$s"
 private const val REFERENCES_EIN_MISHPAT = "עין משפט"
+private const val REFERENCES_MORE = "קישורים נוספים"
 private const val REFERENCES_MESORAT_HASHAS = "מסורת הש״ס"
 private const val SEARCH_COLLAPSE = "הסתר"
 

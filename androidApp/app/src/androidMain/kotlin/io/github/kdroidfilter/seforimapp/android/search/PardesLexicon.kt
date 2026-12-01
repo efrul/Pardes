@@ -12,8 +12,10 @@ import java.io.File
  * Android variant of Pardes desktop's PardesLexicon (SeforimApp/.../framework/search/PardesLexicon.kt, docs/LEXICON.md):
  * lexical.db without its bases that have no forms (they hid the paradigm of ברכות, הלכות, לאכול, תפלין) and with each
  * base's forms numbered by how many lines of the text index hold them (the 32 the search keeps are the common ones),
- * built into [FILE] next to lexical.db and read by the search in its place. Same derivation and fingerprint as desktop;
- * the platform SQLite instead of JDBC, NIOFSDirectory for the index.
+ * with each form's defective spellings (כתיב חסר, [defectiveForms]) that some line holds and the dictionary lacks
+ * added as forms of its base (desktop's VERSION 2, da8dce1e: והמחולות finds והמחלות), built into [FILE] next to
+ * lexical.db and read by the search in its place. Same derivation and fingerprint as desktop; the platform SQLite
+ * instead of JDBC, NIOFSDirectory for the index.
  *
  * Desktop's warm-up waits for the build; here the engine opens on the first search, so the build runs in the background
  * and [SearchService]'s library key holds [FILE]: the first search after it ends reopens the engine with it.
@@ -22,7 +24,7 @@ object PardesLexicon {
     const val FILE = "pardes-lexical.db"
 
     /** Desktop's VERSION: bump both when the derivation changes. */
-    private const val VERSION = 1
+    private const val VERSION = 2
     private const val META = "pardes_meta"
     private const val TAG = "PardesLexicon"
 
@@ -88,22 +90,15 @@ object PardesLexicon {
                 db.beginTransaction()
                 try {
                     SCHEMA.forEach(db::execSQL)
-                    // Surface ids, each base's surfaces by their lines in the index
-                    val surfaces = ArrayList<LongArray>() // id, base id, document frequency
-                    DirectoryReader.open(NIOFSDirectory(indexDir.toPath())).use { reader ->
-                        db.rawQuery("SELECT id, base_id, value FROM src.surface", null).use { c ->
-                            while (c.moveToNext()) {
-                                val term = HebrewTextUtils.normalizeHebrew(c.getString(2) ?: "")
-                                val df = if (term.isEmpty() || term.contains(' ')) 0 else reader.docFreq(Term("text", term))
-                                surfaces += longArrayOf(c.getLong(0), c.getLong(1), df.toLong())
-                            }
-                        }
-                    }
-                    surfaces.sortWith(compareBy<LongArray> { it[1] }.thenByDescending { it[2] }.thenBy { it[0] })
+                    // Surface ids, each base's surfaces by their lines in the index, the defective spellings it lacks among them
+                    val surfaces =
+                        DirectoryReader.open(NIOFSDirectory(indexDir.toPath()))
+                            .use { reader -> db.surfaces(reader) }
+                            .sortedWith(compareBy<Surface> { it.base }.thenByDescending { it.lines }.thenBy { it.id })
                     db.execSQL("CREATE TEMP TABLE smap (old INTEGER PRIMARY KEY, new INTEGER NOT NULL)")
                     db.compileStatement("INSERT INTO smap VALUES (?, ?)").use { st ->
                         surfaces.forEachIndexed { i, s ->
-                            st.bindLong(1, s[0])
+                            st.bindLong(1, s.id)
                             st.bindLong(2, i + 1L)
                             st.executeInsert()
                         }
@@ -114,6 +109,7 @@ object PardesLexicon {
                             "WHERE EXISTS (SELECT 1 FROM src.surface s WHERE s.base_id = b.id)$extraBases",
                     )
                     db.execSQL("INSERT INTO surface SELECT m.new, s.value, s.base_id, NULL FROM src.surface s JOIN smap m ON m.old = s.id ORDER BY m.new")
+                    db.insertSpellings(surfaces)
                     db.execSQL("INSERT INTO variant SELECT id, value FROM src.variant")
                     db.execSQL(
                         "INSERT INTO surface_variant SELECT m.new, sv.variant_id FROM src.surface_variant sv " +
@@ -140,6 +136,100 @@ object PardesLexicon {
             tmp.delete()
             File(tmp.path + "-journal").delete()
         }
+    }
+
+    /** A surface of the copy: its id in lexical.db (past them for an added spelling), its base and its lines in the index. */
+    private class Surface(
+        val id: Long,
+        val base: Long,
+        val lines: Int,
+        val spelling: String? = null,
+    )
+
+    /**
+     * lexical.db's surfaces with their lines in the index, and the defective spellings ([defectiveForms]) of each that
+     * some line holds and the dictionary doesn't have, as surfaces of its base.
+     */
+    private fun SQLiteDatabase.surfaces(reader: DirectoryReader): List<Surface> {
+        val rows = ArrayList<Triple<Long, Long, String>>()
+        rawQuery("SELECT id, base_id, value FROM src.surface", null).use { c ->
+            while (c.moveToNext()) rows += Triple(c.getLong(0), c.getLong(1), c.getString(2) ?: "")
+        }
+        // The terms the dictionary has, and those already looked for
+        val seen = rows.mapTo(HashSet(rows.size * 2)) { HebrewTextUtils.normalizeHebrew(it.third) }
+        val out = rows.mapTo(ArrayList(rows.size)) { (id, base, value) -> Surface(id, base, reader.lines(value)) }
+        var next = (rows.maxOfOrNull { it.first } ?: 0L) + 1
+        for ((_, base, value) in rows) {
+            for (form in defectiveForms(value)) {
+                if (!seen.add(HebrewTextUtils.normalizeHebrew(form))) continue
+                val lines = reader.lines(form)
+                if (lines > 0) out += Surface(next++, base, lines, form)
+            }
+        }
+        return out
+    }
+
+    /** How many lines of the index hold [value], in the index's letters; none for a value of several words. */
+    private fun DirectoryReader.lines(value: String): Int {
+        val term = HebrewTextUtils.normalizeHebrew(value)
+        return if (term.isEmpty() || term.contains(' ')) 0 else docFreq(Term("text", term))
+    }
+
+    /** The added spellings among [surfaces], numbered by their place in it, as forms of their bases. */
+    private fun SQLiteDatabase.insertSpellings(surfaces: List<Surface>) {
+        compileStatement("INSERT INTO surface VALUES (?, ?, ?, NULL)").use { st ->
+            surfaces.forEachIndexed { i, surface ->
+                val spelling = surface.spelling ?: return@forEachIndexed
+                st.bindLong(1, i + 1L)
+                st.bindString(2, spelling)
+                st.bindLong(3, surface.base)
+                st.executeInsert()
+            }
+        }
+    }
+
+    /** At most this many ו and as many י left out of one word ([defectiveForms]). */
+    private const val MAX_LEFT_OUT = 3
+
+    /** The ו and י a word may lose are looked for in its first this many runs of them ([defectiveForms]). */
+    private const val MAX_RUNS = 10
+
+    /**
+     * The defective spellings of [word]: an inner ו or י left out, one from each run of them, never the first letter nor
+     * the last nor one right before a final ה (מצוה keeps its ו), up to [MAX_LEFT_OUT] ו and as many י at once, and at
+     * least three letters left. The deletions of Otzaria's generate_spelling_variations (otzaria_search_engine, MIT).
+     * Desktop's, as it is.
+     */
+    internal fun defectiveForms(word: String): List<String> {
+        val at = omissible(word)
+        val letters = word.count { it in 'א'..'ת' }
+        return (1 until (1 shl at.size))
+            .mapNotNull { mask ->
+                val left = at.filterIndexed { p, _ -> mask and (1 shl p) != 0 }
+                val tooMany = left.count { word[it] == 'ו' } > MAX_LEFT_OUT || left.count { word[it] == 'י' } > MAX_LEFT_OUT
+                if (tooMany || letters - left.size < 3) null else word.filterIndexed { idx, _ -> idx !in left }
+            }.distinct()
+    }
+
+    /**
+     * The places of the ו and י [word] may lose ([defectiveForms]): in each run of one of them, its first letter that is
+     * neither the word's first nor its last, unless it stands right before a final ה.
+     */
+    private fun omissible(word: String): List<Int> {
+        val at = ArrayList<Int>()
+        var i = 0
+        while (i < word.length && at.size < MAX_RUNS) {
+            var j = i + 1
+            if (word[i] == 'ו' || word[i] == 'י') {
+                while (j < word.length && word[j] == word[i]) j++
+                (i until j)
+                    .firstOrNull { it > 0 && it + 1 < word.length }
+                    ?.takeUnless { it + 2 == word.length && word.last() == 'ה' }
+                    ?.let { at += it }
+            }
+            i = j
+        }
+        return at
     }
 
     // The tables and indexes MagicDictionaryIndex reads, as lexical.db declares them (desktop's SCHEMA and INDEXES)

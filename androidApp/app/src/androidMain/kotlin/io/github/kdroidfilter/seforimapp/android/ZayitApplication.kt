@@ -1,5 +1,7 @@
 package io.github.kdroidfilter.seforimapp.android
 
+import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
+import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import android.app.Activity
 import android.app.Application
 import android.content.BroadcastReceiver
@@ -44,6 +46,12 @@ class ZayitApplication : Application() {
     /** The desktop Lucene search on the library's prebuilt indexes; opened on first use, off the main thread. */
     val search: SearchService by lazy { SearchService(libraryStore) }
 
+    /**
+     * The library's links that no repository query reads (Pardes desktop's LibraryLinks): the verses the Talmud quotes,
+     * the notes' marks, the references pane's other links, a book's links where its flags say none.
+     */
+    val libraryLinks: LibraryLinks by lazy { LibraryLinks { libraryStore.driver() } }
+
     private val _mediaChanges = MutableStateFlow(0)
 
     /** Counts memory cards put in or taken out, for the screens that list or wait for a card. */
@@ -68,6 +76,8 @@ class ZayitApplication : Application() {
         SemanticSearchSupport.init(this)
         libraryStore = LibraryStore(this)
         prefs = AppPrefs(this)
+        // The links Pardes adds to the texts, as desktop's main.kt gives them the library's links
+        TextLinks.library = libraryLinks
         registerActivityLifecycleCallbacks(ForegroundTracker())
         registerCardReceiver()
     }

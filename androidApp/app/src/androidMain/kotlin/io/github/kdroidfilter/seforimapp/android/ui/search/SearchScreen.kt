@@ -1,5 +1,7 @@
 package io.github.kdroidfilter.seforimapp.android.ui.search
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
@@ -180,6 +182,11 @@ private const val SEARCH_SWITCH_BASE = "רק ספרי יסוד"
 private const val SEARCH_SWITCH_SCOPE_ALL = "חיפוש גם במפרשים"
 private const val SEARCH_SWITCH_SCOPE_BASE = "חיפוש בלי המפרשים"
 private const val SEARCH_TAB_ALL = "הכל"
+
+// Pardes desktop's strings (search_sort_*, search_farther_lines)
+private const val SEARCH_SORT_CATALOG = "מיון לפי סדר הספרייה"
+private const val SEARCH_SORT_RELEVANCE = "מיון לפי רלוונטיות"
+private const val SEARCH_FARTHER_LINES = "ועוד %1${'$'}d קרובות פחות:"
 private const val SEARCH_TABS_MORE = "עוד"
 private const val SEARCH_TABS_LESS = "פחות"
 private const val SEARCH_BACK_TO_ALL = "→ חזרה לכל התוצאות (מוצגות התוצאות מ%1\$s)"
@@ -220,7 +227,9 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
     val restore = remember(tabId) {
         appVm.savedSearchView(tabId)?.let { SearchViewRestore(it.searchCategoryIds, it.searchScrollIndex, it.searchScrollOffset, it.searchAnchorId) }
     }
-    val vm: SearchViewModel = viewModel(key = "search-$tabId", factory = SearchViewModel.factory(repo, app.search, destination, restore))
+    val vm: SearchViewModel = viewModel(key = "search-$tabId", factory = SearchViewModel.factory(repo, app.search, destination, restore, app.prefs))
+    // The tab's order and mode are kept with it (Pardes desktop's SearchPersistedState)
+    SideEffect { vm.onOrderChanged = { order, mode -> appVm.reportSearchOrder(tabId, order, mode) } }
     // The tab's own bar, opened where its search looked (desktop TabsContent "search-bar" + showScope)
     val barVm: SearchBarViewModel = viewModel(key = "search-bar-$tabId", factory = SearchBarViewModel.factory(repo, app.search, vm.searchScope))
     // The search moved by itself (a category's base books or all its books): its bar shows where it searches now
@@ -489,7 +498,16 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                     // The home page's smart bar, the logo's branch beside it, as Google's
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (wide) 16.dp else 10.dp)) {
                         if (!compact) LogoMark(Modifier.height(LogoHeight).aspectRatio(LOGO_RATIO))
-                        UnifiedSearchBar(vm = barVm, actions = barActions, wide = wide, modifier = Modifier.weight(1f), initialText = barText, autoFocus = false)
+                        UnifiedSearchBar(
+                            vm = barVm,
+                            actions = barActions,
+                            wide = wide,
+                            modifier = Modifier.weight(1f),
+                            initialText = barText,
+                            autoFocus = false,
+                            // The tab's mode: a tap searches again in this tab (Pardes desktop e3ecf7a5)
+                            trailing = { SearchModeSwitch(state.searchMode, state.meaningInstalled, vm::setSearchMode) },
+                        )
                     }
                     // Always there, as Google's, even with one category: "הכל" also undoes a kept filter
                     // The results' categories, then the library's others when the search runs by meaning (desktop tabCategoriesFlow)
@@ -499,7 +517,7 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                     }
                     if (tabCategories.isNotEmpty()) {
                         Spacer(Modifier.height(if (compact) 8.dp else 10.dp))
-                        CategoryTabs(tabCategories, state.selectedCategoryIds, compact, wide, vm::showOnlyCategory)
+                        CategoryTabs(tabCategories, state.pickedTabs, compact, wide, vm::showOnlyCategory)
                     }
                     Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
                     // Inside one book: the way back to all the results
@@ -726,6 +744,9 @@ private fun StatusRow(state: SearchUiState, oneBook: Boolean, wide: Boolean, com
                 scopeName, total, false, state.globalExtended, state.baseBooksHadNoResults, wide, compact, vm::setGlobalExtended, Modifier.weight(1f),
                 scopeBaseBooksOnly = if (oneBook) null else state.scopeBaseBooksOnly,
                 onScopeBaseBooksChange = vm::setScopeBaseBooksOnly,
+                catalogOrder = state.catalogOrder,
+                fartherLines = if (total > 0) state.fartherLines else 0,
+                onCatalogOrderChange = vm::setCatalogOrder.takeIf { total > 0 },
             )
         }
         // Space kept for the cancel button, so the line does not jump
@@ -761,6 +782,11 @@ private fun SearchStatusLine(
     modifier: Modifier = Modifier,
     scopeBaseBooksOnly: Boolean? = null,
     onScopeBaseBooksChange: (Boolean) -> Unit = {},
+    // The results in the library's order or by relevance (Pardes desktop ce4b774d), and in that order the lines found by
+    // meaning alone it leaves out
+    catalogOrder: Boolean = false,
+    fartherLines: Int = 0,
+    onCatalogOrderChange: ((Boolean) -> Unit)? = null,
 ) {
     val grey = readingSecondary()
     val count = formatCount(total)
@@ -786,14 +812,28 @@ private fun SearchStatusLine(
             val label = if (scopeBaseBooksOnly) SEARCH_SWITCH_SCOPE_ALL else SEARCH_SWITCH_SCOPE_BASE
             ResultLink(label, Zayit.colors.accent, size, minHeight = rowHeight) { onScopeBaseBooksChange(!scopeBaseBooksOnly) }
         }
+        if (!isLoading && onCatalogOrderChange != null) {
+            Box(Modifier.heightIn(min = textHeight), contentAlignment = Alignment.CenterStart) { Text("·", color = grey, fontSize = size) }
+            if (catalogOrder && fartherLines > 0) {
+                Box(Modifier.heightIn(min = textHeight), contentAlignment = Alignment.CenterStart) {
+                    Text(SEARCH_FARTHER_LINES.fill(fartherLines), color = grey, fontSize = size, maxLines = 1)
+                }
+            }
+            ResultLink(if (catalogOrder) SEARCH_SORT_RELEVANCE else SEARCH_SORT_CATALOG, Zayit.colors.accent, size, minHeight = rowHeight) {
+                onCatalogOrderChange(!catalogOrder)
+            }
+        }
     }
 }
 
-/** The results' top categories as tabs (desktop CategoryTabs), the most frequent first. */
+/**
+ * The results' top categories as tabs (desktop CategoryTabs), the most frequent first. Several at once (Pardes desktop
+ * cebdf671): a tap picks its tab alone, a long press (desktop's Ctrl+click) adds it to the others or takes it out.
+ */
 @Composable
-private fun CategoryTabs(categories: List<SearchTreeCategory>, selectedIds: Set<Long>, compact: Boolean, wide: Boolean, onShowOnly: (Long?) -> Unit) {
+private fun CategoryTabs(categories: List<SearchTreeCategory>, pickedIds: Set<Long>, compact: Boolean, wide: Boolean, onShowOnly: (Long?, Boolean) -> Unit) {
     val sorted = remember(categories) { categories.sortedByDescending { it.count }.map { it.category.id to it.category.title } }
-    val selected = sorted.firstOrNull { it.first in selectedIds }?.first
+    val selected = remember(sorted, pickedIds) { sorted.map { it.first }.filterTo(HashSet()) { it in pickedIds } }
     FilterTabs(sorted, selected, compact, wide, onShowOnly)
 }
 
@@ -802,26 +842,34 @@ private fun CategoryTabs(categories: List<SearchTreeCategory>, selectedIds: Set<
  * five of [tabs] (id to title, most frequent first), the rest behind an "עוד" link. One at a time. On a narrow phone
  * ([compact]), all of them on one scrolling line. Shared by the results and the reader's places panes.
  */
+@Composable
+internal fun FilterTabs(tabs: List<Pair<Long, String>>, selected: Long?, compact: Boolean, wide: Boolean, onSelect: (Long?) -> Unit, modifier: Modifier = Modifier) =
+    FilterTabs(tabs, setOfNotNull(selected), compact, wide, { id, _ -> onSelect(id) }, modifier)
+
+/**
+ * [FilterTabs] with several tabs picked at once ([selected]): "הכל" is the one picked when none is. [onSelect] is told
+ * whether the tab was long pressed, to add it to the others (Pardes desktop's Ctrl+click).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FilterTabs(tabs: List<Pair<Long, String>>, selected: Long?, compact: Boolean, wide: Boolean, onSelect: (Long?) -> Unit, modifier: Modifier = Modifier) {
+internal fun FilterTabs(tabs: List<Pair<Long, String>>, selected: Set<Long>, compact: Boolean, wide: Boolean, onSelect: (Long?, Boolean) -> Unit, modifier: Modifier = Modifier) {
     var showAll by remember(tabs) { mutableStateOf(false) }
     if (compact) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
-            item { FilterTab(SEARCH_TAB_ALL, selected == null, wide) { onSelect(null) } }
-            items(tabs, key = { it.first }) { (id, title) -> FilterTab(title, selected == id, wide) { onSelect(id) } }
+            item { FilterTab(SEARCH_TAB_ALL, selected.isEmpty(), wide, onClick = { onSelect(null, false) }) }
+            items(tabs, key = { it.first }) { (id, title) -> FilterTab(title, id in selected, wide, onClick = { onSelect(id, false) }, onLongClick = { onSelect(id, true) }) }
         }
         return
     }
-    val shown = if (showAll) tabs else tabs.take(TOP_TABS) + tabs.drop(TOP_TABS).filter { it.first == selected }
+    val shown = if (showAll) tabs else tabs.take(TOP_TABS) + tabs.drop(TOP_TABS).filter { it.first in selected }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth(),
     ) {
-        FilterTab(SEARCH_TAB_ALL, selected == null, wide) { onSelect(null) }
-        shown.forEach { (id, title) -> FilterTab(title, selected == id, wide) { onSelect(id) } }
+        FilterTab(SEARCH_TAB_ALL, selected.isEmpty(), wide, onClick = { onSelect(null, false) })
+        shown.forEach { (id, title) -> FilterTab(title, id in selected, wide, onClick = { onSelect(id, false) }, onLongClick = { onSelect(id, true) }) }
         // Not a tab: a link, in the accent as the other links of the results
         if (tabs.size > TOP_TABS) {
             ResultLink(if (showAll) SEARCH_TABS_LESS else SEARCH_TABS_MORE, Zayit.colors.accent, 13.sp, minHeight = if (wide) 28.dp else 34.dp) { showAll = !showAll }
@@ -829,8 +877,9 @@ internal fun FilterTabs(tabs: List<Pair<Long, String>>, selected: Long?, compact
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FilterTab(label: String, selected: Boolean, wide: Boolean, onClick: () -> Unit) {
+private fun FilterTab(label: String, selected: Boolean, wide: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
     val c = Zayit.colors
     val shape = RoundedCornerShape(50)
     Box(
@@ -839,7 +888,7 @@ private fun FilterTab(label: String, selected: Boolean, wide: Boolean, onClick: 
             .clip(shape)
             .background(if (selected) c.accent.copy(alpha = 0.15f) else Color.Transparent)
             .border(1.dp, if (selected) c.accent else c.textDisabled.copy(alpha = 0.5f), shape)
-            .clickable(role = Role.Tab, onClick = onClick)
+            .combinedClickable(role = Role.Tab, onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 12.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {

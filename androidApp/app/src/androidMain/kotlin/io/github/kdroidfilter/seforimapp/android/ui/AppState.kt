@@ -1,5 +1,6 @@
 package io.github.kdroidfilter.seforimapp.android.ui
 
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchMode
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
@@ -71,6 +72,10 @@ sealed interface Destination {
         val id: String = UUID.randomUUID().toString(),
         val scope: SearchScope = SearchScope.Global,
         val globalExtended: Boolean = false,
+        /** The results listed in the library's order (Pardes desktop ce4b774d), kept with the tab. */
+        val catalogOrder: Boolean = false,
+        /** By the words alone or by meaning too (Pardes desktop 2a07d54e); null: the default the search takes. */
+        val searchMode: SearchMode? = null,
     ) : Destination
 
     /** Full visit-history page (desktop TabsDestination.History, the chrome://history equivalent). */
@@ -554,6 +559,14 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
             t.copy(title = q, destination = d?.copy(query = q, scope = scope, globalExtended = globalExtended) ?: t.destination)
         }
         recordSearch(q, scope, globalExtended)
+    }
+
+    /** Search tab [tabId]'s order and mode, kept with the tab (Pardes desktop's SearchPersistedState.catalogOrder, searchMode). */
+    fun reportSearchOrder(tabId: String, catalogOrder: Boolean, searchMode: SearchMode?) {
+        updateTab(tabId) { t ->
+            val d = t.destination as? Destination.Search
+            t.copy(destination = d?.copy(catalogOrder = catalogOrder, searchMode = searchMode) ?: t.destination)
+        }
     }
 
     /** Where the results of search tab [tabId] stand: its category tab and its place in the list (desktop onScroll). */

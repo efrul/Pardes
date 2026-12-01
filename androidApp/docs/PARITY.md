@@ -236,7 +236,45 @@ Ported on 2026-11-03 from Pardes desktop (`722af18`, docs/LEXICON.md):
 - **The dictionary the search reads:** `search/PardesLexicon.kt`, desktop's `PardesLexicon` (same derivation, same fingerprint, `pardes-lexical.db` next to lexical.db): lexical.db without its 4,711 bases that no form points to, which hid the paradigm of ברכות, הלכות, לאכול, תפלין, and with each base's forms numbered by the lines of the text index that hold them, so the 32 a word keeps are the common ones (שלוש keeps שלש). The platform SQLite instead of JDBC, NIOFSDirectory for the index; no Lucene index is built on the device.
 - **When:** desktop's warm-up waits for the build; here the engine opens on the first search, so `search/SearchService.kt` asks for the file before it reads the library key, which holds the file's inode: after a library install or update the first searches read lexical.db while the copy is built in the background, and the first search after it ends reopens the engine with it.
 - **Not tested on a device:** compiled only (the container had no room for the emulator next to the library); the derivation is desktop's, tested there (`PardesLexiconTest`) and measured on the October 2026 library.
-- **Behind desktop since 2026-11-09:** desktop's `PardesLexicon` is at `VERSION = 2`, which adds the defective spellings (כתיב חסר: a form without an inner ו or י that some line holds and the dictionary lacks becomes a form of the same base; `defectiveForms`, docs/fusion-compare/SPELLING.md). This copy is still at 1: porting it means the same loop in `build` and the bump here, then an Android build to check it. Until then a desktop file copied to the phone is rebuilt here at version 1 (the fingerprints differ).
+- **Version 2 since 2026-12-01:** the defective spellings (כתיב חסר: a form without an inner ו or י that some line holds and the dictionary lacks becomes a form of the same base; `defectiveForms`, docs/fusion-compare/SPELLING.md), as desktop's since 2026-11-09 (`da8dce1e`). A desktop file copied to the phone has the same fingerprint again.
+
+## Pardes desktop 1.0.8 to 1.0.12
+
+Everything Pardes desktop gained after Android 0.9.0 (2026-11-05, desktop 1.0.7), from its commits and the change map's
+features, ported or not. Android 0.9.1 (2026-11-24) brought only the default zmanim and what the build takes from
+desktop as it is (the bar's suggestions). Ported on 2026-12-01:
+
+| Desktop | Here |
+|---|---|
+| The fusion `fusedScores` ("p12wl": a word-for-word lexical hit weighs three, the dense side's short lines out of a search of several books, the window's bonus; `d154ff66`), the dense walk started again out of a trap of repeated lines (`0b9eecd9`), the passages stopped with their session (`Refining`, `36e2f7fd`), a session's list shown in part (`SessionViews`, `cebdf671`), `WordsEngine` | **Ported**: `search/semantic/HybridSearchEngine.kt` and `IndependentSemanticSearch.kt` made again from desktop's files with their Android changes; `Refining`, `SessionViews` built unchanged; desktop's `HybridSearchEngineFusionTest`, `DenseTrapTest`, `RefiningTest` run on the port. The logger is desktop's names on `android.util.Log` (`logger/Logger.kt`), so desktop's log lines compile unchanged |
+| `PardesLexicon` version 2 (`da8dce1e`) | **Ported** (see above) |
+| The semantic pack's swap kept for three starts and a folder in use waited for (`61e6a8ee`), a pack installed without its number named by the newest (`7bc2fb39`), the staged pack's info (`fa1e9f0b`), the release lists read lately (`ReleaseLists`, `7b4a91e9`) and a manifest's info (`infoOf`) | **Ported**: the pack's Android variants made again from desktop's; `ReleaseLists` built unchanged; desktop's `PendingSemanticPackTest` and `SemanticPackReleasesTest` compile and pass again (they had not compiled on the port since 2026-11-13). The card's line on the staged pack (`fa1e9f0b`'s card part) and the start's offers (`eb0c7aba`, StartOffers) are not ported |
+| "העתק טקסט בלבד" (`7c69559a`, `14973fee`: only where the selection has punctuation) | **Ported**: desktop's `LettersOnly.kt` built unchanged; `SelectionAction.CopyLettersOnly` |
+| "פתח במילון" (`4540fe11`, `a28cd709`: lit only for what the dictionaries have), the dictionary's window focused (`491750e4`), a word found without its prefixes (`b7cb9529`, `587913cb`) | **Ported**: `ui/home/widgets/DictionaryLookup.kt` (desktop's lookups and `DictionaryLookup`); the reader's menu opens the dictionary's tool page on the entry; the card finds a word with `lookupAsRead`; the tool page's field takes the focus when it opens without a word |
+| "העתק עם מקור" of a commentary or targum cites its own book and lines (`14973fee`) | **Ported** for the panes (`commentaryCopyWithSource`, desktop's `CommentarySource.kt`); the daf's (located ranges) waits for the daf view |
+| A copy cut of its spaces (`221cc696`) | **Ported**: `copyText` and the plain clipboard of `PlainCopySelectionContainer` trim; the copy with source too |
+| The commentator kept from line to line (`78abc0b6`) | **Ported**: desktop's `KeptCommentator.kt` built unchanged, on the phone's pager and the tablet's grid (a swipe, a dot or a chip is the reader's turn); `KeptCommentatorTest` runs on the port |
+| The reader's default commentators, the pin of "כל המפרשים" (`24f7c58e`) | **Ported**: `data/CommentatorDefaults.kt` (desktop's classes as they are), the `commentator_default` table (in the backups, as desktop's), the pin with its tooltip on a long press. *Different on purpose:* a book's commentators are kept for the book here, not for a tab, so the default is taken by a book that has none kept |
+| The verses the Talmud quotes as links (`dcd2557c`, `2940dc2f`), the Chavruta's notes' marks (`912dc679`) | **Ported**: desktop's `VerseQuotes`, `VerseLinks`, `NoteLinks`, `QuoteLinksFeature` and `CatalogPresets` built unchanged, `LibraryLinks` and `TextLinks` as Android variants; the reader decorates each chunk as desktop's LinesPagingSource each page. The sages' names (`SageLinks`) wait for Sefaria's data |
+| The Chavruta's notes open as commentaries, the Gemara as its source (`e4a35b2d`) | **Ported**: `ReaderViewModel` asks a book's links where its flags say none (`LibraryLinks.connectionsOf`) |
+| "קישורים נוספים" in the references pane (`e4172160`) | **Ported**: `ReferenceKind.More`, the links read by `LibraryLinks.of` |
+| A book's commentaries of one time in the bar: "ראשונים על בבא בתרא" (`af94fd72`) | **Ported**: desktop's `CommentaryGroups.kt` built unchanged (and its test), `LibraryCategories.named`, the links counted |
+| The result tabs filter the list found, several at once (`cebdf671`, `14973fee`), and are the bar's categories (`4daf43fd`) | **Ported**: a tap picks a tab alone, a long press (desktop's Ctrl+click) adds one or takes it out; with the semantic search the fused list is filtered with no new search (`SessionViews.view`), else the categories are searched as before; picked after a search of the whole library, they become the bar's chips (`scopeChanges`). The bar does not take the keyboard then (desktop's `focusBar`): it would cover the results on a phone |
+| The results in the library's order (`ce4b774d`, `a37f5fa0`, `302207ce`, `0c856c75`) | **Ported**: desktop's `CatalogOrderSearch.kt` and `RecentFacets.kt` built unchanged (and their tests), `LibraryCategories.bookOrder`, the status line's "מיון לפי סדר הספרייה" / "מיון לפי רלוונטיות" and "ועוד N קרובות פחות:", kept with the tab (`Destination.Search.catalogOrder`) |
+| The search by meaning a toggle at the bar's end (`2a07d54e`, `e3ecf7a5`, `cd1be955`, `ffa131b5`) | **Ported**: `search/SearchModes.kt` (desktop's, its settings on AppPrefs under `search_mode.last`), `ui/search/SearchModeSwitch.kt`; on the results it searches again in the tab and is kept with it, on the Home it is the next search's |
+
+Not ported yet, in the order planned:
+
+| Desktop | Why not yet |
+|---|---|
+| An author's name brings all his books (`48702782`, `2ee87a6b`) | Next |
+| The passage beside the results read as a book (`a5d9d1ec`), a link in it opens only itself (`9bebe0e0`), one book's screen for one book (`a8d625e1`) | Next |
+| The find in a book: a maqaf or paseq found by a space (`f236a01e`), every match in a pane (`ec08be05`, `0e92d00e`, `705bc172`) | Next |
+| The Home's study plans (הלימוד שלי, `063e0e60`, `fa5b187d`, `f269a204`), its big lettering hidden (`ff3d2c09`), arrange for more widgets (`14d7ed23`) | Next |
+| Sefaria's topics, sages, sugyot and Krupnik's dictionary, its pack, its Home widgets, the search's area and its common sources (`f80c87c3` … `2ec10632`, desktop 1.0.12) | Large: after the above |
+| The daf view (צורת הדף: desktop 1.0.7 to 1.0.11), the scans, a book's own pages | Large: after Sefaria |
+| The user's PDF books, the open smart siddur, fonts of one's own, feedback, a copy of a tab, a desktop as one link | Large or touch-specific: after the daf |
+| The keys, the focus stops, the popups' marking, the tabs' strip (scroll, short titles, Ctrl+Tab, the hidden list's search), two tabs side by side, the settings' window, panes at the window's edge and their layout kept, Zayit's and Otzaria's searches in the feedback | Desktop's windows, mouse and keyboard: no counterpart on a phone, or only with a hardware keyboard |
 
 ## Engine and data
 

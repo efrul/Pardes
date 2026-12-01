@@ -6,6 +6,7 @@ import io.github.kdroidfilter.seforimapp.android.data.LibraryStore
 import io.github.kdroidfilter.seforimapp.features.search.semantic.HybridSearchEngine
 import io.github.kdroidfilter.seforimapp.features.search.semantic.IndependentSemanticSearch
 import io.github.kdroidfilter.seforimapp.features.search.semantic.LibraryLines
+import io.github.kdroidfilter.seforimapp.features.search.semantic.WordsEngine
 import io.github.kdroidfilter.seforimapp.features.search.semantic.VectorIndexBuilder
 import io.github.kdroidfilter.seforimapp.framework.search.AcronymFrequencyCache
 import io.github.kdroidfilter.seforimapp.framework.search.LuceneLookupSearchService
@@ -57,6 +58,15 @@ class SearchService(private val store: LibraryStore) {
 
     /** The library's categories with their paths and books, read once from its catalog (the bar's, every search's). */
     suspend fun categories(): LibraryCategories = LibraryCategories.load(store)
+
+    /**
+     * Whether the search by meaning is installed and runs here: its pack beside the library (Pardes desktop's
+     * InstalledPack, the model and its vector index) on a device that can run the model. File system checks: off the
+     * main thread.
+     */
+    suspend fun meaningInstalled(): Boolean =
+        SemanticSearchSupport.supported &&
+            withContext(Dispatchers.IO) { runCatching { IndependentSemanticSearch.isAvailable(File(store.libraryDir, TEXT_INDEX).toPath()) }.getOrDefault(false) }
 
     /** Cheap check (no Lucene class is loaded) that the full-text index is installed. */
     suspend fun isTextSearchAvailable(): Boolean = withContext(Dispatchers.IO) { isIndex(File(store.libraryDir, TEXT_INDEX)) }
@@ -177,7 +187,7 @@ suspend fun SearchEngine.countFacets(query: String, near: Int, bookIds: Collecti
     withContext(Dispatchers.IO) {
         val job = coroutineContext.job
         // The facets are the words' alone, the hybrid's too (HybridSearchEngine.computeFacets)
-        val engine = (this@countFacets as? HybridSearchEngine)?.lexicalEngine ?: this@countFacets
+        val engine = (this@countFacets as? WordsEngine)?.words ?: this@countFacets
         if (engine is LuceneSearchEngine) {
             engine.computeFacetsCancellable(query, near, bookIds = bookIds, baseBookOnly = baseBookOnly) { !job.isActive }
         } else {

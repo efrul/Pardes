@@ -1,5 +1,13 @@
 package io.github.kdroidfilter.seforimapp.android.ui.search
 
+import io.github.kdroidfilter.seforimapp.features.search.domain.takeSearchMode
+import io.github.kdroidfilter.seforimapp.features.search.domain.fartherLinesOf
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchModeEngine
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchMode
+import io.github.kdroidfilter.seforimapp.features.search.domain.CatalogOrderEngine
+import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
+import io.github.kdroidfilter.seforimapp.features.search.domain.CategoryHit
+import io.github.kdroidfilter.seforimapp.features.search.semantic.SessionViews
 import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -7,7 +15,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.data.SearchScope
-import io.github.kdroidfilter.seforimapp.features.search.domain.CategoryHit
 import io.github.kdroidfilter.seforimapp.android.search.BookDetailsLoader
 import io.github.kdroidfilter.seforimapp.android.search.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.search.SearchEntityFinder
@@ -123,6 +130,11 @@ data class SearchUiState(
     /** The library's other top categories, tabs after the tree's when the search runs by meaning (Pardes desktop). */
     val otherCategories: List<SearchTreeCategory> = emptyList(),
     val selectedCategoryIds: Set<Long> = emptySet(),
+    /**
+     * The category tabs picked above the results (Pardes desktop cebdf671): a tap picks one alone, a long press (desktop's
+     * Ctrl+click) adds one to the others or takes it out; [selectedCategoryIds] holds them with their subcategories.
+     */
+    val pickedTabs: Set<Long> = emptySet(),
     /** The books the results were narrowed to ("more from this book"). */
     val bookFilterIds: Set<Long> = emptySet(),
     /** A filter (category tab, one book) is being applied over the shown results. */
@@ -132,6 +144,14 @@ data class SearchUiState(
     val tocCounts: Map<Long, Int> = emptyMap(),
     val selectedTocIds: Set<Long> = emptySet(),
     val scrollTarget: ScrollTarget = ScrollTarget(),
+    /** The results listed in the library's order, not by relevance (Pardes desktop ce4b774d). */
+    val catalogOrder: Boolean = false,
+    /** In the library's order, the lines found by meaning alone left out of the list (Pardes desktop a37f5fa0). */
+    val fartherLines: Int = 0,
+    /** By the words alone or by meaning too (Pardes desktop e3ecf7a5): the toggle at the bar's end. */
+    val searchMode: SearchMode = SearchMode.GENERAL,
+    /** Whether the search by meaning is installed: its toggle is offered lit or not, else off with where to get it. */
+    val meaningInstalled: Boolean = false,
 )
 
 /** A book's TOC: its root entries and each entry's children (desktop TocTree). */
@@ -173,8 +193,14 @@ class SearchViewModel(
     private val service: SearchService,
     destination: Destination.Search,
     private val restore: SearchViewRestore? = null,
+    private val prefs: AppPrefs? = null,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(SearchUiState(query = destination.query.trim(), globalExtended = destination.globalExtended))
+    private val _state = MutableStateFlow(
+        SearchUiState(query = destination.query.trim(), globalExtended = destination.globalExtended, catalogOrder = destination.catalogOrder),
+    )
+
+    // The mode the tab chose, else the one its first search takes (the home page's toggle, else by meaning where installed)
+    private var chosenMode: SearchMode? = destination.searchMode
     val state: StateFlow<SearchUiState> = _state.asStateFlow()
 
     /** Breadcrumb pieces per line id (categories, book, TOC path), requested by the visible rows as on desktop. */
@@ -194,6 +220,52 @@ class SearchViewModel(
     private var loadMoreJob: Job? = null
     private val sessionMutex = Mutex()
     private var session: SearchSession? = null
+
+    // The session of the search shown, when its list can be shown in part (SessionViews, the hybrid search's): the
+    // category tabs filter it, with no new search and in its order (Pardes desktop cebdf671)
+    private var listed: SessionViews? = null
+
+    // The search's engine as desktop's SearchResultViewModel wraps it (Pardes desktop 2a07d54e, ce4b774d): by the words
+    // alone or by meaning too as the tab's mode says (SearchModeEngine), its list in the library's order while the tab
+    // asks for it (CatalogOrderEngine); made again for another engine (a library replaced)
+    private var wrapped: Triple<SearchEngine, SearchModeEngine, SearchEngine>? = null
+
+    private fun wrap(base: SearchEngine): Triple<SearchEngine, SearchModeEngine, SearchEngine> =
+        wrapped?.takeIf { it.first === base } ?: run {
+            val modes = SearchModeEngine(base) { _state.value.searchMode }
+            val ordered = CatalogOrderEngine(modes, { readOrNull { service.categories() }?.bookOrder().orEmpty() }) { _state.value.catalogOrder }
+            Triple(base, modes, ordered).also { wrapped = it }
+        }
+
+    /** The engine a search runs on: the service's, wrapped for the tab's mode and order; null without the index. */
+    private suspend fun engine(): SearchEngine? = service.engine()?.let { wrap(it).third }
+
+    // The engine the facets are counted on: the mode's, whose words are the lexical engine, counted cooperatively
+    // (SearchService.countFacets); a list in the library's order counts its own once
+    private suspend fun facetsEngine(): SearchEngine? = service.engine()?.let { wrap(it).second }
+
+    /**
+     * The results listed in the library's order or by relevance (Pardes desktop SetCatalogOrder): searched again, kept
+     * with the tab ([onOrderChanged]).
+     */
+    fun setCatalogOrder(catalogOrder: Boolean) {
+        if (_state.value.catalogOrder == catalogOrder) return
+        _state.update { it.copy(catalogOrder = catalogOrder) }
+        onOrderChanged?.invoke(catalogOrder, chosenMode)
+        executeSearch(report = false)
+    }
+
+    /** The search by meaning turned on or off in this tab (Pardes desktop SetSearchMode): searched again, kept with the tab. */
+    fun setSearchMode(mode: SearchMode) {
+        if (_state.value.searchMode == mode) return
+        chosenMode = mode
+        _state.update { it.copy(searchMode = mode) }
+        onOrderChanged?.invoke(_state.value.catalogOrder, mode)
+        executeSearch(report = false)
+    }
+
+    /** Told when the tab's order or mode changes, to keep them with the tab (AppViewModel.reportSearchOrder). */
+    var onOrderChanged: ((catalogOrder: Boolean, mode: SearchMode?) -> Unit)? = null
     private var tocAllowedLineIds: Set<Long> = emptySet()
     private var generation = 0
     private var currentQuery = ""
@@ -414,7 +486,7 @@ class SearchViewModel(
             }
             side(window.subList(0, at).asReversed()).asReversed() + window[at] + side(window.subList(at + 1, window.size))
         }
-        val engine = runCatching { service.engine() }.getOrNull()
+        val engine = runCatching { engine() }.getOrNull()
         // Desktop rememberPreviewHighlights: in the found line, the search's own highlights (the passage closest in
         // meaning, or the query's words); in the others, the words, or nothing when the search highlights by meaning
         val byMeaning = engine != null && query.isNotBlank() && engine.highlightsByMeaning(query)
@@ -474,11 +546,19 @@ class SearchViewModel(
                 it.copy(
                     isLoading = true, results = emptyList(), hasMore = false, isLoadingMore = false, progressCurrent = 0, progressTotal = null,
                     baseBooksHadNoResults = false, failure = null, bookCounts = emptyMap(), tree = emptyList(), otherCategories = emptyList(), isFiltering = false,
+                    pickedTabs = emptySet(), selectedCategoryIds = emptySet(),
                     scrollTarget = ScrollTarget(stamp = System.nanoTime()),
                 )
             }
             guard {
-                val engine = service.engine() ?: return@guard indexMissing()
+                val engine = engine() ?: return@guard indexMissing()
+                val facetsEngine = facetsEngine() ?: engine
+                // The tab's mode, else the one a new search takes: the home page's toggle once, else by meaning where
+                // it is installed (Pardes desktop takeSearchMode)
+                val meaning = service.meaningInstalled()
+                val mode = chosenMode ?: prefs?.takeSearchMode(meaning) ?: if (meaning) SearchMode.HYBRID else SearchMode.GENERAL
+                chosenMode = mode
+                _state.update { it.copy(searchMode = mode, meaningInstalled = meaning, fartherLines = 0) }
                 // The files may have been added since the screen opened (pushed from a computer, reinstall)
                 _state.update { it.copy(availability = SearchAvailability.Ready) }
                 currentQuery = q
@@ -512,7 +592,7 @@ class SearchViewModel(
                 // phone. Cancelling the search cancels them (countFacets stops between slices, never interrupting a read)
                 fun facetsAsync(baseOnly: Boolean) = searchJob.async(Dispatchers.IO) {
                     try {
-                        engine.countFacets(q, DEFAULT_NEAR, bookIds = facetsBookIds, baseBookOnly = baseOnly)
+                        facetsEngine.countFacets(q, DEFAULT_NEAR, bookIds = facetsBookIds, baseBookOnly = baseOnly)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (t: Throwable) {
@@ -532,7 +612,12 @@ class SearchViewModel(
                     first = openFirstPage(engine, q, baseOnly, bookIds = pageBookIds, lineIds = lineIds)
                 }
                 tocAllowedLineIds = lineIds.orEmpty()
+                listed = null
                 show(first, q)
+                listed = first.session as? SessionViews
+                // In the library's order, the lines found by meaning alone it leaves out (Pardes desktop a37f5fa0)
+                val farther = first.session?.let { fartherLinesOf(it) } ?: 0
+                _state.update { it.copy(fartherLines = farther) }
                 // The scoped book's TOC for its pane (desktop buildTocTreeForBook), once the first page shows: it maps
                 // every line of the book, which must not hold the results back (on a phone the pane is not even shown)
                 val tree = scopeBook?.let { b -> runCatching { tocIndex(b.id).tree }.onFailure { if (it is CancellationException) throw it }.getOrNull() }
@@ -541,6 +626,19 @@ class SearchViewModel(
                 applyFacets(withMeaningHits(facets.await(), first.session))
                 showOtherCategories(q, scope, engine)
             }
+        }
+    }
+
+    /**
+     * Where a search in the tabs picked runs (Pardes desktop scopeOfTabs): the top categories of [tabs] (in their order,
+     * each once) that are among [picked], one category or several together; null when none is picked.
+     */
+    private fun scopeOfTabs(tabs: List<Long>, picked: Set<Long>): SearchScope? {
+        val categories = (tabs + picked).distinct().filter { it in picked }
+        return when (categories.size) {
+            0 -> null
+            1 -> SearchScope.Category(categories.single())
+            else -> SearchScope.Multi(bookIds = emptyList(), categoryIds = categories)
         }
     }
 
@@ -583,20 +681,34 @@ class SearchViewModel(
     }
 
     /** Shows one top category's results only (a tab above the results), or all of them for null. */
-    fun showOnlyCategory(categoryId: Long?) {
+    /**
+     * Shows a top category's results (a tab above the results), all of them for null. A tap picks its tab alone; [add]
+     * (a long press, desktop's Ctrl+click) adds it to the tabs picked or takes it out (Pardes desktop cebdf671, 14973fee).
+     */
+    fun showOnlyCategory(categoryId: Long?, add: Boolean = false) {
         dropBeforeBook()
-        _state.update { it.copy(selectedCategoryIds = emptySet(), bookFilterIds = emptySet(), selectedTocIds = emptySet()) }
-        if (categoryId != null) {
-            // The category and its sub-categories in the tree, as desktop setCategoryChecked
-            val ids = HashSet<Long>()
-            fun collect(node: SearchTreeCategory) {
-                ids += node.category.id
-                node.children.forEach(::collect)
-            }
-            findNode(_state.value.tree, categoryId)?.let(::collect) ?: ids.add(categoryId)
-            _state.update { it.copy(selectedCategoryIds = ids) }
-        } else {
-            clearScopeIfNoFilter()
+        val picked = _state.value.pickedTabs
+        val tabs = when {
+            categoryId == null -> emptySet()
+            !add -> setOf(categoryId)
+            categoryId in picked -> picked - categoryId
+            else -> picked + categoryId
+        }
+        // Each category with its sub-categories in the tree, as desktop setCategoryChecked
+        val ids = HashSet<Long>()
+        fun collect(node: SearchTreeCategory) {
+            ids += node.category.id
+            node.children.forEach(::collect)
+        }
+        tabs.forEach { id -> findNode(_state.value.tree, id)?.let(::collect) ?: ids.add(id) }
+        _state.update { it.copy(pickedTabs = tabs, selectedCategoryIds = ids, bookFilterIds = emptySet(), selectedTocIds = emptySet()) }
+        if (tabs.isEmpty()) clearScopeIfNoFilter()
+        // The tabs picked are the bar's categories, so that the text searched again from it is searched in them alone
+        // (Pardes desktop 4daf43fd); none clears it. Only after a search of the whole library: another scope is the
+        // reader's choice already. The bar does not take the keyboard here, which would cover the results on a phone
+        if (searchScope == SearchScope.Global) {
+            val order = (_state.value.tree + _state.value.otherCategories).map { it.category.id }
+            _scopeChanges.tryEmit(scopeOfTabs(order, tabs) ?: SearchScope.Global)
         }
         executeFilteredSearch()
     }
@@ -706,7 +818,7 @@ class SearchViewModel(
         job = viewModelScope.launch {
             _state.update { it.copy(isLoading = true, isFiltering = it.results.isNotEmpty(), isLoadingMore = false, failure = null) }
             guard {
-                val engine = service.engine() ?: return@guard indexMissing()
+                val engine = engine() ?: return@guard indexMissing()
                 val s = _state.value
                 // "More from this book" searches that book only, even under a category tab (desktop adds the tab's
                 // books to it, so the "one book" view showed the whole category)
@@ -735,8 +847,17 @@ class SearchViewModel(
                 }
                 currentQuery = q
                 tocAllowedLineIds = emptySet()
+                // The category tabs alone, on a list that can be shown in part: its lines in them, no new search (Pardes
+                // desktop cebdf671). A category with no line in the list is searched, as before
+                val viewed = listed
+                    ?.takeIf { tocLineIds.isEmpty() && s.bookFilterIds.isEmpty() }
+                    ?.view(bookIds.takeIf { s.selectedCategoryIds.isNotEmpty() })
+                    ?.let { view -> First(view, withContext(Dispatchers.IO) { view.nextPage(PAGE_SIZE) }) }
+                    ?.takeIf { it.page?.hits?.isNotEmpty() == true }
                 // Chosen TOC entries and books are searched whole; a category keeps the base-books choice
-                val first = if (tocLineIds.isNotEmpty()) {
+                val first = if (viewed != null) {
+                    viewed
+                } else if (tocLineIds.isNotEmpty()) {
                     openFirstPage(engine, q, false, bookIds = null, lineIds = tocLineIds)
                 } else if (bookIds.isNotEmpty()) {
                     openFirstPage(engine, q, baseOnly && !onlyBooks, bookIds = bookIds, lineIds = null)
@@ -1014,10 +1135,10 @@ class SearchViewModel(
         /** The text size the preview's highlight ranges are computed at (ranges do not depend on it). */
         private const val PREVIEW_LAYOUT_SIZE = 16f
 
-        fun factory(repo: SeforimRepository, service: SearchService, destination: Destination.Search, restore: SearchViewRestore? = null) =
+        fun factory(repo: SeforimRepository, service: SearchService, destination: Destination.Search, restore: SearchViewRestore? = null, prefs: AppPrefs? = null) =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T = SearchViewModel(repo, service, destination, restore) as T
+                override fun <T : ViewModel> create(modelClass: Class<T>): T = SearchViewModel(repo, service, destination, restore, prefs) as T
             }
     }
 }

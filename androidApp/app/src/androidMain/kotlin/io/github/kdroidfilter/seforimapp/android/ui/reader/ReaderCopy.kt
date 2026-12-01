@@ -63,11 +63,86 @@ fun formatHebrewSourceReference(book: Book, rootTitle: String?, firstLine: Line,
     }
 }
 
-/** "$text\n\n(<reference>)" (desktop buildCopyWithSourcePayload). */
+/**
+ * "$text\n\n(<reference>)" (desktop buildCopyWithSourcePayload), the text cut of the spaces at its ends, which a
+ * selection begun at a word's gap takes (Pardes desktop 221cc696).
+ */
 fun buildCopyWithSourcePayload(selectedText: String, book: Book, rootTitle: String?, loadedLines: List<Line>, lineRange: Pair<Line, Line>? = null): String {
     val range = lineRange ?: resolveLineRangeFromSelection(selectedText, loadedLines)
     val reference = range?.let { formatHebrewSourceReference(book, rootTitle, it.first, it.second) } ?: book.heRef?.takeIf { it.isNotBlank() } ?: book.title
-    return "$selectedText\n\n($reference)"
+    return "${selectedText.trim()}\n\n($reference)"
+}
+
+// Port of Pardes desktop's core/CommentarySource.kt (14973fee, request 40 of docs/DESKTOP_STAGE2.md): "העתק עם מקור" of a
+// selection made in a commentary or targum cites the commentary itself, its own book and lines ("רשב״א על בבא בתרא
+// ב."), not the book open in the tab. Here a pane's column is its links (book and line of each commentary) with their
+// texts, as the pane shows them.
+
+/** A commentary of a pane's column: its book and line, and its text as the pane shows it (HTML). */
+class CommentaryLineRef(val bookId: Long, val lineId: Long, val content: String)
+
+// The least a selection must share with a commentary it begins or ends in, as Zayit's match of a book's lines
+private const val MIN_OVERLAP = 8
+
+// Deeper than any category tree of the library (as the reader's own walk up, ReaderViewModel)
+private const val MAX_DEPTH = 64
+
+/**
+ * The first and last commentaries of [column] that [selectedText] covers; null when none (desktop commentaryRangeOf).
+ * A commentary is covered when one text holds the other, or the selection starts with the commentary's end or ends with
+ * its start: a selection begun or ended inside a commentary, wherever in it.
+ */
+fun commentaryRangeOf(selectedText: String, column: List<CommentaryLineRef>): Pair<CommentaryLineRef, CommentaryLineRef>? {
+    val selection = normalizeForMatch(selectedText)
+    if (column.isEmpty() || selection.isEmpty()) return null
+    val covered = column.filter { overlaps(stripHtmlToPlainText(it.content), selection) }
+    return covered.firstOrNull()?.let { it to covered.last() }
+}
+
+/**
+ * Whether [line] and [selection] share text: one holds the other, or one's end is the other's start, over
+ * [MIN_OVERLAP] letters at least (desktop's, as it is).
+ */
+private fun overlaps(line: String, selection: String): Boolean {
+    if (line.isEmpty()) return false
+    if (selection.contains(line) || line.contains(selection)) return true
+    if (line.length < MIN_OVERLAP || selection.length < MIN_OVERLAP) return false
+    // Begun inside the line: the line's end, from an occurrence of the selection's first letters, is its start
+    val head = selection.take(MIN_OVERLAP)
+    var at = line.indexOf(head)
+    while (at >= 0) {
+        if (selection.regionMatches(0, line, at, line.length - at)) return true
+        at = line.indexOf(head, at + 1)
+    }
+    // Ended inside the line: the line's start, up to an occurrence of the selection's last letters, is its end
+    val tail = selection.takeLast(MIN_OVERLAP)
+    at = line.indexOf(tail)
+    while (at >= 0) {
+        val end = at + MIN_OVERLAP
+        if (end <= selection.length && selection.regionMatches(selection.length - end, line, 0, end)) return true
+        at = line.indexOf(tail, at + 1)
+    }
+    return false
+}
+
+/**
+ * [selectedText] with the source of the commentaries of [column] it covers, read from the library: their book's
+ * reference and their lines' (desktop commentaryCopyWithSource). Across the commentaries of two books, the first one's.
+ * Null when the selection is not among them, or their book is not found.
+ */
+suspend fun commentaryCopyWithSource(selectedText: String, column: List<CommentaryLineRef>, repository: SeforimRepository): String? {
+    val (first, last) = commentaryRangeOf(selectedText, column) ?: return null
+    val firstLine = repository.getLine(first.lineId) ?: return null
+    val lastLine = last.takeIf { it.bookId == first.bookId }?.let { repository.getLine(it.lineId) } ?: firstLine
+    val book = repository.getBookCore(firstLine.bookId) ?: return null
+    // Its root category's title, for the Talmud's citation by daf (desktop's CatalogCache.getRootForBook)
+    var category = repository.getCategory(book.categoryId)
+    var depth = 0
+    while (depth++ < MAX_DEPTH) {
+        val parent = category?.parentId?.takeIf { it != 0L } ?: break
+        category = repository.getCategory(parent)
+    }
+    return "${selectedText.trim()}\n\n(${formatHebrewSourceReference(book, category?.title, firstLine, lastLine)})"
 }
 
 private const val SEFARIA_SOURCE = "Sefaria"

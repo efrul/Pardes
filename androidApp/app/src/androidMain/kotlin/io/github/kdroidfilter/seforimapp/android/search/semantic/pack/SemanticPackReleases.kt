@@ -1,11 +1,13 @@
 // Android variant of Pardes desktop's SeforimApp/src/jvmMain/.../features/search/semantic/pack/SemanticPackReleases.kt,
 // same package and names. Changes, marked "Android:": the lists are read with Android's HttpURLConnection and the app's
-// user agent (desktop's HttpsConnectionFactory and BrandInfo), and logged with android.util.Log.
+// user agent (desktop's HttpsConnectionFactory and BrandInfo). Its logger is desktop's, on android.util.Log
+// (logger/Logger.kt); desktop's ReleaseLists is compiled unchanged.
 package io.github.kdroidfilter.seforimapp.features.search.semantic.pack
 
-import android.util.Log
 import io.github.kdroidfilter.seforimapp.android.data.USER_AGENT
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
+import io.github.kdroidfilter.seforimapp.features.settings.downloads.ReleaseLists
+import io.github.kdroidfilter.seforimapp.logger.warnln
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -22,7 +24,8 @@ import java.net.URL
  * site writes at every deploy (`semantic.json`, .github/workflows/android-site.yml), in the API's shape.
  */
 class SemanticPackReleases(
-    private val fetchText: suspend (url: String) -> String = ::get,
+    // The lists as read lately, shared with the daf view's layouts (ReleaseLists)
+    private val fetchText: suspend (url: String) -> String = { url -> ReleaseLists.text(url, ::get) },
 ) {
     @Serializable
     data class Release(
@@ -66,17 +69,25 @@ class SemanticPackReleases(
      */
     suspend fun newest(library: String?): Available? = select(list(), library)
 
-    /** The releases of the repository, newest first; throws IOException when neither list can be read. */
-    suspend fun list(): List<Release> =
+    /** What [pack]'s manifest says it holds ([PackInfo]), or null when it can't be read or says nothing of it. */
+    suspend fun infoOf(pack: Available): PackInfo? =
+        pack.assets[SemanticPack.MANIFEST_NAME]?.let { manifest ->
+            runSuspendCatching { PackInfo.parseOrNull(fetchText(manifest.url)) }.getOrNull()
+        }
+
+    /**
+     * The releases of the repository, newest first: the API's, else the site's copy [siteUrl] (the semantic packs' by
+     * default; Sefaria's data has its own, SefariaPack); throws IOException when neither list can be read.
+     */
+    suspend fun list(siteUrl: String = SITE_URL): List<Release> =
         runSuspendCatching { json.decodeFromString(ListSerializer(Release.serializer()), fetchText(API_URL)) }
             .getOrElse { apiError ->
-                Log.w(TAG, "$API_URL: ${apiError.message}; trying $SITE_URL")
-                runSuspendCatching { json.decodeFromString(SiteList.serializer(), fetchText(SITE_URL)).releases }
-                    .getOrElse { throw IOException("Neither $API_URL nor $SITE_URL could be read: ${it.message}", apiError) }
+                warnln { "[SemanticPackReleases] $API_URL: ${apiError.message}; trying $siteUrl" }
+                runSuspendCatching { json.decodeFromString(SiteList.serializer(), fetchText(siteUrl)).releases }
+                    .getOrElse { throw IOException("Neither $API_URL nor $siteUrl could be read: ${it.message}", apiError) }
             }
 
     companion object {
-        private const val TAG = "PardesSemantic"
         const val API_URL = "https://api.github.com/repos/${SemanticPack.REPOSITORY}/releases?per_page=100"
         const val SITE_URL = "https://efrul.github.io/Pardes/semantic.json"
         const val RELEASES_PAGE = "https://github.com/${SemanticPack.REPOSITORY}/releases"
@@ -104,9 +115,9 @@ class SemanticPackReleases(
                     ),
                 )
 
-        // Android: HttpURLConnection, with the app's user agent
         private suspend fun get(url: String): String =
             withContext(Dispatchers.IO) {
+                // Android: HttpURLConnection, with the app's user agent
                 val connection = URL(url).openConnection() as HttpURLConnection
                 connection.setRequestProperty("Accept", "application/vnd.github+json")
                 connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")

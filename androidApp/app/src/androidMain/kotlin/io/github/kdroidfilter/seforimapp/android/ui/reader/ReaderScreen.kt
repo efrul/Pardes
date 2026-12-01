@@ -148,6 +148,11 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.library.LibraryTree
 import io.github.kdroidfilter.seforimapp.android.ui.library.LibraryViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.notes.NotesPage
+import io.github.kdroidfilter.seforimapp.android.ui.Overlay
+import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
+import io.github.kdroidfilter.seforimapp.core.lettersOnly
+import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.DictionaryLookup
+import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.lookupWord
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalKeyShortcuts
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalTabSession
@@ -279,6 +284,13 @@ fun ReaderScreen(
         scope.launch { runCatching { app.libraryStore.repository().getBookCore(bookId) }.getOrNull()?.let { nav.openBookInNewTab(it, lineId) } }
     }
 
+    // "פתח במילון": the dictionary's tool page on what the dictionaries have of the selection (Pardes desktop a28cd709)
+    fun openDictionary(text: String) {
+        val entry = lookupWord(text)?.let { DictionaryLookup.entryOf(app, it) } ?: return
+        DictionaryLookup.word = entry
+        appVm?.push(Overlay.Tool(ToolKind.Dictionary))
+    }
+
     fun openAuthor(id: Long, name: String) {
         val vmApp = appVm ?: return
         vmApp.openInNewTab(Destination.Author(id, name), name)
@@ -307,7 +319,7 @@ fun ReaderScreen(
                 val b = current.book
                 b != null && (b.hasNekudot || b.hasTeamim) && current.diacritics != DiacriticsMode.None && hasDiacritics(text)
             },
-            onAction = { action, text -> mainAction(action, text, vm, current, ::selectionLines, nav, context, scope, app) },
+            onAction = { action, text -> mainAction(action, text, vm, current, ::selectionLines, nav, context, scope, app, ::openDictionary) },
             onHighlight = { color, text ->
                 val book = current.book
                 if (book != null) {
@@ -330,7 +342,7 @@ fun ReaderScreen(
     val paneActions = remember(vm) {
         PaneActions(
             openBookAt = ::openBookAt,
-            paneSelection = { items -> paneSpec(items, current, nav, context, scope, app, ::openBookAt, vm) },
+            paneSelection = { items -> paneSpec(items, current, nav, context, scope, app, ::openBookAt, vm, ::openDictionary) },
         )
     }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -507,15 +519,18 @@ private fun mainAction(
     context: android.content.Context,
     scope: kotlinx.coroutines.CoroutineScope,
     app: ZayitApplication,
+    openDictionary: (String) -> Unit,
 ) {
     val book = state.book ?: return
     val lines = selectionLines()
     when (action) {
         SelectionAction.Copy -> copyText(context, text)
         SelectionAction.CopyWithoutNikud -> copyText(context, HebrewTextUtils.removeAllDiacritics(text))
+        SelectionAction.CopyLettersOnly -> copyText(context, lettersOnly(text))
         SelectionAction.CopyWithSource -> copyText(context, buildCopyWithSourcePayload(text, book, state.rootCategory?.title, lines))
         SelectionAction.CopyLink -> copyLink(context, bookShareLink(book.id, resolveLineRangeFromSelection(text, lines)?.first?.id ?: state.primaryLineId))
         SelectionAction.SearchDatabase -> selectionQuery(text)?.let(nav.search)
+        SelectionAction.OpenInDictionary -> openDictionary(text)
         SelectionAction.FindInPage -> selectionQuery(text)?.let(vm::openFind)
         SelectionAction.AddNote -> {
             // The note's passage starts on the selection's first line (or its second, when it starts at the first's end)
@@ -556,6 +571,7 @@ private fun paneSpec(
     app: ZayitApplication,
     openBookAt: (Long, Long?) -> Unit,
     vm: ReaderViewModel,
+    openDictionary: (String) -> Unit,
 ): SelectionMenuSpec {
     fun itemOf(text: String): CommentaryWithText? {
         val needle = HebrewTextUtils.removeAllDiacritics(text.substringBefore('\n')).trim()
@@ -569,7 +585,15 @@ private fun paneSpec(
             when (action) {
                 SelectionAction.Copy -> copyText(context, text)
                 SelectionAction.CopyWithoutNikud -> copyText(context, HebrewTextUtils.removeAllDiacritics(text))
+                SelectionAction.CopyLettersOnly -> copyText(context, lettersOnly(text))
+                // The commentary's own book and lines, not the book open in the tab (Pardes desktop 14973fee)
+                SelectionAction.CopyWithSource -> scope.launch {
+                    val column = items().map { CommentaryLineRef(it.link.targetBookId, it.link.targetLineId, it.targetText) }
+                    val payload = runCatching { commentaryCopyWithSource(text, column, app.libraryStore.repository()) }.getOrNull()
+                    copyText(context, payload ?: text)
+                }
                 SelectionAction.SearchDatabase -> selectionQuery(text)?.let(nav.search)
+                SelectionAction.OpenInDictionary -> openDictionary(text)
                 SelectionAction.FindInPage -> selectionQuery(text)?.let(vm::openFind)
                 SelectionAction.OpenInPlace -> itemOf(text)?.let { openBookAt(it.link.targetBookId, it.link.targetLineId) }
                 else -> Unit
@@ -601,7 +625,8 @@ private fun paneSpec(
     app: ZayitApplication,
     openBookAt: (Long, Long?) -> Unit,
     vm: ReaderViewModel,
-): SelectionMenuSpec = paneSpec(items, { vm.state.value }, nav, context, scope, app, openBookAt, vm)
+    openDictionary: (String) -> Unit,
+): SelectionMenuSpec = paneSpec(items, { vm.state.value }, nav, context, scope, app, openBookAt, vm, openDictionary)
 
 /** Desktop's book shortcuts (BookContentScreen handleBookShortcut): the book tree, the TOC, the panes, diacritics. */
 private fun bookShortcut(

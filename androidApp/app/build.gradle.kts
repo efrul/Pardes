@@ -26,7 +26,9 @@ val syncPatchTables by tasks.registering(Sync::class) {
 
 // Pardes desktop's semantic search files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the query
 // cleaner, the passages, the precedence of the earlier level, the embedding interface, the lines found by meaning alone
-// counted into the facets (MeaningFacets), the pack's names and manifest fields, and the helpers they use
+// counted into the facets (MeaningFacets), a session's list shown in part (SessionViews) and its passages stopped when
+// it closes (Refining), the pack's names and manifest fields, the release lists as read lately (ReleaseLists), and the
+// helpers they use
 // (runSuspendCatching, the bundle's part names and manifest). Their Android variants
 // (same packages and class names) are in src/androidMain/.../android/search/semantic, each with a header naming its
 // changes.
@@ -39,7 +41,10 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/semantic/LevelPrecedence.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/EmbeddingProvider.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/MeaningFacets.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/SessionViews.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/Refining.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPack.kt",
+            "io/github/kdroidfilter/seforimapp/features/settings/downloads/ReleaseLists.kt",
             "io/github/kdroidfilter/seforimapp/core/coroutines/CoroutineUtils.kt",
             "io/github/kdroidfilter/seforimapp/features/onboarding/extract/BundleParts.kt",
             "io/github/kdroidfilter/seforimapp/features/onboarding/extract/BundleManifest.kt",
@@ -49,7 +54,9 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
 }
 
 // Desktop's search-bar logic that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): the categories the typed
-// text names (CategorySuggestions, with the names' comparison key it uses), a category's base books (BaseBooks), how
+// text names (CategorySuggestions, with the names' comparison key it uses), the commentaries on a book of one time
+// searched as a category (CommentaryGroups: "ראשונים על בבא בתרא"), the results listed in the library's order
+// (CatalogOrderSearch, with its facets counted once, RecentFacets), a category's base books (BaseBooks), how
 // authors' names are shown and matched (AuthorNames), and the books and authors found by name
 // (framework/search/titles: the title index, its reading of names and acronyms, after Klei Kodesh's Kitvei Hakodesh, and
 // its loader, given the library's rows by android/search/TitleIndex.kt), the typed references (ReferenceParser,
@@ -66,12 +73,37 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/framework/search/titles/BookTitleIndex.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/titles/BookTitleIndexLoader.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/BaseBooks.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/domain/CommentaryGroups.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/domain/CatalogOrderSearch.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/domain/RecentFacets.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/reference/ReferenceParser.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/reference/ReferenceResolver.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/RepositorySnippetSourceProvider.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopSearch"))
+}
+
+// Pardes desktop's reader files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): a copy of the words
+// alone (LettersOnly), the commentator the commentaries' pages stay on from line to line (KeptCommentator), and the
+// links Pardes adds to the texts from the library's own links (quotelinks: the verses the Talmud quotes, VerseQuotes and
+// VerseLinks, and the marks of the notes, NoteLinks), with the catalog's category ids they read (CatalogPresets, in
+// SeforimApp/src/commonMain). Their LibraryLinks and TextLinks have Android variants in src/androidMain/.../android/ui/reader.
+val syncDesktopReader by tasks.registering(Sync::class) {
+    from(desktopApp) {
+        include(
+            "io/github/kdroidfilter/seforimapp/core/LettersOnly.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentator.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/QuoteLinksFeature.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseQuotes.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseLinks.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/NoteLinks.kt",
+        )
+    }
+    from(rootDir.resolve("../SeforimApp/src/commonMain/kotlin")) {
+        include("io/github/kdroidfilter/seforimapp/catalog/CatalogPresets.kt")
+    }
+    into(layout.buildDirectory.dir("generated/desktopReader"))
 }
 
 // Desktop's region lists (features/zmanim/data, as-is): their names are the stored region values, shared with desktop.
@@ -84,9 +116,11 @@ val syncDesktopZmanim by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/desktopZmanim"))
 }
 
-// Desktop's semantic tests that run on the port unchanged (SeforimApp/src/jvmTest): the fusion's leaders and quotes, the
-// precedence by level, the passages, the fallback to words alone, the lines found by meaning alone in the facets, the
-// swap of a staged pack at the next start, and the choice of the pack among the releases.
+// Desktop's semantic tests that run on the port unchanged (SeforimApp/src/jvmTest): the fusion's leaders and quotes, its
+// weights (word for word, short dense lines, the window), the dense walk started again out of a trap of repeated lines,
+// the passages stopped with their session, the precedence by level, the passages, the fallback to words alone, the
+// lines found by meaning alone in the facets, the swap of a staged pack at the next start, and the choice of the pack
+// among the releases.
 val desktopTests = rootDir.resolve("../SeforimApp/src/jvmTest/kotlin")
 val syncDesktopSemanticTests by tasks.registering(Sync::class) {
     from(desktopTests) {
@@ -94,6 +128,9 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/semantic/HybridSearchEngineKeepLeadersTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/HybridSearchEngineFallbackTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/HybridSearchEngineDenseTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/HybridSearchEngineFusionTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/DenseTrapTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/RefiningTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/MeaningFacetsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/LevelPrecedenceTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/PassagesTest.kt",
@@ -104,8 +141,18 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             // The search bar's category suggestions, and its books and authors by name (syncDesktopSearch)
             "io/github/kdroidfilter/seforimapp/features/search/domain/CategorySuggestionsTest.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/titles/BookTitleIndexTest.kt",
-            // A category's base books (BaseBooks)
+            // A category's base books (BaseBooks), and a book's commentaries of one time (CommentaryGroups)
             "io/github/kdroidfilter/seforimapp/features/search/domain/BaseBooksTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/domain/CommentaryGroupsTest.kt",
+            // The results in the library's order (CatalogOrderSearch, RecentFacets)
+            "io/github/kdroidfilter/seforimapp/features/search/domain/CatalogOrderSessionTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/domain/RecentFacetsTest.kt",
+            // The reader's copy of the words alone and its commentator kept from line to line (syncDesktopReader)
+            "io/github/kdroidfilter/seforimapp/core/LettersOnlyTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentatorTest.kt",
+            // The verses the Talmud quotes and the notes' marks as links (syncDesktopReader)
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseQuotesTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/NoteLinksTest.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopSemanticTests"))
@@ -169,6 +216,8 @@ kotlin {
             kotlin.srcDir(syncDesktopSearch)
             // Desktop's region lists and candle lighting (see syncDesktopZmanim).
             kotlin.srcDir(syncDesktopZmanim)
+            // Desktop's copy of the words alone and the commentator kept from line to line (see syncDesktopReader).
+            kotlin.srcDir(syncDesktopReader)
             // Desktop icons (the search telescope).
             kotlin.srcDir(desktopRoot.resolve("icons/src/commonMain/kotlin"))
             dependencies {
@@ -213,6 +262,8 @@ kotlin {
             dependencies {
                 implementation(libs.kotlin.test)
                 implementation(libs.json)
+                // runTest, for desktop's CatalogOrderSessionTest
+                implementation(libs.kotlinx.coroutines.test)
                 // The library's database in desktop's tests (JDBC), read by the port through a SqlDriver
                 implementation(libs.sqlDelight.driver.sqlite)
             }

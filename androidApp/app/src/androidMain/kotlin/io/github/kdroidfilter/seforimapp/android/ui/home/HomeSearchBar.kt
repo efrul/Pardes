@@ -1,5 +1,6 @@
 package io.github.kdroidfilter.seforimapp.android.ui.home
 
+import io.github.kdroidfilter.seforimapp.android.ui.search.NextSearchModeSwitch
 import android.content.res.Configuration
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -96,5 +97,7 @@ fun HomeSearchBar(
                 .focusProperties {
                     if (!touched && !hardKeyboard && accessibility?.isEnabled != true) canFocus = false
                 },
+        // The mode of the next search, which it takes once (Pardes desktop NextSearchModeSwitch)
+        trailing = { NextSearchModeSwitch() },
     )
 }

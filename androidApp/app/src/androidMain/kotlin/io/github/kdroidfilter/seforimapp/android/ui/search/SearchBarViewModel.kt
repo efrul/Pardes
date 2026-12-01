@@ -227,7 +227,7 @@ class SearchBarViewModel(
                                 }
                                 val jumpsDeferred = async(Dispatchers.IO) { catching { referenceResolver.resolve(q) }.orEmpty() }
                                 val categoriesDeferred = async(Dispatchers.IO) {
-                                    CategorySuggestions.match(q, allCategories(), limit = MAX_CATEGORY_SUGGESTIONS)
+                                    categoriesNamed(q, limit = MAX_CATEGORY_SUGGESTIONS)
                                 }
                                 Suggestions(booksDeferred.await(), jumpsDeferred.await(), authorsDeferred.await(), categoriesDeferred.await())
                             }
@@ -298,12 +298,13 @@ class SearchBarViewModel(
     // The books (other than [book]) and categories [q] names, a few of each, offered in a book to add to its search
     private suspend fun booksAndCategoriesToAdd(q: String, book: Book): Pair<List<BookSuggestionDto>, List<CategoryHit>> {
         val books = bookSuggestions(lookup(), q).filter { it.book.id != book.id }.take(MAX_ADD_BOOK_SUGGESTIONS)
-        val categories = withContext(Dispatchers.Default) { CategorySuggestions.match(q, allCategories(), limit = MAX_ADD_CATEGORY_SUGGESTIONS) }
+        val categories = withContext(Dispatchers.Default) { categoriesNamed(q, limit = MAX_ADD_CATEGORY_SUGGESTIONS) }
         return books to categories
     }
 
     // The library's categories with their paths, for the suggestions (the app's, read once from its catalog)
-    private suspend fun allCategories(): List<CategoryHit> = catching { service.categories().categories() }.orEmpty()
+    // The categories [q] names, and the commentaries on a book it names by their time (Pardes desktop af94fd72)
+    private suspend fun categoriesNamed(q: String, limit: Int): List<CategoryHit> = catching { service.categories().named(q, limit) }.orEmpty()
 
     // [categoryId]'s chip, whole or in its base books alone; null for a category the library doesn't have
     private suspend fun categoryHit(categoryId: Long, baseBooksOnly: Boolean): CategoryHit? =
@@ -539,6 +540,11 @@ class SearchBarViewModel(
             }
             is SearchScope.Multi -> {
                 showMultiScope(scope)
+                return
+            }
+            // The results' tabs all let go (Pardes desktop): the bar searches the whole library again
+            SearchScope.Global -> {
+                if (_uiState.value.scopeItems.isNotEmpty()) applyScopeItems(emptyList(), showSuggestions = false)
                 return
             }
             else -> return

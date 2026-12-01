@@ -1,5 +1,6 @@
 package io.github.kdroidfilter.seforimapp.android.data
 
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchMode
 import android.content.Context
 import android.content.SharedPreferences
 import io.github.kdroidfilter.seforimapp.android.appwidget.ZayitWidgets
@@ -89,6 +90,13 @@ class AppPrefs(context: Context) {
 
     /** The share of a search tab's width its results list takes beside the selected passage (desktop 0.6.12). */
     val searchListSplit: StateFlow<Float> = _searchListSplit.asStateFlow()
+
+    /**
+     * The mode the home page's toggle chose for the next search (Pardes desktop's SearchModeSettings.last, under its key),
+     * which that search takes once; null until one is chosen.
+     */
+    private val _searchModeLast = MutableStateFlow(sp.getString(KEY_SEARCH_MODE_LAST, null)?.let { name -> SearchMode.entries.firstOrNull { it.name == name } })
+    val searchModeLast: StateFlow<SearchMode?> = _searchModeLast.asStateFlow()
 
     /** Desktop isSemanticPackPromptEnabled: whether a start without the semantic search in use opens the settings on it. */
     private val _semanticPackPrompt = MutableStateFlow(sp.getBoolean(KEY_SEMANTIC_PACK_PROMPT, true))
@@ -268,6 +276,11 @@ class AppPrefs(context: Context) {
         sp.edit().putBoolean(KEY_COMPACT_RAILS, compact).apply()
     }
 
+    fun setSearchModeLast(mode: SearchMode?) {
+        _searchModeLast.value = mode
+        sp.edit().apply { if (mode == null) remove(KEY_SEARCH_MODE_LAST) else putString(KEY_SEARCH_MODE_LAST, mode.name) }.apply()
+    }
+
     fun setSearchListSplit(ratio: Float) {
         _searchListSplit.value = ratio
         sp.edit().putFloat(KEY_SEARCH_LIST_SPLIT, ratio).apply()
@@ -351,6 +364,7 @@ class AppPrefs(context: Context) {
         _compactRails.value = false
         _appUpdateCheck.value = true
         _searchListSplit.value = DEFAULT_SEARCH_LIST_SPLIT
+        _searchModeLast.value = null
         _semanticPackPrompt.value = true
         _maxCommentatorsPerPage.value = 0
         _bookFont.value = ZayitFont.DefaultBook
@@ -441,6 +455,7 @@ class AppPrefs(context: Context) {
 
         // Desktop's key and default; not in a backup, as on desktop (a pane size)
         private const val KEY_SEARCH_LIST_SPLIT = "search_list_split"
+        private const val KEY_SEARCH_MODE_LAST = "search_mode.last"
         const val DEFAULT_SEARCH_LIST_SPLIT = 0.34f
 
         // Desktop's key; not in a backup, as on desktop (it is about this device's library)

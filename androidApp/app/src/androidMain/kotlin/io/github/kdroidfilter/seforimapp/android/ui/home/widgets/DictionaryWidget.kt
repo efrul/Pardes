@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
@@ -60,7 +63,6 @@ import io.github.kdroidfilter.seforimapp.android.data.DictionarySource
 import io.github.kdroidfilter.seforimapp.android.data.KleiKodeshPack
 import io.github.kdroidfilter.seforimapp.android.data.RelatedWord
 import io.github.kdroidfilter.seforimapp.android.data.RelationKind
-import io.github.kdroidfilter.seforimapp.android.data.lookup
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
@@ -160,7 +162,8 @@ internal fun DictionaryCard(
     val failed = needed.filter { read != null && it !in read.orEmpty() }
     val pool = remember(read, needed) { needed.flatMap { read?.get(it).orEmpty() } }
     var query by remember { mutableStateOf("") }
-    val results = remember(pool, query) { lookup(pool, query) }
+    // A word of a text is found without the letters before it too (Pardes desktop b7cb9529)
+    val results = remember(pool, query) { lookupAsRead(pool, query) }
     var opened by remember { mutableStateOf<DictionaryEntry?>(null) }
     // Klei Kodesh's synonyms and spellings, read with the first dictionary
     val pack by produceState<KleiKodeshPack?>(null, read != null) {
@@ -174,6 +177,21 @@ internal fun DictionaryCard(
     val open = rememberOpenBookAt(state)
     // Android's Back leaves an entry for the search, as its arrow does
     BackHandler(enabled = opened != null) { opened = null }
+    // The tool page (desktop's dictionary window): the word the reader's "פתח במילון" handed in, once, else its field
+    // ready to type in (Pardes desktop 4540fe11, 491750e4)
+    val field = remember { FocusRequester() }
+    if (readNow) {
+        LaunchedEffect(DictionaryLookup.word) {
+            val asked = DictionaryLookup.word
+            if (asked != null) {
+                pickWord(asked)
+                wanted = true
+                DictionaryLookup.word = null
+            } else if (query.isEmpty()) {
+                runCatching { field.requestFocus() }
+            }
+        }
+    }
 
     PanelCard(modifier) {
         Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -200,6 +218,7 @@ internal fun DictionaryCard(
                 // Enter reads the first entry found
                 onSubmit = { results.firstOrNull()?.let { opened = it } },
                 onFocus = { wanted = true },
+                focus = field,
             )
             // The word typed, as Klei Kodesh relates it to others: one tapped is looked up instead
             if (related.isNotEmpty() && read != null) RelatedWords(related, pickWord)
@@ -231,6 +250,7 @@ private fun SearchField(
     onChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onFocus: () -> Unit,
+    focus: FocusRequester,
 ) {
     val c = Zayit.colors
     val shape = RoundedCornerShape(8.dp)
@@ -250,7 +270,7 @@ private fun SearchField(
                 cursorBrush = SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-                modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocus() },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) onFocus() },
             )
         }
         if (query.isNotEmpty()) {
