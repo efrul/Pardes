@@ -86,19 +86,19 @@ import io.github.kdroidfilter.seforimapp.core.presentation.theme.AccentColor
 import io.github.kdroidfilter.seforimapp.core.presentation.utils.LocalWindowViewModelStoreOwner
 import io.github.kdroidfilter.seforimapp.features.bookcontent.BookContentEvent
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.revealItem
-import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.components.CatalogRow
 import io.github.kdroidfilter.seforimapp.features.home.widgets.FullWidthSection
+import io.github.kdroidfilter.seforimapp.features.home.widgets.HomeParts
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HomeUserLocation
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HomeUserLocationViewModel
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HomeWidgetsGrid
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HomeWidgetsLayout
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HomeWidgetsOverlay
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HomeWidgetsState
-import io.github.kdroidfilter.seforimapp.features.home.widgets.decodeLayout
+import io.github.kdroidfilter.seforimapp.features.home.widgets.decodeHomeLayout
+import io.github.kdroidfilter.seforimapp.features.home.widgets.homeParts
 import io.github.kdroidfilter.seforimapp.features.onboarding.userprofile.Community
 import io.github.kdroidfilter.seforimapp.features.pdf.myPdfBookSuggestions
 import io.github.kdroidfilter.seforimapp.features.pdf.pdfIdOf
-import io.github.kdroidfilter.seforimapp.features.search.NextSearchModeSwitch
 import io.github.kdroidfilter.seforimapp.features.search.SearchHomeUiState
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.CategoryHit
@@ -453,8 +453,10 @@ private fun HomeBody(
     if (E2e.enabled && LocalTabSelected.current) SideEffect { E2e.homeWidgets = widgetsState }
     // Composed here, outside the page, so a card's window doesn't depend on the page's composition
     val widgetsLayoutRaw by appSettings.homeWidgetsLayoutFlow.collectAsState()
-    val widgetsLayout = remember(widgetsLayoutRaw) { decodeLayout(widgetsLayoutRaw) }
+    val widgetsLayout = remember(widgetsLayoutRaw, logoShown) { decodeHomeLayout(widgetsLayoutRaw, logoShown) }
     widgetsLayout.forEach { it.widget.Detached(widgetsState) }
+    // Pardes (request 9 of the study upgrade): what the search bar and the shortcuts widgets draw
+    SideEffect { widgetsState.homeParts.value = HomeParts(searchUi, searchCallbacks, onEvent) }
 
     val scrollState = rememberScrollState()
 
@@ -480,36 +482,7 @@ private fun HomeBody(
                         scrollState = scrollState,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        // Scrolls with the page instead of floating over the widgets
-                        FullWidthSection(gapAfter = 4.dp) { CatalogRow(onEvent = onEvent) }
-                        // Pardes: the big name hidden by the setting of Settings › תצוגה (request 67 of stage 3)
-                        if (logoShown) {
-                            FullWidthSection(gapAfter = 4.dp) {
-                                BoxWithConstraints(
-                                    Modifier.fillMaxWidth(),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    // Scale logo width proportionally; height follows the image aspect ratio
-                                    val logoWidth = (maxWidth * 0.50f).coerceIn(320.dp, 450.dp)
-                                    LogoImage(modifier = Modifier.width(logoWidth))
-                                }
-                            }
-                        }
-                        FullWidthSection(gapAfter = 4.dp) {
-                            Box(
-                                Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Box(homeContentModifier) {
-                                    UnifiedSearchBar(
-                                        searchUi = searchUi,
-                                        searchCallbacks = searchCallbacks,
-                                        // Pardes: the next searches by meaning or not, at the bar's end (request 54 of stage 3)
-                                        trailing = { NextSearchModeSwitch() },
-                                    )
-                                }
-                            }
-                        }
+                        // Pardes: the shortcuts, the big name and the search bar are widgets of the grid (HomeParts.kt)
                         FullWidthSection(gapAfter = 4.dp) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 Box(homeContentModifier) {

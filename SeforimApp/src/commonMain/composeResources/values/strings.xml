@@ -722,6 +722,9 @@
     <string name="home_widget_name_notes">ההערות שלי</string>
     <string name="home_widget_name_measures">ממיר מידות</string>
     <string name="home_widget_name_dictionary">מילון</string>
+    <string name="home_widget_name_logo">הלוגו</string>
+    <string name="home_widget_name_search_bar">שורת החיפוש</string>
+    <string name="home_widget_name_shortcuts">קיצורי ספרים</string>
     <string name="home_dictionary_hint">חיפוש ב%1$s</string>
     <string name="home_dictionary_not_found">המילה לא נמצאה</string>
     <string name="home_dictionary_all">כל המילונים</string>
