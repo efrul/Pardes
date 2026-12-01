@@ -662,6 +662,7 @@ class SimpleTabViewModelOwner(
                         destination.endLineId?.let { putLong(StateKeys.MARK_END_LINE_ID, it) }
                         if (destination.openNotes) putBoolean(StateKeys.OPEN_NOTES, true)
                         if (destination.shnayimMikra) putBoolean(StateKeys.SHNAYIM_MIKRA, true)
+                        if (destination.dafView) putBoolean(StateKeys.DAF_VIEW, true)
                     }
                     else -> Unit
                 }

@@ -36,6 +36,7 @@ import io.github.kdroidfilter.seforimapp.features.search.SearchPanelsSettings
 import io.github.kdroidfilter.seforimapp.features.search.domain.BookDetailsLoader
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaSettings
+import io.github.kdroidfilter.seforimapp.features.settings.daf.opensInDaf
 import io.github.kdroidfilter.seforimapp.framework.desktop.DesktopManager
 import io.github.kdroidfilter.seforimapp.framework.di.AppScope
 import io.github.kdroidfilter.seforimapp.framework.session.SessionManager
@@ -318,6 +319,10 @@ class BookContentViewModel(
                     if (savedStateHandle.get<Boolean>(StateKeys.SHNAYIM_MIKRA) == true) {
                         stateManager.updateContent { copy(shnayimMikra = true) }
                     }
+                    // A portion opened in the daf, the view last chosen
+                    if (savedStateHandle.get<Boolean>(StateKeys.DAF_VIEW) == true) {
+                        stateManager.updateContent { copy(dafView = true, scanView = false) }
+                    }
                     // A note opened from the notes page or widget: its pane, on its line
                     if (savedStateHandle.get<Boolean>(StateKeys.OPEN_NOTES) == true && !stateManager.state.value.notes.isVisible) {
                         notesUseCase.toggleNotes()
@@ -325,6 +330,8 @@ class BookContentViewModel(
                 } else {
                     // Restore from persisted state: build the pager around the persisted anchor/selection.
                     // This provides a stable starting window for Paging3 so scroll restoration can be exact.
+                    // Pardes: a tab opened now on a book (no state of its own yet) opens it in the view last chosen
+                    if (persistedBookId == null) repository.getBookCore(bookIdToOpen)?.let(::openInLastView)
                     loadBookById(bookIdToOpen, lineId = null, triggerScroll = false)
                 }
             }
@@ -587,6 +594,7 @@ class BookContentViewModel(
                             // text to open with the line at its top: since request 75 of stage 3 a line below the view
                             // is brought in at its bottom (request 87 of stage 3: a comment opened back from the daf)
                             stateManager.updateContent { copy(anchorId = event.lineId, scrollIndex = 0, scrollOffset = 0) }
+                            openInLastView(book)
                             loadBookData(book, forceAnchorId = event.lineId)
                             // Automatically close the book tree panel if the setting is enabled
                             closeBookTreeIfEnabled()
@@ -653,11 +661,16 @@ class BookContentViewModel(
                     stateManager.updateContent { copy(shnayimMikra = !shnayimMikra) }
 
                 // Pardes: the text, the daf and the scan (request 46), one at a time
-                BookContentEvent.ToggleDafView ->
+                // and the last one chosen is kept, for the tabs the app opens (the study plans' portion) to open in
+                BookContentEvent.ToggleDafView -> {
+                    appSettings.setLastViewDaf(!stateManager.state.value.content.dafView)
                     stateManager.updateContent { copy(dafView = !dafView, scanView = false) }
+                }
 
-                BookContentEvent.ToggleScanView ->
+                BookContentEvent.ToggleScanView -> {
+                    appSettings.setLastViewDaf(false)
                     stateManager.updateContent { copy(scanView = !scanView, dafView = false) }
+                }
 
                 BookContentEvent.ToggleSources ->
                     contentUseCase.toggleSources()
@@ -830,6 +843,7 @@ class BookContentViewModel(
                                 scrollOffset = 0,
                             )
                         }
+                        openInLastView(book)
                         loadBookData(book, lineId)
 
                         repository.getLine(lineId)?.let { line ->
@@ -932,6 +946,15 @@ class BookContentViewModel(
         }
     }
 
+    // Pardes: a book opened anew (from the Home, the tree, a search, a link, the study plans) opens in the daf when the daf was
+    // the view last chosen, or always as Settings › צורת הדף says, a tractate's or a book's own pages (a book with neither
+    // shows its text); a tab restored keeps its own view
+    private fun openInLastView(book: Book) {
+        if (opensInDaf(appSettings)) {
+            stateManager.updateContent { copy(dafView = true, scanView = false) }
+        }
+    }
+
     /** Loads a book */
     private suspend fun loadBook(book: Book) {
         val resolvedBook = repository.getBookCore(book.id) ?: book
@@ -968,6 +991,7 @@ class BookContentViewModel(
 
             // Reset commentator and targum/links selections and the selected line
             stateManager.resetForNewBook()
+            openInLastView(resolvedBook)
 
             // Hide commentaries when changing book
             if (stateManager.state.value.content.showCommentaries) {
