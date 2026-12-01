@@ -135,6 +135,8 @@ fun HomeScreen(
     val app = LocalContext.current.applicationContext as ZayitApplication
     val repo = remember { app.libraryStore.repository() }
     val showWallpaper by app.prefs.showWallpaper.collectAsState()
+    // Pardes desktop: the big name above the search bar, shown or hidden (request 67 of its stage 3)
+    val logoShown by app.prefs.showHomeLogo.collectAsState()
     val c = Zayit.colors
     // On a tablet the small tools open over the Home as a panel at their desktop window's size
     var panel by rememberSaveable { mutableStateOf<ToolKind?>(null) }
@@ -181,11 +183,13 @@ fun HomeScreen(
             ) {
                 // Scrolls with the page instead of floating over the widgets
                 FullWidthSection(gapAfter = 4.dp) { CatalogRow(app, repo, onOpenBook, onOpenBookAt) }
-                FullWidthSection(gapAfter = 4.dp) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        // Desktop: half the page, 320 to 450 dp; a phone keeps its sides
-                        val logoWidth = (pageWidth * 0.5f).coerceIn(minOf(320.dp, pageWidth * 0.78f), 450.dp)
-                        LogoImage(Modifier.width(logoWidth).aspectRatio(1556f / 715f))
+                if (logoShown) {
+                    FullWidthSection(gapAfter = 4.dp) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            // Desktop: half the page, 320 to 450 dp; a phone keeps its sides
+                            val logoWidth = (pageWidth * 0.5f).coerceIn(minOf(320.dp, pageWidth * 0.78f), 450.dp)
+                            LogoImage(Modifier.width(logoWidth).aspectRatio(1556f / 715f))
+                        }
                     }
                 }
                 FullWidthSection(gapAfter = 4.dp) {

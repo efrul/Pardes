@@ -247,7 +247,9 @@ private fun TextContent(page: AuthorPage.Loaded, showFacts: Boolean, onLink: (St
 @Composable
 private fun BooksContent(page: AuthorPage.Loaded, onBook: (Book) -> Unit) {
     val groups = remember(page) { page.details.books.groupBy { it.categoryId } }
-    val openByDefault = groups.size <= 2
+    // Pardes desktop: every book shown under its folder, however many folders (request 66 of its stage 3: "מציג תיקיות
+    // ולא את כל ספריו")
+    val openByDefault = true
     Column(Modifier.fillMaxWidth()) {
         groups.forEach { (categoryId, books) -> CategoryBooks(categoryId, page.categories[categoryId].orEmpty(), books, openByDefault, onBook) }
     }

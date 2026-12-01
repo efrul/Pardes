@@ -180,6 +180,18 @@ class LibraryViewModel(private val repository: SeforimRepository) : ViewModel() 
         }
     }
 
+    /**
+     * The open book's path opened and its row brought into view (Pardes desktop, request 61 of its stage 3), unless it
+     * is the row revealed already: a row in view stays where it is.
+     */
+    fun revealOpenBook(bookId: Long) {
+        if (_state.value.reveal?.key == "b$bookId") return
+        viewModelScope.launch {
+            val book = runCatching { repository.getBookCore(bookId) }.getOrNull() ?: return@launch
+            reveal(book)
+        }
+    }
+
     /** A breadcrumb category: its path opens, the category itself too, and it is selected and scrolled to. */
     fun revealCategory(category: Category) {
         viewModelScope.launch {
@@ -253,6 +265,10 @@ fun LibraryTree(
         }
         filter = vm.filterFor(q, hits.map { it.id })
     }
+
+    // Pardes desktop: the open book's row brought into view as the tree opens, and as another book opens, as the
+    // contents keeps its entry in view (request 61 of its stage 3)
+    LaunchedEffect(selectedBookId) { selectedBookId?.let(vm::revealOpenBook) }
 
     fun closeSearch() {
         query = ""

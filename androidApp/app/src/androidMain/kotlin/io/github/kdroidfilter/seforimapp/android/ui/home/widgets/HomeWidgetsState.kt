@@ -283,8 +283,8 @@ private const val DAY_MILLIS = 86_400_000.0
 private var toolsState: HomeWidgetsState? = null
 
 /**
- * The state of a Home page, following the user's region and community; widgets open books in a new tab. One per Home
- * composition, as desktop's (remember in HomeBody).
+ * The state of a Home page, following the user's region and community; widgets open books in place of the Home. One per
+ * Home composition, as desktop's (remember in HomeBody).
  */
 @Composable
 fun rememberHomeWidgetsState(
@@ -297,12 +297,21 @@ fun rememberHomeWidgetsState(
     val appVm: AppViewModel = LocalAppViewModel.current ?: viewModel()
     val hostOpenTool by rememberUpdatedState(openTool)
     SideEffect {
-        state.openBook = { book, lineId -> appVm.openInNewTab(Destination.Book(book.id, lineId, book.title), book.title) }
+        // Pardes desktop: a card's book opens in place of the Home while it is the tab selected, as the page's tree,
+        // search and catalog open theirs (request 72 of its stage 3); else, in a new tab
+        val open: (Destination, String) -> Unit = { destination, title ->
+            if (appVm.state.value.selectedTab.destination is Destination.Home) {
+                appVm.openInCurrentTab(destination, title)
+            } else {
+                appVm.openInNewTab(destination, title)
+            }
+        }
+        state.openBook = { book, lineId -> open(Destination.Book(book.id, lineId, book.title), book.title) }
         state.openPassage = { book, lineId, endLineId, sm ->
-            appVm.openInNewTab(Destination.Book(book.id, lineId, book.title, endLineId = endLineId, shnayimMikra = sm), book.title)
+            open(Destination.Book(book.id, lineId, book.title, endLineId = endLineId, shnayimMikra = sm), book.title)
         }
         state.openPage = { destination -> appVm.showPage(destination) }
-        state.openSearch = { search -> appVm.openInNewTab(search, search.query) }
+        state.openSearch = { search -> open(search, search.query) }
         state.openTool = { tool ->
             // The tool shows what the widget showed: the same place, day and moment
             toolsStateOf(app).showSameAs(state)

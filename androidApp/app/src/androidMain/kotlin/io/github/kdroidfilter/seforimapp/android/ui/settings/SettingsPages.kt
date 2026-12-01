@@ -171,7 +171,7 @@ internal fun AppIcon(size: Int = 64) {
 // ---------------------------------------------------------------- תצוגה
 
 /**
- * Desktop DisplaySettingsScreen: accent colour, home wallpaper, compact side rails, commentators per page. The 3D
+ * Desktop DisplaySettingsScreen: accent colour, home wallpaper and big name, compact side rails, commentators per page. The 3D
  * anti-aliasing card is left out as desktop leaves it out on low-end machines: Android has no 3D views. Theme, text
  * size and nikud are not settings on desktop either (title bar and book toolbar), and stay there on Android too.
  */
@@ -180,6 +180,7 @@ internal fun DisplaySettings(wide: Boolean) {
     val prefs = appPrefs()
     val accent by prefs.accent.collectAsState()
     val wallpaper by prefs.showWallpaper.collectAsState()
+    val logo by prefs.showHomeLogo.collectAsState()
     val compact by prefs.compactRails.collectAsState()
     val maxCommentators by prefs.maxCommentatorsPerPage.collectAsState()
     SettingsColumn(wide) {
@@ -189,6 +190,13 @@ internal fun DisplaySettings(wide: Boolean) {
             "כאשר אפשרות זו מופעלת, יוצג נוף של כרם זיתים כרקע דקורטיבי בדף הבית.",
             wallpaper,
             prefs::setShowWallpaper,
+        )
+        // Pardes desktop's HomeLogoCard, after the wallpaper's card, its sibling
+        SettingCheckCard(
+            "הצג את הכיתוב הגדול של פרדס בדף הבית",
+            "כאשר אפשרות זו מופעלת, הכיתוב הגדול של פרדס מוצג מעל שורת החיפוש בדף הבית. כשהיא כבויה, שורת החיפוש עולה למעלה.",
+            logo,
+            prefs::setShowHomeLogo,
         )
         // The side rails exist only in the wide layout; a phone has its toolbar instead.
         if (wide) {

@@ -264,6 +264,8 @@ desktop as it is (the bar's suggestions). Ported on 2026-12-01:
 | The search by meaning a toggle at the bar's end (`2a07d54e`, `e3ecf7a5`, `cd1be955`, `ffa131b5`) | **Ported**: `search/SearchModes.kt` (desktop's, its settings on AppPrefs under `search_mode.last`), `ui/search/SearchModeSwitch.kt`; on the results it searches again in the tab and is kept with it, on the Home it is the next search's |
 | An author's name brings all his books (`48702782`, `2ee87a6b`), an author named by a book of his so marked (`8157fe35`) | **Ported**: desktop's `AuthorBooks.kt` built unchanged; the bar's rows in desktop's order (`catBookRows`) |
 | The Home's study plans (הלימוד שלי, `063e0e60`, `fa5b187d`, `f269a204`): a book or a whole category, by the depths of its contents, a daf or a unit's name, so many for so many days, the days of the week, the day's part ticked, a tap opening it | **Ported**: desktop's `StudyPlanStore`, `StudyParts`, `StudyBooks`, `StudyPeriods` and the `study_plan` tables built unchanged (in the backups, as desktop's), their tests run on the port; the card (`StudyWidget.kt`) and the editor over the screen (`StudyPlanEditor.kt`) are Android's, the reckoning between them desktop's (`StudyPlans.kt`) |
+| The Home's big name hidden from Settings › תצוגה (`afbdea39` request 67, `ff3d2c09`), a card's book opened in place of the Home (request 72), the book tree opened on the open book (61), an author's page with every category open (66) | **Ported**: `AppPrefs.showHomeLogo` under desktop's `home_logo.shown` (portable, as desktop's), its card after the wallpaper's; `rememberHomeWidgetsState` opens in the Home's tab, the tools still in a new one; `LibraryViewModel.revealOpenBook`; `AuthorScreen` |
+| The Home's "arrange" past 20 widgets, in groups (`14d7ed23`) | **Ported**: desktop's `ArrangeInGroups.kt` copied, and its two lines in `ArrangeLayout.kt` |
 
 Not ported yet, in the order planned:
 
@@ -271,11 +273,10 @@ Not ported yet, in the order planned:
 |---|---|
 | The passage beside the results read as a book (`a5d9d1ec`), a link in it opens only itself (`9bebe0e0`), one book's screen for one book (`a8d625e1`) | Next |
 | The find in a book: a maqaf or paseq found by a space (`f236a01e`), every match in a pane (`ec08be05`, `0e92d00e`, `705bc172`) | Next |
-| The Home's big lettering hidden (`ff3d2c09`), arrange for more widgets (`14d7ed23`) | Next |
 | Sefaria's topics, sages, sugyot and Krupnik's dictionary, its pack, its Home widgets, the search's area and its common sources (`f80c87c3` … `2ec10632`, desktop 1.0.12) | Large: after the above |
 | The daf view (צורת הדף: desktop 1.0.7 to 1.0.11), the scans, a book's own pages | Large: after Sefaria |
 | The user's PDF books, the open smart siddur, fonts of one's own, feedback, a copy of a tab, a desktop as one link | Large or touch-specific: after the daf |
-| The keys, the focus stops, the popups' marking, the tabs' strip (scroll, short titles, Ctrl+Tab, the hidden list's search), two tabs side by side, the settings' window, panes at the window's edge and their layout kept, Zayit's and Otzaria's searches in the feedback | Desktop's windows, mouse and keyboard: no counterpart on a phone, or only with a hardware keyboard |
+| The keys, the focus stops, the popups' marking, the tabs' strip (scroll, short titles, Ctrl+Tab, the hidden list's search), two tabs side by side, the settings' window, panes at the window's edge and their layout kept, a split-off commentator's pane (`4b19b1add`), the find bar's second row in a narrow window (`8a0a37c97`), the results page in a narrow pane (`42f16a3fb`), Zayit's and Otzaria's searches in the feedback | Desktop's windows, mouse and keyboard: no counterpart on a phone, or only with a hardware keyboard |
 
 ## Engine and data
 

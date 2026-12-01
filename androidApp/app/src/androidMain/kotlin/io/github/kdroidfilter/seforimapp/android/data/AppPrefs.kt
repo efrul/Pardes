@@ -68,6 +68,10 @@ class AppPrefs(context: Context) {
     private val _showWallpaper = MutableStateFlow(sp.getBoolean(KEY_WALLPAPER, true))
     val showWallpaper: StateFlow<Boolean> = _showWallpaper.asStateFlow()
 
+    /** Pardes desktop's HomeLogoSettings: the Home's big name above its search bar (request 67 of its stage 3). */
+    private val _showHomeLogo = MutableStateFlow(sp.getBoolean(KEY_HOME_LOGO, true))
+    val showHomeLogo: StateFlow<Boolean> = _showHomeLogo.asStateFlow()
+
     private val _closeTreeOnOpen = MutableStateFlow(sp.getBoolean(KEY_CLOSE_TREE, false))
     val closeTreeOnOpen: StateFlow<Boolean> = _closeTreeOnOpen.asStateFlow()
 
@@ -253,6 +257,11 @@ class AppPrefs(context: Context) {
         sp.edit().putBoolean(KEY_WALLPAPER, show).apply()
     }
 
+    fun setShowHomeLogo(show: Boolean) {
+        _showHomeLogo.value = show
+        sp.edit().putBoolean(KEY_HOME_LOGO, show).apply()
+    }
+
     fun setCloseTreeOnOpen(close: Boolean) {
         _closeTreeOnOpen.value = close
         sp.edit().putBoolean(KEY_CLOSE_TREE, close).apply()
@@ -358,6 +367,7 @@ class AppPrefs(context: Context) {
         _textSize.value = DEFAULT_TEXT_SIZE
         _showNikud.value = true
         _showWallpaper.value = true
+        _showHomeLogo.value = true
         _closeTreeOnOpen.value = false
         _keepScreenOn.value = true
         _persistSession.value = true
@@ -416,6 +426,7 @@ class AppPrefs(context: Context) {
         private const val KEY_TEXT_SIZE = "text_size"
         private const val KEY_LINE_HEIGHT = "line_height"
         private const val KEY_WALLPAPER = "show_home_wallpaper"
+        private const val KEY_HOME_LOGO = "home_logo.shown"
         private const val KEY_CLOSE_TREE = "close_tree_on_new_book"
         private const val KEY_SCREEN_ON = "keep_screen_awake_on_book"
         private const val KEY_PERSIST_SESSION = "persist_session"
@@ -467,7 +478,7 @@ class AppPrefs(context: Context) {
             KEY_TEXT_SIZE, KEY_LINE_HEIGHT, KEY_MAX_COMMENTATORS, KEY_CLOSE_TREE, KEY_PERSIST_SESSION, KEY_SCREEN_ON,
             KEY_FONT_BOOK, KEY_FONT_COMMENTARY, KEY_FONT_TARGUM, KEY_FONT_SOURCE, KEY_COUNTRY, KEY_CITY, KEY_FIRST_NAME,
             KEY_LAST_NAME, KEY_SIDDUR_NUSACH, KEY_SIDDUR_MINYAN, KEY_SIDDUR_BEIT_AVEL, KEY_COMMUNITY, KEY_THEME, KEY_ACCENT,
-            KEY_HOME_WIDGETS_LAYOUT, KEY_WALLPAPER, KEY_COMPACT_RAILS,
+            KEY_HOME_WIDGETS_LAYOUT, KEY_WALLPAPER, KEY_HOME_LOGO, KEY_COMPACT_RAILS,
         )
 
         /**
@@ -481,7 +492,7 @@ class AppPrefs(context: Context) {
 
         private val FLOAT_KEYS = setOf(KEY_TEXT_SIZE)
         private val INT_KEYS = setOf(KEY_MAX_COMMENTATORS)
-        private val BOOLEAN_KEYS = setOf(KEY_CLOSE_TREE, KEY_PERSIST_SESSION, KEY_SCREEN_ON, KEY_SIDDUR_MINYAN, KEY_SIDDUR_BEIT_AVEL, KEY_WALLPAPER, KEY_COMPACT_RAILS)
+        private val BOOLEAN_KEYS = setOf(KEY_CLOSE_TREE, KEY_PERSIST_SESSION, KEY_SCREEN_ON, KEY_SIDDUR_MINYAN, KEY_SIDDUR_BEIT_AVEL, KEY_WALLPAPER, KEY_HOME_LOGO, KEY_COMPACT_RAILS)
 
         private fun isPortableKey(key: String): Boolean = key in PORTABLE_KEYS || key.startsWith(HOME_WIDGET_SETTINGS_PREFIX)
 
