@@ -107,7 +107,10 @@ class HomeWidgetsLayoutTest {
         val layouts =
             listOf(
                 homeWidgets,
-                availableHomeWidgets.fold(emptyList<WidgetPlacement>()) { l, w -> l + WidgetPlacement(w, l.firstVacant(w.defaultSpan)) },
+                // The cards: the search bar and the shortcuts are parts of the page, which tile with them only as the user puts them
+                availableHomeWidgets
+                    .filterNot { it.id in HOME_PART_IDS }
+                    .fold(emptyList<WidgetPlacement>()) { l, w -> l + WidgetPlacement(w, l.firstVacant(w.defaultSpan)) },
             )
         for (layout in layouts) {
             val arranged = layout.arranged(pitch)

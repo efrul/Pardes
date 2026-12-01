@@ -17,12 +17,26 @@ import io.github.kdroidfilter.seforimapp.catalog.CatalogPresets
 import io.github.kdroidfilter.seforimapp.core.presentation.components.CatalogDropdown
 import io.github.kdroidfilter.seforimapp.features.bookcontent.BookContentEvent
 
+/** The shortcuts of [CatalogRow], in order: each one's key, saved as hidden when the Home's user hides it, and its name. */
+val CATALOG_SHORTCUTS: List<Pair<String, String>> =
+    listOf(
+        "tanakh" to "תנ\"ך",
+        "mishna" to "משנה",
+        "bavli" to "תלמוד בבלי",
+        "yerushalmi" to "תלמוד ירושלמי",
+        "mishne_torah" to "משנה תורה",
+        "tur" to "טור",
+        "shulchan_aruch" to "שולחן ערוך",
+    )
+
+/** [hidden]: the keys (of [CATALOG_SHORTCUTS]) of the shortcuts left out. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CatalogRow(
     onEvent: (BookContentEvent) -> Unit,
     modifier: Modifier = Modifier,
     spacing: Dp = 8.dp,
+    hidden: Set<String> = emptySet(),
 ) {
     val outerPadding = 12.dp
     Box(
@@ -43,47 +57,61 @@ fun CatalogRow(
         ) {
             val buttonModifier = Modifier.widthIn(max = 130.dp)
 
-            CatalogDropdown(
-                spec = CatalogPresets.Dropdowns.TANAKH,
-                onEvent = onEvent,
-                modifier = buttonModifier,
-                popupWidthMultiplier = 1.50f,
-            )
-            CatalogDropdown(
-                spec = CatalogPresets.Dropdowns.MISHNA,
-                onEvent = onEvent,
-                modifier = buttonModifier,
-            )
-            CatalogDropdown(
-                spec = CatalogPresets.Dropdowns.BAVLI,
-                onEvent = onEvent,
-                modifier = buttonModifier,
-                popupWidthMultiplier = 1.1f,
-            )
-            CatalogDropdown(
-                spec = CatalogPresets.Dropdowns.YERUSHALMI,
-                onEvent = onEvent,
-                modifier = buttonModifier,
-                popupWidthMultiplier = 1.1f,
-            )
-            CatalogDropdown(
-                spec = CatalogPresets.Dropdowns.MISHNE_TORAH,
-                onEvent = onEvent,
-                modifier = buttonModifier,
-                popupWidthMultiplier = 1.5f,
-            )
-            CatalogDropdown(
-                spec = CatalogPresets.Dropdowns.TUR_QUICK_LINKS,
-                onEvent = onEvent,
-                modifier = buttonModifier,
-                maxPopupHeight = 130.dp,
-            )
-            CatalogDropdown(
-                spec = CatalogPresets.Dropdowns.SHULCHAN_ARUCH,
-                onEvent = onEvent,
-                modifier = buttonModifier,
-                maxPopupHeight = 130.dp,
-            )
+            if ("tanakh" !in hidden) {
+                CatalogDropdown(
+                    spec = CatalogPresets.Dropdowns.TANAKH,
+                    onEvent = onEvent,
+                    modifier = buttonModifier,
+                    popupWidthMultiplier = 1.50f,
+                )
+            }
+            if ("mishna" !in hidden) {
+                CatalogDropdown(
+                    spec = CatalogPresets.Dropdowns.MISHNA,
+                    onEvent = onEvent,
+                    modifier = buttonModifier,
+                )
+            }
+            if ("bavli" !in hidden) {
+                CatalogDropdown(
+                    spec = CatalogPresets.Dropdowns.BAVLI,
+                    onEvent = onEvent,
+                    modifier = buttonModifier,
+                    popupWidthMultiplier = 1.1f,
+                )
+            }
+            if ("yerushalmi" !in hidden) {
+                CatalogDropdown(
+                    spec = CatalogPresets.Dropdowns.YERUSHALMI,
+                    onEvent = onEvent,
+                    modifier = buttonModifier,
+                    popupWidthMultiplier = 1.1f,
+                )
+            }
+            if ("mishne_torah" !in hidden) {
+                CatalogDropdown(
+                    spec = CatalogPresets.Dropdowns.MISHNE_TORAH,
+                    onEvent = onEvent,
+                    modifier = buttonModifier,
+                    popupWidthMultiplier = 1.5f,
+                )
+            }
+            if ("tur" !in hidden) {
+                CatalogDropdown(
+                    spec = CatalogPresets.Dropdowns.TUR_QUICK_LINKS,
+                    onEvent = onEvent,
+                    modifier = buttonModifier,
+                    maxPopupHeight = 130.dp,
+                )
+            }
+            if ("shulchan_aruch" !in hidden) {
+                CatalogDropdown(
+                    spec = CatalogPresets.Dropdowns.SHULCHAN_ARUCH,
+                    onEvent = onEvent,
+                    modifier = buttonModifier,
+                    maxPopupHeight = 130.dp,
+                )
+            }
         }
     }
 }

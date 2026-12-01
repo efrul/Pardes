@@ -1862,9 +1862,9 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/HomeView.kt`
 
-- **Change:** modified, +609 −121 lines. Feature: Search in categories, Search in several books and categories, Book and
+- **Change:** modified, +598 −137 lines. Feature: Search in categories, Search in several books and categories, Book and
   author titles search, PDF books, Search modes, The Home's big name shown or hidden, A card's book in place of the
-  Home, Daily study plans, One marking in every popup, Scrolling alike.
+  Home, Daily study plans, One marking in every popup, Scrolling alike, The Home's parts as widgets.
 - **What:**
   - `BookSuggestion`, `CatBookRow` and `catBookRows` become `internal`, for tests.
   - `CatBookRow.Category`: a category to search in. `catBookRows` orders references, books named by their title, a title
@@ -1950,6 +1950,9 @@ The entries of this section by kind:
     held), and its key-up reached the results page's bar, whose row marked was the text search, the list's first, so
     it searched again; and Tab alone on that row searched as Enter does. A fix for both brands, to drop once upstream
     has one.
+  - **The big name, the shortcuts and the search bar are widgets of the grid:** the page's header holds only what closes it;
+    `HomeBody` gives the widgets what they draw (`HomeParts`, by `homeParts`) and reads the layout by `decodeHomeLayout`
+    (the parts at the top where none was saved with them).
 - **Why:** a search in a whole category (`54180126`), in several books and categories together picked with Tab
   (`574f3d55`, `7eb98872`), in a category's base books alone (`37d4fe60`, `941bdfab`), books and authors found by name
   (`67fe471e`), and a new tab's bar empty as in Zayit (`03c84c1f`). The user asked on 2026-11-09 that an author no longer
@@ -2689,8 +2692,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/commonMain/composeResources/values/strings.xml`
 
-- **Change:** modified, +548 −1 lines. Feature: every Pardes feature with interface text.
-- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 506 Hebrew strings added in twenty-five blocks,
+- **Change:** modified, +551 −1 lines. Feature: every Pardes feature with interface text.
+- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 509 Hebrew strings added in twenty-five blocks,
   several under a comment naming their feature:
   - library location and move: `library_location_*` (18), `library_move_*` (14), `library_problem_*` (10),
     `library_install_*` (3, the last the library found in the folder chosen for the install);
@@ -2806,6 +2809,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
     name and its button's in the search's end bar, `search_area_pane` ("על החיפוש"), and the button's tooltip,
     `search_area_pane_tooltip` (what the pane shows, and that it is dragged to any side, sized and opened in a window of
     its own).
+  - the widgets' gallery names of the page's parts, which are widgets: `home_widget_name_logo`, `home_widget_name_search_bar`,
+    `home_widget_name_shortcuts`.
 - **Why:** Zayit keeps every interface text here, in Hebrew (`AGENTS.md`), so Pardes's features do too. Pardes's own
   texts that replace Zayit's (the app's name, the about texts) are not here but in the brand overlay
   (`branding/pardes/composeResources`).
@@ -3110,9 +3115,11 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/ArrangeLayout.kt`
 
-- **Change:** modified, +2 −0 lines. Feature: The Home's "arrange" for more widgets.
+- **Change:** modified, +4 −0 lines. Feature: The Home's "arrange" for more widgets.
 - **What:** `arranged` hands a list of more than `MAX_ARRANGED_AT_ONCE` widgets to `arrangedInGroups`
-  (`ArrangeInGroups.kt`), under a comment marked "Pardes:"; every list of fewer is arranged as before.
+  (`ArrangeInGroups.kt`), under a comment marked "Pardes:"; every list of fewer is arranged as before. A list with one
+  of the page's parts goes to `arrangedKeepingParts` (`HomeParts.kt`), under a second such comment: the parts kept where
+  they were placed, the cards arranged under them.
 - **Why:** the search keeps two tables of an entry a subset of the widgets placed, so each widget more doubles its
   memory: the gallery's 20 widgets, all placed, were its most, and Sefaria's two widgets made it run out of memory
   (`HomeWidgetsLayoutTest`). A Home seldom holds that many, as the user said on 2026-11-27 ("בדרך כלל לא כל
@@ -3259,6 +3266,17 @@ alone. Every entry below that says "Search in categories" is part of that revers
 - **Merge risk:** small; Zayit's master has the same line (`3732514`).
 - **Smaller:** already minimal.
 - **Tests:** none of its own.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/HomeWidgetsLayout.kt`
+
+- **Change:** modified, +5 −2 lines. Feature: The page's parts as widgets (the study upgrade).
+- **What:** a layout saved ends with `HOME_PARTS_MARK` (`encodeLayout`), the mark that the big name, the shortcuts and the search bar are in it or removed; `current()` reads it by `decodeHomeLayout` (the
+  parts put at the top of a layout with no mark, by the setting of the big name).
+- **Why:** so that the three parts are widgets like the others, removed and added again, while a Home with no layout saved or one saved before looks as it did.
+- **Kind:** Pardes's feature.
+- **Merge risk:** small.
+- **Smaller:** already minimal.
+- **Tests:** `HomePartsTest`.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/zmanim/ZmanimWidget.kt`
 
@@ -3417,12 +3435,24 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/HomeWidgetsLayoutTest.kt`
 
-- **Change:** modified, +4 −1 lines. Feature: Tests on a CI runner.
+- **Change:** modified, +8 −2 lines. Feature: Tests on a CI runner.
 - **What:** the default layout is checked for both kinds of machine (`defaultLayout(lowEnd = false/true)`), not as the
   test machine's.
+  The test that every widget stacked is arranged with no hole leaves out the page's parts (`HOME_PART_IDS`), which tile with the cards only as the user puts them.
 - **Why:** on a CI runner, whose GPU is a software one, the default layout leaves out the 3D widgets, and the test
   failed (`8f85d914`).
 - **Kind:** fix of Zayit's code (its tests).
+- **Merge risk:** small.
+- **Smaller:** already minimal.
+- **Tests:** it is one.
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/CellLayoutTest.kt`
+
+- **Change:** modified, +2 −2 lines. Feature: The page's parts as widgets (the study upgrade).
+- **What:** the test that every widget's content fits its smallest area leaves out the shortcuts (`home_shortcuts`), whose height follows the lines their buttons wrap to, as the Limud and Measures
+  cards' follows what is picked (`HomePartsTest` checks theirs).
+- **Why:** the shortcuts' height at a narrow width is more than their smallest area's, by design (`heightAt`).
+- **Kind:** Pardes's feature (its tests).
 - **Merge risk:** small.
 - **Smaller:** already minimal.
 - **Tests:** it is one.
@@ -10200,6 +10230,53 @@ its book or category is found in one field as the search's bar finds them, with 
 - **Reached from:** the JVM tests.
 - **Follows:** `LearningSplitCardUiTest` (the card drawn with its data, `runDesktopComposeUiTest`).
 - **Tests:** it is one (UI).
+
+### The Home's parts as widgets, and the shortcuts chosen
+
+Since 2026-11-29: the Home's big name, its book shortcuts and its search bar
+are widgets of the grid like the others, placed, moved, resized, removed and added again from the gallery; and the
+shortcuts shown can be chosen. A Home with no layout saved, or one saved before, looks as it did. Hooks: `HomeView.kt`,
+`HomeWidgetsLayout.kt`, `strings.xml`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/HomeParts.kt`
+
+- **Feature:** The Home's parts as widgets.
+- **Size:** 330 lines.
+- **What:** the Home's big name (`LogoWidget`, "home_logo"), book shortcuts (`ShortcutsWidget`, "home_shortcuts") and search bar (`SearchBarWidget`, "search_bar") as widgets of the grid, so that they are
+  placed, moved, resized, removed and added again from the gallery by the layout that exists (`HomeWidgetsLayout`; the list of widgets finds them, `widgetprocessor`). `withHomeParts` puts them at the top of a layout
+  with none (the shortcuts across the grid, the name and the bar in the middle: one row, three, one), the widgets moved down by their rows; `decodeHomeLayout` does it for a layout saved without a mark of the parts (`HOME_PARTS_MARK`, any `home_parts@`, as a
+  layout saved while there were separator lines has); `arrangedKeepingParts`, which arranging calls: the parts kept where they
+  were placed, moved up as one block, the cards arranged under them (arranged with the cards, the shortcuts were squeezed and
+  the bar pushed aside);
+  `HomeParts` and `homeParts` carry the page's search state, callbacks and event to them; `shortcutLines` and `shortcutsHeight` give the shortcuts' height from the width. The gallery shows each as it looks: the name itself, the bar and the shortcuts drawn (the live ones would take the page's
+  focus or open their menus). The shortcuts have a menu item "קיצורים" with a check mark for each button (`ShortcutsSettings.hidden`, none hidden by default; the last one shown stays); the height follows the buttons shown (`applySettings`, `heightAt`).
+- **Reached from:** `HomeView.kt`, `HomeWidgetsLayout.kt`, the gallery and the layout, as every widget.
+- **Follows:** the study plans' widget's state kept for the Home (`WeakHashMap`); `UnifiedSearchBar`, `CatalogRow` and `LogoImage` as the page used them.
+- **Tests:** `HomePartsTest`.
+- **Notes:** the Hebrew text is a literal in Kotlin, as in Pardes's other widgets. The search bar's area scrolls inside itself if the scopes chosen
+  make it taller than the area.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/components/CatalogRow.kt`
+
+- **Change:** modified, +69 −41 lines. Feature: The Home's parts as widgets, and the shortcuts chosen.
+- **Why:** the Home's user can leave shortcuts out of the row (the shortcuts widget's menu).
+- **What:**
+  - `CATALOG_SHORTCUTS`, the seven shortcuts' keys and names, and a `hidden` parameter (none by default, as before) that leaves out those named; each button is in an `if`.
+- **Kind:** Pardes feature hook.
+- **Merge risk:** small to medium: the buttons are re-indented inside their `if`s, which a Zayit change to the row conflicts with.
+- **Smaller:** a loop over the specs would keep the lines as they were, but the buttons' own arguments differ.
+- **Tests:** none of its own.
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/HomePartsTest.kt`
+
+- **Feature:** The Home's parts as widgets.
+- **Size:** 137 lines.
+- **What:** a Home with no layout saved has the parts at the top and the widgets below, with the name hidden two rows; a layout saved before gets them and one saved since is as it is; a part saved and read back;
+  one removed, added again, moved and resized; their areas within their limits; the shortcuts' lines by width and by how many are shown.; arranging keeping the parts where they were placed, with a card dragged in among them, and the cards under them; a
+  layout saved with a later mark read as it is
+- **Reached from:** the JVM tests.
+- **Follows:** `HomeWidgetsLayoutTest`.
+- **Tests:** it is one (unit).
 
 ### One marking in every popup
 

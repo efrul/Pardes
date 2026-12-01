@@ -2,6 +2,7 @@ package io.github.kdroidfilter.seforimapp.features.home.widgets
 
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.core.settings.Setting
+import io.github.kdroidfilter.seforimapp.features.settings.display.HomeLogoSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -56,8 +57,9 @@ internal fun decodeOrderLayout(
     ) { layout, widget -> layout + WidgetPlacement(widget, layout.firstVacant(widget.defaultSpan)) }
 }
 
+/** The layout as saved, ending with [HOME_PARTS_MARK]: the page's parts are in it or removed, not to be put back at the top. */
 internal fun encodeLayout(layout: List<WidgetPlacement>): String =
-    layout.joinToString(";") { (widget, c) -> "${widget.id}@${c.x},${c.y},${c.w},${c.h}" }
+    (layout.map { (widget, c) -> "${widget.id}@${c.x},${c.y},${c.w},${c.h}" } + HOME_PARTS_MARK).joinToString(";")
 
 /** The edits the Home offers on its layout, each saved at once. */
 internal class HomeWidgetsLayout(
@@ -67,7 +69,8 @@ internal class HomeWidgetsLayout(
         availableHomeWidgets.forEach { it.applySettings(appSettings) }
     }
 
-    fun current(): List<WidgetPlacement> = decodeLayout(appSettings.homeWidgetsLayoutFlow.value)
+    fun current(): List<WidgetPlacement> =
+        decodeHomeLayout(appSettings.homeWidgetsLayoutFlow.value, appSettings.flow(HomeLogoSettings.shown).value)
 
     fun save(layout: List<WidgetPlacement>) = appSettings.setHomeWidgetsLayout(encodeLayout(layout))
 
