@@ -573,7 +573,7 @@ fun CommentariesPane(vm: ReaderViewModel, state: ReaderUiState, textSize: Float,
  * checked when all are, half when some are, a tap checks them all or unchecks them all), dividers, checkboxes.
  */
 @Composable
-private fun CommentatorChecklist(
+internal fun CommentatorChecklist(
     groups: List<CommentatorGroup>,
     selected: Set<Long>,
     onToggle: (Long) -> Unit,

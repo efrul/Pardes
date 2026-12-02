@@ -117,24 +117,30 @@ val syncDesktopReader by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's daf view (צורת הדף) that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): a tractate's
-// layout file and its folder (DafLayout), each amud set into its runs of lines at a size (DafSetting), the index of a
-// tractate's amudim (DafIndex), the reviews' files the layouts' folder reads (DafReview), an amud's words tied to the
-// library (DafAmudLinks) with the Gemara's words a dibbur quotes (DafLemmas), the amudim two a row (DafSpreads), and
-// the names of the scans' files read as the tractates they hold (ScanNames).
-// The columns they name from desktop files Android does not build are in .../android/daf/DafColumns.kt; the amud's
-// drawing (DafPage, a finger's gestures), its links' marks, their download and their view are Android variants in
+// layout file and its folder (DafLayout), the index of a tractate's amudim (DafIndex), the reviews' files the layouts'
+// folder reads (DafReview), an amud's words tied to the library (DafAmudLinks) with the Gemara's words a dibbur quotes
+// (DafLemmas), the amudim two a row (DafSpreads), the names of the scans' files read as the tractates they hold
+// (ScanNames), and a book's own pages' setting: in bands (BookDafBands, BookDafBandsPage, BookDafMeasures) or around
+// the text (DafAroundSetter), their pieces and columns (BookDafPieces, BookDafLayout). Each amud's setting into its
+// runs of lines (DafSetting, measured in linear metrics), its drawing (DafPage, a finger's gestures, linear metrics),
+// its links' marks, their download, their view and a book's pages' reading and view are Android variants in
 // src/androidMain/.../android/daf.
 val syncDesktopDaf by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLayout.kt",
-            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSetting.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafIndex.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafReview.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafAmudLinks.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLemmas.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSpreads.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/ScanNames.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafBands.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafBandsPage.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafLayout.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafMeasures.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafPieces.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafAroundSetter.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopDaf"))
@@ -253,7 +259,8 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/NoteLinksTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/SageLinksTest.kt",
             // The daf view: its tractates' index, a dibbur's words in the Gemara, the page's links and marks, the amudim
-            // two a row, the reviews' files and the layouts' folder (syncDesktopDaf and its Android variants)
+            // two a row, the reviews' files and the layouts' folder; a book's own pages' bands, layout, fit to the view's
+            // width and places (syncDesktopDaf and its Android variants)
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafIndexTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLemmasTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLinksTest.kt",
@@ -261,6 +268,10 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSpreadsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafReviewTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLayoutsTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafBandsTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafLayoutTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafWideFitTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafPlacesTest.kt",
         )
     }
     // The open siddur's engine's own tests (siddur-open/src/jvmTest), on its Android variants too (syncDesktopSiddur)

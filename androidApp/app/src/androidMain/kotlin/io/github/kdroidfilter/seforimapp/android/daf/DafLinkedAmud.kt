@@ -88,7 +88,7 @@ internal const val LAYOUT_SCALE = 2f
  * (its links, read once): the tab's [marks] on its words (behind them or at their lines' side, as the reader set it:
  * DafSelectionMarks), the user's highlights and notes, the find in page's matches; its words' [clicks] as the text's, a
  * long press selecting them ([selection]); the lines the alignment is not sure of lighter ([markUnsure]) and the lines a
- * review [tints] (by index).
+ * review [tints] (by index); on a book's own pages, the [passages] its anchors mark, with the comments on them.
  */
 @Composable
 internal fun LinkedAmud(
@@ -102,12 +102,13 @@ internal fun LinkedAmud(
     modifier: Modifier = Modifier,
     markUnsure: Boolean = false,
     tints: Map<Int, Color> = emptyMap(),
+    passages: Map<Long, List<Pair<IntRange, Set<Long>>>> = emptyMap(),
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
     val density = LocalDensity.current
     // The page's comments and the lines they are on, read once for the page
-    val links by produceState<DafAmudLinks?>(null, book.id, amud) {
-        value = runSuspendCatching { loadLinks(app.libraryStore.repository(), book.id, amud) }.getOrNull()
+    val links by produceState<DafAmudLinks?>(null, book.id, amud, passages) {
+        value = runSuspendCatching { loadLinks(app.libraryStore.repository(), book.id, amud, passages) }.getOrNull()
     }
     val words = linkedWords(book.id, links, marks, tints, look.color)
     val located = rememberLocated(amud, book.id, selection.range, links)
@@ -239,6 +240,7 @@ internal suspend fun loadLinks(
     repository: SeforimRepository,
     bookId: Long,
     amud: DafAmud,
+    passages: Map<Long, List<Pair<IntRange, Set<Long>>>> = emptyMap(),
 ): DafAmudLinks {
     val comments = DafAmudLinks.commentIdsOf(amud)
     val bases =
@@ -262,7 +264,7 @@ internal suspend fun loadLinks(
                 line.id to
                     LibraryLine(line.bookId, line.lineIndex, buildAnnotatedFromHtml(line.content, baseTextSize = 16f, boldScale = 1f).text)
             }
-        DafAmudLinks(amud, bases, books, anchorsOf(amud, texts), texts.mapValues { it.value.text })
+        DafAmudLinks(amud, bases, books, anchorsOf(amud, texts), texts.mapValues { it.value.text }, passages)
     }
 }
 

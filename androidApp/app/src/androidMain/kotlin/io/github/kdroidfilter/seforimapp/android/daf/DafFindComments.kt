@@ -1,7 +1,7 @@
 // Android variant of Pardes desktop's SeforimApp/src/jvmMain/.../features/bookcontent/daf/DafFindComments.kt (cf61d8b8,
 // 7b28eba6, 8bd6bcdf), same package and names, word for word but for the app's own find: Android's BookFindMatches,
 // foundLines and Hebrew matching (ui/reader, ports of desktop's), and the matches worked out by the reader's view model
-// (ReaderViewModel's find) where desktop's composable rememberDafFound does; a book's own pages (pagesOf) are not ported.
+// (ReaderViewModel's find) where desktop's composable rememberDafFound does, a book's own pages' too (pagesOf).
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import androidx.compose.runtime.Immutable
@@ -21,13 +21,17 @@ import kotlinx.coroutines.withContext
 /**
  * What the find on the daf searches besides the Gemara: the tractate's comments of each commentary column, as read
  * ([comments], R Rashi and T Tosafot, [DafIndex.comments]), where each line of the library is printed first
- * ([places], [DafIndex.places]: the amud's place in the order, and its top), and the commentaries' [books].
+ * ([places], [DafIndex.places]: the amud's place in the order, and its top), and the commentaries' [books] (the
+ * results pane reads their contents, whose entries are the Gemara's: דף ב., דף ב:). [pagesOf]: another book's own
+ * pages, the book's id: the commentators shown on them are [books], in their bands' order, and their comments are
+ * found in their books (BookDafFind), the pages being laid out as they come into view.
  */
 @Immutable
 class DafPrinted(
     val comments: Map<String, List<Long>>,
     val places: Map<Long, Pair<Int, Float>>,
     val books: Set<Long> = emptySet(),
+    val pagesOf: Long? = null,
 )
 
 /**

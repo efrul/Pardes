@@ -35,11 +35,11 @@ import java.util.Locale
 // DafScansCard, DafSelectionCard 17bbccad): the daf's layouts as released, downloaded at once or one by one, each
 // tractate's version in the folder and the release's, marked and brought into view when a start opened the settings for
 // a newer version (StartOffers); the folder of the tractates' scans (DafScansCard.kt); and how the daf marks the
-// selection. Desktop's card of a book's own pages is not ported.
+// selection; and a book's own pages, an experiment (BookDafCard.kt).
 
 /**
- * Settings › צורת הדף: the daf's layouts ([DafLayoutsCard]), the tractates' scans ([DafScansCard]) and how a page marks
- * the selection ([DafSelectionCard]), in desktop's order.
+ * Settings › צורת הדף: the daf's layouts ([DafLayoutsCard]), the tractates' scans ([DafScansCard]), how a page marks
+ * the selection ([DafSelectionCard]) and a book's own pages ([BookDafCard]), in desktop's order.
  */
 @Composable
 internal fun DafSettings(wide: Boolean) {
@@ -47,6 +47,7 @@ internal fun DafSettings(wide: Boolean) {
         DafLayoutsCard()
         DafScansCard()
         DafSelectionCard()
+        BookDafCard()
     }
 }
 

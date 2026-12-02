@@ -172,7 +172,13 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_SCAN_TOOLT
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafFind
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafScanReader
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafView
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafClicks
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafCommentators
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafTab
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.LocatedRange
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.LocatedSelection
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.hasBookDaf
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberDafTractate
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberOpenTractateDaf
@@ -240,7 +246,11 @@ private fun rememberDafButton(
     val session = LocalTabSession.current
     val scope = rememberCoroutineScope()
     val book = state.book
-    val tractate = rememberDafTractate(book) ?: return null
+    val tractate = rememberDafTractate(book)
+    // Pardes desktop: another book's own pages (BookDafView), offered once their experiment is on, or its text again
+    if (tractate == null) {
+        return if (book != null && hasBookDaf(book)) DafButton(selected = state.dafShown, onClick = vm::toggleDaf) else null
+    }
     val openTractateDaf =
         rememberOpenTractateDaf(tabId) { opened, lineId ->
             nav.openBook(opened, lineId)
@@ -507,6 +517,8 @@ fun ReaderScreen(
 
     // Pardes desktop's daf button: a tractate's daf or its text, a commentary printed on a daf that daf at its comment
     val dafButton = rememberDafButton(vm, state, tabId, nav)
+    // Pardes desktop: another book's own pages, offered once their experiment is on (BookDafView)
+    val bookDaf = state.book?.let { !it.isBavli && hasBookDaf(it) } == true
 
     val text: @Composable (Modifier) -> Unit = text@{ mod ->
         // Pardes desktop's scan view: a tractate as its scan, in the place of its text or its daf
@@ -522,8 +534,8 @@ fun ReaderScreen(
             )
             return@text
         }
-        // Pardes desktop's daf view: a tractate as its Vilna page in the text's place
-        val dafBook = state.book?.takeIf { state.dafShown && it.isBavli }
+        // Pardes desktop's daf view: a tractate as its Vilna page in the text's place, another book as its own pages
+        val dafBook = state.book?.takeIf { state.dafShown && (it.isBavli || bookDaf) }
         if (dafBook != null) {
             Box(mod) {
                 // Pardes desktop: the find on the daf marks its matches, Rashi's and Tosafot's too, and counts them
@@ -538,39 +550,75 @@ fun ReaderScreen(
                             lines = if (f.smart) f.smartLines?.lineIds?.toSet().orEmpty() + f.dafComments else emptySet(),
                         )
                     }
-                DafView(
-                    book = dafBook,
-                    tabId = tabId,
-                    lineId = state.primaryLineId,
-                    selectedLineIds = state.selectedLineIds,
-                    isTocEntrySelection = state.isTocEntrySelection,
-                    selectedPassage = state.selectedPassage,
-                    onSelectLine = vm::selectLineById,
-                    onSelectPassage = vm::selectDafPassage,
-                    openAt = state.dafOpenAt,
-                    onPlace = vm::setDafPlace,
-                    onFocusComment = vm::setDafComment,
-                    onPrinted = vm::setDafPrinted,
-                    find = dafFind,
-                    // Pardes desktop's text menu on the daf's selected words, on the lines they are located in
-                    onAction = { action, words, located ->
-                        dafAction(action, words, located, vm, current, nav, context, scope, app, ::openDictionary)
-                    },
-                    // Each line's part in its own book (a comment's in its commentary's), as desktop's
-                    onHighlight = { color, ranges ->
-                        scope.launch {
-                            guardedWrite("Highlight") {
-                                ranges.forEach { r ->
-                                    if (color == Color.Transparent) {
-                                        app.userData.removeOverlappingHighlights(r.bookId, r.lineId, r.start, r.end)
-                                    } else {
-                                        app.userData.addHighlight(r.bookId, r.lineId, r.start, r.end, color.toArgbLong())
-                                    }
+                // Pardes desktop's text menu on the daf's selected words, on the lines they are located in
+                val onDafAction: (SelectionAction, String, LocatedSelection?) -> Unit = { action, words, located ->
+                    dafAction(action, words, located, vm, current, nav, context, scope, app, ::openDictionary)
+                }
+                // Each line's part in its own book (a comment's in its commentary's), as desktop's
+                val onDafHighlight: (Color, List<LocatedRange>) -> Unit = { color, ranges ->
+                    scope.launch {
+                        guardedWrite("Highlight") {
+                            ranges.forEach { r ->
+                                if (color == Color.Transparent) {
+                                    app.userData.removeOverlappingHighlights(r.bookId, r.lineId, r.start, r.end)
+                                } else {
+                                    app.userData.addHighlight(r.bookId, r.lineId, r.start, r.end, color.toArgbLong())
                                 }
                             }
                         }
-                    },
-                )
+                    }
+                }
+                if (dafBook.isBavli) {
+                    DafView(
+                        book = dafBook,
+                        tabId = tabId,
+                        lineId = state.primaryLineId,
+                        selectedLineIds = state.selectedLineIds,
+                        isTocEntrySelection = state.isTocEntrySelection,
+                        selectedPassage = state.selectedPassage,
+                        onSelectLine = vm::selectLineById,
+                        onSelectPassage = vm::selectDafPassage,
+                        openAt = state.dafOpenAt,
+                        onPlace = vm::setDafPlace,
+                        onFocusComment = vm::setDafComment,
+                        onPrinted = vm::setDafPrinted,
+                        find = dafFind,
+                        onAction = onDafAction,
+                        onHighlight = onDafHighlight,
+                    )
+                } else {
+                    // Pardes desktop's book daf: the commentators of the commentaries pane's checkboxes, a name on a page
+                    // opening its book at its comment on the page's lines
+                    val commentators =
+                        DafCommentators(
+                            selection = state.commentators,
+                            connections = vm::connectionsOf,
+                            onOpen = { id, lines ->
+                                scope.launch { openBookAt(id, vm.commentaryTargetLine(LinkSelection.Multi(lines), id)) }
+                            },
+                        )
+                    BookDafView(
+                        book = dafBook,
+                        commentators = commentators,
+                        diacritics = state.diacritics,
+                        tabId = tabId,
+                        tab =
+                            DafTab(
+                                state.primaryLineId,
+                                state.selectedLineIds,
+                                state.isTocEntrySelection,
+                                state.selectedPassage,
+                                scrollToLineTimestamp = 0L,
+                                openAt = state.dafOpenAt,
+                            ),
+                        clicks = DafClicks({ id, _ -> vm.selectLineById(id) }, vm::selectDafPassage, onFocusComment = vm::setDafComment),
+                        find = dafFind,
+                        onScroll = vm::setDafPlace,
+                        onPrinted = vm::setDafPrinted,
+                        onAction = onDafAction,
+                        onHighlight = onDafHighlight,
+                    )
+                }
                 if (f.open) {
                     val compactFind = !wide && LocalConfiguration.current.screenWidthDp < 300
                     val findToggle = SemanticSearchSupport.supported && !compactFind
@@ -1153,8 +1201,11 @@ private fun WideReader(
             // End rail (left): zoom, diacritics, shnayim mikra; book details and the line panes at the bottom (desktop EndVerticalBar)
             Column(Modifier.fillMaxHeight().padding(start = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val textSizeNow = app.prefs.textSize.collectAsState().value
-                // Pardes desktop: with the daf shown, the zoom is the daf's alone, the panes keeping the text's size
-                val dafZoom = rememberDafZoom(tabId, shown = (state.dafShown || state.scanShown) && book?.isBavli == true)
+                // Pardes desktop: with the daf shown, the zoom is the daf's alone, the panes keeping the text's size; a book's own
+                // pages' too, their width's fit setting them again for the view
+                val bookDaf = state.dafShown && book != null && !book.isBavli && hasBookDaf(book)
+                val pagesShown = (state.dafShown || state.scanShown) && book?.isBavli == true || bookDaf
+                val dafZoom = rememberDafZoom(tabId, shown = pagesShown, book = bookDaf)
                 if (dafZoom != null) {
                     ReaderRailButton(Icons.Outlined.ZoomIn, "הגדל", enabled = dafZoom.canZoomIn) { dafZoom.zoomIn() }
                     ReaderRailButton(Icons.Outlined.ZoomOut, "הקטן", enabled = dafZoom.canZoomOut) { dafZoom.zoomOut() }
@@ -1711,8 +1762,10 @@ private fun PhoneToolbar(
                 Box(item) {
                     ReaderRailButton(Icons.Outlined.ZoomIn, "גודל", width = Dp.Unspecified, modifier = Modifier.fillMaxWidth()) { zoomMenu = true }
                     DropdownMenu(zoomMenu, { zoomMenu = false }, containerColor = c.panel) {
-                        // Pardes desktop: with the daf shown, its own zoom, its fit and its two pages
-                        val dafZoom = rememberDafZoom(tabId, shown = (state.dafShown || state.scanShown) && book?.isBavli == true)
+                        // Pardes desktop: with the daf shown, its own zoom, its fit and its two pages; a book's own pages' too
+                        val bookDaf = state.dafShown && book != null && !book.isBavli && hasBookDaf(book)
+                        val pagesShown = (state.dafShown || state.scanShown) && book?.isBavli == true || bookDaf
+                        val dafZoom = rememberDafZoom(tabId, shown = pagesShown, book = bookDaf)
                         if (dafZoom != null) {
                             DropdownMenuItem(text = { Text("הגדל") }, leadingIcon = { Icon(Icons.Outlined.ZoomIn, null) }, enabled = dafZoom.canZoomIn, onClick = dafZoom::zoomIn)
                             DropdownMenuItem(text = { Text("הקטן") }, leadingIcon = { Icon(Icons.Outlined.ZoomOut, null) }, enabled = dafZoom.canZoomOut, onClick = dafZoom::zoomOut)

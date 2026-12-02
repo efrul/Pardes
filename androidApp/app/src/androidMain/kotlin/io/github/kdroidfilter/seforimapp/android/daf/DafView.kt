@@ -935,7 +935,7 @@ private class LayoutCache(
  * [onAction], and the review said of its lines, [review]), and the selection let go; icons, as narrow as a small phone.
  */
 @Composable
-private fun SelectionBar(
+internal fun SelectionBar(
     text: String,
     width: Dp,
     onCopy: () -> Unit,
@@ -1055,7 +1055,7 @@ private fun SelectionMenu(
 }
 
 // [text] to the clipboard, cut of its spaces as every copy (Pardes desktop 221cc696)
-private fun copyText(
+internal fun copyText(
     context: Context,
     text: String,
 ) {

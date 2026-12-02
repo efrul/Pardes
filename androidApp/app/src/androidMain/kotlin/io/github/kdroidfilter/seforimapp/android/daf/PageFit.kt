@@ -3,7 +3,9 @@
 // pages in their view and the order the fit button goes through them. Android: [PageFits] an object where desktop's is
 // in its Metro graph; desktop's AppSettings.shownDafZoom, zoomIn and zoomOut here ([shownDafZoom], [DafZoom]), with its
 // PageFitButton's and PageSpreadsButton's choices ([rememberDafZoom]), for the reader's rail and its phone's size menu
-// to draw; the fits a book's own pages have are not ported with them.
+// to draw, a book's own pages' fits with them ([bookModes]: their width sets them again for the view, BookDafSettings'
+// wide, AppPrefs' bookDafWide); the width the zoom is kept within, desktop's AppSettings.pageWidths, is [PageFits]'
+// [PageFits.widths].
 package io.github.kdroidfilter.seforimapp.features.pdf
 
 import androidx.compose.runtime.Composable
@@ -116,22 +118,54 @@ internal fun PageFit.nextMode(zoom: Float): PageFitMode {
     return modes[(at + 1) % modes.size]
 }
 
-/** The fit of each tab's pages in their view, by the tab's id, as their view lays them out: a daf. */
+/**
+ * The fits of a book's own pages (BookDafView), which their view's width does not make larger but sets again for it
+ * (request 89 of docs/DESKTOP_STAGE3_PLAN.md: "הגדרות תצוגת רוחב ספר יהיו אמיתיות כלומר ישנו את הפריסה שלו ולא רק את
+ * הגודל שלו"): a whole page and two thirds of it are zooms, of a page of the rules' size; the width is the pages
+ * following the view's ([wide], BookDafSettings.wide), at whatever zoom.
+ */
+internal fun PageFit.bookModes(): List<PageFitMode> = (modes() - PageFitMode.WIDTH) + PageFitMode.WIDTH
+
+/** The fit a book's own pages are at: the view's width while they follow it ([wide]), else a zoom's; null at none. */
+internal fun PageFit.bookModeAt(
+    zoom: Float,
+    wide: Boolean,
+): PageFitMode? = if (wide) PageFitMode.WIDTH else modeAt(zoom)?.takeIf { it != PageFitMode.WIDTH }
+
+/** The fit a press of the button goes to on a book's own pages, from the one they are [at]. */
+internal fun PageFit.nextBookMode(at: PageFitMode?): PageFitMode = bookModes().let { it[(it.indexOf(at) + 1) % it.size] }
+
+/**
+ * The fit of each tab's pages in their view, by the tab's id, as their view lays them out: a daf, a book's own pages;
+ * and the width their zoom is kept within ([widths], desktop's AppSettings.pageWidths), none where the zoom is their
+ * letters' size alone (a book's pages that follow the view's width).
+ */
 object PageFits {
     private val shown = MutableStateFlow<Map<String, PageFit>>(emptyMap())
+    private val shownWidths = MutableStateFlow<Map<String, Float>>(emptyMap())
 
     internal val fits: StateFlow<Map<String, PageFit>> = shown.asStateFlow()
+    internal val widths: StateFlow<Map<String, Float>> = shownWidths.asStateFlow()
 
-    /** The pages of [tabId] fit their view so, or are no longer shown ([fit] null). */
+    /** The pages of [tabId] fit their view so, or are no longer shown ([fit] null); their zoom kept within it if [capped]. */
     internal fun show(
         tabId: String,
         fit: PageFit?,
+        capped: Boolean = true,
     ) {
         shown.update { fits ->
             when {
                 fit == null -> fits - tabId
                 fits[tabId] == fit -> fits
                 else -> fits + (tabId to fit)
+            }
+        }
+        val width = fit?.width?.takeIf { capped }
+        shownWidths.update { widths ->
+            when {
+                width == null -> widths - tabId
+                widths[tabId] == width -> widths
+                else -> widths + (tabId to width)
             }
         }
     }
@@ -151,20 +185,24 @@ internal fun shownDafZoom(
 
 /**
  * The daf's zoom, its fit and its two pages, as the reader's buttons offer them while the tab [tabId] shows the daf
- * ([shown]); null while it does not, the buttons zooming the text then.
+ * ([shown]), or a book's own pages ([book]); null while it does not, the buttons zooming the text then.
  */
 @Composable
 internal fun rememberDafZoom(
     tabId: String,
     shown: Boolean,
+    book: Boolean = false,
 ): DafZoom? {
     if (!shown) return null
     val prefs = (LocalContext.current.applicationContext as ZayitApplication).prefs
     val zoom by prefs.dafZoom.collectAsState()
     val wide by prefs.dafZoomWide.collectAsState()
     val spreads by prefs.pageSpreads.collectAsState()
+    val bookWide by prefs.bookDafWide.collectAsState()
     val fits by PageFits.fits.collectAsState()
-    return DafZoom(prefs, fits[tabId], shownDafZoom(zoom, wide, fits[tabId]?.width), spreads)
+    val widths by PageFits.widths.collectAsState()
+    val width = widths[tabId]
+    return DafZoom(prefs, fits[tabId], shownDafZoom(zoom, wide, width), spreads, width, bookWide.takeIf { book })
 }
 
 /**
@@ -172,13 +210,16 @@ internal fun rememberDafZoom(
  * desktop's levels from the zoom it is shown at, and the text with it, whose size the panes beside the daf are drawn in
  * (AppSettings.zoomIn, zoomOut, 95075991); fit a page in the view, a whole page, then two thirds of it in the view's
  * height, then the view's width, and again (PageFitButton, request 81); two pages side by side or one ([spreads],
- * PageSpreadsButton, request 47).
+ * PageSpreadsButton, request 47). The zoom is kept within the view's [width] (none: not kept); on a book's own pages
+ * ([bookWide] not null: whether they follow the view's width), the width's fit sets them again for the view.
  */
 internal class DafZoom(
     private val prefs: AppPrefs,
     private val fit: PageFit?,
     private val zoom: Float,
     val spreads: Boolean,
+    private val width: Float? = fit?.width,
+    private val bookWide: Boolean? = null,
 ) {
     // Pardes desktop's zoomIn and zoomOut of a reading view that shows its daf (95075991): the text, and the daf with it
     // to its next level, as the panes beside the daf are drawn in the text's size; a button stays on while either can
@@ -199,13 +240,13 @@ internal class DafZoom(
     }
 
     // Desktop's setDafZoomFrom: wider than the view, it is kept so in a narrower one
-    private fun setFrom(to: Float) = prefs.setDafZoom(to, wide = fit?.let { to > it.width + ZOOM_LEVEL_SLACK } ?: false)
+    private fun setFrom(to: Float) = prefs.setDafZoom(to, wide = width?.let { to > it + ZOOM_LEVEL_SLACK } ?: false)
 
     fun toggleSpreads() = prefs.setPageSpreads(!spreads)
 
-    // The fit the pages are at, and the one a press goes to
-    private val at = fit?.modeAt(zoom)
-    private val next = fit?.nextMode(zoom) ?: PageFitMode.WHOLE
+    // The fit the pages are at, and the one a press goes to: a book's own pages' (desktop's PageFitButton)
+    private val at = if (bookWide != null) fit?.bookModeAt(zoom, bookWide) else fit?.modeAt(zoom)
+    private val next = (if (bookWide != null) fit?.nextBookMode(at) else fit?.nextMode(zoom)) ?: PageFitMode.WHOLE
 
     /** On, its icon and its name those of the fit they are at; off at another zoom, a whole page's, which a press gives. */
     val atFit: Boolean get() = at != null
@@ -217,7 +258,8 @@ internal class DafZoom(
     val nextFitIcon: ImageVector get() = next.icon
 
     fun nextFit() {
-        fit?.let { prefs.setDafZoom(it.zoomOf(next)) }
+        if (bookWide != null) prefs.setBookDafWide(next == PageFitMode.WIDTH)
+        if (bookWide == null || next != PageFitMode.WIDTH) fit?.let { prefs.setDafZoom(it.zoomOf(next)) }
     }
 }
 

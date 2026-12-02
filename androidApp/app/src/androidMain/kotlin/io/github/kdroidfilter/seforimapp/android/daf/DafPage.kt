@@ -4,7 +4,8 @@
 // them, the drag after it going on down their column, as a text's are on Android; a tap is desktop's click, and two
 // taps select a word, three its line, as two and three clicks do. Desktop's drag selects from the first move, which on
 // a touch screen left the page no way to scroll. A second finger leaves the gesture to the page's pinch. The mouse's
-// gestures are desktop's.
+// gestures are desktop's. Its runs are drawn in linear metrics (TextMotion.Animated), as DafSetting measures them: as
+// wide at any width as set, where Android's hinted letters are not.
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -523,6 +525,7 @@ internal fun DafAmudText(
                             fontWeight = if (run.isBig) FontWeight.Bold else null,
                             color = ink,
                             textDirection = TextDirection.Rtl,
+                            textMotion = TextMotion.Animated,
                         )
                     }
                 val text =

@@ -17,6 +17,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_PANE
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafFound
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafPrinted
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.bookDafFound
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.MEANING_LIMIT
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.withComments
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.withMeaningComments
@@ -933,6 +934,9 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
     /** The books of the comments the daf prints (its find's results pane reads their contents), none without the daf. */
     fun dafBooks(): Set<Long> = dafPrinted?.books.orEmpty()
 
+    /** The connections of the book's lines [lineIds] (their commentators by group), for a book's own pages (BookDafView). */
+    suspend fun connectionsOf(lineIds: List<Long>): Map<Long, LineConnectionsSnapshot> = lineConnections.load(lineIds)
+
     /** The daf shows its comments so ([printed]), or no longer: its find goes over them too (Pardes desktop). */
     fun setDafPrinted(printed: DafPrinted?) {
         if (printed === dafPrinted) return
@@ -962,12 +966,15 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
         dafFindJob = viewModelScope.launch {
             val found = runCatching {
                 val engine = app.search.engine()
-                if (smart && engine != null) {
-                    withMeaningComments(gemara, printed, query) { book ->
-                        withContext(Dispatchers.Default) { engine.semanticFind(query, book, MEANING_LIMIT) }
-                    }
-                } else {
-                    DafFound(gemara, withComments(gemara, printed, query, dafTexts, repository::getLinesByIds))
+                when {
+                    // Pardes desktop's book daf: the commentators shown on its pages searched in their books (BookDafFind)
+                    printed.pagesOf != null ->
+                        engine?.let { bookDafFound(gemara, query, smart, printed, repository, it) } ?: DafFound(gemara, gemara)
+                    smart && engine != null ->
+                        withMeaningComments(gemara, printed, query) { book ->
+                            withContext(Dispatchers.Default) { engine.semanticFind(query, book, MEANING_LIMIT) }
+                        }
+                    else -> DafFound(gemara, withComments(gemara, printed, query, dafTexts, repository::getLinesByIds))
                 }
             }.getOrElse { e ->
                 if (e is CancellationException) throw e
