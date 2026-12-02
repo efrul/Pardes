@@ -2,6 +2,9 @@ package io.github.kdroidfilter.seforimapp.features.home.widgets.study
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -15,7 +18,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.kdroidfilter.seforimapp.core.study.DayReport
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlan
+import io.github.kdroidfilter.seforimapp.core.study.TrackingMode
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimapp.testAppGraph
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
@@ -93,22 +98,21 @@ class StudyCardUiTest {
         )
 
     @Test
-    fun `the card shows the day's part of each plan, and a tick or a click acts on it`() =
+    fun `the card shows the day's part of each plan, and a click on its mark or on it acts`() =
         runDesktopComposeUiTest(width = 420, height = 360) {
             val opened = mutableListOf<Long>()
-            val ticked = mutableListOf<Pair<Long, Boolean>>()
+            val reported = mutableListOf<Pair<Long, DayReport?>>()
             setContent {
                 IntUiTheme(isDark = false) {
                     CompositionLocalProvider(LocalAppGraph provides testAppGraph(), LocalLayoutDirection provides LayoutDirection.Rtl) {
                         StudyCard(
-                            plans = plans,
-                            done = setOf(2L),
+                            plans = listOf(plans[0], plans[1].copy(report = DayReport.DONE), plans[2]),
                             today = true,
-                            onDone = { plan, checked -> ticked += plan.id to checked },
                             onOpen = { opened += it.plan.id },
                             onEdit = {},
                             onNew = {},
                             modifier = Modifier.size(420.dp, 360.dp),
+                            onReport = { plan, report -> reported += plan.id to report },
                         )
                     }
                 }
@@ -126,6 +130,78 @@ class StudyCardUiTest {
             assertEquals(listOf(1L, 3L), opened)
             onNodeWithTag("study-new-plan").assertIsDisplayed()
             System.getenv("STUDY_CARD_SHOT")?.let { ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", File(it)) }
-            assertEquals(emptyList(), ticked)
+            // A day not reported yet, where the days done are reported: its mark is empty, and goes to done
+            onNodeWithTag("study-mark-1").performClick()
+            waitForIdle()
+            assertEquals(listOf<Pair<Long, DayReport?>>(1L to DayReport.DONE), reported)
+        }
+
+    @Test
+    fun `a day's mark goes round done, partly, not done`() =
+        runDesktopComposeUiTest(width = 420, height = 360) {
+            val reported = mutableListOf<Pair<Long, DayReport?>>()
+            var report by mutableStateOf<DayReport?>(null)
+            setContent {
+                val full =
+                    plans[0].copy(
+                        plan = plans[0].plan.copy(tracking = TrackingMode.FULL),
+                        report = report,
+                    )
+                IntUiTheme(isDark = false) {
+                    CompositionLocalProvider(LocalAppGraph provides testAppGraph(), LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        StudyCard(
+                            plans = listOf(full),
+                            today = true,
+                            onOpen = {},
+                            onEdit = {},
+                            onNew = {},
+                            modifier = Modifier.size(420.dp, 360.dp),
+                            onReport = { plan, next ->
+                                reported += plan.id to next
+                                report = next
+                            },
+                        )
+                    }
+                }
+            }
+            repeat(4) {
+                onNodeWithTag("study-mark-1").performClick()
+                waitForIdle()
+            }
+            assertEquals(
+                listOf<Pair<Long, DayReport?>>(
+                    1L to DayReport.DONE,
+                    1L to DayReport.PARTIAL,
+                    1L to DayReport.NOT_DONE,
+                    1L to DayReport.DONE,
+                ),
+                reported,
+            )
+        }
+
+    @Test
+    fun `where only the days missed are reported a day starts ticked, and a click makes it partly done`() =
+        runDesktopComposeUiTest(width = 420, height = 360) {
+            val reported = mutableListOf<Pair<Long, DayReport?>>()
+            val mode = TrackingMode.NEGATIVE
+            val negative = plans[0].copy(plan = plans[0].plan.copy(tracking = mode, startTracking = mode))
+            setContent {
+                IntUiTheme(isDark = false) {
+                    CompositionLocalProvider(LocalAppGraph provides testAppGraph(), LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        StudyCard(
+                            plans = listOf(negative),
+                            today = true,
+                            onOpen = {},
+                            onEdit = {},
+                            onNew = {},
+                            modifier = Modifier.size(420.dp, 360.dp),
+                            onReport = { plan, report -> reported += plan.id to report },
+                        )
+                    }
+                }
+            }
+            onNodeWithTag("study-mark-1").performClick()
+            waitForIdle()
+            assertEquals(listOf<Pair<Long, DayReport?>>(1L to DayReport.PARTIAL), reported)
         }
 }
