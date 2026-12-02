@@ -160,8 +160,9 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
     download for a 25 MB table, and the user had to ask why.
   - Kaggle unpacks `.zip`, `.tar` and `.tar.gz` uploads, not `.tar.zst`: an update is a `.tar.zst`, as the bundle.
   - The site's `semantic.json` lists only the files whose names start with `pardes-semantic.` (`android-site.yml`,
-    which a `workflow_run` runs from `main`'s copy): until the change is on `main`, an app that reads the site's list
-    sees no update and is offered the whole pack.
+    which a `workflow_run` runs from `main`'s copy, so a change to it acts only once it is on `main`: the updates are
+    listed there since the merge of 2026-12-02). An app that reads the site's list and finds no update's file in it is
+    offered the whole pack.
 - A pack whose model is past format 1 (the manifest's `modelFormat`, which `package_pack.py` takes from
   `pardes-model.json`) is tagged `semantic-f<format>-<pack>-<library>`. An app from before that format does not take
   such a tag for a pack's (`SemanticPack.parseTag`), so it keeps the newest pack it reads instead of downloading 2 GB it
