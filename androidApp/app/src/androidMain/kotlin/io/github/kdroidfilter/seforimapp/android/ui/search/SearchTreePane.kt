@@ -77,7 +77,9 @@ internal fun SearchTreePane(
             buildList {
                 // With a filter: the categories and books whose names hold it, and the categories above them, all open
                 fun matches(node: SearchTreeCategory): Boolean =
-                    key in node.category.title.searchKey() || node.books.any { key in it.book.title.searchKey() } || node.children.any(::matches)
+                    key in node.category.title.searchKey() ||
+                        node.books.any { key in it.book.title.searchKey() } ||
+                        node.children.any(::matches)
 
                 fun walk(
                     node: SearchTreeCategory,
@@ -118,7 +120,9 @@ internal fun SearchTreePane(
                         Modifier
                             .size(28.dp)
                             .clip(RoundedCornerShape(50))
-                            .then(if (book == null) Modifier.clickable { expanded = if (id in expanded) expanded - id else expanded + id } else Modifier),
+                            .then(
+                                if (book == null) Modifier.clickable { expanded = if (id in expanded) expanded - id else expanded + id } else Modifier,
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (book == null) {
@@ -133,7 +137,8 @@ internal fun SearchTreePane(
                     Checkbox(
                         checked = checked,
                         onCheckedChange = { if (book == null) onCategory(id, it) else onBook(id, it) },
-                        colors = CheckboxDefaults.colors(checkedColor = c.accent, checkmarkColor = c.onAccent, uncheckedColor = c.textSecondary),
+                        colors =
+                            CheckboxDefaults.colors(checkedColor = c.accent, checkmarkColor = c.onAccent, uncheckedColor = c.textSecondary),
                         modifier = Modifier.size(32.dp),
                     )
                     Spacer(Modifier.width(4.dp))
@@ -147,7 +152,9 @@ internal fun SearchTreePane(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    if (count > 0) Text(count.toString(), fontSize = 12.sp, color = c.textDisabled, modifier = Modifier.padding(horizontal = 6.dp))
+                    if (count > 0) {
+                        Text(count.toString(), fontSize = 12.sp, color = c.textDisabled, modifier = Modifier.padding(horizontal = 6.dp))
+                    }
                 }
             }
         }

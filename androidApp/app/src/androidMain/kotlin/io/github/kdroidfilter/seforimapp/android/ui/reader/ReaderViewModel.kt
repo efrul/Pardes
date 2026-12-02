@@ -160,6 +160,8 @@ data class ReaderUiState(
     val showToc: Boolean = true,
     val showTree: Boolean = false,
     val shnayimMikra: Boolean = false,
+    /** A tractate shown as its Vilna page in the text's place (Pardes desktop's daf view, DafView). */
+    val dafShown: Boolean = false,
     /** Lines (by index) of a passage to read, tinted, with an end mark (desktop MarkedRange). */
     val markedRange: IntRange? = null,
     val diacritics: DiacriticsMode = DiacriticsMode.All,
@@ -835,6 +837,14 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
     fun setTree(visible: Boolean) = _state.update { it.copy(showTree = visible) }
 
     fun toggleShnayimMikra() = _state.update { it.copy(shnayimMikra = !it.shnayimMikra && it.book?.isChumash == true) }
+
+    /** Pardes desktop's daf view: the tractate shown as its Vilna page in the text's place, or its text again. */
+    fun toggleDaf() = _state.update { it.copy(dafShown = !it.dafShown) }
+
+    /** The line [lineId] of the book selected, as a tap on it selects it (a word tapped on the daf's page). */
+    fun selectLineById(lineId: Long) {
+        viewModelScope.launch { repository.getLine(lineId)?.takeIf { it.bookId == bookId }?.let { selectLineInternal(it, toggle = false) } }
+    }
 
     /** Loads the book-details pane's data once (desktop BookDetailsLoader). */
     fun requestDetails() {

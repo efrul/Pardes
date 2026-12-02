@@ -118,12 +118,15 @@ private fun displayName(
     uri: Uri,
 ): String? =
     runCatching {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        context.contentResolver
+            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
     }.getOrNull()
 
 // Desktop's strings (settings_user_fonts_*); the hint names the device
 private const val USER_FONTS_TITLE = "גופנים שהוספתם"
-private const val USER_FONTS_HINT = "גופן מקובץ TTF או OTF שבמכשיר. הוא מועתק לתיקיית הנתונים של פרדס, מופיע בכל רשימות הגופנים שלמעלה ונשמר בגיבוי."
+private const val USER_FONTS_HINT =
+    "גופן מקובץ TTF או OTF שבמכשיר. הוא מועתק לתיקיית הנתונים של פרדס, מופיע בכל רשימות הגופנים שלמעלה ונשמר בגיבוי."
 private const val USER_FONTS_NONE = "עוד לא הוספתם גופן."
 private const val USER_FONTS_ADD = "הוספת גופן…"
 private const val USER_FONTS_REMOVE = "הסרה"

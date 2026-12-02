@@ -116,6 +116,24 @@ val syncDesktopReader by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/desktopReader"))
 }
 
+// Pardes desktop's daf view (צורת הדף) that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): a tractate's
+// layout file and its folder (DafLayout), each amud set into its runs of lines at a size (DafSetting) and drawn
+// (DafPage), the index of a tractate's amudim (DafIndex) and the reviews' files the layouts' folder reads (DafReview).
+// The columns they name from desktop files Android does not build are in .../android/daf/DafColumns.kt; their
+// download and their view are drawn again in src/androidMain/.../android/daf.
+val syncDesktopDaf by tasks.registering(Sync::class) {
+    from(desktopApp) {
+        include(
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLayout.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSetting.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafPage.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafIndex.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafReview.kt",
+        )
+    }
+    into(layout.buildDirectory.dir("generated/desktopDaf"))
+}
+
 // Pardes desktop's Home files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the daily study plans'
 // store (core/study/StudyPlanStore) and the reckoning of their parts (features/home/widgets/study: StudyParts, StudyBooks,
 // StudyPeriods). Their card and editor are drawn again in src/androidMain/.../android/ui/home/widgets.
@@ -278,6 +296,7 @@ kotlin {
             kotlin.srcDir(syncDesktopReader)
             // Desktop's study plans' store and parts (see syncDesktopHome).
             kotlin.srcDir(syncDesktopHome)
+            kotlin.srcDir(syncDesktopDaf)
             // Desktop icons (the search telescope).
             kotlin.srcDir(desktopRoot.resolve("icons/src/commonMain/kotlin"))
             dependencies {

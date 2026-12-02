@@ -164,9 +164,14 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.copyLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.shell.shareLink
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW_TOOLTIP
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafView
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.isBavli
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaWindows
 import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSugyaMenu
 import io.github.kdroidfilter.seforimapp.icons.Contextual_token
+import io.github.kdroidfilter.seforimapp.icons.GemaraPage
 import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimapp.icons.Library_books
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
@@ -413,7 +418,13 @@ fun ReaderScreen(
         onDispose { if (shortcuts?.fallback === fallback) shortcuts.fallback = null }
     }
 
-    val text: @Composable (Modifier) -> Unit = { mod ->
+    val text: @Composable (Modifier) -> Unit = text@{ mod ->
+        // Pardes desktop's daf view: a tractate as its Vilna page in the text's place
+        val dafBook = state.book?.takeIf { state.dafShown && it.isBavli }
+        if (dafBook != null) {
+            DafView(dafBook, state.primaryLineId, state.selectedLineIds, onSelectLine = vm::selectLineById, modifier = mod)
+            return@text
+        }
         BookText(
             vm = vm,
             state = state,
@@ -924,6 +935,8 @@ private fun WideReader(
                     ) { vm.cycleDiacritics() }
                 }
                 if (book?.isChumash == true) ReaderRailButton(Icons.Outlined.AutoStories, "שנים מקרא", selected = state.shnayimMikra, description = "שנים מקרא ואחד תרגום: כל פסוק פעמיים ואחריו התרגום") { vm.toggleShnayimMikra() }
+                // Pardes desktop's daf view, for a tractate of the Bavli
+                if (book?.isBavli == true) ReaderRailButton(GemaraPage, DAF_VIEW, selected = state.dafShown, description = DAF_VIEW_TOOLTIP) { vm.toggleDaf() }
                 Spacer(Modifier.weight(1f))
                 ReaderRailButton(Icons.Outlined.Info, "פרטי הספר", selected = bookDetails) { prefs.setBookDetails(!bookDetails) }
                 if (book != null) {
@@ -1403,6 +1416,8 @@ private fun PhoneToolbar(
                 add(ToolbarAction(Icons.Outlined.TextFormat, "ניקוד", state.diacritics.nextActionLabel(book.hasTeamim), state.diacritics != DiacriticsMode.None, levels = if (book.hasTeamim) state.diacritics.shownLevel else null, onClick = vm::cycleDiacritics))
             }
             if (book?.isChumash == true) add(ToolbarAction(Icons.Outlined.AutoStories, "שנים מקרא", "שנים מקרא", state.shnayimMikra, onClick = vm::toggleShnayimMikra))
+            // Pardes desktop's daf view, for a tractate of the Bavli
+            if (book?.isBavli == true) add(ToolbarAction(GemaraPage, DAF_VIEW, DAF_VIEW, state.dafShown, onClick = vm::toggleDaf))
         }
         val slots = (maxWidth / 58.dp).toInt().coerceIn(4, 7)
         // One slot for "גודל" and one for "עוד"
