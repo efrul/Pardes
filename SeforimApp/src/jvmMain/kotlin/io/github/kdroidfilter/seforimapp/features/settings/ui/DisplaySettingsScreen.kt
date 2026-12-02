@@ -37,6 +37,7 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcont
 import io.github.kdroidfilter.seforimapp.features.settings.display.DisplaySettingsEvents
 import io.github.kdroidfilter.seforimapp.features.settings.display.DisplaySettingsState
 import io.github.kdroidfilter.seforimapp.features.settings.display.DisplaySettingsViewModel
+import io.github.kdroidfilter.seforimapp.features.settings.display.HomeBackgroundCard
 import io.github.kdroidfilter.seforimapp.features.settings.display.HomeLogoCard
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimapp.framework.platform.PlatformInfo
@@ -64,8 +65,6 @@ import seforimapp.seforimapp.generated.resources.settings_max_commentators_per_p
 import seforimapp.seforimapp.generated.resources.settings_max_commentators_per_page_description
 import seforimapp.seforimapp.generated.resources.settings_max_commentators_per_page_tall
 import seforimapp.seforimapp.generated.resources.settings_max_commentators_per_page_tall_description
-import seforimapp.seforimapp.generated.resources.settings_show_home_wallpaper
-import seforimapp.seforimapp.generated.resources.settings_show_home_wallpaper_description
 
 @Composable
 fun DisplaySettingsScreen() {
@@ -102,12 +101,9 @@ private fun DisplaySettingsView(
                 onAccentChange = onAccentColorChange,
             )
 
-            SettingCard(
-                title = Res.string.settings_show_home_wallpaper,
-                description = Res.string.settings_show_home_wallpaper_description,
-                checked = state.showHomeWallpaper,
-                onCheckedChange = { onEvent(DisplaySettingsEvents.SetShowHomeWallpaper(it)) },
-            )
+            // Pardes (the daily portion's upgrade, part B): the Home's background, one choice of the wallpaper image, an acrylic
+            // or none; Zayit's switch of the wallpaper is its "none", and is no longer shown on its own
+            HomeBackgroundCard()
             // Pardes: the Home's big name shown or hidden (request 67 of stage 3)
             HomeLogoCard()
 
