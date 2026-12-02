@@ -106,20 +106,32 @@ class PdfBookStore(
     /** The book [id], or null once it was removed. */
     suspend fun book(id: Long): PdfBook? = withContext(Dispatchers.IO) { queries.selectById(id).executeAsOneOrNull()?.toBook() }
 
+    /** The trees of the user's folders, whose read grants the app keeps (releaseReadGrants leaves them). Blocking. */
+    fun trees(): Set<Uri> =
+        runCatching { folderQueries.selectAll().executeAsList().mapTo(HashSet()) { Uri.parse(it.path) } }.getOrDefault(emptySet())
+
     /** The user's folders, by path. */
     suspend fun folders(): List<PdfFolder> =
         withContext(Dispatchers.IO) { folderQueries.selectAll().executeAsList().map { PdfFolder(it.id, Uri.parse(it.path)) } }
 
     /**
      * Adds the folder the user picked as [tree], read where it is, its permission kept: nothing when one of the user's
-     * folders holds it already, and the user's folders it holds become its subfolders.
+     * folders holds it already (the same folder is read again), and the user's folders it holds become its subfolders.
      */
     suspend fun addFolder(tree: Uri) {
-        val added =
+        val changed =
             withContext(Dispatchers.IO) {
                 runCatching { context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                 val folders = folders()
-                if (folders.any { it.tree == tree || PdfBookFiles.isIn(tree, it.tree) }) return@withContext false
+                // Already in the list (each in the other: one tree): read again, its permission given back if it had lost it.
+                // Inside one of its folders: the permission taken now goes back
+                if (folders.any { it.tree == tree || (PdfBookFiles.isIn(tree, it.tree) && PdfBookFiles.isIn(it.tree, tree)) }) {
+                    return@withContext true
+                }
+                if (folders.any { PdfBookFiles.isIn(tree, it.tree) }) {
+                    release(tree)
+                    return@withContext false
+                }
                 folderQueries.transaction {
                     folders.filter { PdfBookFiles.isIn(it.tree, tree) }.forEach {
                         folderQueries.delete(it.id)
@@ -129,7 +141,7 @@ class PdfBookStore(
                 }
                 true
             }
-        if (added) _revision.update { it + 1 }
+        if (changed) _revision.update { it + 1 }
     }
 
     /** Takes the folder [id] out of the list, and its books with it; the files stay where they are. */
@@ -183,7 +195,7 @@ class PdfBookStore(
         withContext(Dispatchers.IO) { queries.updatePlace(place.page.toLong(), place.offset.toLong(), place.zoom.toDouble(), id) }
     }
 
-    // A folder's permission given back, unless another folder of the list is the same tree
+    // A folder's permission given back; no two folders of the list are one tree (addFolder adds none twice)
     private fun release(tree: Uri) {
         runCatching { context.contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     }

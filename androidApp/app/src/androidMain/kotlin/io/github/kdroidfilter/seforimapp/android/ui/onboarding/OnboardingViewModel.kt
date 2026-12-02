@@ -277,13 +277,13 @@ internal class OnboardingViewModel(private val app: ZayitApplication) : ViewMode
             _stack.value = listOf(OnboardingStep.InstallType, OnboardingStep.OfflineFiles)
         }
         viewModelScope.launch {
-            val found = withContext(Dispatchers.IO) { LibraryFolder.inFolder(app, tree) }
+            val found = withContext(Dispatchers.IO) {
+                LibraryFolder.inFolder(app, tree).also { if (it !is LibraryFolder.InFolder.Library) app.releaseReadGrants(listOf(tree)) }
+            }
             _device.update { it.copy(folderFound = found) }
             if (found is LibraryFolder.InFolder.Library) {
                 installer.purpose = InstallPurpose.Onboarding
                 installer.importFolder(tree)
-            } else {
-                app.releaseReadGrants(listOf(tree))
             }
         }
     }

@@ -134,7 +134,7 @@ internal fun DbDeltaUpdateSection() {
             }
             folderError = error
             when {
-                error != null -> context.releaseReadGrants(listOf(tree))
+                error != null -> withContext(Dispatchers.IO) { context.releaseReadGrants(listOf(tree)) }
                 inFolder is LibraryFolder.InFolder.Library -> {
                     val installer = LibraryInstaller.get(app)
                     installer.purpose = InstallPurpose.Update
