@@ -257,11 +257,16 @@ fun TabHost(
                     if (tab.id in parkedHomes) {
                         // Generation 0 whatever the tab opened since: its navigations give the Home no new session
                         val home = tab.copy(destination = Destination.Home, generation = 0)
-                        TabSlot(slots, home, homeSlot(tab.id), homeKey(tab.id), front && atHome, appVm.homeOwnerFor(tab.id), parked = !atHome, onPress) {
+                        val homeOwner = appVm.homeOwnerFor(tab.id)
+                        TabSlot(slots, home, homeSlot(tab.id), homeKey(tab.id), front && atHome, homeOwner, parked = !atHome, onPress) {
                             content(home, front && atHome)
                         }
                     }
-                    if (!atHome) TabSlot(slots, tab, tab.id, contentKey(tab), front, appVm.ownerFor(tab.id), onPress = onPress) { content(tab, front) }
+                    if (!atHome) {
+                        TabSlot(slots, tab, tab.id, contentKey(tab), front, appVm.ownerFor(tab.id), onPress = onPress) {
+                            content(tab, front)
+                        }
+                    }
                 }
             }
             if (split != null && partnerId != null) SplitGrip()
@@ -284,8 +289,8 @@ fun TabHost(
             val selectedLeft = !half.left
             val (leftSlot, rightSlot) = if (selectedLeft) shownSlot to slotOf(partner) else slotOf(partner) to shownSlot
             val leftPlaceable = measurables.firstOrNull { it.layoutId == leftSlot }?.measure(Constraints.fixed(left, height))
-            val rightPlaceable =
-                measurables.firstOrNull { it.layoutId == rightSlot }?.measure(Constraints.fixed((width - grip - left).coerceAtLeast(0), height))
+            val right = (width - grip - left).coerceAtLeast(0)
+            val rightPlaceable = measurables.firstOrNull { it.layoutId == rightSlot }?.measure(Constraints.fixed(right, height))
             val gripPlaceable = measurables.firstOrNull { it.layoutId == SPLIT_GRIP_SLOT }?.measure(Constraints.fixed(grip, height))
             gripAt[0] = left
             gripAt[1] = grip

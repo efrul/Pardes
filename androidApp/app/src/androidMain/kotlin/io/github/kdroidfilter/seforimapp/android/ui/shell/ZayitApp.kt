@@ -386,7 +386,11 @@ fun ZayitApp(
                     // (the tablet title bar lies under the status bar: a half of the split laid out as a phone's does not)
                     modifier =
                         Modifier.weight(1f).fillMaxWidth().then(
-                            if (wide) Modifier.windowInsetsPadding(WindowInsets.navigationBars).consumeWindowInsets(WindowInsets.statusBars) else Modifier,
+                            if (wide) {
+                                Modifier.windowInsetsPadding(WindowInsets.navigationBars).consumeWindowInsets(WindowInsets.statusBars)
+                            } else {
+                                Modifier
+                            },
                         ),
                     split = split,
                 ) { t, _ ->
