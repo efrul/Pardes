@@ -43,11 +43,12 @@ import kotlinx.coroutines.withContext
 
 // Android variant of Pardes desktop's features/bookcontent/find/FindResultsPane.kt and BookFindHub.kt's FoundLine
 // (ec08be05, 0e92d00e, 705bc172): every match of a book's find in a pane, under the entries of its table of contents,
-// each line with a piece of it around its match. The rows, the pieces and the places (foundLines, findRows,
-// findSnippet, withOwnNumber, pieceAround, meaningSnippet, entryTitles, entryPaths) are desktop's word for word; the pane
-// is drawn for touch: a tap goes to a line, as desktop's click (its keys and focus have no touch counterpart), on a
-// tablet beside the text, on a phone in the pane under it. A PDF book's find, listed there too on desktop, waits for
-// the PDF books.
+// each line with a piece of it around its match; on the daf its matches with the comments printed on it, a comment's
+// book named over its piece (FindState.onDaf, Pardes desktop 1.0.11). The rows, the pieces and the places (foundLines,
+// findRows, findSnippet, withOwnNumber, pieceAround, meaningSnippet, entryTitles, entryPaths) are desktop's word for
+// word; the pane is drawn for touch: a tap goes to a line, as desktop's click (its keys and focus have no touch
+// counterpart), on a tablet beside the text, on a phone in the pane under it. A PDF book's find, listed there too on
+// desktop, has its own list under its bar (pdf/PdfFind's PdfFindResults).
 
 /** A line of a book's find: its index and id in the book, and how many matches it has (desktop's BookFindHub). */
 data class FoundLine(

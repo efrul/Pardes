@@ -105,22 +105,23 @@ internal fun SemanticPackSection() {
         // No files in use: the card says how to install them, and opens at every start until they are (SemanticPackPrompt)
         val missing = state.installed !is InstalledPack.InUse
         // While the files download, unpack or wait for the restart, the releases and how to install say nothing more
-        val settled = !state.busy && state.work != Work.Ready
-        Text(installedText(state.installed), fontSize = 14.sp, lineHeight = 20.sp, color = c.text)
+        val waiting = state.work is Work.Ready
+        val settled = !state.busy && !waiting
+        Text(installedText(state.installed, waiting), fontSize = 14.sp, lineHeight = 20.sp, color = c.text)
         if (settled) {
             Text(availableText(state.available, state.installed), fontSize = 13.sp, lineHeight = 19.sp, color = c.textSecondary)
             // With internet while the button is or will be there; from the zips whenever files are out
             if (missing && state.available != Available.NoneYet) HowToInstall(online = state.available != Available.Unreachable)
         }
 
-        WorkStatus(state.work)
+        WorkStatus(state.work, replacing = state.installed is InstalledPack.InUse)
         // Why, in the log (PendingSemanticPack.runOnce)
         if (state.startFailure != null) InfoBanner(SemanticPackStrings.startFailed)
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             when {
                 state.busy -> OutlineButton(SemanticPackStrings.cancel, manager::cancel)
-                state.work == Work.Ready -> AccentButton(SemanticPackStrings.restart, manager::restart)
+                waiting -> AccentButton(SemanticPackStrings.restart, manager::restart)
                 else -> {
                     offered(state.available, state.installed)?.let { pack ->
                         val label =
@@ -143,9 +144,15 @@ internal fun SemanticPackSection() {
     }
 }
 
-/** The download's or the unpacking's progress, files ready for the restart, or why they were not installed. */
+/**
+ * The download's or the unpacking's progress, files ready for the restart (named by their number when they take the place
+ * of files in use, [replacing]), or why they were not installed.
+ */
 @Composable
-private fun WorkStatus(work: Work) {
+private fun WorkStatus(
+    work: Work,
+    replacing: Boolean,
+) {
     val c = Zayit.colors
     when (work) {
         is Work.Downloading -> {
@@ -161,7 +168,15 @@ private fun WorkStatus(work: Work) {
             LinearProgressIndicator(progress = { work.progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = c.accent, trackColor = c.divider)
             Text(SemanticPackStrings.unpacking, fontSize = 13.sp, color = c.textSecondary)
         }
-        Work.Ready -> InfoBanner(SemanticPackStrings.ready, success = true)
+        is Work.Ready -> {
+            val text =
+                when {
+                    !replacing -> SemanticPackStrings.ready
+                    work.pack != null -> SemanticPackStrings.readyVersion.format(work.pack)
+                    else -> SemanticPackStrings.readyNew
+                }
+            InfoBanner(text, success = true)
+        }
         is Work.Failed -> ErrorBanner(problemText(work.problem))
         Work.Idle -> Unit
     }
@@ -213,12 +228,18 @@ private fun offered(
     return pack.takeUnless { installed is InstalledPack.InUse && installed.pack != null && installed.pack >= it.pack }
 }
 
-private fun installedText(installed: InstalledPack): String =
+/** The files beside the library; those in use while others wait for the restart ([waiting]) are said to be in use until then. */
+private fun installedText(
+    installed: InstalledPack,
+    waiting: Boolean,
+): String =
     when (installed) {
         InstalledPack.None -> SemanticPackStrings.notInstalled
         is InstalledPack.InUse -> {
             val lines = installed.lines?.let { "%,d".format(it) } ?: "?"
-            installed.pack?.let { SemanticPackStrings.installed.format(it, lines) } ?: SemanticPackStrings.installedUnnumbered.format(lines)
+            val numbered = if (waiting) SemanticPackStrings.inUse else SemanticPackStrings.installed
+            val unnumbered = if (waiting) SemanticPackStrings.inUseUnnumbered else SemanticPackStrings.installedUnnumbered
+            installed.pack?.let { numbered.format(it, lines) } ?: unnumbered.format(lines)
         }
         InstalledPack.NoModel -> SemanticPackStrings.noModel
         InstalledPack.NoIndex -> SemanticPackStrings.noIndex

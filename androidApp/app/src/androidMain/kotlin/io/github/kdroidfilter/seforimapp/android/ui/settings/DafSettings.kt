@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -25,12 +28,14 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafLayouts
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafManifest
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.SelectionMark
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberDafLayouts
+import io.github.kdroidfilter.seforimapp.features.settings.downloads.StartOffers
 import java.util.Locale
 
 // Port of Pardes desktop's Settings › צורת הדף (features/settings/daf: DafSettingsScreen, DafLayoutsCard 73df259c,
 // DafScansCard, DafSelectionCard 17bbccad): the daf's layouts as released, downloaded at once or one by one, each
-// tractate's version in the folder and the release's; the folder of the tractates' scans (DafScansCard.kt); and how the
-// daf marks the selection. Desktop's start offer (StartOffers) and its card of a book's own pages are not ported.
+// tractate's version in the folder and the release's, marked and brought into view when a start opened the settings for
+// a newer version (StartOffers); the folder of the tractates' scans (DafScansCard.kt); and how the daf marks the
+// selection. Desktop's card of a book's own pages is not ported.
 
 /**
  * Settings › צורת הדף: the daf's layouts ([DafLayoutsCard]), the tractates' scans ([DafScansCard]) and how a page marks
@@ -48,11 +53,14 @@ internal fun DafSettings(wide: Boolean) {
 /**
  * The daf view's layouts as released for download, how many of them the library's folder has as released, and every
  * one it lacks, or has otherwise, downloaded at once or one by one ([DafDownloads]): each tractate has a version of its
- * own, and a row with the folder's and the release's. The download goes on when the settings close.
+ * own, and a row with the folder's and the release's. The download goes on when the settings close. Marked and brought
+ * into view when a start opened the settings for a newer version (StartOffers).
  */
 @Composable
 private fun DafLayoutsCard() {
     val c = Zayit.colors
+    val offered = remember { StartOffers.take(SettingsPage.Daf) }
+    val inView = remember { BringIntoViewRequester() }
     val layouts = rememberDafLayouts()
     if (layouts == null) {
         SettingsCard(title = DAF_LAYOUTS_TITLE) { Text(DAF_LAYOUTS_NO_LIBRARY, fontSize = 13.sp, color = c.textSecondary) }
@@ -65,7 +73,14 @@ private fun DafLayoutsCard() {
         downloads.refresh()
         downloads.recount()
     }
-    SettingsCard(title = DAF_LAYOUTS_TITLE) {
+    if (offered) {
+        // Once the screen is laid out, and again once the check has settled the card's lines
+        LaunchedEffect(state.checking) {
+            withFrameNanos {}
+            inView.bringIntoView()
+        }
+    }
+    SettingsCard(Modifier.bringIntoViewRequester(inView), title = DAF_LAYOUTS_TITLE, marked = offered) {
         Text(DAF_LAYOUTS_DESCRIPTION.format(DafLayouts.DIR_NAME), fontSize = 13.sp, lineHeight = 19.sp, color = c.textSecondary)
         val manifest = state.manifest
         val work = state.work

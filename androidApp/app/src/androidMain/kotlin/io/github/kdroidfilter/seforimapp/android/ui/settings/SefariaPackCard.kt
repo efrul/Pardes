@@ -7,37 +7,56 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaDownloads
+import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPackPrompt
 import java.util.Locale
 
 // Port of Pardes desktop's features/sefaria/pack/SefariaPackCard.kt (fce2c7d4): Sefaria's data, its pack beside the
-// library, in Settings › ניהול נתונים, and the hint a screen of its data shows while it is missing, with the download
-// in place. Desktop's start offer and its checkbox ("להציע בכל הפעלה") are not ported (StartOffers).
+// library, in Settings › ניהול נתונים, whether a start offers it while it is missing (StartOffers), marked and brought into
+// view when a start opened the settings for it, and the hint a screen of its data shows while it is missing, with the
+// download in place.
 
 /**
  * Settings › ניהול נתונים: Sefaria's data, its pack beside the library (SefariaPack): what the folder has, the newest pack
- * and its size, its download or its update, and its removal.
+ * and its size, its download or its update, its removal, and whether a start offers it while it is missing.
  */
 @Composable
 internal fun SefariaPackCard() {
     val downloads = SefariaDownloads.shared
     val state by downloads.state.collectAsState()
+    val app = LocalContext.current.applicationContext as ZayitApplication
+    val prompt by app.prefs.sefariaPackPrompt.collectAsState()
     LaunchedEffect(Unit) { downloads.refresh() }
+    val marked = remember { SefariaPackPrompt.takeFocus() }
+    val inView = remember { BringIntoViewRequester() }
+    if (marked) {
+        // Once the screen is laid out, and again once the check has settled the card's lines
+        LaunchedEffect(state.checked) {
+            withFrameNanos {}
+            inView.bringIntoView()
+        }
+    }
     val c = Zayit.colors
-    SettingsCard(title = SefariaPackStrings.TITLE) {
+    SettingsCard(Modifier.bringIntoViewRequester(inView), title = SefariaPackStrings.TITLE, marked = marked) {
         Text(SefariaPackStrings.DESCRIPTION, fontSize = 13.sp, lineHeight = 19.sp, color = c.textSecondary)
         Text(
             state.installed?.let { SefariaPackStrings.INSTALLED.format(it) } ?: SefariaPackStrings.MISSING,
@@ -47,6 +66,7 @@ internal fun SefariaPackCard() {
         Text(availableText(state), fontSize = 13.sp, color = c.textSecondary)
         PackWork(state)
         PackButtons(state, downloads)
+        if (state.installed == null) CheckRow(SefariaPackStrings.PROMPT, prompt, app.prefs::setSefariaPackPrompt)
     }
 }
 
@@ -141,6 +161,7 @@ private object SefariaPackStrings {
             "נשמר בתיקייה pardes-sefaria ליד הספרייה ונקרא לפי שורה, בלי לטעון הכול לזיכרון."
     const val INSTALLED = "מותקנת חבילה %1\$d"
     const val MISSING = "לא הורד עדיין"
+    const val PROMPT = "להציע בכל הפעלה, עד שיותקן"
     const val CHECKING = "בודק אם יש חבילה…"
     const val NONE = "עוד אין חבילה להורדה"
     const val CURRENT = "זו החבילה האחרונה"

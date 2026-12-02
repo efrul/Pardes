@@ -1,13 +1,16 @@
 // Android variant of Pardes desktop's SeforimApp/src/jvmMain/.../features/sefaria/pack/SefariaPack.kt (fce2c7d4, 6f428ae5,
 // 7b4a91e9), same package and names. Android: the file is downloaded with Android's HttpURLConnection (desktop's
-// HttpFileDownloader is Ktor's), its sha256 read here (desktop's DafDownloads); desktop's start offer (StartOffers,
-// SefariaPackSettings, SefariaPackPrompt) is not ported. The release's choice, the manifest and the checks are desktop's.
+// HttpFileDownloader is Ktor's), its sha256 read here (desktop's DafDownloads); the two settings of the start's offer
+// (desktop's SefariaPackSettings) are AppPrefs' (sefariaPackPrompt, offeredSefariaPack). The release's choice, the
+// manifest, the checks and the start's prompt (SefariaPackPrompt) are desktop's.
 package io.github.kdroidfilter.seforimapp.features.sefaria.pack
 
 import io.github.kdroidfilter.seforimapp.android.data.USER_AGENT
+import io.github.kdroidfilter.seforimapp.android.ui.settings.SettingsPage
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.SemanticPackReleases
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaDb
+import io.github.kdroidfilter.seforimapp.features.settings.downloads.StartOffers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +30,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.GZIPInputStream
 import kotlin.coroutines.coroutineContext
 
@@ -99,6 +103,18 @@ data class SefariaManifest(
         fun parseOrNull(text: String): SefariaManifest? =
             runCatching { json.decodeFromString(serializer(), text) }.getOrNull()?.takeIf { it.format == SefariaDb.FORMAT }
     }
+}
+
+/**
+ * A start that offers Sefaria's data opens Settings › ניהול נתונים on its card (StartOffers), as the semantic search's
+ * (SemanticPackPrompt): set as the settings open, taken once by the card to come into view.
+ */
+object SefariaPackPrompt {
+    private val focus = AtomicBoolean(false)
+
+    fun takeFocus(): Boolean = focus.getAndSet(false).also { StartOffers.take(SettingsPage.Data) }
+
+    internal fun opened() = focus.set(true)
 }
 
 /**

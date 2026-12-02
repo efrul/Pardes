@@ -152,6 +152,16 @@ class AppPrefs(context: Context) {
     private val _semanticPackPrompt = MutableStateFlow(sp.getBoolean(KEY_SEMANTIC_PACK_PROMPT, true))
     val semanticPackPrompt: StateFlow<Boolean> = _semanticPackPrompt.asStateFlow()
 
+    /**
+     * Pardes desktop's start offers (StartOffers), under its keys: the newest semantic pack and release of layouts a start
+     * offered, each offered once; whether a start offers Sefaria's data while it is missing, and its newest pack offered.
+     */
+    val offeredSemanticPack: Int get() = sp.getInt(KEY_OFFERED_SEMANTIC_PACK, 0)
+    val offeredDafRelease: Int get() = sp.getInt(KEY_OFFERED_DAF_RELEASE, 0)
+    val offeredSefariaPack: Int get() = sp.getInt(KEY_SEFARIA_PACK_OFFERED, 0)
+    private val _sefariaPackPrompt = MutableStateFlow(sp.getBoolean(KEY_SEFARIA_PACK_PROMPT, true))
+    val sefariaPackPrompt: StateFlow<Boolean> = _sefariaPackPrompt.asStateFlow()
+
     /** "מספר מרבי של מפרשים בעמוד": 0 = automatic, otherwise 1..[MAX_COMMENTATORS_PER_PAGE]. */
     private val _maxCommentatorsPerPage = MutableStateFlow(sp.getInt(KEY_MAX_COMMENTATORS, 0).coerceIn(0, MAX_COMMENTATORS_PER_PAGE))
     val maxCommentatorsPerPage: StateFlow<Int> = _maxCommentatorsPerPage.asStateFlow()
@@ -429,6 +439,17 @@ class AppPrefs(context: Context) {
         sp.edit().putBoolean(KEY_SEMANTIC_PACK_PROMPT, enabled).apply()
     }
 
+    fun setOfferedSemanticPack(pack: Int) = sp.edit().putInt(KEY_OFFERED_SEMANTIC_PACK, pack).apply()
+
+    fun setOfferedDafRelease(release: Int) = sp.edit().putInt(KEY_OFFERED_DAF_RELEASE, release).apply()
+
+    fun setOfferedSefariaPack(pack: Int) = sp.edit().putInt(KEY_SEFARIA_PACK_OFFERED, pack).apply()
+
+    fun setSefariaPackPrompt(enabled: Boolean) {
+        _sefariaPackPrompt.value = enabled
+        sp.edit().putBoolean(KEY_SEFARIA_PACK_PROMPT, enabled).apply()
+    }
+
     fun setMaxCommentatorsPerPage(max: Int) {
         val v = max.coerceIn(0, MAX_COMMENTATORS_PER_PAGE)
         _maxCommentatorsPerPage.value = v
@@ -620,6 +641,7 @@ class AppPrefs(context: Context) {
         _searchListSplit.value = DEFAULT_SEARCH_LIST_SPLIT
         _searchModeLast.value = null
         _semanticPackPrompt.value = true
+        _sefariaPackPrompt.value = true
         _maxCommentatorsPerPage.value = 0
         _bookFont.value = ZayitFont.DefaultBook
         _commentaryFont.value = ZayitFont.DefaultCommentary
@@ -768,6 +790,12 @@ class AppPrefs(context: Context) {
 
         // Desktop's key; not in a backup, as on desktop (it is about this device's library)
         private const val KEY_SEMANTIC_PACK_PROMPT = "semantic_pack_prompt"
+
+        // Pardes desktop's start offers' keys; not in a backup, as on desktop (they are about this device's library)
+        private const val KEY_OFFERED_SEMANTIC_PACK = "offered_semantic_pack"
+        private const val KEY_OFFERED_DAF_RELEASE = "offered_daf_release"
+        private const val KEY_SEFARIA_PACK_PROMPT = "sefaria_pack.prompt"
+        private const val KEY_SEFARIA_PACK_OFFERED = "sefaria_pack.offered"
         private const val SCHEMA = 1
 
         /** Desktop AppSettings.PORTABLE_KEYS: what a backup carries to another machine. */
