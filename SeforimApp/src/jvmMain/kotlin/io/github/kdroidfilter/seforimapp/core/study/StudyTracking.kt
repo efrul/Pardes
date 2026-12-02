@@ -80,7 +80,61 @@ data class PausePeriod(
     operator fun contains(day: LocalDate): Boolean = day >= from && (until == null || day < until)
 }
 
-/** What a day of a plan was, by its report and the tracking mode. */
+/**
+ * [pauses] with [day] paused or, with [paused] false, taken out of its pause: a day inside a longer pause splits it in two,
+ * a day outside any makes a pause of that one day; the periods that meet are joined, so there are no two of a day.
+ */
+fun withDayPaused(
+    pauses: List<PausePeriod>,
+    day: LocalDate,
+    paused: Boolean,
+): List<PausePeriod> {
+    val next = day.plusDays(1)
+    val changed =
+        if (paused) {
+            if (pauses.any { day in it }) pauses else pauses + PausePeriod(day, next)
+        } else {
+            pauses.flatMap { period ->
+                if (day !in period) {
+                    listOf(period)
+                } else {
+                    listOfNotNull(
+                        PausePeriod(period.from, day).takeIf { day > period.from },
+                        PausePeriod(next, period.until).takeIf { period.until == null || next < period.until },
+                    )
+                }
+            }
+        }
+    return joined(changed)
+}
+
+// The periods in order, those that overlap or meet made one; one with no end swallows what follows it
+private fun joined(pauses: List<PausePeriod>): List<PausePeriod> {
+    val joined = ArrayList<PausePeriod>()
+    pauses.sortedBy { it.from }.forEach { period ->
+        val last = joined.lastOrNull()
+        when {
+            last == null || last.until != null && period.from > last.until -> joined += period
+            last.until == null || period.until == null -> joined[joined.lastIndex] = PausePeriod(last.from, null)
+            else -> joined[joined.lastIndex] = PausePeriod(last.from, maxOf(last.until, period.until))
+        }
+    }
+    return joined
+}
+
+/** The days of [days], in its order, from [first] through [last], whichever comes first; empty when either is not in it. */
+fun daysBetween(
+    days: List<LocalDate>,
+    first: LocalDate,
+    last: LocalDate,
+): List<LocalDate> {
+    val from = days.indexOf(first)
+    val to = days.indexOf(last)
+    if (from < 0 || to < 0) return emptyList()
+    return days.subList(minOf(from, to), maxOf(from, to) + 1)
+}
+
+/** What a day of a plan was, for the history and the statistics. */
 enum class DayOutcome {
     /** The goal was reached. */
     DONE,
@@ -107,7 +161,7 @@ enum class DayOutcome {
     NOT_YET,
     ;
 
-    /** Whether the day counts for or against the goal. */
+    /** Whether the day counts in the statistics, for or against the goal. */
     val counted: Boolean get() = this == DONE || this == PARTIAL || this == MISSED || this == UNREPORTED
 }
 
@@ -161,3 +215,71 @@ fun nextReport(
         DayReport.PARTIAL -> DayReport.NOT_DONE
         DayReport.NOT_DONE -> DayReport.DONE
     }
+
+/** Which days of a plan's history are listed: all of them, or those of one kind. */
+enum class HistoryFilter {
+    /** Every day the plan counted or paused. */
+    ALL,
+
+    /** The days the goal was reached. */
+    DONE,
+
+    /** The days some of it was. */
+    PARTIAL,
+
+    /** The days it was not. */
+    NOT_DONE,
+
+    /** What is missing: the days it was not reached and the days of [TrackingMode.FULL] that were never reported. */
+    MISSING,
+    ;
+
+    /** Whether a day that was [outcome] is listed. */
+    fun matches(outcome: DayOutcome): Boolean =
+        when (this) {
+            ALL -> true
+            DONE -> outcome == DayOutcome.DONE
+            PARTIAL -> outcome == DayOutcome.PARTIAL
+            NOT_DONE -> outcome == DayOutcome.MISSED
+            MISSING -> outcome == DayOutcome.MISSED || outcome == DayOutcome.UNREPORTED
+        }
+}
+
+/** What the days of a plan add up to: each kind of day, the share of the goal kept, and the runs of days it was reached. */
+data class StudyStats(
+    val done: Int = 0,
+    val partial: Int = 0,
+    val missed: Int = 0,
+    val unreported: Int = 0,
+    val currentStreak: Int = 0,
+    val bestStreak: Int = 0,
+) {
+    /** The share of the reported days the goal was reached on, 0 to 100; null while there is none. */
+    val ratePercent: Int?
+        get() = (done + partial + missed).takeIf { it > 0 }?.let { (done * 100.0 / it).toInt() }
+}
+
+/**
+ * The statistics of [outcomes], the days of a plan in order, the latest last. A run of days reached goes on over days
+ * that were not days of study, paused ones and today's, which has no report yet; a day partly done, missed or unreported
+ * ends it.
+ */
+fun studyStats(outcomes: List<DayOutcome>): StudyStats {
+    var run = 0
+    var best = 0
+    outcomes.forEach { outcome ->
+        when (outcome) {
+            DayOutcome.DONE -> best = maxOf(best, ++run)
+            DayOutcome.PARTIAL, DayOutcome.MISSED, DayOutcome.UNREPORTED -> run = 0
+            else -> Unit
+        }
+    }
+    return StudyStats(
+        done = outcomes.count { it == DayOutcome.DONE },
+        partial = outcomes.count { it == DayOutcome.PARTIAL },
+        missed = outcomes.count { it == DayOutcome.MISSED },
+        unreported = outcomes.count { it == DayOutcome.UNREPORTED },
+        currentStreak = run,
+        bestStreak = best,
+    )
+}

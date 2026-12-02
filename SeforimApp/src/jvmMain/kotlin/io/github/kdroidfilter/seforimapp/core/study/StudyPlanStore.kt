@@ -229,6 +229,7 @@ class StudyPlanStore(
                 queries.deleteGoalsOf(id)
                 queries.deleteTrackingsOf(id)
                 queries.deleteDayChange(id)
+                queries.deleteNotesOf(id)
                 queries.deletePausesOf(id)
                 queries.deleteBooksOf(id)
                 queries.deleteMeta(id)
@@ -274,12 +275,62 @@ class StudyPlanStore(
         planId: Long,
         day: LocalDate,
         report: DayReport?,
+    ): Unit = setReports(planId, listOf(day), report)
+
+    /** Reports each of [days] of plan [planId] as [report] at once, replacing what was reported before; null takes the reports back. */
+    suspend fun setReports(
+        planId: Long,
+        days: Collection<LocalDate>,
+        report: DayReport?,
     ): Unit =
         withContext(Dispatchers.IO) {
             queries.transaction {
-                queries.unmarkDone(planId, day.toEpochDay())
-                queries.deleteReport(planId, day.toEpochDay())
-                if (report != null) queries.saveReport(planId, day.toEpochDay(), report.code)
+                days.forEach { day ->
+                    queries.unmarkDone(planId, day.toEpochDay())
+                    queries.deleteReport(planId, day.toEpochDay())
+                    if (report != null) queries.saveReport(planId, day.toEpochDay(), report.code)
+                }
+            }
+            _revision.update { it + 1 }
+        }
+
+    /** The notes written on plan [planId]'s days, by day. */
+    suspend fun notesOf(planId: Long): Map<LocalDate, String> =
+        withContext(Dispatchers.IO) {
+            queries.selectNotesOf(planId).executeAsList().associate { LocalDate.ofEpochDay(it.day) to it.note }
+        }
+
+    /** Writes [note] on plan [planId]'s [day], replacing the one there; a blank one takes the note away. */
+    suspend fun setNote(
+        planId: Long,
+        day: LocalDate,
+        note: String,
+    ): Unit =
+        withContext(Dispatchers.IO) {
+            if (note.isBlank()) queries.deleteNote(planId, day.toEpochDay()) else queries.saveNote(planId, day.toEpochDay(), note.trim())
+            _revision.update { it + 1 }
+        }
+
+    /**
+     * Pauses each of [days] of plan [planId], or with [paused] false takes them out of its pauses: a pause of one day, in
+     * the middle of the plan or of a longer pause, which [pause] and [resume] (from a day on) do not reach.
+     */
+    suspend fun setDaysPaused(
+        planId: Long,
+        days: Collection<LocalDate>,
+        paused: Boolean,
+    ): Unit =
+        withContext(Dispatchers.IO) {
+            queries.transaction {
+                val kept =
+                    queries
+                        .selectPauses()
+                        .executeAsList()
+                        .filter { it.planId == planId }
+                        .map { PausePeriod(LocalDate.ofEpochDay(it.fromDay), it.untilDay?.let(LocalDate::ofEpochDay)) }
+                val changed = days.sorted().fold(kept) { pauses, day -> withDayPaused(pauses, day, paused) }
+                queries.deletePausesOf(planId)
+                changed.forEach { queries.savePause(planId, it.from.toEpochDay(), it.until?.toEpochDay()) }
             }
             _revision.update { it + 1 }
         }

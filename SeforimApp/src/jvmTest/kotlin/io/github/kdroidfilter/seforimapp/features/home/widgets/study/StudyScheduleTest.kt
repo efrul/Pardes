@@ -1,6 +1,8 @@
 package io.github.kdroidfilter.seforimapp.features.home.widgets.study
 
 import io.github.kdroidfilter.seforimapp.core.study.DayChange
+import io.github.kdroidfilter.seforimapp.core.study.DayOutcome
+import io.github.kdroidfilter.seforimapp.core.study.DayReport
 import io.github.kdroidfilter.seforimapp.core.study.GoalChange
 import io.github.kdroidfilter.seforimapp.core.study.PausePeriod
 import io.github.kdroidfilter.seforimapp.core.study.PlanBookRef
@@ -8,6 +10,8 @@ import io.github.kdroidfilter.seforimapp.core.study.PlanState
 import io.github.kdroidfilter.seforimapp.core.study.StudyClock
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlan
 import io.github.kdroidfilter.seforimapp.core.study.SunTimes
+import io.github.kdroidfilter.seforimapp.core.study.TrackingChange
+import io.github.kdroidfilter.seforimapp.core.study.TrackingMode
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -179,6 +183,19 @@ class StudyScheduleTest {
         assertEquals(listOf(3, 4, 5), indexes(part(skipped, first.plusDays(14))))
     }
 
+    @Test
+    fun `each book of the range shows how many of its units were done`() {
+        // Two books of 3 and 2 units, the plan starting at the second unit of the first
+        val units = listOf(1L, 1L, 1L, 2L, 2L).map { StudyUnit(it, 1, listOf("u$it"), null, bookId = it) }
+        assertEquals(listOf(BookProgress(1, 0, 3), BookProgress(2, 0, 2)), bookProgress(units, 0, 0, restart = false))
+        assertEquals(listOf(BookProgress(1, 2, 3), BookProgress(2, 0, 2)), bookProgress(units, 0, 2, restart = false))
+        assertEquals(listOf(BookProgress(1, 3, 3), BookProgress(2, 1, 2)), bookProgress(units, 0, 4, restart = false))
+        assertEquals(listOf(BookProgress(1, 2, 3), BookProgress(2, 2, 2)), bookProgress(units, 1, 99, restart = false))
+        // Starting again, the units done go round the range
+        assertEquals(listOf(BookProgress(1, 3, 3), BookProgress(2, 2, 2)), bookProgress(units, 0, 99, restart = true))
+        assertEquals(emptyList(), bookProgress(emptyList(), 0, 5, restart = true))
+    }
+
     // A sun that sets at 16:40 and whose light comes at 05:10, every day
     private val sun =
         object : SunTimes {
@@ -195,6 +212,10 @@ class StudyScheduleTest {
         assertTrue(plan.calendar(true, clock).startedBy(evening))
         assertFalse(plan.calendar(true).startedBy(evening))
         assertFalse(plan.calendar(true, clock).startedBy(first.minusDays(1).atTime(16, 39)))
+        // The day it is, the first, is pending in the history from that evening on
+        val today = clock.dayAt(evening)
+        val history = historyOf(plan, plan.calendar(true, clock), emptyMap(), evening, count = 100, startIndex = 0, today = today)
+        assertEquals(listOf(DayOutcome.PENDING), history.map { it.outcome })
     }
 
     @Test
@@ -218,6 +239,83 @@ class StudyScheduleTest {
     }
 
     @Test
+    fun `a change of the tracking mode leaves the days before it as they were`() {
+        val plan = plan(perDay = 1)
+        val now = LocalDateTime.of(2026, 11, 6, 20, 0)
+        val reports = mapOf(first to DayReport.DONE)
+        val changed =
+            plan.copy(
+                tracking = TrackingMode.NEGATIVE,
+                trackingChanges = listOf(TrackingChange(first.plusDays(3), TrackingMode.NEGATIVE)),
+            )
+        val outcomes = historyOf(changed, calendar(plan), reports, now, count = 100, startIndex = 0).map { it.outcome }
+        // Positive up to the change: a day with no report was not done; negative from it: it was
+        assertEquals(listOf(DayOutcome.DONE, DayOutcome.MISSED, DayOutcome.MISSED), outcomes.take(3))
+        assertEquals(listOf(DayOutcome.DONE, DayOutcome.DONE, DayOutcome.PENDING), outcomes.drop(3))
+    }
+
+    @Test
+    fun `the history counts each day by what was reported and by the tracking mode`() {
+        val plan = plan(perDay = 1)
+        val now = LocalDateTime.of(2026, 11, 6, 20, 0)
+        val reports = mapOf(first to DayReport.DONE, first.plusDays(1) to DayReport.PARTIAL, first.plusDays(2) to DayReport.NOT_DONE)
+
+        fun outcomes(mode: TrackingMode) =
+            historyOf(plan.copy(tracking = mode, startTracking = mode), calendar(plan), reports, now, count = 100, startIndex = 0)
+                .map { it.outcome }
+        assertEquals(
+            listOf(
+                DayOutcome.DONE,
+                DayOutcome.PARTIAL,
+                DayOutcome.MISSED,
+                DayOutcome.MISSED,
+                DayOutcome.MISSED,
+                DayOutcome.PENDING,
+            ),
+            outcomes(TrackingMode.POSITIVE),
+        )
+        assertEquals(DayOutcome.DONE, outcomes(TrackingMode.NEGATIVE)[3])
+        assertEquals(DayOutcome.UNREPORTED, outcomes(TrackingMode.FULL)[3])
+        // The reports are the same in every mode
+        listOf(0, 1, 2).forEach { assertEquals(outcomes(TrackingMode.POSITIVE)[it], outcomes(TrackingMode.FULL)[it]) }
+        val stats = statsOf(historyOf(plan, calendar(plan), reports, now, 100, 0))
+        assertEquals(1, stats.done)
+        assertEquals(1, stats.partial)
+        // Day 3 reported not done, days 4 and 5 not reported (positive mode); today is still to be reported
+        assertEquals(3, stats.missed)
+        assertEquals(20, stats.ratePercent)
+    }
+
+    @Test
+    fun `days after the content's end, rest days and the days before the start are not counted`() {
+        val plan =
+            plan(
+                perDay = 5,
+                weekdays =
+                    java.time.DayOfWeek.entries
+                        .toSet() - java.time.DayOfWeek.FRIDAY,
+            )
+        val now = LocalDateTime.of(2026, 11, 10, 20, 0)
+        // 7 units at 5 a day: the plan is over after its second day
+        val outcomes = historyOf(plan, calendar(plan), emptyMap(), now, count = 7, startIndex = 0).map { it.outcome }
+        assertEquals(DayOutcome.MISSED, outcomes[0])
+        assertEquals(DayOutcome.MISSED, outcomes[1])
+        assertTrue(outcomes.drop(2).all { it == DayOutcome.REST || it == DayOutcome.PENDING })
+        // A plan whose first day is in the future has no days yet
+        val later = plan.copy(startDay = LocalDate.of(2026, 12, 1))
+        assertTrue(historyOf(later, calendar(later), emptyMap(), now, 100, 0).isEmpty())
+    }
+
+    @Test
+    fun `on its first day a plan has not started before its minute`() {
+        val plan = plan(perDay = 1) { copy(startMinute = 18 * 60) }
+        val morning = LocalDateTime.of(2026, 11, 1, 9, 0)
+        val evening = LocalDateTime.of(2026, 11, 1, 19, 0)
+        assertEquals(DayOutcome.NOT_YET, historyOf(plan, calendar(plan), emptyMap(), morning, 100, 0).single().outcome)
+        assertEquals(DayOutcome.PENDING, historyOf(plan, calendar(plan), emptyMap(), evening, 100, 0).single().outcome)
+    }
+
+    @Test
     fun `the old reckoning is what a plan with no changes gives`() {
         val plain = plan(perDay = 3)
         (0L..40L).forEach { offset ->
@@ -225,6 +323,22 @@ class StudyScheduleTest {
             val old = dayPart(startIndex = 0, count = 100, perDay = 3, restart = false, daysBefore = offset.toInt(), studyDay = true)
             assertEquals(old, part(plain, day), "day $offset")
         }
+    }
+
+    @Test
+    fun `a week's part is one day of the history, reported on its first day and still to come while the week runs`() {
+        val weekly = plan(perDay = 3, periodDays = 7)
+        val inWeek3 = LocalDateTime.of(2026, 11, 18, 20, 0)
+        val reports = mapOf(first to DayReport.DONE)
+        val outcomes = historyOf(weekly, calendar(weekly), reports, inWeek3, count = 100, startIndex = 0)
+        // The first week was reported, the second not, and the third is running: only the first days of the weeks are counted
+        assertEquals(DayOutcome.DONE, outcomes[0].outcome)
+        assertTrue(outcomes.subList(1, 7).all { it.outcome == DayOutcome.REST })
+        assertEquals(DayOutcome.MISSED, outcomes[7].outcome)
+        assertEquals(DayOutcome.PENDING, outcomes[14].outcome)
+        val stats = statsOf(outcomes)
+        assertEquals(1, stats.done)
+        assertEquals(1, stats.missed)
     }
 
     @Test

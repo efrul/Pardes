@@ -44,6 +44,7 @@ import io.github.kdroidfilter.seforimapp.core.study.PlanBookRef
 import io.github.kdroidfilter.seforimapp.core.study.PlanState
 import io.github.kdroidfilter.seforimapp.core.study.StudyClock
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlan
+import io.github.kdroidfilter.seforimapp.core.study.StudyStats
 import io.github.kdroidfilter.seforimapp.core.study.nextReport
 import io.github.kdroidfilter.seforimapp.core.study.shownReport
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
@@ -88,7 +89,7 @@ import java.util.concurrent.ConcurrentHashMap
  * where it holds, the next day of study's; whether its book or category is in this library ([found]).
  *
  * The daily portion's upgrade: [startIndex], where the plan starts in [units] (cut to the plan's range), what the user
- * [report]ed for the day.
+ * [report]ed for the day, the plan's [history] day by day and its [stats].
  */
 @Immutable
 internal data class ShownPlan(
@@ -101,8 +102,12 @@ internal data class ShownPlan(
     val found: Boolean = book != null,
     val startIndex: Int = 0,
     val report: DayReport? = null,
+    val history: List<HistoryDay> = emptyList(),
+    val stats: StudyStats? = null,
     val day: LocalDate? = null,
     val isToday: Boolean = true,
+    val unitsBefore: Long = 0,
+    val notes: Map<LocalDate, String> = emptyMap(),
 )
 
 /** [plan]'s book in this library: by its id while it has the same title, else by its title. */
@@ -158,7 +163,7 @@ internal fun markDay(
  * stage 3: the ones the user chose, else its own by its base books), its units by its unit, cut to where the plan starts
  * and ends, the day's part reckoned from the goals the plan had, its pauses and its first day ([PlanCalendar]): of the days
  * of study for a part a day, of its period for one of several days, every day of which shows it. With the [reports] of the
- * plan's days, as of [now]. A plan's units are taken from [unitsRead] when they were read already, and kept there.
+ * plan's days, its history and its statistics as of [now]. A plan's units are taken from [unitsRead] when they were read already, and kept there.
  */
 internal suspend fun SeforimRepository.shownPlan(
     plan: StudyPlan,
@@ -167,6 +172,7 @@ internal suspend fun SeforimRepository.shownPlan(
     reports: Map<LocalDate, DayReport> = emptyMap(),
     now: LocalDateTime = LocalDateTime.now(),
     clock: StudyClock = StudyClock.Midnight,
+    notes: Map<LocalDate, String> = emptyMap(),
     unitsRead: MutableMap<PlanUnitsKey, PlanUnits> = HashMap(),
 ): ShownPlan {
     val missing = ShownPlan(plan, null, UnitName("יחידה", "יחידות"), emptyList(), DayPart.Finished, found = false)
@@ -202,6 +208,7 @@ internal suspend fun SeforimRepository.shownPlan(
         part as? DayPart.Part
             ?: (dayPartFrom(startIndex, range.size, goal, plan.restart, unitsBefore, partNumber, studyDay = true) as? DayPart.Part)
                 .takeIf { part == DayPart.Rest || part == DayPart.NotYet || part == DayPart.Paused }
+    val history = historyOf(plan, calendar, reports, now, range.size, startIndex, today)
     return ShownPlan(
         plan = plan,
         book = book,
@@ -214,6 +221,10 @@ internal suspend fun SeforimRepository.shownPlan(
         report = reports[markDay(plan, shownDay)],
         day = shownDay,
         isToday = shownDay == today,
+        unitsBefore = unitsBefore,
+        notes = notes,
+        history = history,
+        stats = statsOf(history),
     )
 }
 
@@ -281,6 +292,11 @@ private val editing = WeakHashMap<HomeWidgetsState, MutableState<StudyPlan?>>()
 
 internal val HomeWidgetsState.editedPlan: MutableState<StudyPlan?> get() = editing.getOrPut(this) { mutableStateOf(null) }
 
+// The plan whose history is open from each Home (a window's), as the edited one is
+private val viewing = WeakHashMap<HomeWidgetsState, MutableState<StudyPlan?>>()
+
+internal val HomeWidgetsState.viewedPlan: MutableState<StudyPlan?> get() = viewing.getOrPut(this) { mutableStateOf(null) }
+
 /**
  * A new plan, from [day] on, every day but Shabbat and Yom Tov, its book still to choose. It ends where its content does:
  * it does not start again unless the user asks (a plan of before keeps what it had).
@@ -329,7 +345,17 @@ internal object StudyWidget : HomeWidget {
                         store.plans().map {
                             val now = state.studyNow(it.dayChange)
                             val clock = state.studyClock(it.dayChange)
-                            graph.repository.shownPlan(it, day, inIsrael, store.reportsOf(it.id), now, clock, unitsRead)
+                            graph.repository
+                                .shownPlan(
+                                    it,
+                                    day,
+                                    inIsrael,
+                                    store.reportsOf(it.id),
+                                    now,
+                                    clock,
+                                    store.notesOf(it.id),
+                                    unitsRead,
+                                )
                         }
                     }.getOrNull() ?: emptyList()
                 }
@@ -343,6 +369,7 @@ internal object StudyWidget : HomeWidget {
             plans = shown,
             today = day == LocalDate.now(),
             onReport = { plan, report -> scope.launch { store.setReport(plan.id, markDay(plan, dayOf(plan)), report) } },
+            onHistory = { state.viewedPlan.value = it },
             onOpen = { plan ->
                 val part = plan.held
                 if (plan.found && part != null) {
@@ -377,6 +404,8 @@ internal object StudyWidget : HomeWidget {
     override fun Detached(state: HomeWidgetsState) {
         val edited by state.editedPlan
         edited?.let { plan -> StudyPlanEditor(plan, state, onClose = { state.editedPlan.value = null }) }
+        val viewed by state.viewedPlan
+        viewed?.let { plan -> StudyHistoryWindow(plan, state, onClose = { state.viewedPlan.value = null }) }
     }
 }
 
@@ -390,6 +419,7 @@ internal fun StudyCard(
     onNew: () -> Unit,
     modifier: Modifier = Modifier,
     onReport: (StudyPlan, DayReport?) -> Unit = { _, _ -> },
+    onHistory: (StudyPlan) -> Unit = {},
 ) {
     val accent = rememberAccentColor(JewelTheme.isDark)
     val info = JewelTheme.globalColors.text.info
@@ -411,7 +441,7 @@ internal fun StudyCard(
             }
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 plans.forEach { plan ->
-                    PlanRow(plan, today && plan.isToday, accent, onOpen, onEdit, onReport)
+                    PlanRow(plan, today && plan.isToday, accent, onOpen, onEdit, onReport, onHistory)
                 }
             }
             HoverBox(onClick = onNew, modifier = Modifier.testTag("study-new-plan")) {
@@ -436,6 +466,7 @@ private fun PlanRow(
     onOpen: (ShownPlan) -> Unit,
     onEdit: (StudyPlan) -> Unit,
     onReport: (StudyPlan, DayReport?) -> Unit,
+    onHistory: (StudyPlan) -> Unit,
 ) {
     val info = JewelTheme.globalColors.text.info
     val part = plan.part
@@ -479,6 +510,7 @@ private fun PlanRow(
                 )
                 Text(partText(plan), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(metaText(plan, isDone, today), fontSize = 12.sp, color = info, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                statsText(plan)?.let { Text(it, fontSize = 12.sp, color = info, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 if (part is DayPart.Part && !isDone) {
                     Box(
                         Modifier
@@ -493,11 +525,22 @@ private fun PlanRow(
                 }
             }
         }
-        IconButton(
-            onClick = { onEdit(plan.plan) },
-            modifier = Modifier.size(24.dp).alpha(if (hovered) 1f else 0f).testTag("study-edit-${plan.plan.id}"),
-        ) {
-            Icon(AllIconsKeys.Actions.Edit, contentDescription = "עריכת התוכנית", tint = info)
+        // The history and the edit button, small and shown on hover, stacked so they take no width beside the card
+        Column {
+            if (plan.history.isNotEmpty()) {
+                IconButton(
+                    onClick = { onHistory(plan.plan) },
+                    modifier = Modifier.size(24.dp).alpha(if (hovered) 1f else 0f).testTag("study-history-${plan.plan.id}"),
+                ) {
+                    Icon(AllIconsKeys.Vcs.History, contentDescription = "היסטוריית ביצוע", tint = info)
+                }
+            }
+            IconButton(
+                onClick = { onEdit(plan.plan) },
+                modifier = Modifier.size(24.dp).alpha(if (hovered) 1f else 0f).testTag("study-edit-${plan.plan.id}"),
+            ) {
+                Icon(AllIconsKeys.Actions.Edit, contentDescription = "עריכת התוכנית", tint = info)
+            }
         }
     }
 }
@@ -538,4 +581,11 @@ private fun metaText(
         isDone -> "$pace · ${if (today && daily) "סיימת להיום" else "סומן"}"
         else -> "$pace · $which ${part.day}"
     }
+}
+
+/** "רצף 5 · עמידה ביעד 92%": the run of days the goal was reached and the share kept; null while no day has been counted. */
+private fun statsText(plan: ShownPlan): String? {
+    val stats = plan.stats ?: return null
+    val rate = stats.ratePercent ?: return null
+    return "רצף ${stats.currentStreak} · עמידה ביעד $rate%"
 }

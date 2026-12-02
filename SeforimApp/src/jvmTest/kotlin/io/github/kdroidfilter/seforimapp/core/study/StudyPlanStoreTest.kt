@@ -329,6 +329,41 @@ class StudyPlanStoreTest {
         }
 
     @Test
+    fun `many days are reported at once, and the reports taken back at once`() =
+        runBlocking {
+            val id = store.save(tehillim)
+            val days = (1L..4L).map { now.minusDays(it) }
+            store.setReports(id, days, DayReport.PARTIAL)
+            assertEquals(days.associateWith { DayReport.PARTIAL }, store.reportsOf(id))
+            store.setReports(id, days.take(2), DayReport.DONE)
+            assertEquals(2, store.reportsOf(id).count { it.value == DayReport.DONE })
+            store.setReports(id, days, null)
+            assertEquals(emptyMap(), store.reportsOf(id))
+        }
+
+    @Test
+    fun `a day is paused alone, in the middle of a longer pause too, and taken out again`() =
+        runBlocking {
+            val id = store.save(tehillim)
+            val day = now.minusDays(5)
+            store.setDaysPaused(id, listOf(day, day.plusDays(1)), true)
+            assertEquals(listOf(PausePeriod(day, day.plusDays(2))), store.plans().single().pauses)
+            store.setDaysPaused(id, listOf(day), false)
+            assertEquals(listOf(PausePeriod(day.plusDays(1), day.plusDays(2))), store.plans().single().pauses)
+            // A pause from today on, open, is left open; one day of the past in it is taken out
+            store.pause(id, now)
+            store.setDaysPaused(id, listOf(now.plusDays(2)), false)
+            assertEquals(
+                listOf(
+                    PausePeriod(day.plusDays(1), day.plusDays(2)),
+                    PausePeriod(now, now.plusDays(2)),
+                    PausePeriod(now.plusDays(3), null),
+                ),
+                store.plans().single().pauses,
+            )
+        }
+
+    @Test
     fun `a plan's day changes at midnight unless it asks for sunset or first light, and keeps what it asked for`() =
         runBlocking {
             val id = store.save(tehillim)
@@ -360,5 +395,21 @@ class StudyPlanStoreTest {
                     .goalChanges
                     .first(),
             )
+        }
+
+    @Test
+    fun `a note is written on a day, replaced, and taken away by a blank one, and goes with the plan`() =
+        runBlocking {
+            val id = store.save(tehillim)
+            val day = now.minusDays(2)
+            store.setNote(id, day, "  למדתי עם חברותא  ")
+            assertEquals(mapOf(day to "למדתי עם חברותא"), store.notesOf(id))
+            store.setNote(id, day, "דילגתי על פרק כה")
+            assertEquals(mapOf(day to "דילגתי על פרק כה"), store.notesOf(id))
+            store.setNote(id, now, "הערה")
+            store.setNote(id, day, "   ")
+            assertEquals(mapOf(now to "הערה"), store.notesOf(id))
+            store.delete(id)
+            assertEquals(emptyMap(), store.notesOf(id))
         }
 }
