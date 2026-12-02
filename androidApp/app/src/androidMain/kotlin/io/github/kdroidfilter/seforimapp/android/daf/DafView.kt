@@ -51,10 +51,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -100,6 +106,8 @@ import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
+import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
+import io.github.kdroidfilter.seforimapp.android.ui.reader.SelectionAction
 import io.github.kdroidfilter.seforimapp.android.ui.reader.SelectedPassage
 import io.github.kdroidfilter.seforimapp.android.ui.theme.FontChoice
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
@@ -213,6 +221,7 @@ fun DafView(
     onFocusComment: (commentId: Long?) -> Unit = {},
     onPrinted: (DafPrinted?) -> Unit = {},
     find: DafFind = DafFind.NONE,
+    onAction: (SelectionAction, String) -> Unit = { _, _ -> },
 ) {
     val layouts = rememberDafLayouts() ?: return
     val downloads = remember(layouts) { DafDownloads.of(layouts) }
@@ -243,6 +252,7 @@ fun DafView(
                     onPrinted = onPrinted,
                     find = find,
                     reviews = layouts.reviews,
+                    onAction = onAction,
                 )
         }
         // A newer version of the tractate's layout among the released ones, when its file is an older one
@@ -285,6 +295,7 @@ private fun DafPages(
     onPrinted: (DafPrinted?) -> Unit,
     find: DafFind,
     reviews: DafReviews,
+    onAction: (SelectionAction, String) -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
     val prefs = app.prefs
@@ -650,13 +661,18 @@ private fun DafPages(
             val amud = byName[name]
             val reviewed =
                 amud?.let { a -> review?.let { r -> reviewActions(a, file, range, r, marksShown, reviews, scope) { review = it } } }
+            val text = amud?.asShown(review, marksShown)?.textOf(range).orEmpty()
             SelectionBar(
                 onCopy = {
-                    amud?.let { copyText(app, it.asShown(review, marksShown).textOf(range)) }
+                    copyText(app, text)
                     selection = null
                 },
                 onClose = { selection = null },
                 modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+                onAction = { action ->
+                    onAction(action, text)
+                    selection = null
+                },
                 review = reviewed,
             )
         }
@@ -882,13 +898,15 @@ private class LayoutCache(
 }
 
 /**
- * Android: the bar over the page while words are selected on it: their copy, the review said of their lines ([review],
- * desktop's text menu, a menu of its own here), and the selection let go.
+ * Android: the bar over the page while words are selected on it: their copy, a menu as desktop's text menu on the daf
+ * (the reader's actions on the selection, [onAction], and the review said of its lines, [review]), and the selection
+ * let go; icons, as narrow as a small phone.
  */
 @Composable
 private fun SelectionBar(
     onCopy: () -> Unit,
     onClose: () -> Unit,
+    onAction: (SelectionAction) -> Unit,
     modifier: Modifier = Modifier,
     review: ReviewActions? = null,
 ) {
@@ -903,22 +921,38 @@ private fun SelectionBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        OutlineButton(DAF_COPY, onCopy)
-        if (review != null) ReviewMenu(review)
-        OutlineButton(DAF_SELECTION_CLOSE, onClose)
+        ZIconButton(Icons.Outlined.ContentCopy, DAF_COPY, onCopy)
+        SelectionMenu(onAction, review)
+        ZIconButton(Icons.Outlined.Close, DAF_SELECTION_CLOSE, onClose)
     }
 }
 
-// The review's menu over a selection: desktop's three checkboxes (a box checked unchecks the ones it excludes, as the
-// menu stays open), and a former mark taken away
+// The menu over a selection, as desktop's text menu on the daf: the reader's actions on the selected words, then the
+// review's three checkboxes (a box checked unchecks the ones it excludes, as the menu stays open) and a former mark taken
+// away
 @Composable
-private fun ReviewMenu(review: ReviewActions) {
+private fun SelectionMenu(
+    onAction: (SelectionAction) -> Unit,
+    review: ReviewActions?,
+) {
     var open by remember { mutableStateOf(false) }
     // What is said, kept while the menu stays open: a box checked unchecks at once the ones it excludes
-    var said by remember(review.said) { mutableStateOf(review.said) }
+    var said by remember(review?.said) { mutableStateOf(review?.said.orEmpty()) }
     Box {
-        OutlineButton(DAF_REVIEW, { open = true })
+        ZIconButton(Icons.Outlined.MoreVert, DAF_MORE, { open = true })
         DropdownMenu(open, { open = false }) {
+            for (action in DAF_ACTIONS) {
+                DropdownMenuItem(
+                    text = { Text(action.label) },
+                    leadingIcon = { Icon(action.icon, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onAction(action)
+                    },
+                )
+            }
+            if (review == null) return@DropdownMenu
+            HorizontalDivider(color = Zayit.colors.divider)
             for ((reason, label) in REVIEW_REASONS) {
                 val checked = said[reason] == true
                 DropdownMenuItem(
@@ -1142,8 +1176,17 @@ private const val DAF_UPDATE_NOW = "עדכון"
 private const val DAF_COPY = "העתק"
 private const val DAF_SELECTION_CLOSE = "סגור"
 
-// Desktop's strings (daf_review_*, daf_marks), but the review's menu's button: desktop's are items of its text menu
-private const val DAF_REVIEW = "סימון"
+// Desktop's strings (daf_review_*, daf_marks), but the menu's button: desktop's are items of its text menu
+private const val DAF_MORE = "עוד"
+
+// The reader's actions on a selection the daf's menu offers (desktop's text menu): those the selected words alone need
+private val DAF_ACTIONS =
+    listOf(
+        SelectionAction.CopyLettersOnly,
+        SelectionAction.SearchDatabase,
+        SelectionAction.OpenInDictionary,
+        SelectionAction.FindInPage,
+    )
 private const val DAF_REVIEW_LAYOUT = "הקטע מעומד לא נכון"
 private const val DAF_REVIEW_WORDS = "יש טעות במילים"
 private const val DAF_REVIEW_RIGHT = "הקטע תקין"

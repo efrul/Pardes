@@ -551,6 +551,16 @@ fun ReaderScreen(
                     onFocusComment = vm::setDafComment,
                     onPrinted = vm::setDafPrinted,
                     find = dafFind,
+                    // Pardes desktop's text menu on the daf's selected words: what of the reader's needs them alone
+                    onAction = { action, words ->
+                        when (action) {
+                            SelectionAction.CopyLettersOnly -> copyText(context, lettersOnly(words))
+                            SelectionAction.SearchDatabase -> selectionQuery(words)?.let(nav.search)
+                            SelectionAction.OpenInDictionary -> openDictionary(words)
+                            SelectionAction.FindInPage -> selectionQuery(words)?.let(vm::openFind)
+                            else -> copyText(context, words)
+                        }
+                    },
                 )
                 if (f.open) {
                     val compactFind = !wide && LocalConfiguration.current.screenWidthDp < 300
