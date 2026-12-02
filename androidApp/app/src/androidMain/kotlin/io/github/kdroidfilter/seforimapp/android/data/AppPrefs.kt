@@ -76,6 +76,20 @@ class AppPrefs(context: Context) {
     private val _findResultsShown = MutableStateFlow(sp.getBoolean(KEY_FIND_RESULTS, false))
     val findResultsShown: StateFlow<Boolean> = _findResultsShown.asStateFlow()
 
+    /**
+     * Pardes desktop's SearchPanelsSettings.area: the area beside a search's results (what the query names and the
+     * sources its results link to) shown when there is something in it, for every search tab (d94c632a).
+     */
+    private val _searchAreaShown = MutableStateFlow(sp.getBoolean(KEY_SEARCH_AREA, true))
+    val searchAreaShown: StateFlow<Boolean> = _searchAreaShown.asStateFlow()
+
+    /**
+     * Pardes desktop's PageColorSettings.original: pages drawn as images (a PDF book's) keep their own colours in the dark
+     * theme, rather than its text on its panel; in every tab.
+     */
+    private val _pageColorsOriginal = MutableStateFlow(sp.getBoolean(KEY_PAGE_COLORS_ORIGINAL, false))
+    val pageColorsOriginal: StateFlow<Boolean> = _pageColorsOriginal.asStateFlow()
+
     /** Pardes desktop's SefariaSettings.topicsPane: the line's topics, from Sefaria, in a pane beside the text, for every tab. */
     private val _topicsPaneShown = MutableStateFlow(sp.getBoolean(KEY_TOPICS_PANE, false))
     val topicsPaneShown: StateFlow<Boolean> = _topicsPaneShown.asStateFlow()
@@ -317,6 +331,16 @@ class AppPrefs(context: Context) {
         sp.edit().putBoolean(KEY_FIND_RESULTS, shown).apply()
     }
 
+    fun setSearchAreaShown(shown: Boolean) {
+        _searchAreaShown.value = shown
+        sp.edit().putBoolean(KEY_SEARCH_AREA, shown).apply()
+    }
+
+    fun setPageColorsOriginal(original: Boolean) {
+        _pageColorsOriginal.value = original
+        sp.edit().putBoolean(KEY_PAGE_COLORS_ORIGINAL, original).apply()
+    }
+
     fun setTopicsPaneShown(shown: Boolean) {
         _topicsPaneShown.value = shown
         sp.edit().putBoolean(KEY_TOPICS_PANE, shown).apply()
@@ -418,6 +442,28 @@ class AppPrefs(context: Context) {
         _dafZoom.value = value
         _dafZoomWide.value = wide
         sp.edit().putFloat(KEY_DAF_ZOOM, value).putBoolean(KEY_DAF_ZOOM_WIDE, wide).apply()
+    }
+
+    // The text's size as the daf's own zoom last left it, before the size's limits: zoomed out and back, the text is as it was
+    private var dafText: Pair<Float, Float>? = null
+
+    /**
+     * Pardes desktop's zoomDaf (105b4c5b): zooms the daf to [zoom] ([wide] as [setDafZoom]), as a pinch over it does, and
+     * the text with it by the same ratio: the panes beside a daf (the commentaries, the references) are drawn in the
+     * text's size, and the same gesture over the text zooms them too.
+     */
+    fun zoomDaf(
+        zoom: Float,
+        wide: Boolean = false,
+    ) {
+        val before = _dafZoom.value
+        setDafZoom(zoom, wide)
+        val after = _dafZoom.value
+        if (after == before) return
+        val kept = dafText?.takeIf { (at, size) -> at == before && size.coerceIn(MIN_TEXT_SIZE, MAX_TEXT_SIZE) == _textSize.value }
+        val text = (kept?.second ?: _textSize.value) * after / before
+        dafText = after to text
+        setTextSize(text)
     }
 
     fun setPageSpreads(spreads: Boolean) {
@@ -525,6 +571,8 @@ class AppPrefs(context: Context) {
         _showWallpaper.value = true
         _showHomeLogo.value = true
         _findResultsShown.value = false
+        _pageColorsOriginal.value = false
+        _searchAreaShown.value = true
         _topicsPaneShown.value = false
         _closeTreeOnOpen.value = false
         _keepScreenOn.value = true
@@ -597,6 +645,8 @@ class AppPrefs(context: Context) {
         private const val KEY_HOME_LOGO = "home_logo.shown"
         // Desktop's key; not in a backup, as on desktop (how this device lays its panes)
         private const val KEY_FIND_RESULTS = "find_results.shown"
+        private const val KEY_PAGE_COLORS_ORIGINAL = "page_colors.original"
+        private const val KEY_SEARCH_AREA = "search_panels.area"
         private const val KEY_TOPICS_PANE = "sefaria.topicsPane"
         private const val KEY_CLOSE_TREE = "close_tree_on_new_book"
         private const val KEY_SCREEN_ON = "keep_screen_awake_on_book"

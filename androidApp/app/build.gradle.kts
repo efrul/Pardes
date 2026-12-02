@@ -172,8 +172,8 @@ val syncDesktopHome by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's tables of the user database that Android's SQLite 3.18 runs as they are (SeforimApp/src/commonMain
-// /sqldelight, as-is): the reader's default commentators and the daily study plans, in the same user_settings.db, so
-// that a backup moves them between the two.
+// /sqldelight, as-is): the reader's default commentators, the daily study plans, the search results' grades and the
+// user's PDF books and their folders, in the same user_settings.db, so that a backup moves them between the two.
 val syncDesktopUserSchema by tasks.registering(Sync::class) {
     from(rootDir.resolve("../SeforimApp/src/commonMain/sqldelight")) {
         include(
@@ -181,6 +181,9 @@ val syncDesktopUserSchema by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/db/StudyPlans.sq",
             // The grades given to search results, and the other apps' rows (Pardes desktop's feedback)
             "io/github/kdroidfilter/seforimapp/db/SearchFeedback.sq",
+            // The user's PDF books and their folders (Pardes desktop's PdfBookStore)
+            "io/github/kdroidfilter/seforimapp/db/PdfBooks.sq",
+            "io/github/kdroidfilter/seforimapp/db/PdfFolders.sq",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopUserSchema"))
@@ -370,6 +373,8 @@ kotlin {
                 implementation(libs.androidx.sqlite.framework)
                 // Pardes's semantic search: the model's runtime (its 32-bit libraries are left out below).
                 implementation(libs.onnxruntime.android)
+                // Pardes desktop's PDF books: PDFium (pdf/PdfDocuments.kt)
+                implementation(libs.pdfiumandroid)
             }
         }
         // JVM unit tests: desktop's semantic tests on the port (syncDesktopSemanticTests). org.json and Lucene run for

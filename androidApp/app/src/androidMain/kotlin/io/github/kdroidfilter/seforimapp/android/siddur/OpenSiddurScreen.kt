@@ -40,6 +40,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.TextFormat
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -68,6 +69,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -265,6 +267,9 @@ fun OpenSiddurScreen(onBack: () -> Unit) {
     var optionsSaved by rememberSaveable { mutableStateOf("") }
     var tocVisible by rememberSaveable { mutableStateOf(false) }
     var showDiacritics by rememberSaveable { mutableStateOf(true) }
+    // Android: on a phone the header's choices are folded behind the bar's button, the text left the room
+    val phone = LocalConfiguration.current.screenWidthDp < PHONE_WIDTH_DP
+    var choicesShown by rememberSaveable { mutableStateOf(false) }
     val civil = LocalDate.fromEpochDays(epochDay)
     val afterHalachicMidnight =
         remember(civil, location, opinion, inIsrael, minute) {
@@ -332,6 +337,7 @@ fun OpenSiddurScreen(onBack: () -> Unit) {
     BackHandler(enabled = tocVisible) { tocVisible = false }
     // The page's bar: its contents and the text's diacritics, as desktop's side bar has them
     val actions: @Composable () -> Unit = {
+        if (phone) ZIconButton(Icons.Outlined.Tune, S_SIDDUR_CHOICES, { choicesShown = !choicesShown }, selected = choicesShown)
         ZIconButton(TableOfContents, S_TABLE_OF_CONTENTS, { tocVisible = !tocVisible }, selected = tocVisible)
         ZIconButton(Icons.Outlined.TextFormat, S_SIDDUR_DIACRITICS, { showDiacritics = !showDiacritics }, selected = showDiacritics)
     }
@@ -356,6 +362,7 @@ fun OpenSiddurScreen(onBack: () -> Unit) {
                     onBeitAvel = prefs::setSiddurBeitAvel,
                     showAll = showAll,
                     onShowAll = { showAll = it },
+                    choices = !phone || choicesShown,
                 )
                 if (loaded?.date == civil && book.isNullOrEmpty()) {
                     Text(S_SIDDUR_NUSACH_MISSING, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = c.textSecondary)
@@ -584,7 +591,10 @@ internal fun bookToc(
 
 private val TAGS = Regex("<[^>]+>")
 
-/** The book's day, a line above its text: the day and its occasion, today, and the user's choices. */
+/**
+ * The book's day, a line above its text: the day and its occasion, today, and the user's [choices] (Android: folded
+ * away on a phone).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BookHeader(
@@ -602,6 +612,7 @@ private fun BookHeader(
     onBeitAvel: (Boolean) -> Unit,
     showAll: Boolean,
     onShowAll: (Boolean) -> Unit,
+    choices: Boolean,
 ) {
     val day = remember(date, inIsrael) { JewishCalendar(date, inIsrael) }
     val weekday = if (date.dayOfWeek == DayOfWeek.SATURDAY) "שבת" else "יום ${date.toJavaLocalDate().hebrewWeekday()}"
@@ -627,6 +638,7 @@ private fun BookHeader(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         DayNavigator(date, onDay, onToday, dayLabel, occasion)
+        if (!choices) return@FlowRow
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val nusachLabels = NUSACH_TITLES.map { it.second }
             ZDropdown(
@@ -670,7 +682,12 @@ private fun DayNavigator(
             fontWeight = FontWeight.Bold,
             color = Zayit.colors.text,
             maxLines = 2,
-            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onToday).padding(horizontal = 6.dp, vertical = 2.dp),
+            modifier =
+                Modifier
+                    .weight(1f, fill = false)
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(onClick = onToday)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
         )
         IconButton({ onDay(date.plus(1, DateTimeUnit.DAY)) }) {
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, S_SIDDUR_NEXT_DAY, tint = Zayit.colors.text)
@@ -1494,5 +1511,9 @@ private const val S_SIDDUR_YOM_HAATZMAUT = "יום העצמאות"
 private const val S_SIDDUR_YOM_HAZIKARON = "יום הזיכרון"
 private const val S_SIDDUR_YOM_YERUSHALAYIM = "יום ירושלים"
 private const val S_TABLE_OF_CONTENTS = "תוכן עניינים"
-// Android: the diacritics' button of the page's bar (desktop's DiacriticsButton)
+// Android: the diacritics' button of the page's bar (desktop's DiacriticsButton), and the choices' on a phone
 private const val S_SIDDUR_DIACRITICS = "ניקוד"
+private const val S_SIDDUR_CHOICES = "אפשרויות הסידור"
+
+// Android: narrower than this, the header's choices are folded
+private const val PHONE_WIDTH_DP = 600

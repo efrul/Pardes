@@ -22,6 +22,9 @@ commons-compress = "1.28.0"
 # two Android libraries are both 16 KB aligned: 1.20 and 1.21 align libonnxruntime.so but not their JNI library,
 # libonnxruntime4j_jni.so (4 KB), and 1.17 to 1.19 neither, which the devices with 16 KB pages refuse. Same Java API.
 onnxruntime = "1.22.0"
+# Pardes desktop's PDF books (pdf/): PDFium, as desktop's are read with it (Nucleus's binding there), through
+# PdfiumAndroidKt: its pages, its bookmarks and its text's characters. Its libraries are 16 KB aligned.
+pdfiumandroid = "2.0.3"
 # Unit tests of the semantic port on the JVM: Android's org.json is a stub there.
 json = "20250517"
 
@@ -58,6 +61,7 @@ requery-sqlite = { module = "com.github.requery:sqlite-android", version = "3.49
 androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version = "2.6.2" }
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commons-compress" }
 onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
+pdfiumandroid = { module = "io.legere:pdfiumandroid", version.ref = "pdfiumandroid" }
 json = { module = "org.json:json", version.ref = "json" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 androidx-test-runner = { module = "androidx.test:runner", version = "1.7.0" }

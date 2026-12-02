@@ -54,7 +54,11 @@ fun HomeSearchBar(
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
     val appVm: AppViewModel = LocalAppViewModel.current ?: viewModel()
-    val vm: SearchBarViewModel = viewModel(key = "home-search-bar", factory = SearchBarViewModel.factory(app.libraryStore.repository(), app.search))
+    val vm: SearchBarViewModel =
+        viewModel(
+            key = "home-search-bar",
+            factory = SearchBarViewModel.factory(app.libraryStore.repository(), app.search, pdfBooks = app.pdfBookStore),
+        )
     val actions = remember(appVm, onOpenBook) {
         SearchBarActions(
             openBook = onOpenBook,

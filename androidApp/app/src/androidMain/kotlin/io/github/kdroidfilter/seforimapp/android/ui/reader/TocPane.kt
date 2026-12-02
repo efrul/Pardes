@@ -54,9 +54,9 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
 
-private data class TocRow(val entry: TocEntry, val level: Int, val expanded: Boolean)
+internal data class TocRow(val entry: TocEntry, val level: Int, val expanded: Boolean)
 
-private fun flatten(roots: List<TocEntry>, expanded: Set<Long>, children: Map<Long, List<TocEntry>>): List<TocRow> {
+internal fun flatten(roots: List<TocEntry>, expanded: Set<Long>, children: Map<Long, List<TocEntry>>): List<TocRow> {
     val out = ArrayList<TocRow>()
     fun walk(entries: List<TocEntry>, level: Int) {
         for (e in entries) {
@@ -118,7 +118,7 @@ fun TocPane(vm: ReaderViewModel, state: ReaderUiState, onPicked: () -> Unit, mod
 }
 
 @Composable
-private fun TocTree(rows: List<TocRow>, selectedId: Long?, highlights: Map<Long, List<IntRange>>?, onOpen: (TocEntry) -> Unit, onExpand: (TocEntry) -> Unit, modifier: Modifier = Modifier) {
+internal fun TocTree(rows: List<TocRow>, selectedId: Long?, highlights: Map<Long, List<IntRange>>?, onOpen: (TocEntry) -> Unit, onExpand: (TocEntry) -> Unit, modifier: Modifier = Modifier) {
     val c = Zayit.colors
     val list = rememberLazyListState()
     // The selected entry comes into view once per selection (desktop BookTocView auto-center)

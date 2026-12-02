@@ -106,6 +106,16 @@ private val libraryCredits = listOf(
         "הרצת המודל של החיפוש לפי משמעות, במכשירי 64 ביט. הרכיבים של אחרים שהוא כולל רשומים ב־ThirdPartyNotices.",
     ),
     Credit(
+        "PdfiumAndroidKt, PDFium",
+        "Copyright 2015 Bekket McClane; 2016 Bartosz Schiller; 2023 John Gray. Copyright 2014 PDFium Authors",
+        listOf(
+            bundled("Apache License 2.0, BSD (PdfiumAndroidKt, PDFium)", "PdfiumAndroidKt-LICENSE.txt"),
+            bundled("הרכיבים של PDFium", "PDFium-third-party.txt"),
+        ),
+        "קריאת ספרי ה־PDF של הספרים שלי: העמודים, הסימניות שבקובץ והטקסט שבו. PDFium בנוי עם FreeType, OpenJPEG, Little CMS, " +
+            "zlib, libjpeg-turbo ו־Abseil, והרישיונות שלהם בקובץ הרכיבים.",
+    ),
+    Credit(
         "requery sqlite-android, SQLite",
         "Copyright (C) 2017-2025 requery.io; The Android Open Source Project. SQLite and its multiplex VFS: public domain",
         listOf(Docs.apache),

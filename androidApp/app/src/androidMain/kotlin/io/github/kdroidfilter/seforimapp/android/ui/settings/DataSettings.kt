@@ -28,6 +28,7 @@ import io.github.kdroidfilter.seforimapp.android.delta.DbDeltaUpdateService
 import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.InfoBanner
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
+import io.github.kdroidfilter.seforimapp.features.pdf.PdfBooksCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
@@ -105,6 +106,8 @@ internal fun DataSettings(wide: Boolean) {
         SemanticPackSection()
         // Pardes desktop's SefariaPackCard: Sefaria's data, its pack beside the library
         SefariaPackCard()
+        // Pardes desktop's PdfBooksCard: the user's folders of PDF books
+        PdfBooksCard()
         SettingsCard {
             ActionRow("ייצוא הנתונים שלי", "שמירת גיבוי של ההערות, ההדגשות וההגדרות.") {
                 OutlineButton(

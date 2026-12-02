@@ -168,10 +168,11 @@ internal fun rememberDafZoom(
 }
 
 /**
- * What the reader's buttons do to the daf shown at [zoom] in a view its [fit] fits: zoom it alone, by desktop's levels
- * from the zoom it is shown at (AppSettings.zoomIn, zoomOut: "שגודל המפרשים/ אחרים לא יהיה מושפע מגודל צורת הדף"); fit a
- * page in the view, a whole page, then two thirds of it in the view's height, then the view's width, and again
- * (PageFitButton, request 81); two pages side by side or one ([spreads], PageSpreadsButton, request 47).
+ * What the reader's buttons do to the daf (or a PDF book's pages) shown at [zoom] in a view its [fit] fits: zoom it by
+ * desktop's levels from the zoom it is shown at, and the text with it, whose size the panes beside the daf are drawn in
+ * (AppSettings.zoomIn, zoomOut, 95075991); fit a page in the view, a whole page, then two thirds of it in the view's
+ * height, then the view's width, and again (PageFitButton, request 81); two pages side by side or one ([spreads],
+ * PageSpreadsButton, request 47).
  */
 internal class DafZoom(
     private val prefs: AppPrefs,
@@ -179,12 +180,23 @@ internal class DafZoom(
     private val zoom: Float,
     val spreads: Boolean,
 ) {
-    val canZoomIn: Boolean get() = zoom < AppPrefs.MAX_DAF_ZOOM - ZOOM_LEVEL_SLACK
-    val canZoomOut: Boolean get() = zoom > AppPrefs.MIN_DAF_ZOOM + ZOOM_LEVEL_SLACK
+    // Pardes desktop's zoomIn and zoomOut of a reading view that shows its daf (95075991): the text, and the daf with it
+    // to its next level, as the panes beside the daf are drawn in the text's size; a button stays on while either can
+    private val text: Float get() = prefs.textSize.value
 
-    fun zoomIn() = setFrom(AppPrefs.DAF_ZOOM_LEVELS.firstOrNull { it > zoom + ZOOM_LEVEL_SLACK } ?: AppPrefs.MAX_DAF_ZOOM)
+    val canZoomIn: Boolean get() = zoom < AppPrefs.MAX_DAF_ZOOM - ZOOM_LEVEL_SLACK || text < AppPrefs.MAX_TEXT_SIZE
 
-    fun zoomOut() = setFrom(AppPrefs.DAF_ZOOM_LEVELS.lastOrNull { it < zoom - ZOOM_LEVEL_SLACK } ?: AppPrefs.MIN_DAF_ZOOM)
+    val canZoomOut: Boolean get() = zoom > AppPrefs.MIN_DAF_ZOOM + ZOOM_LEVEL_SLACK || text > AppPrefs.MIN_TEXT_SIZE
+
+    fun zoomIn() {
+        prefs.setTextSize(text + TEXT_SIZE_STEP)
+        setFrom(AppPrefs.DAF_ZOOM_LEVELS.firstOrNull { it > zoom + ZOOM_LEVEL_SLACK } ?: AppPrefs.MAX_DAF_ZOOM)
+    }
+
+    fun zoomOut() {
+        prefs.setTextSize(text - TEXT_SIZE_STEP)
+        setFrom(AppPrefs.DAF_ZOOM_LEVELS.lastOrNull { it < zoom - ZOOM_LEVEL_SLACK } ?: AppPrefs.MIN_DAF_ZOOM)
+    }
 
     // Desktop's setDafZoomFrom: wider than the view, it is kept so in a narrower one
     private fun setFrom(to: Float) = prefs.setDafZoom(to, wide = fit?.let { to > it.width + ZOOM_LEVEL_SLACK } ?: false)
@@ -236,6 +248,9 @@ private val PageFitMode.icon: ImageVector
 
 /** A zoom a pinch left this close to a level is at that level (desktop's AppSettings.ZOOM_LEVEL_SLACK). */
 internal const val ZOOM_LEVEL_SLACK = 0.005f
+
+// Desktop's step of the text's size (increaseTextSize)
+private const val TEXT_SIZE_STEP = 2f
 
 // A zoom this close to a fit is at it
 private const val FIT_SLACK = 0.005f

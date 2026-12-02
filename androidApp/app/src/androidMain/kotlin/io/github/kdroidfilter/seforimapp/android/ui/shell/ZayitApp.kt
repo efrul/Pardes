@@ -108,6 +108,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolScreen
 import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolsScreen
 import io.github.kdroidfilter.seforimapp.android.update.AppUpdateStrings
 import io.github.kdroidfilter.seforimapp.android.update.AppUpdater
+import io.github.kdroidfilter.seforimapp.features.pdf.PdfBookScreen
+import io.github.kdroidfilter.seforimapp.features.pdf.pdfIdOf
 import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import kotlinx.coroutines.Dispatchers
@@ -149,7 +151,7 @@ fun ZayitApp(
     val activity = context as? Activity
     val state by appVm.state.collectAsState()
     val themeMode by app.prefs.themeMode.collectAsState()
-    val library: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(app.libraryStore.repository()))
+    val library: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(app.libraryStore.repository(), app.pdfBookStore))
     val c = Zayit.colors
     val scope = rememberCoroutineScope()
     // Desktop OpenWindow.tabSearchVisible (Ctrl+Shift+A), the favorites popup and the notes popup (0.6.10); on a phone,
@@ -470,7 +472,13 @@ private fun TabContent(
                 HomeScreen(onOpenBook = { nav.openBook(it, null) }, onSearch = { q -> appVm.openInCurrentTab(Destination.Search(q), q) }, wide = true, onOpenBookAt = { b, l -> nav.openBook(b, l) })
             }
         }
-        is Destination.Book -> ReaderScreen(tab.id, d, wide, library, nav, phoneTopBar)
+        is Destination.Book ->
+            if (pdfIdOf(d.bookId) != null) {
+                // Pardes desktop's PDF books: one of the user's, read in its own screen
+                PdfBookScreen(tab.id, d.bookId, wide, onTitle = { appVm.setBookTitle(tab.id, it) }, topBar = phoneTopBar)
+            } else {
+                ReaderScreen(tab.id, d, wide, library, nav, phoneTopBar)
+            }
         is Destination.Search -> Column(Modifier.fillMaxSize()) {
             if (!wide) {
                 // Find within the results: the magnifier, or the overflow on very narrow phones (Jelly Star), as the reader

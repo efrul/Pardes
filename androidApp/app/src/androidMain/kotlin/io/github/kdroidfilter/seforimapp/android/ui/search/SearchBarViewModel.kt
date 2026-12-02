@@ -11,6 +11,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.shell.WorkspaceLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.parseWorkspaceLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.parseZayitDeepLink
+import io.github.kdroidfilter.seforimapp.features.pdf.PdfBookStore
+import io.github.kdroidfilter.seforimapp.features.pdf.pdfBookSuggestions
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.CategoryHit
 import io.github.kdroidfilter.seforimapp.features.search.domain.CategorySuggestions
@@ -107,6 +109,8 @@ data class SearchBarUiState(
 class SearchBarViewModel(
     private val repository: SeforimRepository,
     private val service: SearchService,
+    // Pardes desktop's PDF books, suggested by their names before the library's (MyPdfBooksSearch)
+    private val pdfBooks: PdfBookStore? = null,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SearchBarUiState())
     val uiState: StateFlow<SearchBarUiState> = _uiState.asStateFlow()
@@ -239,7 +243,16 @@ class SearchBarViewModel(
                                 val categoriesDeferred = async(Dispatchers.IO) {
                                     categoriesNamed(q, limit = MAX_CATEGORY_SUGGESTIONS)
                                 }
-                                Suggestions(authorBooksDeferred.await().withOthers(booksDeferred.await()), jumpsDeferred.await(), authorsDeferred.await(), categoriesDeferred.await())
+                                // The user's PDF books named by the text, first, with their folders in their path
+                                val pdf =
+                                    if (addingScopes || pdfBooks == null) {
+                                        emptyList()
+                                    } else {
+                                        catching { pdfBookSuggestions(q, pdfBooks.library(), MIN_BOOK_QUERY_LENGTH) }.orEmpty()
+                                            .map { BookSuggestionDto(it.book, it.path) }
+                                    }
+                                val books = pdf + authorBooksDeferred.await().withOthers(booksDeferred.await())
+                                Suggestions(books, jumpsDeferred.await(), authorsDeferred.await(), categoriesDeferred.await())
                             }
                         }
                         // An author picked while the lookup ran (a restored author tab, or "חיפוש בתוך"): their books are
@@ -750,10 +763,15 @@ class SearchBarViewModel(
         private const val MAX_ADD_CATEGORY_SUGGESTIONS = 3
 
         /** [initialScope]: a results tab's bar opens where its search looked (desktop showScope at its creation). */
-        fun factory(repository: SeforimRepository, service: SearchService, initialScope: SearchScope? = null) = object : ViewModelProvider.Factory {
+        fun factory(
+            repository: SeforimRepository,
+            service: SearchService,
+            initialScope: SearchScope? = null,
+            pdfBooks: PdfBookStore? = null,
+        ) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                SearchBarViewModel(repository, service).apply { initialScope?.let(::showScope) } as T
+                SearchBarViewModel(repository, service, pdfBooks).apply { initialScope?.let(::showScope) } as T
         }
     }
 }

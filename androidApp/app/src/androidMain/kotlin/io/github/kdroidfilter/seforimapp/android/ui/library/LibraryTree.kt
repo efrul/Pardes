@@ -1,5 +1,7 @@
 package io.github.kdroidfilter.seforimapp.android.ui.library
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +56,16 @@ import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneSearchField
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.pdf.MY_BOOKS_ADD
+import io.github.kdroidfilter.seforimapp.features.pdf.MY_BOOKS_CATEGORY
+import io.github.kdroidfilter.seforimapp.features.pdf.MY_PDF_BOOKS
+import io.github.kdroidfilter.seforimapp.features.pdf.MY_PDF_BOOKS_ADD
+import io.github.kdroidfilter.seforimapp.features.pdf.PdfBookStore
+import io.github.kdroidfilter.seforimapp.features.pdf.PdfLibrary
+import io.github.kdroidfilter.seforimapp.features.pdf.myBooksCategory
+import io.github.kdroidfilter.seforimapp.features.pdf.myBooksRows
+import io.github.kdroidfilter.seforimapp.features.pdf.pdfIdOf
+import io.github.kdroidfilter.seforimapp.features.pdf.withMyPdfBooks
 import io.github.kdroidfilter.seforimapp.framework.search.MIN_BOOK_QUERY_LENGTH
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.Category
@@ -62,6 +75,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -92,8 +106,17 @@ data class LibraryState(
     val books: Map<Long, List<Book>> = emptyMap(),
     val selectedCategoryId: Long? = null,
     val reveal: TreeReveal? = null,
+    /** Pardes desktop's "הספרים שלי" (MyPdfBooks): the user's PDF books, after the library's categories once they are there. */
+    val pdf: PdfLibrary = PdfLibrary(),
 ) {
-    val visible: List<TreeNode> get() = flattenTree(roots, expanded, children, books)
+    val visible: List<TreeNode> get() {
+        val roots = if (roots.isEmpty()) roots else roots + myBooksCategory(MY_PDF_BOOKS)
+        val books = books + pdf.books.groupBy { it.categoryId } + (MY_BOOKS_CATEGORY to myBooksRows(PdfLibrary(), MY_PDF_BOOKS_ADD))
+        return flattenTree(roots, expanded, children + pdf.children, books)
+    }
+
+    /** Whether [id] is "הספרים שלי" or one of its folders, which the library does not hold. */
+    fun isMyBooks(id: Long): Boolean = id == MY_BOOKS_CATEGORY || pdf.children.values.any { list -> list.any { it.id == id } }
 }
 
 /** Desktop CategoryBookTreeView order: a category's own books first, then its subcategories. */
@@ -133,13 +156,25 @@ data class BookTreeFilter(
  * CategoryBookTreeView.kt): categories expand lazily, books open in the reader; [reveal] and [revealCategory] open the
  * path down to a book or a category and scroll it into view.
  */
-class LibraryViewModel(private val repository: SeforimRepository) : ViewModel() {
+class LibraryViewModel(
+    private val repository: SeforimRepository,
+    private val pdfBooks: PdfBookStore? = null,
+) : ViewModel() {
     private val _state = MutableStateFlow(LibraryState())
     val state: StateFlow<LibraryState> = _state.asStateFlow()
 
     init {
         viewModelScope.launch {
             _state.update { it.copy(roots = repository.getRootCategories().sortedBy { c -> c.order }) }
+        }
+        // Pardes desktop's MyPdfBooks: the user's books read again when a folder is added, removed or read again
+        pdfBooks?.let { store ->
+            viewModelScope.launch {
+                store.revision.collectLatest {
+                    val library = runCatching { store.library() }.getOrNull() ?: return@collectLatest
+                    _state.update { it.copy(pdf = library) }
+                }
+            }
         }
     }
 
@@ -156,6 +191,11 @@ class LibraryViewModel(private val repository: SeforimRepository) : ViewModel() 
 
     private suspend fun expand(id: Long) {
         val s = _state.value
+        // Pardes: "הספרים שלי" and its folders are the user's, not the library's
+        if (s.isMyBooks(id)) {
+            _state.update { it.copy(expanded = it.expanded + id) }
+            return
+        }
         val kids = s.children[id] ?: repository.getCategoryChildren(id).sortedBy { it.order }
         val books = s.books[id] ?: repository.getBooksByCategory(id).sortedBy { it.order }
         _state.update { it.copy(expanded = it.expanded + id, children = it.children + (id to kids), books = it.books + (id to books)) }
@@ -175,7 +215,8 @@ class LibraryViewModel(private val repository: SeforimRepository) : ViewModel() 
     /** Opens the path down to a book so the tree highlights it, as desktop does when a book opens. */
     fun reveal(book: Book) {
         viewModelScope.launch {
-            for (c in chainOf(book.categoryId)) if (c.id !in _state.value.expanded) expand(c.id)
+            val chain = if (pdfIdOf(book.id) != null) myBooksChainOf(book.categoryId) else chainOf(book.categoryId).map { it.id }
+            for (id in chain) if (id !in _state.value.expanded) expand(id)
             _state.update { it.copy(selectedCategoryId = null, reveal = TreeReveal("b${book.id}")) }
         }
     }
@@ -187,9 +228,21 @@ class LibraryViewModel(private val repository: SeforimRepository) : ViewModel() 
     fun revealOpenBook(bookId: Long) {
         if (_state.value.reveal?.key == "b$bookId") return
         viewModelScope.launch {
-            val book = runCatching { repository.getBookCore(bookId) }.getOrNull() ?: return@launch
+            val book =
+                if (pdfIdOf(bookId) != null) {
+                    _state.value.pdf.books.firstOrNull { it.id == bookId }
+                } else {
+                    runCatching { repository.getBookCore(bookId) }.getOrNull()
+                } ?: return@launch
             reveal(book)
         }
+    }
+
+    // A PDF book's folders from "הספרים שלי" down to [categoryId]
+    private fun myBooksChainOf(categoryId: Long): List<Long> {
+        val parents = _state.value.pdf.children.values.flatten().associate { it.id to it.parentId }
+        return generateSequence(categoryId) { id -> parents[id] }.takeWhile { it != MY_BOOKS_CATEGORY }.toList().asReversed()
+            .let { listOf(MY_BOOKS_CATEGORY) + it }
     }
 
     /** A breadcrumb category: its path opens, the category itself too, and it is selected and scrolled to. */
@@ -223,9 +276,9 @@ class LibraryViewModel(private val repository: SeforimRepository) : ViewModel() 
     }
 
     companion object {
-        fun factory(repository: SeforimRepository) = object : ViewModelProvider.Factory {
+        fun factory(repository: SeforimRepository, pdfBooks: PdfBookStore? = null) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = LibraryViewModel(repository) as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = LibraryViewModel(repository, pdfBooks) as T
         }
     }
 }
@@ -247,6 +300,14 @@ fun LibraryTree(
 ) {
     val state by vm.state.collectAsState()
     val app = LocalContext.current.applicationContext as ZayitApplication
+    val scope = rememberCoroutineScope()
+    // Pardes desktop's "הוספת תיקייה…": a folder of PDFs picked with the system's picker, read where it is
+    val pickFolder =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+            tree?.let { scope.launch { app.pdfBookStore.addFolder(it) } }
+        }
+    val openBook: (Book) -> Unit = { book -> if (book.id == MY_BOOKS_ADD) pickFolder.launch(null) else onOpenBook(book) }
+    val openBookInNewTab: (Book) -> Unit = { book -> if (book.id == MY_BOOKS_ADD) pickFolder.launch(null) else onOpenBookInNewTab(book) }
     var searchOpen by rememberSaveable { mutableStateOf(header == null) }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by remember { mutableStateOf<BookTreeFilter?>(null) }
@@ -263,7 +324,7 @@ fun LibraryTree(
         val hits = withContext(Dispatchers.IO) {
             runCatching { app.search.lookup()?.suggestBooks(q, BOOK_SEARCH_LIMIT) }.getOrNull().orEmpty()
         }
-        filter = vm.filterFor(q, hits.map { it.id })
+        filter = withMyPdfBooks(vm.filterFor(q, hits.map { it.id }), q, state.pdf)
     }
 
     // Pardes desktop: the open book's row brought into view as the tree opens, and as another book opens, as the
@@ -279,7 +340,7 @@ fun LibraryTree(
         val book = filter?.books?.values?.firstNotNullOfOrNull { list -> list.firstOrNull { it.id == id } } ?: return
         closeSearch()
         vm.reveal(book)
-        onOpenBook(book)
+        openBook(book)
     }
 
     Column(modifier) {
@@ -321,7 +382,7 @@ fun LibraryTree(
                 reveal = activeId?.let { TreeReveal("b$it", 0L) },
                 onCategory = {},
                 onOpenBook = { openMatch(it.id) },
-                onOpenBookInNewTab = { closeSearch(); onOpenBookInNewTab(it) },
+                onOpenBookInNewTab = { closeSearch(); openBookInNewTab(it) },
                 modifier = Modifier.weight(1f),
             )
             else -> TreeList(
@@ -330,8 +391,8 @@ fun LibraryTree(
                 selectedCategoryId = state.selectedCategoryId,
                 reveal = state.reveal,
                 onCategory = { vm.toggle(it) },
-                onOpenBook = onOpenBook,
-                onOpenBookInNewTab = onOpenBookInNewTab,
+                onOpenBook = openBook,
+                onOpenBookInNewTab = openBookInNewTab,
                 modifier = Modifier.weight(1f),
             )
         }

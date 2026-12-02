@@ -19,6 +19,7 @@ import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedbackStore
 import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
 import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
+import io.github.kdroidfilter.seforimapp.features.pdf.PdfBookStore
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.InstalledPack
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLines
@@ -79,6 +80,9 @@ class ZayitApplication : Application() {
             libraryStore.libraryDir?.let { (InstalledPack.read(it) as? InstalledPack.InUse)?.model }
         }
     }
+
+    /** Pardes desktop's PDF books: the user's folders of PDFs and their books, in the user database (PdfBookStore). */
+    val pdfBookStore: PdfBookStore by lazy { PdfBookStore(this, userData.db) }
 
     private val _mediaChanges = MutableStateFlow(0)
 

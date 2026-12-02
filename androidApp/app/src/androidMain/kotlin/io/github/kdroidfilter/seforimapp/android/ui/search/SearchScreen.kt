@@ -132,6 +132,7 @@ import io.github.kdroidfilter.seforimapp.features.search.area.asResult
 import io.github.kdroidfilter.seforimapp.features.search.area.rememberSearchAreaShown
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.searchKey
+import io.github.kdroidfilter.seforimapp.icons.Contextual_token
 import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimlibrary.core.models.SearchResult
 import kotlinx.coroutines.CancellationException
@@ -208,6 +209,10 @@ private const val ZOOM_OUT = "הקטן"
 private const val ZOOM_OUT_TOOLTIP = "הקטן גודל הטקסט"
 private const val SEARCH_BOOK_DETAILS = "פרטי הספר"
 
+// Pardes desktop's strings (search_area_pane, search_area_pane_tooltip), but for its pane's dragging
+private const val SEARCH_AREA_PANE = "על החיפוש"
+private const val SEARCH_AREA_PANE_TOOLTIP = "הצג את מה שחיפשת, ספר, מחבר, חכם או נושא, ואת המקורות שהתוצאות מפנות אליהם"
+
 // Android only: the engine failed (an I/O error, or Lucene unable to run on this device).
 private const val SEARCH_FAILED = "החיפוש נכשל"
 
@@ -245,7 +250,8 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
     // The tab's order and mode are kept with it (Pardes desktop's SearchPersistedState)
     SideEffect { vm.onOrderChanged = { order, mode -> appVm.reportSearchOrder(tabId, order, mode) } }
     // The tab's own bar, opened where its search looked (desktop TabsContent "search-bar" + showScope)
-    val barVm: SearchBarViewModel = viewModel(key = "search-bar-$tabId", factory = SearchBarViewModel.factory(repo, app.search, vm.searchScope))
+    val barVm: SearchBarViewModel =
+        viewModel(key = "search-bar-$tabId", factory = SearchBarViewModel.factory(repo, app.search, vm.searchScope, app.pdfBookStore))
     // The search moved by itself (a category's base books or all its books): its bar shows where it searches now
     LaunchedEffect(vm, barVm) { vm.scopeChanges.collect { barVm.showScope(it) } }
     val state by vm.state.collectAsState()
@@ -380,7 +386,10 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
         val panelEntity = entity.takeUnless { it is SearchEntity.BookEntity && detailsBook != null && it.book.id == detailsBook.book.id }
         // Pardes desktop's area beside the results: what the query names and the sources its first results link to
         val sources by vm.commonSources.collectAsState()
-        val areaShown = rememberSearchAreaShown(state.executedQuery, panelEntity, sources)
+        // Pardes desktop: shown when it has something, and while the rail's (a phone's status line's) switch asks for it
+        val areaAsked by app.prefs.searchAreaShown.collectAsState()
+        val areaHas = rememberSearchAreaShown(state.executedQuery, panelEntity, sources)
+        val areaShown = areaHas && areaAsked
         val entityCard = !twoPanes && areaShown
         val header = if (entityCard) 1 else 0
         // A small screen gives the results the room: the header slides away as they scroll (two panes are tall)
@@ -566,7 +575,11 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                         ) { vm.backFromBook() }
                         Spacer(Modifier.height(4.dp))
                     }
-                    if (state.availability == SearchAvailability.Ready) StatusRow(state, oneBook, wide, compact, vm)
+                    if (state.availability == SearchAvailability.Ready) {
+                        // A phone's switch of the area at the status line's end, while the search has something in it
+                        val areaSwitch = (areaAsked to app.prefs::setSearchAreaShown).takeIf { !wide && areaHas }
+                        StatusRow(state, oneBook, wide, compact, vm, areaSwitch)
+                    }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
                 Box(
@@ -701,7 +714,14 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                     }
                 }
             }
-            if (wide) SearchRail(textSize, app.prefs::setTextSize, bookDetailsPref, readerPrefs::setBookDetails, SearchTrees.isShown(tabId)) { SearchTrees.toggle(tabId) }
+            if (wide) {
+                SearchRail(
+                    textSize, app.prefs::setTextSize, bookDetailsPref, readerPrefs::setBookDetails, SearchTrees.isShown(tabId),
+                    onTree = { SearchTrees.toggle(tabId) },
+                    area = areaAsked,
+                    onArea = app.prefs::setSearchAreaShown,
+                )
+            }
         }
 
         if (findOpen) {
@@ -758,6 +778,9 @@ private fun SearchRail(
     // Pardes desktop: the book tree's own button shows the search's tree of books
     treeShown: Boolean,
     onTree: () -> Unit,
+    // Pardes desktop's "על החיפוש" (SearchAreaPaneButton): the area beside the results, under the book's details
+    area: Boolean,
+    onArea: (Boolean) -> Unit,
 ) {
     Column(
         Modifier.fillMaxHeight().padding(start = 2.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
@@ -769,15 +792,24 @@ private fun SearchRail(
         ReaderRailButton(Icons.Outlined.ZoomOut, ZOOM_OUT, enabled = textSize > AppPrefs.MIN_TEXT_SIZE, description = ZOOM_OUT_TOOLTIP) { onTextSize(textSize - ZOOM_STEP) }
         Spacer(Modifier.weight(1f))
         ReaderRailButton(Icons.Outlined.Info, SEARCH_BOOK_DETAILS, selected = bookDetails) { onBookDetails(!bookDetails) }
+        ReaderRailButton(Contextual_token, SEARCH_AREA_PANE, selected = area, description = SEARCH_AREA_PANE_TOOLTIP) { onArea(!area) }
     }
 }
 
 /**
  * The status line, the progress bar and the cancel button while a search runs (space kept for it otherwise, except on
- * a narrow phone, where the status needs the width more).
+ * a narrow phone, where the status needs the width more); on a phone, Pardes desktop's switch of the area beside the
+ * results at its end ([areaSwitch]: whether it shows, and the change).
  */
 @Composable
-private fun StatusRow(state: SearchUiState, oneBook: Boolean, wide: Boolean, compact: Boolean, vm: SearchViewModel) {
+private fun StatusRow(
+    state: SearchUiState,
+    oneBook: Boolean,
+    wide: Boolean,
+    compact: Boolean,
+    vm: SearchViewModel,
+    areaSwitch: Pair<Boolean, (Boolean) -> Unit>? = null,
+) {
     val c = Zayit.colors
     val loaded = maxOf(state.progressCurrent, state.results.size)
     val total = maxOf(loaded.toLong(), state.progressTotal ?: loaded.toLong())
@@ -821,6 +853,10 @@ private fun StatusRow(state: SearchUiState, oneBook: Boolean, wide: Boolean, com
                     }
                 }
             }
+        }
+        areaSwitch?.takeIf { !state.isLoading }?.let { (shown, onShown) ->
+            val tint = if (shown) c.accent else c.textSecondary
+            ZIconButton(Contextual_token, SEARCH_AREA_PANE, { onShown(!shown) }, tint = tint, selected = shown)
         }
     }
 }
