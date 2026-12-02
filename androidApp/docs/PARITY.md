@@ -278,6 +278,7 @@ desktop as it is (the bar's suggestions). Ported on 2026-12-01:
 | The sugya, the Mishnah or the story a line is in, marked or copied from the line's menu (`f80c87c3`) | **Ported**: `sefaria/SugyaMenu.kt`, rows of the selection's sheet after "הוסף הערה" for the selection's line; marked as a reading's range (`markPassage`) |
 | Krupnik's dictionary of the Talmud in the dictionary card (`f80c87c3`) | **Ported**: `Dictionary.KRUPNIK`, read from Sefaria's data and again when its pack comes or goes |
 | The area beside a search's results (`239180bc`, `f5f06ac0`, `b355c747`, `2ec10632`): what the query names (a book, an author, a person or a topic of Sefaria's, one person's faces together, the others on a "גם:" line) and the sources its first results link to, a source shown in the preview | **Ported**: desktop's `CommonSources` and `SearchFacets` built unchanged (and their tests, `CommonSourcesTest` with its fixture), `search/CommonSourcesQueries.kt` on the app's connection, `search/area/` (`SearchArea`, `AreaPerson`, `AreaSources`). *Different on purpose:* the area stands where the book's or author's panel stood, above the preview on a tablet and at the results' head on a phone, not in a dock pane of its own |
+| Fonts of one's own, added from a TTF or OTF file (`ea59ce34`), two fonts of one family's name told apart by their files (`d94a5bd7`), and two of one name no longer closing the app (`f2bd5d1a`) | **Ported**: `ui/theme/UserFonts.kt` (desktop's folder, codes, names and backup entries; the family's name and the Hebrew letters read from the font's own tables), `ui/settings/UserFontsCard.kt` in Settings › גופנים, the user's fonts in the four lists after the catalog's (`FontChoice`), and in the backup archive as desktop's |
 
 Not ported yet, in the order planned:
 
@@ -285,7 +286,7 @@ Not ported yet, in the order planned:
 |---|---|
 | A search's tree of books, the whole library with checks that are the tabs' marks (`9c56b4ac`, `8494d481`, `7fd52aa2`, `3d9693cb`), and one book's screen only for a book checked alone there (`a8d625e1`) | After the find: the tabs and the bar's chips do it on a phone; a tablet's pane could hold it |
 | The daf view (צורת הדף: desktop 1.0.7 to 1.0.11), the scans, a book's own pages | Large: after Sefaria |
-| The user's PDF books, the open smart siddur, fonts of one's own, feedback | Large or touch-specific: after the daf |
+| The user's PDF books, the open smart siddur, feedback | Large or touch-specific: after the daf |
 | The keys, the focus stops, the popups' marking, the tabs' strip (scroll, short titles, Ctrl+Tab, the hidden list's search), two tabs side by side, the settings' window, panes at the window's edge and their layout kept, a split-off commentator's pane (`4b19b1add`), the find bar's second row in a narrow window (`8a0a37c97`), the results page in a narrow pane (`42f16a3fb`), Zayit's and Otzaria's searches in the feedback | Desktop's windows, mouse and keyboard: no counterpart on a phone, or only with a hardware keyboard |
 
 ## Engine and data

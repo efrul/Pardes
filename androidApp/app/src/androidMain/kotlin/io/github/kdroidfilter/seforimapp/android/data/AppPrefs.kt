@@ -6,7 +6,9 @@ import android.content.SharedPreferences
 import io.github.kdroidfilter.seforimapp.android.appwidget.ZayitWidgets
 import io.github.kdroidfilter.seforimapp.android.ui.theme.AccentColor
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ThemeMode
+import io.github.kdroidfilter.seforimapp.android.ui.theme.FontChoice
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFont
+import io.github.kdroidfilter.seforimapp.android.ui.theme.fontChoiceOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -118,17 +120,17 @@ class AppPrefs(context: Context) {
     private val _maxCommentatorsPerPage = MutableStateFlow(sp.getInt(KEY_MAX_COMMENTATORS, 0).coerceIn(0, MAX_COMMENTATORS_PER_PAGE))
     val maxCommentatorsPerPage: StateFlow<Int> = _maxCommentatorsPerPage.asStateFlow()
 
-    private val _bookFont = MutableStateFlow(ZayitFont.fromCode(sp.getString(KEY_FONT_BOOK, null), ZayitFont.DefaultBook))
-    val bookFont: StateFlow<ZayitFont> = _bookFont.asStateFlow()
+    private val _bookFont = MutableStateFlow(fontChoiceOf(sp.getString(KEY_FONT_BOOK, null), ZayitFont.DefaultBook))
+    val bookFont: StateFlow<FontChoice> = _bookFont.asStateFlow()
 
-    private val _commentaryFont = MutableStateFlow(ZayitFont.fromCode(sp.getString(KEY_FONT_COMMENTARY, null), ZayitFont.DefaultCommentary))
-    val commentaryFont: StateFlow<ZayitFont> = _commentaryFont.asStateFlow()
+    private val _commentaryFont = MutableStateFlow(fontChoiceOf(sp.getString(KEY_FONT_COMMENTARY, null), ZayitFont.DefaultCommentary))
+    val commentaryFont: StateFlow<FontChoice> = _commentaryFont.asStateFlow()
 
-    private val _targumFont = MutableStateFlow(ZayitFont.fromCode(sp.getString(KEY_FONT_TARGUM, null), ZayitFont.DefaultTargum))
-    val targumFont: StateFlow<ZayitFont> = _targumFont.asStateFlow()
+    private val _targumFont = MutableStateFlow(fontChoiceOf(sp.getString(KEY_FONT_TARGUM, null), ZayitFont.DefaultTargum))
+    val targumFont: StateFlow<FontChoice> = _targumFont.asStateFlow()
 
-    private val _sourceFont = MutableStateFlow(ZayitFont.fromCode(sp.getString(KEY_FONT_SOURCE, null), ZayitFont.DefaultSource))
-    val sourceFont: StateFlow<ZayitFont> = _sourceFont.asStateFlow()
+    private val _sourceFont = MutableStateFlow(fontChoiceOf(sp.getString(KEY_FONT_SOURCE, null), ZayitFont.DefaultSource))
+    val sourceFont: StateFlow<FontChoice> = _sourceFont.asStateFlow()
 
     private val _onboardingFinished = MutableStateFlow(sp.getBoolean(KEY_ONBOARDING, false))
     val onboardingFinished: StateFlow<Boolean> = _onboardingFinished.asStateFlow()
@@ -329,22 +331,22 @@ class AppPrefs(context: Context) {
         sp.edit().putInt(KEY_MAX_COMMENTATORS, v).apply()
     }
 
-    fun setBookFont(font: ZayitFont) {
+    fun setBookFont(font: FontChoice) {
         _bookFont.value = font
         sp.edit().putString(KEY_FONT_BOOK, font.code).apply()
     }
 
-    fun setCommentaryFont(font: ZayitFont) {
+    fun setCommentaryFont(font: FontChoice) {
         _commentaryFont.value = font
         sp.edit().putString(KEY_FONT_COMMENTARY, font.code).apply()
     }
 
-    fun setTargumFont(font: ZayitFont) {
+    fun setTargumFont(font: FontChoice) {
         _targumFont.value = font
         sp.edit().putString(KEY_FONT_TARGUM, font.code).apply()
     }
 
-    fun setSourceFont(font: ZayitFont) {
+    fun setSourceFont(font: FontChoice) {
         _sourceFont.value = font
         sp.edit().putString(KEY_FONT_SOURCE, font.code).apply()
     }

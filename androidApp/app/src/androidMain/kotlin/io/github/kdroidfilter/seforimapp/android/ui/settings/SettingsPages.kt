@@ -51,10 +51,13 @@ import io.github.kdroidfilter.seforimapp.android.packageInfoCompat
 import io.github.kdroidfilter.seforimapp.android.ui.components.HSpacer
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
 import io.github.kdroidfilter.seforimapp.android.ui.theme.AccentColor
+import io.github.kdroidfilter.seforimapp.android.ui.theme.FontChoice
+import io.github.kdroidfilter.seforimapp.android.ui.theme.UserFontChoice
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFont
 import io.github.kdroidfilter.seforimapp.android.update.AppUpdateStrings
 import io.github.kdroidfilter.seforimapp.android.update.AppUpdater
+import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
 import io.github.kdroidfilter.seforimapp.features.zmanim.data.worldPlaces
 
 /*
@@ -371,6 +374,8 @@ internal fun FontsSettings(wide: Boolean) {
         FontCard("גופן למפרשים", commentary, prefs::setCommentaryFont)
         FontCard("גופן לתרגומים", targum, prefs::setTargumFont)
         FontCard("גופן למקורות", source, prefs::setSourceFont)
+        // Pardes desktop: fonts of one's own, added from a file and offered in the lists above
+        UserFontsCard()
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
             OutlineButton("איפוס לברירת מחדל", prefs::resetFonts)
         }
@@ -378,11 +383,16 @@ internal fun FontsSettings(wide: Boolean) {
 }
 
 @Composable
-private fun FontCard(label: String, font: ZayitFont, onChange: (ZayitFont) -> Unit) {
-    val fonts = ZayitFont.entries
+private fun FontCard(label: String, font: FontChoice, onChange: (FontChoice) -> Unit) {
+    // The catalog's, then the user's (Pardes desktop's UserFonts), and the one the setting names when its file is gone
+    val context = LocalContext.current
+    val added by remember(context) { UserFonts.shared(context) }.fonts.collectAsState()
+    val fonts: List<FontChoice> =
+        (ZayitFont.entries + added.map { UserFontChoice(it.code, ZayitFont.DefaultBook) })
+            .let { list -> if (list.any { it.code == font.code }) list else list + font }
     SettingsCard {
         LabeledControl(label, controlWidth = 190.dp) { m ->
-            ZDropdown(fonts.map { it.label }, fonts.indexOf(font), { onChange(fonts[it]) }, m, optionFonts = fonts.map { it.family })
+            ZDropdown(fonts.map { it.label }, fonts.indexOfFirst { it.code == font.code }, { onChange(fonts[it]) }, m, optionFonts = fonts.map { it.family })
         }
         PreviewBox(PREVIEW_TEXT, font.family, 20f)
     }

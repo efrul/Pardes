@@ -3,6 +3,7 @@ package io.github.kdroidfilter.seforimapp.android.data
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.util.Log
+import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayInputStream
@@ -85,6 +86,8 @@ object UserDataBackup {
             zip.write(json.encodeToString(BackupManifest.serializer(), manifest).toByteArray())
             zip.putNextEntry(ZipEntry(DATABASE_ENTRY))
             zip.write(database)
+            // Pardes desktop: the fonts the user added (UserFonts), which an older app's restore leaves alone
+            UserFonts.sharedOrNull()?.writeTo(zip)
         }
         return out.toByteArray()
     }
@@ -170,6 +173,8 @@ object PendingUserDataRestore {
             tmp.writeBytes(database)
             if (!tmp.renameTo(dbFile)) error("Cannot replace ${dbFile.name}")
             AppPrefs.importPortablePreferences(context.getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE), manifest.preferences)
+            // Pardes desktop: and the fonts the user added (UserFonts)
+            UserFonts.shared(context).restoreFrom(pending.readBytes())
             pending.delete()
             Log.i(TAG, "Restored the backup of ${manifest.createdAtEpochMs}")
         }.onFailure {

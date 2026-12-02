@@ -14,6 +14,7 @@ import io.github.kdroidfilter.seforimapp.android.data.ReadingHistory
 import io.github.kdroidfilter.seforimapp.android.data.UserDataStore
 import io.github.kdroidfilter.seforimapp.android.search.SearchService
 import io.github.kdroidfilter.seforimapp.android.search.SemanticSearchSupport
+import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
 import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
@@ -83,6 +84,8 @@ class ZayitApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         SemanticSearchSupport.init(this)
+        // The fonts the user added (Pardes desktop's UserFonts), before a setting that names one is read
+        UserFonts.shared(this)
         libraryStore = LibraryStore(this)
         prefs = AppPrefs(this)
         // The links Pardes adds to the texts, as desktop's main.kt gives them the library's links

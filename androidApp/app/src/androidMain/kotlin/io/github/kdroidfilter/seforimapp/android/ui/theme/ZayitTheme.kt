@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.R
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
+import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
 
 /** Accent colours offered by the desktop app (core/presentation/theme/AccentColor.kt). */
 enum class AccentColor(val light: Color, val dark: Color, val label: String) {
@@ -213,7 +214,7 @@ object ZayitFonts {
  * Amiti is left out: CONDITIONS.md limits it to use inside the Zayit app, and this app is Pardes, not Zayit. A setting
  * or a backup that names it ("rashiamiti") falls back to the default ([fromCode]).
  */
-enum class ZayitFont(val code: String, val label: String) {
+enum class ZayitFont(override val code: String, override val label: String) : FontChoice {
     NotoSerifHebrew("notoserifhebrew", "נוטו סריף עברית"),
     NotoRashiHebrew("notorashihebrew", "נוטו רש\"י עברית"),
     FrankRuhlLibre("frankruhllibre", "פרנק רוהל ליברה"),
@@ -246,7 +247,7 @@ enum class ZayitFont(val code: String, val label: String) {
     ;
 
     /** Built on first use: a family only loads its files when text is drawn with it. */
-    val family: FontFamily by lazy { familyFor(this) }
+    override val family: FontFamily by lazy { familyFor(this) }
 
     companion object {
         // Desktop defaults (AppSettings.DEFAULT_*_FONT).
@@ -258,6 +259,42 @@ enum class ZayitFont(val code: String, val label: String) {
         fun fromCode(code: String?, default: ZayitFont): ZayitFont = entries.firstOrNull { it.code == code } ?: default
     }
 }
+
+/**
+ * A font of Settings › גופנים, as its setting names it ([code]): one of the catalog's ([ZayitFont]) or one the user added
+ * (Pardes desktop's fonts of one's own, [UserFontChoice]).
+ */
+interface FontChoice {
+    val code: String
+    val label: String
+    val family: FontFamily
+}
+
+/**
+ * A font the user added (Pardes desktop's UserFonts), as a setting names it: its file's face, or [fallback]'s once its
+ * file is gone, as desktop shows an unknown code; listed by its short name, or as missing.
+ */
+data class UserFontChoice(
+    override val code: String,
+    private val fallback: ZayitFont,
+) : FontChoice {
+    override val label: String
+        get() =
+            UserFonts.sharedOrNull()?.fontOf(code)?.let { font -> if (font.present) font.shortName else USER_FONT_MISSING.format(font.name) }
+                ?: code.removePrefix(UserFonts.CODE_PREFIX)
+
+    override val family: FontFamily
+        get() = UserFonts.sharedOrNull()?.familyFor(code) ?: fallback.family
+}
+
+/** The font a setting's [code] names: a font the user added, one of the catalog's, else [default]. */
+fun fontChoiceOf(
+    code: String?,
+    default: ZayitFont,
+): FontChoice = if (code != null && UserFonts.isUserCode(code)) UserFontChoice(code, default) else ZayitFont.fromCode(code, default)
+
+// Desktop's string (settings_user_font_missing)
+private const val USER_FONT_MISSING = "%1\$s (חסר)"
 
 private val Italic = FontStyle.Italic
 
