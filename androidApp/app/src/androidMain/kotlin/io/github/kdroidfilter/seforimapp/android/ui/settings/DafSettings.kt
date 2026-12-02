@@ -28,15 +28,19 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberDafLay
 import java.util.Locale
 
 // Port of Pardes desktop's Settings › צורת הדף (features/settings/daf: DafSettingsScreen, DafLayoutsCard 73df259c,
-// DafSelectionCard 17bbccad): the daf's layouts as released, downloaded at once or one by one, each tractate's version
-// in the folder and the release's; and how the daf marks the selection. Desktop's start offer (StartOffers), its card
-// of the tractates' scans and its card of a book's own pages are not ported.
+// DafScansCard, DafSelectionCard 17bbccad): the daf's layouts as released, downloaded at once or one by one, each
+// tractate's version in the folder and the release's; the folder of the tractates' scans (DafScansCard.kt); and how the
+// daf marks the selection. Desktop's start offer (StartOffers) and its card of a book's own pages are not ported.
 
-/** Settings › צורת הדף: the daf's layouts ([DafLayoutsCard]) and how a page marks the selection ([DafSelectionCard]). */
+/**
+ * Settings › צורת הדף: the daf's layouts ([DafLayoutsCard]), the tractates' scans ([DafScansCard]) and how a page marks
+ * the selection ([DafSelectionCard]), in desktop's order.
+ */
 @Composable
 internal fun DafSettings(wide: Boolean) {
     SettingsColumn(wide) {
         DafLayoutsCard()
+        DafScansCard()
         DafSelectionCard()
     }
 }

@@ -185,6 +185,10 @@ data class ReaderUiState(
     val dafShown: Boolean = false,
     /** Where the daf opens: the text's place when it was turned on (desktop's openAt). */
     val dafOpenAt: Long? = null,
+    /** A tractate shown as its scan in place of its text or its daf (Pardes desktop's scan view, DafScanReader). */
+    val scanShown: Boolean = false,
+    /** Where the scan opens: the text's or the daf's place when it was turned on. */
+    val scanOpenAt: Long? = null,
     /** The comment a tap on its own words selected on the daf, whose commentary the daf's button opens (desktop's DafPlace). */
     val dafComment: Long? = null,
     /** Lines (by index) of a passage to read, tinted, with an end mark (desktop MarkedRange). */
@@ -871,7 +875,9 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
         val s = _state.value
         if (!s.dafShown) {
             dafPlace = null
-            _state.update { it.copy(dafShown = true, dafOpenAt = it.placeLineId ?: it.primaryLineId, find = it.find.copy(current = null)) }
+            // Pardes desktop: the daf in the scan's place, at the amud the scan rested on
+            val at = (if (s.scanShown) scanPlace else null) ?: s.placeLineId ?: s.primaryLineId
+            _state.update { it.copy(dafShown = true, scanShown = false, dafOpenAt = at, find = it.find.copy(current = null)) }
             return
         }
         _state.update { it.copy(dafShown = false, dafComment = null, find = it.find.copy(current = null)) }
@@ -885,6 +891,38 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
 
     // Where the daf rests: the Gemara's segment at its top, for the text to open there
     private var dafPlace: Long? = null
+
+    /**
+     * Pardes desktop's scan view: the tractate shown as its scan in place of its text or its daf (one of the three at a
+     * time), opened where the tab is; or its text again, at the amud the scan rested on ([setScanPlace]).
+     */
+    fun toggleScan() {
+        val s = _state.value
+        if (!s.scanShown) {
+            scanPlace = null
+            val at = (if (s.dafShown) dafPlace else null) ?: s.placeLineId ?: s.primaryLineId
+            _state.update {
+                it.copy(scanShown = true, dafShown = false, dafComment = null, scanOpenAt = at, find = it.find.copy(current = null))
+            }
+            return
+        }
+        _state.update { it.copy(scanShown = false) }
+        val place = scanPlace ?: return
+        launchSafely("text at the scan's place") {
+            val line = repository.getLine(place)?.takeIf { it.bookId == bookId } ?: return@launchSafely
+            ensureLoaded(line.lineIndex)
+            _state.update { it.copy(scrollRequest = ScrollRequest(line.lineIndex, line.id, top = true)) }
+        }
+    }
+
+    /** The scan rests on the amud whose first line is [lineId]: the breadcrumb follows it, and the text or the daf opens there. */
+    fun setScanPlace(lineId: Long) {
+        scanPlace = lineId
+        followPlace(lineId)
+    }
+
+    // Where the scan rests: the first line of the amud at its top, for the text or the daf to open there
+    private var scanPlace: Long? = null
 
     // What the daf prints besides the Gemara, while it is shown (its comments, their places and books), and the
     // comments' text as the find read it

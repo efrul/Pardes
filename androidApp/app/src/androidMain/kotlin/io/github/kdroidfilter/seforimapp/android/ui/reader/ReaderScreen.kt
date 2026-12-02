@@ -165,11 +165,16 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.copyLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.shell.shareLink
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_SCAN
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_SCAN_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafFind
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafScanReader
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberDafTractate
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberOpenTractateDaf
+import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_COLORS_ORIGINAL
+import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_COLORS_ORIGINAL_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_SPREADS
 import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_SPREADS_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.pdf.rememberDafZoom
@@ -178,7 +183,9 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.isBavli
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaWindows
 import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSugyaMenu
 import io.github.kdroidfilter.seforimapp.icons.Contextual_token
+import io.github.kdroidfilter.seforimapp.icons.ColorMode
 import io.github.kdroidfilter.seforimapp.icons.GemaraPage
+import io.github.kdroidfilter.seforimapp.icons.ScanPage
 import io.github.kdroidfilter.seforimapp.icons.PageSpread
 import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimapp.icons.Library_books
@@ -311,8 +318,8 @@ fun ReaderScreen(
                 .debounce(300)
                 .collect { p ->
                     val book = current.book ?: return@collect
-                    // The daf tells its own place (below): the text's list stands where it was left
-                    if (current.dafShown) return@collect
+                    // The daf and the scan tell their own place (below): the text's list stands where it was left
+                    if (current.dafShown || current.scanShown) return@collect
                     val lineId = vm.lines[p.first]?.id
                     session.reportReaderPosition(lineId, p.placeHeading)
                     if (session.isFront && !session.restored) app.history.record(book.id, p.primaryLineId ?: lineId, book.title, p.heading)
@@ -324,12 +331,18 @@ fun ReaderScreen(
         val reopenDaf = remember(vm, session) { session.dafShown }
         LaunchedEffect(vm, session) { if (reopenDaf && !current.dafShown) vm.toggleDaf() }
         LaunchedEffect(state.dafShown) { session.reportDafShown(state.dafShown) }
-        if (state.dafShown) {
+        // And its scan (Pardes desktop's scanView), one of the three
+        val reopenScan = remember(vm, session) { session.scanShown }
+        LaunchedEffect(vm, session) { if (reopenScan && !current.scanShown) vm.toggleScan() }
+        LaunchedEffect(state.scanShown) { session.reportScanShown(state.scanShown) }
+        if (state.dafShown || state.scanShown) {
             LaunchedEffect(vm, session) {
                 snapshotFlow { current.placeLineId to current.placeHeading }
                     .distinctUntilChanged()
                     .debounce(300)
-                    .collect { (lineId, heading) -> if (current.dafShown && lineId != null) session.reportReaderPosition(lineId, heading) }
+                    .collect { (lineId, heading) ->
+                        if ((current.dafShown || current.scanShown) && lineId != null) session.reportReaderPosition(lineId, heading)
+                    }
             }
         }
 
@@ -492,6 +505,19 @@ fun ReaderScreen(
     val dafButton = rememberDafButton(vm, state, tabId, nav)
 
     val text: @Composable (Modifier) -> Unit = text@{ mod ->
+        // Pardes desktop's scan view: a tractate as its scan, in the place of its text or its daf
+        val scanBook = state.book?.takeIf { state.scanShown && it.isBavli }
+        if (scanBook != null) {
+            DafScanReader(
+                scanBook,
+                tabId,
+                lineId = state.primaryLineId,
+                modifier = mod,
+                openAt = state.scanOpenAt,
+                onScroll = vm::setScanPlace,
+            )
+            return@text
+        }
         // Pardes desktop's daf view: a tractate as its Vilna page in the text's place
         val dafBook = state.book?.takeIf { state.dafShown && it.isBavli }
         if (dafBook != null) {
@@ -1053,7 +1079,7 @@ private fun WideReader(
             Column(Modifier.fillMaxHeight().padding(start = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val textSizeNow = app.prefs.textSize.collectAsState().value
                 // Pardes desktop: with the daf shown, the zoom is the daf's alone, the panes keeping the text's size
-                val dafZoom = rememberDafZoom(tabId, shown = state.dafShown && book?.isBavli == true)
+                val dafZoom = rememberDafZoom(tabId, shown = (state.dafShown || state.scanShown) && book?.isBavli == true)
                 if (dafZoom != null) {
                     ReaderRailButton(Icons.Outlined.ZoomIn, "הגדל", enabled = dafZoom.canZoomIn) { dafZoom.zoomIn() }
                     ReaderRailButton(Icons.Outlined.ZoomOut, "הקטן", enabled = dafZoom.canZoomOut) { dafZoom.zoomOut() }
@@ -1074,8 +1100,19 @@ private fun WideReader(
                     ) { vm.cycleDiacritics() }
                 }
                 if (book?.isChumash == true) ReaderRailButton(Icons.Outlined.AutoStories, "שנים מקרא", selected = state.shnayimMikra, description = "שנים מקרא ואחד תרגום: כל פסוק פעמיים ואחריו התרגום") { vm.toggleShnayimMikra() }
-                // Pardes desktop's daf view, for a tractate of the Bavli
+                // Pardes desktop's daf view, for a tractate of the Bavli, and its scan
                 if (dafButton != null) ReaderRailButton(GemaraPage, DAF_VIEW, selected = dafButton.selected, description = DAF_VIEW_TOOLTIP, onClick = dafButton.onClick)
+                if (book?.isBavli == true) {
+                    val scanShown = state.scanShown
+                    ReaderRailButton(ScanPage, DAF_SCAN, selected = scanShown, description = DAF_SCAN_TOOLTIP, onClick = vm::toggleScan)
+                }
+                // Pardes desktop's PageColorsButton: the scan's pages in their own colours, in the dark theme
+                if (book?.isBavli == true && state.scanShown && Zayit.colors.isDark) {
+                    val original by app.prefs.pageColorsOriginal.collectAsState()
+                    ReaderRailButton(ColorMode, PAGE_COLORS_ORIGINAL, selected = original, description = PAGE_COLORS_ORIGINAL_TOOLTIP) {
+                        app.prefs.setPageColorsOriginal(!original)
+                    }
+                }
                 Spacer(Modifier.weight(1f))
                 ReaderRailButton(Icons.Outlined.Info, "פרטי הספר", selected = bookDetails) { prefs.setBookDetails(!bookDetails) }
                 if (book != null) {
@@ -1542,6 +1579,10 @@ private fun PhoneToolbar(
     // screen, as the menu's breadcrumb row above them (the primary line while it shows)
     val placeLineId = state.placeLineId ?: state.primaryLineId ?: toc?.lineId
     val placeTitle = book?.let { b -> toc?.text?.takeIf { it.isNotBlank() && it != b.title }?.let { "${b.title} - $it" } ?: b.title }
+    // The scan's pages in their own colours (Pardes desktop's PageColorsButton), in the dark theme
+    val prefs = app.prefs
+    val isDark = c.isDark
+    val originalColors by prefs.pageColorsOriginal.collectAsState()
 
     fun pane(p: ReaderPane, available: Boolean, none: String) {
         if (available || state.phonePane == p) vm.togglePhonePane(p) else Toast.makeText(context, none, Toast.LENGTH_SHORT).show()
@@ -1561,8 +1602,14 @@ private fun PhoneToolbar(
                 add(ToolbarAction(Icons.Outlined.TextFormat, "ניקוד", state.diacritics.nextActionLabel(book.hasTeamim), state.diacritics != DiacriticsMode.None, levels = if (book.hasTeamim) state.diacritics.shownLevel else null, onClick = vm::cycleDiacritics))
             }
             if (book?.isChumash == true) add(ToolbarAction(Icons.Outlined.AutoStories, "שנים מקרא", "שנים מקרא", state.shnayimMikra, onClick = vm::toggleShnayimMikra))
-            // Pardes desktop's daf view, for a tractate of the Bavli
+            // Pardes desktop's daf view, for a tractate of the Bavli, and its scan
             if (dafButton != null) add(ToolbarAction(GemaraPage, DAF_VIEW, DAF_VIEW, dafButton.selected, onClick = dafButton.onClick))
+            if (book?.isBavli == true) add(ToolbarAction(ScanPage, DAF_SCAN, DAF_SCAN, state.scanShown, onClick = vm::toggleScan))
+            if (book?.isBavli == true && state.scanShown && isDark) {
+                add(ToolbarAction(ColorMode, PAGE_COLORS_ORIGINAL, PAGE_COLORS_ORIGINAL, originalColors) {
+                    prefs.setPageColorsOriginal(!originalColors)
+                })
+            }
         }
         val slots = (maxWidth / 58.dp).toInt().coerceIn(4, 7)
         // One slot for "גודל" and one for "עוד"
@@ -1579,7 +1626,7 @@ private fun PhoneToolbar(
                     ReaderRailButton(Icons.Outlined.ZoomIn, "גודל", width = Dp.Unspecified, modifier = Modifier.fillMaxWidth()) { zoomMenu = true }
                     DropdownMenu(zoomMenu, { zoomMenu = false }, containerColor = c.panel) {
                         // Pardes desktop: with the daf shown, its own zoom, its fit and its two pages
-                        val dafZoom = rememberDafZoom(tabId, shown = state.dafShown && book?.isBavli == true)
+                        val dafZoom = rememberDafZoom(tabId, shown = (state.dafShown || state.scanShown) && book?.isBavli == true)
                         if (dafZoom != null) {
                             DropdownMenuItem(text = { Text("הגדל") }, leadingIcon = { Icon(Icons.Outlined.ZoomIn, null) }, enabled = dafZoom.canZoomIn, onClick = dafZoom::zoomIn)
                             DropdownMenuItem(text = { Text("הקטן") }, leadingIcon = { Icon(Icons.Outlined.ZoomOut, null) }, enabled = dafZoom.canZoomOut, onClick = dafZoom::zoomOut)

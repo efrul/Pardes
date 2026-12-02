@@ -13,6 +13,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.fontChoiceOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 /** Communities of the desktop profile ("עדה"), stored by code like AppSettings.setUserCommunityCode. */
@@ -89,6 +91,16 @@ class AppPrefs(context: Context) {
      */
     private val _pageColorsOriginal = MutableStateFlow(sp.getBoolean(KEY_PAGE_COLORS_ORIGINAL, false))
     val pageColorsOriginal: StateFlow<Boolean> = _pageColorsOriginal.asStateFlow()
+
+    /**
+     * Pardes desktop's DafScanSettings: the folder of scanned tractates the user picked (Settings › צורת הדף; a document
+     * tree here), and the page (from 0) of a file of it where a tractate's daf ב. is, by `file|tractate`. This device's
+     * files: not in a backup, as on desktop.
+     */
+    private val _dafScansFolder = MutableStateFlow(sp.getString(KEY_DAF_SCANS_FOLDER, null))
+    val dafScansFolder: StateFlow<String?> = _dafScansFolder.asStateFlow()
+    private val _dafScanFirstPages = MutableStateFlow(firstPagesOf(sp.getString(KEY_DAF_SCANS_FIRST_PAGES, null)))
+    val dafScanFirstPages: StateFlow<Map<String, Int>> = _dafScanFirstPages.asStateFlow()
 
     /** Pardes desktop's SefariaSettings.topicsPane: the line's topics, from Sefaria, in a pane beside the text, for every tab. */
     private val _topicsPaneShown = MutableStateFlow(sp.getBoolean(KEY_TOPICS_PANE, false))
@@ -341,6 +353,16 @@ class AppPrefs(context: Context) {
         sp.edit().putBoolean(KEY_PAGE_COLORS_ORIGINAL, original).apply()
     }
 
+    fun setDafScansFolder(folder: String?) {
+        _dafScansFolder.value = folder
+        sp.edit().putString(KEY_DAF_SCANS_FOLDER, folder).apply()
+    }
+
+    fun setDafScanFirstPages(pages: Map<String, Int>) {
+        _dafScanFirstPages.value = pages
+        sp.edit().putString(KEY_DAF_SCANS_FIRST_PAGES, json.encodeToString(FIRST_PAGES, pages)).apply()
+    }
+
     fun setTopicsPaneShown(shown: Boolean) {
         _topicsPaneShown.value = shown
         sp.edit().putBoolean(KEY_TOPICS_PANE, shown).apply()
@@ -573,6 +595,8 @@ class AppPrefs(context: Context) {
         _findResultsShown.value = false
         _pageColorsOriginal.value = false
         _searchAreaShown.value = true
+        _dafScansFolder.value = null
+        _dafScanFirstPages.value = emptyMap()
         _topicsPaneShown.value = false
         _closeTreeOnOpen.value = false
         _keepScreenOn.value = true
@@ -648,6 +672,9 @@ class AppPrefs(context: Context) {
         private const val KEY_PAGE_COLORS_ORIGINAL = "page_colors.original"
         private const val KEY_SEARCH_AREA = "search_panels.area"
         private const val KEY_TOPICS_PANE = "sefaria.topicsPane"
+        // Desktop's keys (DafScanSettings); not in a backup, as on desktop
+        private const val KEY_DAF_SCANS_FOLDER = "daf_scans.folder"
+        private const val KEY_DAF_SCANS_FIRST_PAGES = "daf_scans.firstPages"
         private const val KEY_CLOSE_TREE = "close_tree_on_new_book"
         private const val KEY_SCREEN_ON = "keep_screen_awake_on_book"
         private const val KEY_PERSIST_SESSION = "persist_session"
@@ -683,6 +710,11 @@ class AppPrefs(context: Context) {
             listOf(0.3f, 0.4f, 0.5f, 0.6f, 0.67f, 0.75f, 0.8f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 3.5f, 4f)
 
         private val json = Json { ignoreUnknownKeys = true }
+
+        private val FIRST_PAGES = MapSerializer(String.serializer(), Int.serializer())
+
+        private fun firstPagesOf(text: String?): Map<String, Int> =
+            text?.let { runCatching { json.decodeFromString(FIRST_PAGES, it) }.getOrNull() }.orEmpty()
 
         private fun dafSelectionMarksOf(text: String?): DafSelectionMarks =
             text?.let { runCatching { json.decodeFromString(DafSelectionMarks.serializer(), it) }.getOrNull() } ?: DafSelectionMarks()

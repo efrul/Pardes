@@ -69,6 +69,12 @@ class TabSession internal constructor(
     /** The tab shows its tractate as its daf, or its text. */
     fun reportDafShown(shown: Boolean) = appVm.reportDafShown(tabId, shown)
 
+    /** Whether the tab showed its tractate as its scan, which it opens so again (Pardes desktop's scanView). */
+    val scanShown: Boolean get() = appVm.scanShownOf(tabId)
+
+    /** The tab shows its tractate as its scan, or not. */
+    fun reportScanShown(shown: Boolean) = appVm.reportScanShown(tabId, shown)
+
     /** A query run in this search tab, in [scope] and [globalExtended]: the tab title follows it and it goes into the history. */
     fun reportSearchQuery(query: String, scope: SearchScope = SearchScope.Global, globalExtended: Boolean = false) =
         appVm.reportSearchQuery(tabId, query, scope, globalExtended)

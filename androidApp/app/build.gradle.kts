@@ -119,7 +119,8 @@ val syncDesktopReader by tasks.registering(Sync::class) {
 // Pardes desktop's daf view (צורת הדף) that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): a tractate's
 // layout file and its folder (DafLayout), each amud set into its runs of lines at a size (DafSetting), the index of a
 // tractate's amudim (DafIndex), the reviews' files the layouts' folder reads (DafReview), an amud's words tied to the
-// library (DafAmudLinks) with the Gemara's words a dibbur quotes (DafLemmas), and the amudim two a row (DafSpreads).
+// library (DafAmudLinks) with the Gemara's words a dibbur quotes (DafLemmas), the amudim two a row (DafSpreads), and
+// the names of the scans' files read as the tractates they hold (ScanNames).
 // The columns they name from desktop files Android does not build are in .../android/daf/DafColumns.kt; the amud's
 // drawing (DafPage, a finger's gestures), its links' marks, their download and their view are Android variants in
 // src/androidMain/.../android/daf.
@@ -133,6 +134,7 @@ val syncDesktopDaf by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafAmudLinks.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLemmas.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSpreads.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/ScanNames.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopDaf"))

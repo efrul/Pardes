@@ -17,6 +17,7 @@ import io.github.kdroidfilter.seforimapp.android.search.SemanticSearchSupport
 import io.github.kdroidfilter.seforimapp.android.ui.search.SearchFeedbackSink
 import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedbackStore
 import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafScans
 import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
 import io.github.kdroidfilter.seforimapp.features.pdf.PdfBookStore
@@ -83,6 +84,9 @@ class ZayitApplication : Application() {
 
     /** Pardes desktop's PDF books: the user's folders of PDFs and their books, in the user database (PdfBookStore). */
     val pdfBookStore: PdfBookStore by lazy { PdfBookStore(this, userData.db) }
+
+    /** Pardes desktop's scans of the Talmud's tractates: the folder of scans the user picked, and each tractate's file. */
+    val dafScans: DafScans by lazy { DafScans(this) }
 
     private val _mediaChanges = MutableStateFlow(0)
 

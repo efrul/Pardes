@@ -389,10 +389,11 @@ private fun PdfBar(
  * The pages one under the other, or two side by side with [spreads], as wide as the daf's zoom says (two, half of it
  * each; a size, whatever the view's width), centered and scrolled sideways past it, their fit told for the tab
  * [tabId]. A pinch zooms them as a picture while the fingers move, about the point between them, and sets the zoom
- * when they are lifted.
+ * when they are lifted. The pages [count] from the file's page [first], each under its [title] when one is given (a
+ * tractate's scan, DafScanView).
  */
 @Composable
-private fun PdfPages(
+internal fun PdfPages(
     reader: PdfiumReader,
     listState: LazyListState,
     spreads: Boolean,
@@ -400,6 +401,9 @@ private fun PdfPages(
     colors: androidx.compose.ui.graphics.ColorFilter?,
     marks: Map<Int, List<PageMark>>,
     prefs: AppPrefs,
+    title: ((page: Int) -> String)? = null,
+    first: Int = 0,
+    count: Int = reader.pageCount,
 ) {
     val zoom by prefs.dafZoom.collectAsState()
     val wideZoom by prefs.dafZoomWide.collectAsState()
@@ -408,11 +412,12 @@ private fun PdfPages(
     var pinch by remember { mutableFloatStateOf(1f) }
     var pinchAt by remember { mutableStateOf(Offset.Zero) }
     // A page's height over its width, for a whole page in the view (request 63 of stage 3)
-    val aspect = reader.pageSize(0)?.let { (width, height) -> height / width }
+    val aspect = reader.pageSize(first)?.let { (width, height) -> height / width }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val share = if (spreads) spreadPageWidth(maxWidth) else maxWidth
         val columns = if (spreads) 2 else 1
-        val fit = pageFit(share.value, maxHeight.value, aspect, columns, around = (PAGE_GAP * 2).value)
+        val titled = if (title != null) PAGE_TITLE_HEIGHT else 0.dp
+        val fit = pageFit(share.value, maxHeight.value, aspect, columns, around = (titled + PAGE_GAP * 2).value)
         SideEffect { PageFits.show(tabId, fit) }
         DisposableEffect(tabId) { onDispose { PageFits.show(tabId, null) } }
         LaunchedEffect(Unit) { if (!prefs.hasDafZoom()) prefs.setDafZoom(fit.width) }
@@ -475,7 +480,7 @@ private fun PdfPages(
                         )
                 }.horizontalScroll(hScroll),
         ) {
-            PdfPageList(reader, listState, pageWidth, listWidth, spreads, colors, marks)
+            PdfPageList(reader, listState, pageWidth, listWidth, spreads, colors, marks, title = title, first = first, count = count)
         }
     }
 }

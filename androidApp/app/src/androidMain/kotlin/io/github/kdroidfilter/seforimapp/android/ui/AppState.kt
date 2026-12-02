@@ -142,6 +142,8 @@ data class TabState(
     val searchAnchorId: Long = -1L,
     /** Pardes desktop's dafView: the tab's tractate shown as its Vilna page, reopened so. */
     val dafShown: Boolean = false,
+    /** Pardes desktop's scanView: the tab's tractate shown as its scan, reopened so. */
+    val scanShown: Boolean = false,
 )
 
 /** Full-screen routes that sit above the tabbed browser (the desktop opens these as windows). */
@@ -626,6 +628,20 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
         val old = tabStates[tabId] ?: TabState()
         if (old.dafShown == shown) return
         tabStates[tabId] = old.copy(dafShown = shown)
+        changed()
+    }
+
+    /** Whether the book tab [tabId] shows its tractate as its scan (Pardes desktop: each tab keeps its own view). */
+    fun scanShownOf(tabId: String): Boolean = tabStates[tabId]?.scanShown == true
+
+    /** The book tab [tabId] shows its tractate as its scan, or not: kept for the session and for reopening it. */
+    fun reportScanShown(
+        tabId: String,
+        shown: Boolean,
+    ) {
+        val old = tabStates[tabId] ?: TabState()
+        if (old.scanShown == shown) return
+        tabStates[tabId] = old.copy(scanShown = shown)
         changed()
     }
 

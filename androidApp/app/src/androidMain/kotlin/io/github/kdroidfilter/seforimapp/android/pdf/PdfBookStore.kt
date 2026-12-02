@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Immutable
+import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.db.Pdf_book
 import io.github.kdroidfilter.seforimapp.db.UserSettingsDb
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
@@ -195,8 +196,10 @@ class PdfBookStore(
         withContext(Dispatchers.IO) { queries.updatePlace(place.page.toLong(), place.offset.toLong(), place.zoom.toDouble(), id) }
     }
 
-    // A folder's permission given back; no two folders of the list are one tree (addFolder adds none twice)
+    // A folder's permission given back; no two folders of the list are one tree (addFolder adds none twice), but the folder
+    // of the tractates' scans may be this one too, whose permission it keeps
     private fun release(tree: Uri) {
+        if ((context.applicationContext as? ZayitApplication)?.dafScans?.folder?.value == tree.toString()) return
         runCatching { context.contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     }
 

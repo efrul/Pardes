@@ -327,8 +327,9 @@ internal fun Context.takeReadGrants(uris: Collection<Uri>) {
 
 /**
  * Gives back what [takeReadGrants] took: each document's grant and, for a document of a picked folder, the folder's. Not
- * the grant of a folder of the user's PDF books, which the app keeps (PdfBookStore): a grant is one per folder, and that
- * folder picked for an install or an update gave it back, and its books were gone. Blocking.
+ * the grant of a folder the app keeps, one of the user's PDF books' (PdfBookStore) or the folder of the tractates' scans
+ * (DafScans): a grant is one per folder, and that folder picked for an install or an update gave it back, and its books
+ * were gone. Blocking.
  */
 internal fun Context.releaseReadGrants(uris: Collection<Uri>) {
     val grants = uris.flatMapTo(LinkedHashSet<Uri>()) { uri ->
@@ -338,6 +339,7 @@ internal fun Context.releaseReadGrants(uris: Collection<Uri>) {
         }.getOrNull()
         listOfNotNull(uri, tree)
     }
-    val kept = (applicationContext as? ZayitApplication)?.pdfBookStore?.trees().orEmpty()
+    val app = applicationContext as? ZayitApplication
+    val kept = app?.pdfBookStore?.trees().orEmpty() + listOfNotNull(app?.dafScans?.folder?.value?.let(Uri::parse))
     (grants - kept).forEach { runCatching { contentResolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
 }
