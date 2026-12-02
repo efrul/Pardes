@@ -353,7 +353,7 @@ private var siddurInLibrary: Pair<SeforimRepository, Boolean>? = null
 
 /** Desktop: the screen stays awake while the siddur is shown (the General setting, on by default). */
 @Composable
-private fun KeepScreenOn() {
+internal fun KeepScreenOn() {
     val view = LocalView.current
     val app = view.context.applicationContext as ZayitApplication
     val keepOn by app.prefs.keepScreenOn.collectAsState()

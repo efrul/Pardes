@@ -212,6 +212,16 @@ class AppPrefs(context: Context) {
     private val _siddurBeitAvel = MutableStateFlow(sp.getBoolean(KEY_SIDDUR_BEIT_AVEL, false))
     val siddurBeitAvel: StateFlow<Boolean> = _siddurBeitAvel.asStateFlow()
 
+    // Desktop siddur_israeli_prayer_custom: the custom of the State of Israel's days in Iyar (an IsraeliPrayerCustom's
+    // name), which the open siddur asks on those days
+    private val _siddurIsraeliPrayerCustom = MutableStateFlow(sp.getString(KEY_SIDDUR_ISRAELI_PRAYER_CUSTOM, "").orEmpty())
+    val siddurIsraeliPrayerCustom: StateFlow<String> = _siddurIsraeliPrayerCustom.asStateFlow()
+
+    // Desktop open_siddur: the open smart siddur is experimental, shown once turned on (Settings › כללי); until then the
+    // tools' siddur is the library's (SiddurTool)
+    private val _openSiddur = MutableStateFlow(sp.getBoolean(KEY_OPEN_SIDDUR, false))
+    val openSiddur: StateFlow<Boolean> = _openSiddur.asStateFlow()
+
     var firstName: String
         get() = sp.getString(KEY_FIRST_NAME, "").orEmpty()
         set(v) = sp.edit().putString(KEY_FIRST_NAME, v.takeIf { it.isNotBlank() }.orEmpty()).apply()
@@ -490,6 +500,16 @@ class AppPrefs(context: Context) {
         sp.edit().putBoolean(KEY_SIDDUR_BEIT_AVEL, value).apply()
     }
 
+    fun setSiddurIsraeliPrayerCustom(value: String) {
+        _siddurIsraeliPrayerCustom.value = value
+        sp.edit().putString(KEY_SIDDUR_ISRAELI_PRAYER_CUSTOM, value).apply()
+    }
+
+    fun setOpenSiddur(enabled: Boolean) {
+        _openSiddur.value = enabled
+        sp.edit().putBoolean(KEY_OPEN_SIDDUR, enabled).apply()
+    }
+
     fun setOnboardingFinished(done: Boolean) {
         _onboardingFinished.value = done
         sp.edit().putBoolean(KEY_ONBOARDING, done).apply()
@@ -535,6 +555,8 @@ class AppPrefs(context: Context) {
         _siddurNusach.value = null
         _siddurMinyan.value = true
         _siddurBeitAvel.value = false
+        _siddurIsraeliPrayerCustom.value = ""
+        _openSiddur.value = false
         _onboardingFinished.value = false
     }
 
@@ -623,6 +645,8 @@ class AppPrefs(context: Context) {
         private const val KEY_SIDDUR_NUSACH = "siddur_nusach"
         private const val KEY_SIDDUR_MINYAN = "siddur_minyan"
         private const val KEY_SIDDUR_BEIT_AVEL = "siddur_beit_avel"
+        private const val KEY_SIDDUR_ISRAELI_PRAYER_CUSTOM = "siddur_israeli_prayer_custom"
+        private const val KEY_OPEN_SIDDUR = "open_siddur"
         private const val KEY_HOME_WIDGETS_LAYOUT = "home_widgets_layout"
         private const val HOME_WIDGET_SETTINGS_PREFIX = "home_widget."
 
@@ -654,8 +678,9 @@ class AppPrefs(context: Context) {
             KEY_TEXT_SIZE, KEY_LINE_HEIGHT, KEY_MAX_COMMENTATORS, KEY_CLOSE_TREE, KEY_PERSIST_SESSION, KEY_SCREEN_ON,
             KEY_FONT_BOOK, KEY_FONT_COMMENTARY, KEY_FONT_TARGUM, KEY_FONT_SOURCE, KEY_FONT_DAF_GEMARA, KEY_FONT_DAF_COMMENTARY,
             KEY_DAF_ZOOM, KEY_DAF_ZOOM_WIDE, KEY_PAGE_SPREADS, KEY_COUNTRY, KEY_CITY, KEY_FIRST_NAME,
-            KEY_LAST_NAME, KEY_SIDDUR_NUSACH, KEY_SIDDUR_MINYAN, KEY_SIDDUR_BEIT_AVEL, KEY_COMMUNITY, KEY_THEME, KEY_ACCENT,
-            KEY_HOME_WIDGETS_LAYOUT, KEY_WALLPAPER, KEY_HOME_LOGO, KEY_COMPACT_RAILS,
+            KEY_LAST_NAME, KEY_SIDDUR_NUSACH, KEY_SIDDUR_MINYAN, KEY_SIDDUR_BEIT_AVEL, KEY_SIDDUR_ISRAELI_PRAYER_CUSTOM,
+            KEY_OPEN_SIDDUR, KEY_COMMUNITY, KEY_THEME, KEY_ACCENT, KEY_HOME_WIDGETS_LAYOUT, KEY_WALLPAPER, KEY_HOME_LOGO,
+            KEY_COMPACT_RAILS,
         )
 
         /**
@@ -671,7 +696,7 @@ class AppPrefs(context: Context) {
         private val INT_KEYS = setOf(KEY_MAX_COMMENTATORS)
         private val BOOLEAN_KEYS = setOf(
             KEY_CLOSE_TREE, KEY_PERSIST_SESSION, KEY_SCREEN_ON, KEY_SIDDUR_MINYAN, KEY_SIDDUR_BEIT_AVEL, KEY_WALLPAPER, KEY_HOME_LOGO,
-            KEY_COMPACT_RAILS, KEY_DAF_ZOOM_WIDE, KEY_PAGE_SPREADS,
+            KEY_COMPACT_RAILS, KEY_DAF_ZOOM_WIDE, KEY_PAGE_SPREADS, KEY_OPEN_SIDDUR,
         )
 
         private fun isPortableKey(key: String): Boolean = key in PORTABLE_KEYS || key.startsWith(HOME_WIDGET_SETTINGS_PREFIX)

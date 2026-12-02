@@ -125,6 +125,13 @@ private val libraryCredits = listOf(
         "Copyright Square, Inc.; Touchlab; The JSpecify Authors; The Guava Authors",
         listOf(Docs.apache),
     ),
+    Credit(
+        "SeforimOpenSiddur",
+        "Ariel Daniely; Copyright (C) 2025 Elie Gambache",
+        listOf(Docs.pardes, LicenceDoc("הפרויקט", url = "https://github.com/arieldaniely/SeforimOpenSiddur")),
+        "המנוע של הסידור החכם (הגדרות › כללי), של אריאל דניאלי, שבונה את תפילות היום מהסידורים שבספרייה. הוא נבנה מהקוד " +
+            "הפתוח של זית, ורישיונו הוא של זית: AGPL v3 עם תנאי 7ב.",
+    ),
 )
 
 private val iconCredits = listOf(
@@ -230,6 +237,18 @@ private val dataCredits = listOf(
         "Copyright (c) 2026, hebcal",
         listOf(LicenceDoc("BSD 2-Clause (hebcal)", raw = R.raw.limud_notice)),
         "לוחות \"לימוד יומי\" וחלוקת העליות של שניים מקרא.",
+    ),
+    Credit(
+        "Amud",
+        "Amud contributors",
+        listOf(bundled("GNU GPL v3 (Amud)", "Amud-GPL-3.0.txt"), LicenceDoc("הפרויקט", url = "https://github.com/Nt-f/amud")),
+        "התנאים של פסקאות הסידור החכם (מתי כל פסקה נאמרת) לקוחים מהתיוגים של Amud.",
+    ),
+    Credit(
+        "Hebcal Leyning",
+        "Copyright (c) 2020, hebcal",
+        listOf(bundled("BSD 2-Clause (Hebcal Leyning)", "Hebcal-Leyning-LICENSE.txt")),
+        "טבלת הקריאות של הסידור החכם (קריאת התורה, ההפטרות והמגילות) נוצרה מנתוני Hebcal Leyning.",
     ),
 )
 

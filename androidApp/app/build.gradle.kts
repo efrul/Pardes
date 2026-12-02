@@ -138,6 +138,24 @@ val syncDesktopDaf by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/desktopDaf"))
 }
 
+// Pardes desktop's open smart siddur (addons/siddur/open, built on siddur-open, SeforimOpenSiddur's engine by Ariel Daniely):
+// the engine as Pardes copies it (siddur-open/, its README) and the library's own siddurim read as its sources
+// (LibrarySiddurSource), unchanged. Its screen is drawn again in src/androidMain/.../android/siddur, with the Android
+// variants of the engine's two files that call Java newer than Android 8 (AmudAnnotations: java.util.HexFormat;
+// CorpusSections: List.removeLast).
+val syncDesktopSiddur by tasks.registering(Sync::class) {
+    from(rootDir.resolve("../siddur-open/src/main/kotlin")) {
+        exclude(
+            "io/github/kdroidfilter/seforimapp/siddur/AmudAnnotations.kt",
+            "io/github/kdroidfilter/seforimapp/siddur/CorpusSections.kt",
+        )
+    }
+    from(rootDir.resolve("../SeforimApp/addons/siddur/open/kotlin")) {
+        include("io/github/kdroidfilter/seforimapp/features/siddur/LibrarySiddurSource.kt")
+    }
+    into(layout.buildDirectory.dir("generated/desktopSiddur"))
+}
+
 // Pardes desktop's Home files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the daily study plans'
 // store (core/study/StudyPlanStore) and the reckoning of their parts (features/home/widgets/study: StudyParts, StudyBooks,
 // StudyPeriods). Their card and editor are drawn again in src/androidMain/.../android/ui/home/widgets.
@@ -240,6 +258,8 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLayoutsTest.kt",
         )
     }
+    // The open siddur's engine's own tests (siddur-open/src/jvmTest), on its Android variants too (syncDesktopSiddur)
+    from(rootDir.resolve("../siddur-open/src/jvmTest/kotlin"))
     into(layout.buildDirectory.dir("generated/desktopSemanticTests"))
 }
 
@@ -313,6 +333,8 @@ kotlin {
             // Desktop's study plans' store and parts (see syncDesktopHome).
             kotlin.srcDir(syncDesktopHome)
             kotlin.srcDir(syncDesktopDaf)
+            // The open smart siddur's engine and its source of the library (see syncDesktopSiddur)
+            kotlin.srcDir(syncDesktopSiddur)
             // Desktop icons (the search telescope).
             kotlin.srcDir(desktopRoot.resolve("icons/src/commonMain/kotlin"))
             dependencies {
@@ -416,6 +438,8 @@ android {
     sourceSets["main"].res.srcDirs("src/androidMain/res")
     // hallucination_blacklist.tsv, read by LuceneSearchEngine as a class-path resource.
     sourceSets["main"].resources.srcDirs(seforimLibrary.resolve("search/src/jvmMain/resources"))
+    // open-siddur/: the open siddur's annotations and readings, read by its engine as class-path resources
+    sourceSets["main"].resources.srcDirs(desktopRoot.resolve("siddur-open/src/jvmMain/resources"))
     // The JVM unit tests' resources: desktop's fixtures its synced tests read (syncDesktopTestResources)
     sourceSets["test"].resources.srcDirs(layout.buildDirectory.dir("generated/desktopTestResources"))
     // licenses/: the third-party licence texts of Settings › רישיונות (the copied ones are added by licenceAssets below).
@@ -486,9 +510,10 @@ tasks.matching { it.name.endsWith("UnitTestJavaRes") }.configureEach { dependsOn
 
 /**
  * The licence texts copied into the APK's assets/licenses rather than kept twice in the repository: the repository's
- * LICENSE (AGPL-3.0 with Zayit's §7b terms, word for word), Lucene's LICENSE.txt and NOTICE.txt (lucene-android), and
- * the semantic search model's notice (semantic-model/NOTICE.md: Dicta's model under CC BY 4.0, which every copy of the
- * model carries too, as pardes-model/NOTICE.md).
+ * LICENSE (AGPL-3.0 with Zayit's §7b terms, word for word), Lucene's LICENSE.txt and NOTICE.txt (lucene-android), the
+ * semantic search model's notice (semantic-model/NOTICE.md: Dicta's model under CC BY 4.0, which every copy of the
+ * model carries too, as pardes-model/NOTICE.md), and the open siddur's data's two (siddur-open/COPYING.AMUD, GPL v3 of
+ * Amud's annotations, and COPYING.HEBCAL, BSD 2-Clause of Hebcal's readings; its code's LICENSE is the repository's).
  */
 abstract class LicenceAssets : DefaultTask() {
     @get:InputFile
@@ -507,6 +532,14 @@ abstract class LicenceAssets : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val modelNotice: RegularFileProperty
 
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val amudLicence: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val hebcalLicence: RegularFileProperty
+
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
@@ -519,6 +552,8 @@ abstract class LicenceAssets : DefaultTask() {
         luceneLicence.get().asFile.copyTo(dir.resolve("Lucene-LICENSE.txt"))
         luceneNotice.get().asFile.copyTo(dir.resolve("Lucene-NOTICE.txt"))
         modelNotice.get().asFile.copyTo(dir.resolve("Pardes-model-NOTICE.md"))
+        amudLicence.get().asFile.copyTo(dir.resolve("Amud-GPL-3.0.txt"))
+        hebcalLicence.get().asFile.copyTo(dir.resolve("Hebcal-Leyning-LICENSE.txt"))
     }
 }
 
@@ -563,6 +598,8 @@ androidComponents {
             luceneLicence.set(rootDir.resolve("lucene-android/LICENSE.txt"))
             luceneNotice.set(rootDir.resolve("lucene-android/NOTICE.txt"))
             modelNotice.set(desktopRoot.resolve("semantic-model/NOTICE.md"))
+            amudLicence.set(desktopRoot.resolve("siddur-open/COPYING.AMUD"))
+            hebcalLicence.set(desktopRoot.resolve("siddur-open/COPYING.HEBCAL"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(licenceAssets, LicenceAssets::outputDir)
         val desktopTexts = tasks.register<DesktopTextAssets>("${variant.name}DesktopTextAssets") {

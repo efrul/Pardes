@@ -103,6 +103,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.WideBreakpoint
 import io.github.kdroidfilter.seforimapp.android.ui.shell.WindowBackScope
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.siddur.OpenSiddurScreen
 import io.github.kdroidfilter.seforimapp.features.zmanim.data.worldPlaces
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import kotlinx.coroutines.Dispatchers
@@ -367,7 +368,11 @@ internal fun ToolContent(
     onBack: () -> Unit,
 ) {
     when (tool) {
-        ToolKind.Siddur -> SiddurTool(onBack)
+        ToolKind.Siddur -> {
+            // Pardes desktop's open smart siddur once turned on (Settings › כללי), until then the library's
+            val open by rememberToolsState().app.prefs.openSiddur.collectAsState()
+            if (open) OpenSiddurScreen(onBack) else SiddurTool(onBack)
+        }
         ToolKind.HebrewCalendar -> HebrewCalendarTool(onBack)
         ToolKind.Dictionary -> DictionaryTool(onBack)
         ToolKind.DailyStudy -> DailyStudyTool(onBack)

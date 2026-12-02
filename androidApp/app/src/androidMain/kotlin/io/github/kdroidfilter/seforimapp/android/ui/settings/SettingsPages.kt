@@ -78,8 +78,9 @@ internal fun appVersion(context: Context): String = runCatching {
 // ---------------------------------------------------------------- כללי
 
 /**
- * Desktop GeneralSettingsScreen: the app header (with the update banner), then the three checkbox cards; and, Android
- * only, whether to look for a newer Pardes at every start (desktop always does).
+ * Desktop GeneralSettingsScreen: the app header (with the update banner), then the three checkbox cards and the open
+ * smart siddur's (Pardes desktop's OpenSiddurCard); and, Android only, whether to look for a newer Pardes at every start
+ * (desktop always does).
  */
 @Composable
 internal fun GeneralSettings(wide: Boolean) {
@@ -87,6 +88,7 @@ internal fun GeneralSettings(wide: Boolean) {
     val closeTree by prefs.closeTreeOnOpen.collectAsState()
     val persist by prefs.persistSession.collectAsState()
     val keepOn by prefs.keepScreenOn.collectAsState()
+    val openSiddur by prefs.openSiddur.collectAsState()
     val updateCheck by prefs.appUpdateCheck.collectAsState()
     val context = LocalContext.current
     val canUpdate = remember(context) { AppUpdater.get(context).canUpdate }
@@ -109,6 +111,15 @@ internal fun GeneralSettings(wide: Boolean) {
             "כאשר אפשרות זו מופעלת, המסך לא ייכבה ולא ייכנס למצב שינה כל עוד ספר פתוח בלשונית הנוכחית והחלון פעיל.",
             keepOn,
             prefs::setKeepScreenOn,
+        )
+        // Pardes desktop's settings_open_siddur and settings_open_siddur_description, but for where it opens from
+        SettingCheckCard(
+            "סידור חכם (ניסיוני)",
+            "סידור שמציג את תפילות היום לפי הנוסח, הלוח והמקום, מתוך הסידורים שבספרייה. הוא נפתח מהכלים ומווידג׳ט הלוח, " +
+                "במקום הסידור של הספרייה. הסידור ניסיוני: הכיסוי שלו חלקי וייתכנו בו טעויות, ואין לסמוך עליו לבדו. הוא בנוי על " +
+                "המנוע הפתוח SeforimOpenSiddur של אריאל דניאלי, עם תיוגים מ־Amud וטבלת קריאות מ־Hebcal.",
+            openSiddur,
+            prefs::setOpenSiddur,
         )
         if (canUpdate) SettingCheckCard(AppUpdateStrings.autoCheckTitle, AppUpdateStrings.autoCheckDescription, updateCheck, prefs::setAppUpdateCheck)
     }
