@@ -390,7 +390,9 @@ class SearchViewModel(
     }
 
     init {
-        viewModelScope.launch {
+        // Dispatched, not run at once: with the index known at once it searched before the fields below this block were
+        // set (shownSource), and the tab closed the app
+        viewModelScope.launch(Dispatchers.Main) {
             val ready = runCatching { service.isTextSearchAvailable() }.getOrDefault(false)
             _state.update { it.copy(availability = if (ready) SearchAvailability.Ready else SearchAvailability.IndexMissing) }
             if (ready && _state.value.query.isNotBlank()) {
@@ -923,6 +925,12 @@ class SearchViewModel(
         val marks = marksBeforeBook
         marksBeforeBook = null
         val saved = beforeBook ?: run {
+            // Pardes desktop (a8d625e1): a book checked alone in the tree of books, its screen one book's, comes back by
+            // its check taken off, as desktop's clearBookFilter takes the marks' books, the bar told
+            if (marks == null && _state.value.bookFilterIds.isEmpty()) {
+                viewModelScope.launch { mark { m, _ -> m.copy(books = emptySet()) } }
+                return
+            }
             // Without kept results (a search cut short): drop the book filter, one search
             _state.update { it.copy(bookFilterIds = emptySet(), pickedTabs = marks?.first.orEmpty(), selectedCategoryIds = marks?.second.orEmpty()) }
             clearScopeIfNoFilter()

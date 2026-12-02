@@ -291,9 +291,11 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
     val activeFind = if (findOpen && findText.trim().length >= 2) findText else ""
 
     // Narrowed to a book ("more from it"), or searched in one from the start (the bar's book or TOC scope): every
-    // passage shows
-    val inBook = state.bookFilterIds.isNotEmpty()
-    val oneBook = inBook || state.scopeBook != null || state.scopeTocId != null
+    // passage shows. Pardes desktop (a8d625e1): one book checked alone in the tree of books too, the bar's book counting
+    // only with nothing marked; a book checked with other places is a list of theirs too, shown as ever
+    val inBook = state.bookFilterIds.isNotEmpty() || (state.treeBookIds.size == 1 && state.selectedCategoryIds.isEmpty())
+    val noMarks = state.treeBookIds.isEmpty() && state.selectedCategoryIds.isEmpty()
+    val oneBook = inBook || (state.scopeBook != null && noMarks) || state.scopeTocId != null
     val listItems = remember(state.results, state.bookCounts, oneBook) { flattenResults(state.results, state.bookCounts, oneBook) }
     val lineToItemIndex = remember(listItems) { HashMap<Long, Int>().apply { listItems.forEachIndexed { i, item -> put(item.hit.lineId, i) } } }
 
@@ -578,7 +580,7 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                     if (state.availability == SearchAvailability.Ready) {
                         // A phone's switch of the area at the status line's end, while the search has something in it
                         val areaSwitch = (areaAsked to app.prefs::setSearchAreaShown).takeIf { !wide && areaHas }
-                        StatusRow(state, oneBook, wide, compact, vm, areaSwitch)
+                        StatusRow(state, oneBook, wide, compact, vm, areaSwitch, inBook = inBook)
                     }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
@@ -809,6 +811,7 @@ private fun StatusRow(
     compact: Boolean,
     vm: SearchViewModel,
     areaSwitch: Pair<Boolean, (Boolean) -> Unit>? = null,
+    inBook: Boolean = false,
 ) {
     val c = Zayit.colors
     val loaded = maxOf(state.progressCurrent, state.results.size)
@@ -817,10 +820,11 @@ private fun StatusRow(
         // In one book, in an author's books, or in a category or the picked books and categories, where it searched: no
         // choice of the library's base books there (a category's own base books instead, Pardes desktop). Desktop 0.6.5
         // still offers it in an author's books, which are all searched whatever is chosen
-        val scopeName = if (oneBook) {
-            state.scopeBook?.title ?: state.results.firstOrNull()?.bookTitle
-        } else {
-            state.scopeAuthorName?.let { "ספרי $it" } ?: state.scopeLabel
+        val scopeName = when {
+            // Pardes desktop: the book checked alone, its results' (the bar's book may be another's)
+            inBook -> state.results.firstOrNull()?.bookTitle ?: state.scopeBook?.title
+            oneBook -> state.scopeBook?.title ?: state.results.firstOrNull()?.bookTitle
+            else -> state.scopeAuthorName?.let { "ספרי $it" } ?: state.scopeLabel
         }
         if (state.isLoading) {
             SearchStatusLine(scopeName, total, true, state.globalExtended, state.baseBooksHadNoResults, wide, compact, vm::setGlobalExtended, Modifier.padding(end = 12.dp))
