@@ -125,6 +125,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFont
 import io.github.kdroidfilter.seforimapp.catalog.CatalogPresets
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
 import io.github.kdroidfilter.seforimapp.core.hasPunctuation
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedRange
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedSelection
 import io.github.kdroidfilter.seforimapp.features.pdf.PageFits
 import io.github.kdroidfilter.seforimapp.features.pdf.ZOOM_LEVEL_SLACK
 import io.github.kdroidfilter.seforimapp.features.pdf.ZOOM_ONE_WIDTH

@@ -109,6 +109,7 @@ class ZayitApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         SemanticSearchSupport.init(this)
         // The fonts the user added (Pardes desktop's UserFonts), before a setting that names one is read
         UserFonts.shared(this)
@@ -189,8 +190,15 @@ class ZayitApplication : Application() {
         override fun onActivityDestroyed(activity: Activity) = Unit
     }
 
-    private companion object {
-        val CARD_GONE_ACTIONS = setOf(
+    companion object {
+        /**
+         * The app, for desktop's code that Android compiles as it is and that reaches what desktop has without a context
+         * (its databases folder, its resources): Android's side of it is in android/desktop/.
+         */
+        lateinit var instance: ZayitApplication
+            private set
+
+        private val CARD_GONE_ACTIONS = setOf(
             Intent.ACTION_MEDIA_EJECT,
             Intent.ACTION_MEDIA_UNMOUNTED,
             Intent.ACTION_MEDIA_BAD_REMOVAL,

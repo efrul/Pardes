@@ -28,7 +28,6 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.security.MessageDigest
-import java.util.HexFormat
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
 
@@ -358,7 +357,8 @@ class DafDownloads(
                     digest.update(buffer, 0, read)
                 }
             }
-            return HexFormat.of().formatHex(digest.digest())
+            // Kotlin's hex, not Java 17's HexFormat, which Android has only from 14: Pardes for Android compiles this file
+            return digest.digest().toHexString()
         }
     }
 }

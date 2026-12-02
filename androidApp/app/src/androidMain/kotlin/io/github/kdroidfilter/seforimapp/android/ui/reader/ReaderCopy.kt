@@ -1,6 +1,6 @@
 package io.github.kdroidfilter.seforimapp.android.ui.reader
 
-import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.LocatedRange
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedRange
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import io.github.kdroidfilter.seforimlibrary.core.text.HebrewTextUtils

@@ -190,5 +190,6 @@ private const val MIN_QUERY = 2
 // The comments read at a time, as the find reads the Gemara's lines
 private const val CHUNK = 500
 
-// A commentary's lines found by meaning, as many as the Gemara's (BookContentView's SMART_FIND_LIMIT)
-private const val MEANING_LIMIT = 60
+// A commentary's lines found by meaning, as many as the Gemara's (BookContentView's SMART_FIND_LIMIT); a commentator's
+// on a book's own pages too (BookDafFind)
+internal const val MEANING_LIMIT = 60

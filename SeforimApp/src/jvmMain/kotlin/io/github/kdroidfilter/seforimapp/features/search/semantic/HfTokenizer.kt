@@ -160,7 +160,8 @@ class HfTokenizer private constructor(
             require(model.getString("type") == "WordPiece") { "Unsupported tokenizer model: ${model.getString("type")}" }
             val vocabObj = model.getJSONObject("vocab")
             val vocab = HashMap<String, Int>(vocabObj.length() * 2)
-            for (key in vocabObj.keySet()) vocab[key] = vocabObj.getInt(key)
+            // keys(), not keySet(), which Android's org.json hides (Pardes for Android compiles this file)
+            for (key in vocabObj.keys()) vocab[key] = vocabObj.getInt(key)
             val unk = model.optString("unk_token", "[UNK]")
             val unkId = requireNotNull(vocab[unk]) { "No id for the unknown token $unk" }
 
@@ -294,17 +295,27 @@ class HfTokenizer private constructor(
             return prefix.toIntArray() to suffix.toIntArray()
         }
 
-        // Oniguruma (the tokenizers library's regex engine) matches \d and \s on Unicode, as Java does with
-        // UNICODE_CHARACTER_CLASS; its \w is Letter|Mark|Decimal_Number|Connector_Punctuation, where Java's also takes
+        // Oniguruma (the tokenizers library's regex engine) matches \w, \d and \s on Unicode: each is spelled out as its set
+        // ([onigClasses]), the same on the JVM and on Android, whose ICU refuses UNICODE_CHARACTER_CLASS (Pardes for
+        // Android compiles this file). Its \w is Letter|Mark|Decimal_Number|Connector_Punctuation, where Java's also takes
         // the joiners (U+200C, U+200D: "וי" + ZWJ + "ראו" would be one unknown word instead of three pieces)
-        private fun compile(regex: String): Pattern = Pattern.compile(onigWordClass(regex), Pattern.UNICODE_CHARACTER_CLASS)
+        private fun compile(regex: String): Pattern = Pattern.compile(onigClasses(regex))
 
         private const val ONIG_WORD = "\\p{L}\\p{M}\\p{Nd}\\p{Pc}"
 
+        // Its \s: White_Space, the separators (Z) and the controls 9 to D and 85; its \d: the decimal digits
+        private const val ONIG_SPACE = "\\t\\n\\u000B\\f\\r\\u0020\\u0085\\p{Z}"
+        private const val ONIG_DIGIT = "\\p{Nd}"
+
+        private val ONIG_CLASSES = mapOf('w' to ONIG_WORD, 's' to ONIG_SPACE, 'd' to ONIG_DIGIT)
+
         private val MARKS = setOf(Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK)
 
-        /** [regex] with each `\w` spelled as Oniguruma's: bare inside a character class, bracketed outside. */
-        internal fun onigWordClass(regex: String): String {
+        /**
+         * [regex] with each `\w`, `\s` and `\d` spelled as Oniguruma's: bare inside a character class, bracketed outside;
+         * its negation (`\W`, `\S`, `\D`) as the negated set, nested inside a class.
+         */
+        internal fun onigClasses(regex: String): String {
             val sb = StringBuilder(regex.length)
             var inClass = 0
             var i = 0
@@ -313,7 +324,13 @@ class HfTokenizer private constructor(
                 when {
                     c == '\\' && i + 1 < regex.length -> {
                         val next = regex[i + 1]
-                        if (next == 'w') sb.append(if (inClass > 0) ONIG_WORD else "[$ONIG_WORD]") else sb.append(c).append(next)
+                        val set = ONIG_CLASSES[next]
+                        val negated = ONIG_CLASSES[next.lowercaseChar()].takeIf { next.isUpperCase() }
+                        when {
+                            set != null -> sb.append(if (inClass > 0) set else "[$set]")
+                            negated != null -> sb.append("[^$negated]")
+                            else -> sb.append(c).append(next)
+                        }
                         i += 2
                         continue
                     }

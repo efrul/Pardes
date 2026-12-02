@@ -11,9 +11,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import com.kdroid.gematria.converter.toHebrewNumeral
+import io.github.kdroidfilter.seforim.tabs.SearchScope
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.SavedSession
-import io.github.kdroidfilter.seforimapp.android.data.SearchScope
 import io.github.kdroidfilter.seforimapp.android.data.SessionStore
 import io.github.kdroidfilter.seforimapp.android.ui.shell.WorkspaceLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.toShareLink

@@ -30,11 +30,13 @@ val syncPatchTables by tasks.registering(Sync::class) {
 // cleaner, the passages, the precedence of the earlier level, the embedding interface, the query model of one index for
 // two models (JointEmbeddingProvider), a model's passage table and its rule (PassageTable, PassagePicks), the lines
 // found by meaning alone counted into the facets (MeaningFacets), a session's list shown in part (SessionViews) and its
-// passages stopped when it closes (Refining), the pack's names and manifest fields, the release lists as read lately
-// (ReleaseLists), and the helpers they use
-// (runSuspendCatching, the bundle's part names and manifest). Their Android variants
-// (same packages and class names) are in src/androidMain/.../android/search/semantic, each with a header naming its
-// changes.
+// passages stopped when it closes (Refining), the open model's manifest, tokenizer and ONNX provider (OpenModelSpec,
+// HfTokenizer, OnnxEmbeddingProvider, with the legacy model's WordPieceTokenizer and HebrewNormalizer), the pack's names
+// and manifest fields, the pack in use, waiting and released (InstalledPack, PendingSemanticPack, SemanticPackReleases),
+// the release lists as read lately (ReleaseLists), and the helpers they use (runSuspendCatching, the bundle's part
+// names and manifest). What desktop has without a context, Android gives in src/androidMain/.../android/desktop (the
+// pending pack's folder, the connections, the user agent). The Android variants still left (same packages and class
+// names) are in src/androidMain/.../android/search/semantic, each with a header naming its changes.
 val desktopApp = rootDir.resolve("../SeforimApp/src/jvmMain/kotlin")
 val syncDesktopSemantic by tasks.registering(Sync::class) {
     from(desktopApp) {
@@ -49,7 +51,15 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/semantic/MeaningFacets.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/SessionViews.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/Refining.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/OpenModelSpec.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/HfTokenizer.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/OnnxEmbeddingProvider.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/WordPieceTokenizer.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/HebrewNormalizer.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPack.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/InstalledPack.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/PendingSemanticPack.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPackReleases.kt",
             "io/github/kdroidfilter/seforimapp/features/settings/downloads/ReleaseLists.kt",
             "io/github/kdroidfilter/seforimapp/core/coroutines/CoroutineUtils.kt",
             "io/github/kdroidfilter/seforimapp/features/onboarding/extract/BundleParts.kt",
@@ -69,9 +79,12 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
 // its loader, given the library's rows by android/search/TitleIndex.kt), the typed references (ReferenceParser,
 // ReferenceResolver), the results' snippets (RepositorySnippetSourceProvider), and the area beside the results: the
 // sources its first results link to (CommonSources) and the things its query names, one person's faces together
-// (SearchFacets). The bar's picked books and categories (ScopeItems) have an Android variant in
-// src/androidMain/.../android/search: they name Android's own SearchScope; so does the area's reading of the links
-// (CommonSourcesQueries), which reads the library through the app's connection.
+// (SearchFacets), the grades given to results (SearchFeedbackStore), the modes a search reads its text in (SearchModes:
+// the home page's choice for the next one is kept in Android's preferences, by android/desktop/SearchModeSettings.kt),
+// and where a search runs: desktop's SearchScope, of its
+// navigation module (Android's own until 2026-12-02: SessionStore reads a session saved with it). The bar's picked books
+// and categories (ScopeItems) have an Android variant in src/androidMain/.../android/search; so does the area's reading
+// of the links (CommonSourcesQueries), which reads the library through the app's connection.
 val syncDesktopSearch by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -92,7 +105,12 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/domain/reference/ReferenceParser.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/reference/ReferenceResolver.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/RepositorySnippetSourceProvider.kt",
+            "io/github/kdroidfilter/seforimapp/core/feedback/SearchFeedbackStore.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/domain/SearchModes.kt",
         )
+    }
+    from(rootDir.resolve("../navigation/src/commonMain/kotlin")) {
+        include("io/github/kdroidfilter/seforim/tabs/SearchScope.kt")
     }
     into(layout.buildDirectory.dir("generated/desktopSearch"))
 }
@@ -102,7 +120,7 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 // links Pardes adds to the texts (quotelinks, TextLinks): from the library's own links, the verses the Talmud quotes
 // (VerseQuotes, VerseLinks) and the marks of the notes (NoteLinks), and from Sefaria's data the sages' names (SageLinks),
 // with the catalog's category ids they read (CatalogPresets, in SeforimApp/src/commonMain). Their LibraryLinks has an
-// Android variant in src/androidMain/.../android/ui/reader, and Sefaria's data and its SefariaWindows in .../android/sefaria.
+// Android variant in src/androidMain/.../android/ui/reader, and Sefaria's SefariaWindows in .../android/sefaria.
 val syncDesktopReader by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -122,30 +140,54 @@ val syncDesktopReader by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/desktopReader"))
 }
 
+// Pardes desktop's Sefaria data that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): its file beside the
+// library, its topics, sages and sugyot, and a line's (SefariaData), the library's folder given by ZayitApplication. Its
+// other files have Android variants in src/androidMain/.../android/sefaria.
+val syncDesktopSefaria by tasks.registering(Sync::class) {
+    from(desktopApp) {
+        include("io/github/kdroidfilter/seforimapp/features/sefaria/SefariaData.kt")
+    }
+    into(layout.buildDirectory.dir("generated/desktopSefaria"))
+}
+
 // Pardes desktop's daf view (צורת הדף) that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): a tractate's
 // layout file and its folder (DafLayout), the index of a tractate's amudim (DafIndex), the reviews' files the layouts'
-// folder reads (DafReview), an amud's words tied to the library (DafAmudLinks) with the Gemara's words a dibbur quotes
-// (DafLemmas), the amudim two a row (DafSpreads), the names of the scans' files read as the tractates they hold
-// (ScanNames), and a book's own pages' setting: in bands (BookDafBands, BookDafBandsPage, BookDafMeasures) or around
-// the text (DafAroundSetter), their pieces and columns (BookDafPieces, BookDafLayout). Each amud's setting into its
-// runs of lines (DafSetting, measured in linear metrics), its drawing (DafPage, a finger's gestures, linear metrics),
-// its links' marks, their download, their view and a book's pages' reading and view are Android variants in
-// src/androidMain/.../android/daf.
+// folder reads (DafReview), the layouts' download (DafDownloads), an amud's words tied to the library (DafAmudLinks) with
+// the Gemara's words a dibbur quotes (DafLemmas) and a selection's place in the library (DafAnchors, LocatedSelection),
+// the amudim two a row (DafSpreads), an amud's setting into its runs of lines (DafSetting) and its drawing (DafPage, a
+// finger's gestures in TouchGesture), how it marks the tab's selection (DafSelectionMarks), the scans' files (ScanNames,
+// ScanSource), and a book's own pages: their text (BookDafSource), their setting in bands (BookDafBands,
+// BookDafBandsPage, BookDafMeasures) or around the text (DafAroundSetter), their pieces, columns and places
+// (BookDafPieces, BookDafLayout, BookDafPlaces) and the find in their commentators (BookDafFind). Where Android differs,
+// its files in src/androidMain/.../android/desktop declare desktop's names: the text's motion (DafTextMotion, animated
+// for the zoom), a scan's file (ScanFile, a document's uri), the downloads (HttpFileDownloader), and the notes', the
+// highlights' and the find's types Android has its own of. The views are Android's own drawing, in .../android/daf.
 val syncDesktopDaf by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLayout.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafIndex.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafReview.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafDownloads.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafAmudLinks.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLemmas.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafAnchors.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/LocatedSelection.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSpreads.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSetting.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafPage.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/TouchGesture.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSelectionMarks.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/ScanNames.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/ScanSource.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafSource.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafBands.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafBandsPage.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafLayout.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafMeasures.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafPieces.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafPlaces.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafFind.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafAroundSetter.kt",
         )
     }
@@ -374,6 +416,7 @@ kotlin {
             kotlin.srcDir(syncDesktopZmanim)
             // Desktop's copy of the words alone and the commentator kept from line to line (see syncDesktopReader).
             kotlin.srcDir(syncDesktopReader)
+            kotlin.srcDir(syncDesktopSefaria)
             // Desktop's study plans' store and parts (see syncDesktopHome).
             kotlin.srcDir(syncDesktopHome)
             // Desktop's tab shortcuts (see syncDesktopTabs).
@@ -403,6 +446,8 @@ kotlin {
                 // It brings kotlin-stdlib 2.4.20, kotlinx-datetime 0.8.0 and kotlinx-serialization-json 1.11.0.
                 implementation(libs.kosherkotlin)
                 implementation(libs.hebrew.numerals)
+                // The annotation desktop's files put on their scopes (@StructuredScope), for those Android compiles as they are
+                implementation(libs.structured.coroutines.annotations)
                 // Onboarding: unpacking the desktop library bundle (.tar.zst). The AAR carries the Android .so files;
                 // the default jar of zstd-jni only has desktop natives.
                 implementation("com.github.luben:zstd-jni:${libs.versions.zstd.jni.get()}@aar")

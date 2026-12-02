@@ -2,9 +2,9 @@
 // 0d6b5d0c, 17bbccad), same package and names for what it ports, word for word: a book's pages' letters, what lays
 // their units out, the page's own size where the pages follow the view's width, and the pages' scale. Android: the
 // daf's fonts, the pages' two a row and their width's fit are AppPrefs' (dafGemaraFont, dafCommentaryFont,
-// pageSpreads, bookDafWide); the book's anchors are read from the APK's assets (UnitSetter's [assets]); their fit is
-// told for the tab ([tabId]) to Android's PageFits (desktop's TellPageFit). No pointer at the pages' head (desktop's
-// pointerAtHead): their buttons always show on Android, as desktop's do in touch mode.
+// pageSpreads, bookDafWide); their fit is told for the tab ([tabId]) to Android's PageFits (desktop's TellPageFit). No
+// pointer at the pages' head (desktop's pointerAtHead): their buttons always show on Android, as desktop's do in touch
+// mode.
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import androidx.compose.runtime.Composable
@@ -110,7 +110,7 @@ internal fun rememberUnitSetter(
     // Each commentator's place, kept while the book is shown: a check moves none of the others
     val ranks = remember(book.id) { ConcurrentHashMap<Long, Int>() }
     return remember(book.id, diacritics, letters, look) {
-        UnitSetter(app.libraryStore.repository(), book, commentators, diacritics, ranks, letters, look, app.assets)
+        UnitSetter(app.libraryStore.repository(), book, commentators, diacritics, ranks, letters, look)
     }
 }
 

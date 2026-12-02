@@ -116,7 +116,7 @@ class SemanticPackManager private constructor(private val app: ZayitApplication)
             // Without a library the card asks for it, and offers no pack
             if (!hasLibrary) return@launch
             val available =
-                runSuspendCatching { releases.newest(InstalledPack.libraryVersion(dir)) }
+                runSuspendCatching { releases.newest(LibraryStore.version(dir)) }
                     .map { pack -> pack?.let { Available.Pack(it) } ?: Available.NoneYet }
                     .getOrElse {
                         Log.w(TAG, "No pack list: ${it.message}")

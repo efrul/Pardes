@@ -15,6 +15,8 @@ zmanim = "2.5.0"
 # Same as desktop (its zmanim engine); resolves the androidJvm artifact kosherkotlin-android.
 kosherkotlin = "4.0.1"
 hebrew-numerals = "0.2.6"
+# Same as desktop: the @StructuredScope on the scopes of its files Android compiles as they are (its jvm artifact).
+structured-coroutines = "1.1.1"
 # Same versions as the desktop app (zstd-jni is added as its Android AAR in app/build.gradle.kts).
 zstd-jni = "1.5.7-10"
 commons-compress = "1.28.0"
@@ -54,6 +56,7 @@ core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
 zmanim = { module = "com.kosherjava:zmanim", version.ref = "zmanim" }
 kosherkotlin = { module = "io.github.kdroidfilter:kosherkotlin", version.ref = "kosherkotlin" }
 hebrew-numerals = { module = "io.github.kdroidfilter:hebrewnumerals", version.ref = "hebrew-numerals" }
+structured-coroutines-annotations = { module = "io.github.santimattius:structured-coroutines-annotations", version.ref = "structured-coroutines" }
 zstd-jni = { module = "com.github.luben:zstd-jni", version.ref = "zstd-jni" }
 # A SQLite of its own (3.49) with extension loading: the multiplex VFS for a library split on a FAT32 card.
 requery-sqlite = { module = "com.github.requery:sqlite-android", version = "3.49.0" }

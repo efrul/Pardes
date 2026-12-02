@@ -333,6 +333,7 @@ internal class DafLetters(
                 fontFamily = if (square) gemara else rashi,
                 fontSize = MEASURE_SIZE.sp,
                 fontWeight = if (bold) FontWeight.Bold else null,
+                textMotion = dafTextMotion,
             )
         val width =
             synchronized(this) {
@@ -393,8 +394,11 @@ internal class UnitSetter(
     private val bands =
         if (look.style.layout == DafStyle.Bands) BandsMeasures(look.style, look.style.runOn ?: book.isTanakh, look.page) else null
     private val sizes = bands?.let { DafSizes(it.text.box, it.commentary.box) } ?: DafSizes.of(BOOK_DAF_WIDTH)
-    private val unitLook =
+
+    // Its anchors read once it lays out its first unit, off the UI thread
+    private val unitLook by lazy {
         DafUnitLook(diacritics, commentAnchorIndex(book.id), ranks, targum = bands != null && bands.sideWidth > 0f, own = look.own)
+    }
     private val widths = measuredWidths(letters, sizes)
     private val mutex = Mutex()
 

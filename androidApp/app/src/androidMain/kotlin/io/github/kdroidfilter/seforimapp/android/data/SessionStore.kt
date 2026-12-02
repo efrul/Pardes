@@ -41,7 +41,11 @@ object SessionStore {
 
     fun encode(session: SavedSession): String = json.encodeToString(SavedSession.serializer(), session)
 
-    fun decode(text: String): SavedSession = json.decodeFromString(SavedSession.serializer(), text)
+    /** A session saved before 2026-12-02 names the search's scope by Android's own class, desktop's SearchScope since. */
+    fun decode(text: String): SavedSession = json.decodeFromString(SavedSession.serializer(), text.replace(OLD_SCOPE, SCOPE))
+
+    private const val OLD_SCOPE = "\"io.github.kdroidfilter.seforimapp.android.data.SearchScope."
+    private const val SCOPE = "\"io.github.kdroidfilter.seforim.tabs.SearchScope."
 
     private fun file(context: Context) = File(context.filesDir, "session/session_v1.json")
 

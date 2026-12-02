@@ -2,6 +2,7 @@ package io.github.kdroidfilter.seforimapp.android.data
 
 import android.os.Build
 import androidx.compose.runtime.Stable
+import io.github.kdroidfilter.seforim.tabs.SearchScope
 import io.github.kdroidfilter.seforimapp.db.UserSettingsDb
 import io.github.kdroidfilter.seforimapp.db.Visit_history
 import kotlinx.coroutines.Dispatchers

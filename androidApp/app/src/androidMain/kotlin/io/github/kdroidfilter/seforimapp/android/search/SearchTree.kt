@@ -6,7 +6,7 @@
 package io.github.kdroidfilter.seforimapp.features.search
 
 import androidx.compose.runtime.mutableStateMapOf
-import io.github.kdroidfilter.seforimapp.android.data.SearchScope
+import io.github.kdroidfilter.seforim.tabs.SearchScope
 import io.github.kdroidfilter.seforimapp.android.ui.search.SearchTreeBook
 import io.github.kdroidfilter.seforimapp.android.ui.search.SearchTreeCategory
 import io.github.kdroidfilter.seforimlibrary.core.models.CatalogCategory

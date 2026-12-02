@@ -1,7 +1,7 @@
 package io.github.kdroidfilter.seforimapp.features.search.domain
 
 import androidx.compose.runtime.Immutable
-import io.github.kdroidfilter.seforimapp.android.data.SearchScope
+import io.github.kdroidfilter.seforim.tabs.SearchScope
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 
 // Android variant of Pardes desktop's features/search/domain/ScopeItems.kt (same package and names): the scope it

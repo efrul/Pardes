@@ -1,10 +1,8 @@
 package io.github.kdroidfilter.seforimapp.features.sefaria
 
 import androidx.compose.runtime.Immutable
-import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.search.domain.searchKey
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPack
-import io.github.kdroidfilter.seforimapp.framework.database.LibraryLocation
 import io.github.kdroidfilter.seforimapp.framework.search.titles.BookTitleIndex
 import io.github.kdroidfilter.seforimapp.framework.search.titles.TitleAuthor
 import io.github.kdroidfilter.seforimapp.framework.search.titles.TitleText
@@ -23,9 +21,9 @@ import java.io.File
  * replaced or taken out ([close], [changed]); none when the folder has no file of it (SefariaPack offers it).
  */
 object SefariaData {
-    /** The app's settings, given once the app's graph is made (main.kt): where the library is. */
+    /** The library's folder, given once the app's graph is made (main.kt); none before. */
     @Volatile
-    var appSettings: AppSettings? = null
+    var libraryDir: () -> File? = { null }
 
     private val _revision = MutableStateFlow(0)
 
@@ -37,7 +35,7 @@ object SefariaData {
 
     // Where the data's file is: beside the library; a test puts its own
     @Volatile
-    internal var locate: () -> File? = { appSettings?.let { fileIn(LibraryLocation.currentDir(it)) } }
+    internal var locate: () -> File? = { libraryDir()?.let(::fileIn) }
 
     /** The data of one file: its persons and topics read once, a line's read by its heRef. */
     class Opened internal constructor(

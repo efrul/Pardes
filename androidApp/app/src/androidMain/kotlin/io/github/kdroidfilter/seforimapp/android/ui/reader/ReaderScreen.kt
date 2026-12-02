@@ -177,12 +177,12 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafView
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafClicks
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafCommentators
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafTab
-import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.LocatedRange
-import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.LocatedSelection
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.hasBookDaf
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberDafTractate
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberOpenTractateDaf
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedRange
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedSelection
 import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_COLORS_ORIGINAL
 import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_COLORS_ORIGINAL_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_SPREADS

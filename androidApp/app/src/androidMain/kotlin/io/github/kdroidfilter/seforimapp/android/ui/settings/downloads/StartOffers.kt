@@ -158,7 +158,7 @@ object StartOffers {
                 if (installed == null) {
                     null
                 } else {
-                    runSuspendCatching { SemanticPackReleases().newest(InstalledPack.libraryVersion(dir))?.pack }
+                    runSuspendCatching { SemanticPackReleases().newest(LibraryStore.version(dir))?.pack }
                         .onFailure { Log.w(TAG, "Semantic packs not read: ${it.message}") }
                         .getOrNull()
                 }

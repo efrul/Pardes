@@ -62,6 +62,7 @@ import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackCons
 import io.github.kdroidfilter.seforimapp.features.siddur.installedSiddur
 import io.github.kdroidfilter.seforimapp.features.update.UpdateDialog
 import io.github.kdroidfilter.seforimapp.framework.backup.PendingUserDataRestore
+import io.github.kdroidfilter.seforimapp.framework.database.LibraryLocation
 import io.github.kdroidfilter.seforimapp.framework.database.PendingDbCleanup
 import io.github.kdroidfilter.seforimapp.framework.database.PendingLibraryMove
 import io.github.kdroidfilter.seforimapp.framework.di.AppGraph
@@ -225,7 +226,7 @@ fun main(args: Array<String>) {
                     it.crashReporting.start()
                     TextLinks.library = it.libraryLinks
                     // Pardes: where Sefaria's data is, beside the library (SefariaPack)
-                    SefariaData.appSettings = it.appSettings
+                    SefariaData.libraryDir = { LibraryLocation.currentDir(it.appSettings) }
                     if (pendingLibraryMove == null) warmCatalog(it)
                 }
             }

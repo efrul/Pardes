@@ -276,7 +276,7 @@ private fun BookDafPages(
         KeepPlaceAtZoom(control, places)
         // The list itself, not its state, which this composition writes: read here, it composed the pages at every frame
         BookDafControl(control, places, tab, focused, pageClicks) { focused = it }
-        FindInCommentators(control, book.id, shown.own)
+        FindInCommentators({ control.printed = it }, book.id, shown.own)
         RevealTabLine(control, places, tab, units, setter.value, clicked, onRelease = { clicked = null }, onScroll = onScroll)
         val ink = JewelTheme.globalColors.text.normal
         val look = DafLook(scale.perPoint, shown.letters.gemara, shown.letters.rashi, ink, JewelTheme.globalColors.outlines.focused)
