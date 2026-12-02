@@ -93,6 +93,14 @@ class AppPrefs(context: Context) {
     val pageColorsOriginal: StateFlow<Boolean> = _pageColorsOriginal.asStateFlow()
 
     /**
+     * Pardes desktop's AppSettings.dafMarksFlow: the daf's marks shown (DafMarksButton), the lines its alignment is not
+     * sure of lighter and the lines the reader's review named tinted; in every tab. How this device shows its pages: not
+     * in a backup, as on desktop.
+     */
+    private val _dafMarksShown = MutableStateFlow(sp.getBoolean(KEY_DAF_MARKS, false))
+    val dafMarksShown: StateFlow<Boolean> = _dafMarksShown.asStateFlow()
+
+    /**
      * Pardes desktop's DafScanSettings: the folder of scanned tractates the user picked (Settings › צורת הדף; a document
      * tree here), and the page (from 0) of a file of it where a tractate's daf ב. is, by `file|tractate`. This device's
      * files: not in a backup, as on desktop.
@@ -353,6 +361,11 @@ class AppPrefs(context: Context) {
         sp.edit().putBoolean(KEY_PAGE_COLORS_ORIGINAL, original).apply()
     }
 
+    fun setDafMarksShown(shown: Boolean) {
+        _dafMarksShown.value = shown
+        sp.edit().putBoolean(KEY_DAF_MARKS, shown).apply()
+    }
+
     fun setDafScansFolder(folder: String?) {
         _dafScansFolder.value = folder
         sp.edit().putString(KEY_DAF_SCANS_FOLDER, folder).apply()
@@ -595,6 +608,7 @@ class AppPrefs(context: Context) {
         _findResultsShown.value = false
         _pageColorsOriginal.value = false
         _searchAreaShown.value = true
+        _dafMarksShown.value = false
         _dafScansFolder.value = null
         _dafScanFirstPages.value = emptyMap()
         _topicsPaneShown.value = false
@@ -672,7 +686,8 @@ class AppPrefs(context: Context) {
         private const val KEY_PAGE_COLORS_ORIGINAL = "page_colors.original"
         private const val KEY_SEARCH_AREA = "search_panels.area"
         private const val KEY_TOPICS_PANE = "sefaria.topicsPane"
-        // Desktop's keys (DafScanSettings); not in a backup, as on desktop
+        // Desktop's keys (AppSettings' daf_marks, DafScanSettings); not in a backup, as on desktop
+        private const val KEY_DAF_MARKS = "daf_marks"
         private const val KEY_DAF_SCANS_FOLDER = "daf_scans.folder"
         private const val KEY_DAF_SCANS_FIRST_PAGES = "daf_scans.firstPages"
         private const val KEY_CLOSE_TREE = "close_tree_on_new_book"

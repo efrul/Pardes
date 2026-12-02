@@ -12,8 +12,9 @@
 // [amudOf], [amudIndex], [amudTitle], [firstLines], [DafFind], [revealSpan] and [baseOf] are desktop's word for word.
 // Android: a pinch zooms the page as a picture while the fingers move, and sets the zoom when they are lifted (desktop
 // sets it at each step of a touchpad's pinch); no keys (desktop's page up and down, its arrows stepping through a
-// commentary's comments); the find's results pane on the daf, the reviews' marks and menu, the scans and a book's own
-// pages are not ported yet.
+// commentary's comments); the reviews' actions in a menu of the bar over a long press's selection, where desktop's are
+// items of its text menu ([asShown] and [reviewColors] word for word); the find's results pane on the daf and a book's
+// own pages are not ported yet (a tractate's scan is DafScanView).
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import android.content.ClipData
@@ -50,7 +51,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,6 +78,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -114,6 +119,7 @@ import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.ConnectionType
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.ensureActive
@@ -122,6 +128,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.Instant
 import java.util.Locale
 
 /** Whether [this] is a tractate of the Babylonian Talmud, whose page the daf view draws. */
@@ -235,6 +242,7 @@ fun DafView(
                     onFocusComment = onFocusComment,
                     onPrinted = onPrinted,
                     find = find,
+                    reviews = layouts.reviews,
                 )
         }
         // A newer version of the tractate's layout among the released ones, when its file is an older one
@@ -276,6 +284,7 @@ private fun DafPages(
     onFocusComment: (Long?) -> Unit,
     onPrinted: (DafPrinted?) -> Unit,
     find: DafFind,
+    reviews: DafReviews,
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
     val prefs = app.prefs
@@ -339,6 +348,11 @@ private fun DafPages(
     val passage = selectedPassage?.targetLineIds.orEmpty()
     // The words selected on the page by a long press, one amud's at a time, copied from the bar over the page
     var selection by remember(file) { mutableStateOf<Pair<String, DafRange>?>(null) }
+    // Pardes desktop: the daf's marks (DafMarksButton), and the reader's review of the tractate's lines, read once, said
+    // from the bar over the selection (desktop's text menu)
+    val marksShown by prefs.dafMarksShown.collectAsState()
+    var review by remember(file) { mutableStateOf<DafReviewFile?>(null) }
+    LaunchedEffect(file, reviews) { review = runSuspendCatching { withContext(Dispatchers.IO) { reviews.of(file) } }.getOrNull() }
     // A line the page selected itself, by a tap: where the finger is, not to be scrolled to
     var clicked by remember { mutableStateOf<Long?>(null) }
     val selectLine: (Long, Boolean) -> Unit = { id, _ ->
@@ -553,6 +567,8 @@ private fun DafPages(
                     AmudItem(
                         book = book,
                         amud = amud,
+                        review = review,
+                        marksShown = marksShown,
                         range = selection?.takeIf { it.first == name }?.second,
                         onRange = { range -> selection = range?.let { name to it } },
                         layouts = layouts,
@@ -629,15 +645,19 @@ private fun DafPages(
                 }
             }
         }
-        // Android: the words a long press selected, copied from here
+        // Android: the words a long press selected, copied from here, and the review said of their lines (desktop's text menu)
         selection?.let { (name, range) ->
+            val amud = byName[name]
+            val reviewed =
+                amud?.let { a -> review?.let { r -> reviewActions(a, file, range, r, marksShown, reviews, scope) { review = it } } }
             SelectionBar(
                 onCopy = {
-                    byName[name]?.let { copyText(app, it.textOf(range)) }
+                    amud?.let { copyText(app, it.asShown(review, marksShown).textOf(range)) }
                     selection = null
                 },
                 onClose = { selection = null },
                 modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+                review = reviewed,
             )
         }
     }
@@ -713,6 +733,8 @@ internal suspend fun baseOf(
 private fun AmudItem(
     book: Book,
     amud: DafAmud,
+    review: DafReviewFile?,
+    marksShown: Boolean,
     range: DafRange?,
     onRange: (DafRange?) -> Unit,
     layouts: LayoutCache,
@@ -723,24 +745,114 @@ private fun AmudItem(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val layout by produceState(layouts[amud], amud, layouts) {
-        value = layouts[amud]
+    // The amud as the review has it, while the daf's marks are shown: its moves made (as printed), the lines it marked
+    // tinted, the lines the alignment is not sure of lighter (Pardes desktop)
+    val shown = remember(amud, review, marksShown) { amud.asShown(review, marksShown) }
+    val layout by produceState(layouts[shown], shown, layouts) {
+        value = layouts[shown]
         if (value == null) {
             value =
                 withContext(LAYOUTS) {
-                    layoutAmud(amud, LAYOUT_SCALE, measurer, density, look.gemara, look.rashi, layouts.sizes) { ensureActive() }
-                }.also { layouts[amud] = it }
+                    layoutAmud(shown, LAYOUT_SCALE, measurer, density, look.gemara, look.rashi, layouts.sizes) { ensureActive() }
+                }.also { layouts[shown] = it }
         }
     }
+    val tints = remember(amud, review, marksShown) { review?.takeIf { marksShown }?.let { reviewColors(amud, it) }.orEmpty() }
     LinkedAmud(
         book = book,
-        amud = amud,
+        amud = shown,
         layout = layout,
         look = look,
         marks = marks,
         selection = AmudSelection(range, onRange, onPress = {}),
         clicks = clicks,
         modifier = modifier,
+        markUnsure = marksShown,
+        tints = tints,
+    )
+}
+
+/**
+ * The amud as the daf shows it: with the [review]'s moves made while its marks are shown ([marksShown]), else as its
+ * layout has it.
+ */
+internal fun DafAmud.asShown(
+    review: DafReviewFile?,
+    marksShown: Boolean,
+): DafAmud = review?.takeIf { marksShown }?.let { withMarks(it.marks) } ?: this
+
+/** The tint of each line of [amud] the [review] marked, by its index: right, wrong, or only a word moved. */
+internal fun reviewColors(
+    amud: DafAmud,
+    review: DafReviewFile,
+): Map<Int, Color> =
+    review.marks
+        .filter { it.amud == amud.amud && amud.lines.getOrNull(it.i)?.t == it.t }
+        .associate { mark ->
+            mark.i to
+                when (mark.ok) {
+                    true -> REVIEW_OK
+                    false -> REVIEW_WRONG
+                    null -> REVIEW_MOVED
+                }
+        }
+
+private val REVIEW_OK = Color(0x3328A745)
+private val REVIEW_WRONG = Color(0x40DC3545)
+private val REVIEW_MOVED = Color(0x40E0A000)
+
+/**
+ * What the bar over a selection says of its lines' review ([SelectionBar]'s menu): desktop's three checkboxes, what is
+ * wrong with them, how they are set on the page and their words, or that they are right, each checked when it is said of
+ * them all; and, on the selection's first line marked before the two reasons (wrong for no reason given, a word moved),
+ * that mark taken away.
+ */
+internal class ReviewActions(
+    val said: Map<DafReason, Boolean>,
+    val onSay: (DafReason, Boolean) -> Unit,
+    val onClear: (() -> Unit)?,
+)
+
+/**
+ * Desktop's reviewItems for the words [range] of [amud] selects (as the layout has it, before a former review's moves):
+ * the lines it is of, what is said of them in [review], said or unsaid in [reviews] (written off the UI thread, the file
+ * read back to [onReview]); null when it is of none.
+ */
+private fun reviewActions(
+    amud: DafAmud,
+    file: DafLayoutFile,
+    range: DafRange,
+    review: DafReviewFile,
+    marksShown: Boolean,
+    reviews: DafReviews,
+    scope: CoroutineScope,
+    onReview: (DafReviewFile) -> Unit,
+): ReviewActions? {
+    val counted = amud.reviewed(range.first, range)
+    if (counted.isEmpty()) return null
+    // Its words are counted on the page as the layout has it: not where a former review's move changed a line
+    val lines = if (amud.asShown(review, marksShown) === amud) counted else counted.map { ReviewedLine(it.index) }
+
+    fun markOf(i: Int): DafMark? {
+        val line = amud.lines.getOrNull(i) ?: return null
+        return review.marks.firstOrNull { it.amud == amud.amud && it.i == i && it.t == line.t }
+    }
+    val marks = lines.map { markOf(it.index) }
+    val said = DafReason.entries.associateWith { reason -> marks.all { it?.says(reason) == true } }
+    val former = markOf(range.first.line)?.takeIf { it.isFormer }
+    return ReviewActions(
+        said = said,
+        onSay = { reason, saying ->
+            scope.launch { onReview(withContext(Dispatchers.IO) { reviews.say(file, amud, lines, reason, saying) }) }
+        },
+        onClear =
+            former?.let { mark ->
+                {
+                    val kept = if (mark.layout || mark.words) false else null
+                    val cleared = mark.copy(ok = kept, cut = 0, at = Instant.now().toString())
+                    scope.launch { onReview(withContext(Dispatchers.IO) { reviews.mark(file, cleared) }) }
+                }
+            },
     )
 }
 
@@ -769,12 +881,16 @@ private class LayoutCache(
     }
 }
 
-/** Android: the bar over the page while words are selected on it: their copy, and the selection let go. */
+/**
+ * Android: the bar over the page while words are selected on it: their copy, the review said of their lines ([review],
+ * desktop's text menu, a menu of its own here), and the selection let go.
+ */
 @Composable
 private fun SelectionBar(
     onCopy: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    review: ReviewActions? = null,
 ) {
     val c = Zayit.colors
     val shape = RoundedCornerShape(24.dp)
@@ -788,7 +904,43 @@ private fun SelectionBar(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         OutlineButton(DAF_COPY, onCopy)
+        if (review != null) ReviewMenu(review)
         OutlineButton(DAF_SELECTION_CLOSE, onClose)
+    }
+}
+
+// The review's menu over a selection: desktop's three checkboxes (a box checked unchecks the ones it excludes, as the
+// menu stays open), and a former mark taken away
+@Composable
+private fun ReviewMenu(review: ReviewActions) {
+    var open by remember { mutableStateOf(false) }
+    // What is said, kept while the menu stays open: a box checked unchecks at once the ones it excludes
+    var said by remember(review.said) { mutableStateOf(review.said) }
+    Box {
+        OutlineButton(DAF_REVIEW, { open = true })
+        DropdownMenu(open, { open = false }) {
+            for ((reason, label) in REVIEW_REASONS) {
+                val checked = said[reason] == true
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    leadingIcon = { Checkbox(checked = checked, onCheckedChange = null) },
+                    onClick = {
+                        val now = !checked
+                        said = said.mapValues { (answer, box) -> if (answer == reason) now else box && !(now && reason.excludes(answer)) }
+                        review.onSay(reason, now)
+                    },
+                )
+            }
+            review.onClear?.let { clear ->
+                DropdownMenuItem(
+                    text = { Text(DAF_REVIEW_CLEAR) },
+                    onClick = {
+                        clear()
+                        open = false
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -989,3 +1141,16 @@ private const val DAF_UPDATE_AVAILABLE = "לצורת הדף של המסכת יש
 private const val DAF_UPDATE_NOW = "עדכון"
 private const val DAF_COPY = "העתק"
 private const val DAF_SELECTION_CLOSE = "סגור"
+
+// Desktop's strings (daf_review_*, daf_marks), but the review's menu's button: desktop's are items of its text menu
+private const val DAF_REVIEW = "סימון"
+private const val DAF_REVIEW_LAYOUT = "הקטע מעומד לא נכון"
+private const val DAF_REVIEW_WORDS = "יש טעות במילים"
+private const val DAF_REVIEW_RIGHT = "הקטע תקין"
+private const val DAF_REVIEW_CLEAR = "ביטול הסימון של השורה"
+
+// The review's three reasons, in desktop's menu's order, with their labels
+private val REVIEW_REASONS =
+    listOf(DafReason.LAYOUT to DAF_REVIEW_LAYOUT, DafReason.WORDS to DAF_REVIEW_WORDS, DafReason.RIGHT to DAF_REVIEW_RIGHT)
+internal const val DAF_MARKS = "סימונים"
+internal const val DAF_MARKS_TOOLTIP = "סימוני הדף: שורות שההתאמה שלהן לדפוס אינה ודאית מוצגות בהיר, והקטעים שדיווחת עליהם צבועים"

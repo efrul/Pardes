@@ -165,6 +165,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.copyLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.shell.shareLink
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_MARKS
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_MARKS_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_SCAN
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_SCAN_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW
@@ -185,6 +187,7 @@ import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSugyaMenu
 import io.github.kdroidfilter.seforimapp.icons.Contextual_token
 import io.github.kdroidfilter.seforimapp.icons.ColorMode
 import io.github.kdroidfilter.seforimapp.icons.GemaraPage
+import io.github.kdroidfilter.seforimapp.icons.MarkedLine
 import io.github.kdroidfilter.seforimapp.icons.ScanPage
 import io.github.kdroidfilter.seforimapp.icons.PageSpread
 import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
@@ -1099,6 +1102,13 @@ private fun WideReader(
                         description = state.diacritics.nextActionLabel(book.hasTeamim),
                     ) { vm.cycleDiacritics() }
                 }
+                // Pardes desktop's DafMarksButton, in the diacritics' place while the daf is shown
+                if (state.dafShown && book?.isBavli == true) {
+                    val marksShown by app.prefs.dafMarksShown.collectAsState()
+                    ReaderRailButton(MarkedLine, DAF_MARKS, selected = marksShown, description = DAF_MARKS_TOOLTIP) {
+                        app.prefs.setDafMarksShown(!marksShown)
+                    }
+                }
                 if (book?.isChumash == true) ReaderRailButton(Icons.Outlined.AutoStories, "שנים מקרא", selected = state.shnayimMikra, description = "שנים מקרא ואחד תרגום: כל פסוק פעמיים ואחריו התרגום") { vm.toggleShnayimMikra() }
                 // Pardes desktop's daf view, for a tractate of the Bavli, and its scan
                 if (dafButton != null) ReaderRailButton(GemaraPage, DAF_VIEW, selected = dafButton.selected, description = DAF_VIEW_TOOLTIP, onClick = dafButton.onClick)
@@ -1583,6 +1593,7 @@ private fun PhoneToolbar(
     val prefs = app.prefs
     val isDark = c.isDark
     val originalColors by prefs.pageColorsOriginal.collectAsState()
+    val dafMarksShown by prefs.dafMarksShown.collectAsState()
 
     fun pane(p: ReaderPane, available: Boolean, none: String) {
         if (available || state.phonePane == p) vm.togglePhonePane(p) else Toast.makeText(context, none, Toast.LENGTH_SHORT).show()
@@ -1597,7 +1608,10 @@ private fun PhoneToolbar(
             // Pardes desktop's pane of the line's topics, from Sefaria, for every book
             if (book != null) add(ToolbarAction(Contextual_token, TOPICS_PANE, TOPICS_PANE, state.phonePane == ReaderPane.Topics) { vm.togglePhonePane(ReaderPane.Topics) })
             if (book?.hasSourceConnection == true) add(ToolbarAction(Icons.Outlined.Source, "מקור", "מקור", state.phonePane == ReaderPane.Sources, !avail.sources) { pane(ReaderPane.Sources, avail.sources, NO_SOURCES_FOR_LINE) })
-            if (book != null && (book.hasNekudot || book.hasTeamim)) {
+            // Pardes desktop: the daf's marks in the diacritics' place while the daf is shown (DafMarksButton)
+            if (state.dafShown && book?.isBavli == true) {
+                add(ToolbarAction(MarkedLine, DAF_MARKS, DAF_MARKS, dafMarksShown) { prefs.setDafMarksShown(!dafMarksShown) })
+            } else if (book != null && (book.hasNekudot || book.hasTeamim)) {
                 // With teamim there are three states: the dots tell how much is shown (desktop VerticalBars LevelIndicator)
                 add(ToolbarAction(Icons.Outlined.TextFormat, "ניקוד", state.diacritics.nextActionLabel(book.hasTeamim), state.diacritics != DiacriticsMode.None, levels = if (book.hasTeamim) state.diacritics.shownLevel else null, onClick = vm::cycleDiacritics))
             }
