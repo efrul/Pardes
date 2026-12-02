@@ -97,6 +97,13 @@ fun OnboardingFlow(onFinished: () -> Unit) {
         context.takeReadGrants(uris)
         vm.importUris(uris)
     }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        // The install service copies the folder's files, possibly after the activity is gone.
+        if (tree != null) {
+            context.takeReadGrants(listOf(tree))
+            vm.importFolder(tree)
+        }
+    }
 
     val progress = when (step) {
         OnboardingStep.Download -> {
@@ -151,9 +158,11 @@ fun OnboardingFlow(onFinished: () -> Unit) {
                         device,
                         onPick = { pickFiles.launch(arrayOf("*/*")) },
                         onUseLocal = vm::importLocalBundle,
+                        onPickFolder = { pickFolder.launch(null) },
                     )
                 }
-                OnboardingStep.Extract -> ExtractStep(install, onRetry = vm::retry, onRestart = vm::restartInstallation)
+                OnboardingStep.Extract ->
+                    ExtractStep(install, copying = vm.installer.lastRunCopies, onRetry = vm::retry, onRestart = vm::restartInstallation)
                 OnboardingStep.Profile -> {
                     val profile by vm.profile.collectAsState()
                     ProfileStep(profile, vm::setFirstName, vm::setLastName, vm::setCommunity, vm::profileNext)

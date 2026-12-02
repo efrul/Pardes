@@ -37,6 +37,16 @@ internal object DesktopStrings {
     const val dbInstallInsufficientSpace = "אין מספיק שטח פנוי בכונן להתקנת מסד הנתונים. פנו מקום בכונן ונסו שוב."
     const val dbInstallIncompleteBundle = "קבצי מסד הנתונים שנבחרו אינם שלמים: חסר חלק או שאחד החלקים לא הורד עד הסוף. ודאו שכל קבצי ‎.part נמצאים באותה תיקייה ונסו שוב."
     const val onboardingErrorOccurred = "אירעה שגיאה"
+
+    // The offline install's other way: a folder that already holds a library (LibraryFolderChoice, Pardes desktop 1.0.9)
+    const val onboardingLibraryFolderChoose = "בחירת התיקייה"
+    const val onboardingLibraryFolderNone = "בתיקייה שנבחרה אין מסד נתונים (הקובץ seforim.db). בחרו את התיקייה שהקובץ נמצא בה."
+    const val onboardingLibraryFolderNoIndex =
+        "בתיקייה יש את הקובץ seforim.db בלי אינדקס החיפוש (התיקייה seforim.db.lucene). " +
+            "צריך את כל התיקייה של מסד הנתונים, לא את הקובץ לבדו."
+    const val onboardingLibraryFolderUnknown = "אי אפשר לדעת מה הגרסה של מסד הנתונים שבתיקייה (חסר הקובץ release_info.txt)."
+    const val onboardingLibraryFolderOld = "מסד הנתונים שבתיקייה (גרסה %1\$s) ישן מדי לגרסה הזו של האפליקציה. צריך להתקין מסד נתונים חדש."
+    const val libraryMoveCopying = "מעתיק את הספרייה…"
     const val onboardingErrorWithDetail = "אירעה שגיאה: %1\$s"
     const val retryButton = "נסה שוב"
     const val onboardingExtractingMessage = "אנא המתן בזמן שאנו מחלצים את מסד הנתונים"

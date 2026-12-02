@@ -8,6 +8,7 @@ import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.InstallError
 import io.github.kdroidfilter.seforimapp.android.data.InstallPurpose
 import io.github.kdroidfilter.seforimapp.android.data.InstallState
+import io.github.kdroidfilter.seforimapp.android.data.LibraryFolder
 import io.github.kdroidfilter.seforimapp.android.data.LibraryInstaller
 import io.github.kdroidfilter.seforimapp.android.data.LibraryLocation
 import io.github.kdroidfilter.seforimapp.features.zmanim.data.worldPlaces
@@ -70,6 +71,8 @@ internal data class DeviceState(
     val localBundle: List<File> = emptyList(),
     val metered: Boolean = false,
     val pickedFiles: Int = 0,
+    /** What the folder picked last holds (LibraryFolderChoice): a library being copied in, or why it is not one. */
+    val folderFound: LibraryFolder.InFolder? = null,
 )
 
 internal data class ProfileState(val firstName: String = "", val lastName: String = "", val communityIndex: Int = -1) {
@@ -81,7 +84,7 @@ internal data class RegionState(val countryIndex: Int = -1, val cityIndex: Int =
 }
 
 /** Navigation and form state of the first-run flow; the install itself lives in [LibraryInstaller]. */
-internal class OnboardingViewModel(app: ZayitApplication) : ViewModel() {
+internal class OnboardingViewModel(private val app: ZayitApplication) : ViewModel() {
     val installer: LibraryInstaller = LibraryInstaller.get(app)
     private val prefs = app.prefs
     private val store = app.libraryStore
@@ -254,7 +257,7 @@ internal class OnboardingViewModel(app: ZayitApplication) : ViewModel() {
 
     fun importUris(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        _device.update { it.copy(pickedFiles = uris.size) }
+        _device.update { it.copy(pickedFiles = uris.size, folderFound = null) }
         // A picker result that comes back to a recreated activity finds a new view model on the welcome step: back to
         // the offline step (as initialStack does for a running import), so the flow follows the install it starts
         if (step != OnboardingStep.OfflineFiles && !installer.isBusy) {
@@ -262,6 +265,27 @@ internal class OnboardingViewModel(app: ZayitApplication) : ViewModel() {
         }
         installer.purpose = InstallPurpose.Onboarding
         installer.importUris(uris)
+    }
+
+    /**
+     * Desktop's LibraryFolderChoice: the library of a folder the user picked is copied in ([LibraryInstaller.importFolder]),
+     * or the step says why it cannot be ([LibraryFolder.InFolder]), and the folder's read grant goes back.
+     */
+    fun importFolder(tree: Uri) {
+        // As importUris: a picker result that comes back to a recreated activity finds a new view model on the welcome step
+        if (step != OnboardingStep.OfflineFiles && !installer.isBusy) {
+            _stack.value = listOf(OnboardingStep.InstallType, OnboardingStep.OfflineFiles)
+        }
+        viewModelScope.launch {
+            val found = withContext(Dispatchers.IO) { LibraryFolder.inFolder(app, tree) }
+            _device.update { it.copy(folderFound = found) }
+            if (found is LibraryFolder.InFolder.Library) {
+                installer.purpose = InstallPurpose.Onboarding
+                installer.importFolder(tree)
+            } else {
+                app.releaseReadGrants(listOf(tree))
+            }
+        }
     }
 
     fun importLocalBundle() {

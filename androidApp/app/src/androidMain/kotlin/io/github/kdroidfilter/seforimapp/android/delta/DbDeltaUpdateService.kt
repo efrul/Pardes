@@ -143,10 +143,6 @@ internal object DeltaStrings {
             "אפשר לעדכן את הספרייה בעדכון מלא (הורדה, או קובצי ‎.part של המאגר המלא)."
     const val fromFolder = "עדכון מתיקייה"
     const val folderEmpty = "בתיקייה שנבחרה אין קובצי עדכון או קובצי מאגר."
-    const val folderIsLibrary =
-        "בתיקייה שנבחרה יש ספרייה שלמה שאינה ארוזה (seforim.db לצד אינדקסי החיפוש, lexical.db או catalog.pb), " +
-            "ועדכון מתיקייה היה לוקח ממנה רק את מסד הנתונים, בלי החיפוש והקטלוג. כדי להעביר ספרייה כזו מהמחשב הריצו את " +
-            "סקריפט ההעתקה (push-desktop-library), או עדכנו מקובצי ‎.part של המאגר המלא."
     const val readingFiles = "בודק את הקבצים שנבחרו…"
     const val copying = "מעתיק את העדכון…"
     const val noManifest = "לא נבחר קובץ ‎.manifest.json של עדכון מצטבר."
