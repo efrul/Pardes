@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -72,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -110,6 +112,7 @@ import io.github.kdroidfilter.seforimapp.android.update.AppUpdateStrings
 import io.github.kdroidfilter.seforimapp.android.update.AppUpdater
 import io.github.kdroidfilter.seforimapp.features.pdf.PdfBookScreen
 import io.github.kdroidfilter.seforimapp.features.pdf.pdfIdOf
+import io.github.kdroidfilter.seforimapp.framework.desktop.TabSplit
 import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import kotlinx.coroutines.Dispatchers
@@ -123,6 +126,21 @@ import kotlinx.coroutines.withContext
 
 /** Width from which the desktop-like multi-pane layout is used (Material "expanded"). */
 val WideBreakpoint = 840.dp
+
+/**
+ * The width of tab [tabId]'s half of [split] in [width]: the later tab of the two on the left, as [TabHost] draws it
+ * (Android's strip begins on the right); the whole [width] for a tab outside the pair.
+ */
+private fun halfWidth(
+    width: Dp,
+    split: TabSplit,
+    tabs: List<Tab>,
+    tabId: String,
+): Dp {
+    val other = split.partnerOf(tabId) ?: return width
+    val later = tabs.indexOfFirst { it.id == tabId } > tabs.indexOfFirst { it.id == other }
+    return (width - SplitGripWidth) * (if (later) split.ratio else 1 - split.ratio)
+}
 
 /** Something from outside the app to open: a zayit:// link (desktop ContentDeepLinkHandler), or a launcher shortcut. */
 sealed interface ShellEntry {
@@ -339,6 +357,7 @@ fun ZayitApp(
     CompositionLocalProvider(LocalAppViewModel provides appVm, LocalKeyShortcuts provides shortcuts) {
         BoxWithConstraints(Modifier.fillMaxSize().background(c.ground)) {
             val wide = maxWidth >= WideBreakpoint
+            val windowWidth = maxWidth
             // The title bars (phone top bar, page headers, tablet tab strip) lie under the status bar
             SystemBarsOver(status = c.titleBarTone, navigation = c.ground)
             Column(Modifier.fillMaxSize()) {
@@ -357,14 +376,23 @@ fun ZayitApp(
                         onNotesPage = { notesPageVisible = true },
                     )
                 }
+                // Pardes desktop's split view, on a tablet: the pair shown while one of its two tabs is selected
+                val split = if (wide) appVm.shownSplit(state) else null
                 // Tablets: keep panels and rails above the taskbar / gesture area (phones pad their own bottom bars).
                 TabHost(
                     state = state,
                     appVm = appVm,
                     backEnabled = state.overlays.isEmpty(),
-                    modifier = Modifier.weight(1f).fillMaxWidth().then(if (wide) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier),
+                    // (the tablet title bar lies under the status bar: a half of the split laid out as a phone's does not)
+                    modifier =
+                        Modifier.weight(1f).fillMaxWidth().then(
+                            if (wide) Modifier.windowInsetsPadding(WindowInsets.navigationBars).consumeWindowInsets(WindowInsets.statusBars) else Modifier,
+                        ),
+                    split = split,
                 ) { t, _ ->
-                    TabContent(t, wide, state.tabs.size, themeMode, actions, appVm, library)
+                    // A tab in a half of the split is laid out for its half's width
+                    val halfWide = split == null || halfWidth(windowWidth, split, state.tabs, t.id) >= WideBreakpoint
+                    TabContent(t, wide && halfWide, state.tabs.size, themeMode, actions, appVm, library)
                 }
             }
 

@@ -20,6 +20,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.toShareLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.workspaceShareLink
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchMode
+import io.github.kdroidfilter.seforimapp.framework.desktop.TabSplit
+import io.github.kdroidfilter.seforimapp.framework.desktop.TabSplits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -38,6 +40,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.util.UUID
+import kotlin.math.abs
 
 /** What a tab shows: the desktop TabsDestination (Home, BookContent, Search, History, Favorites). */
 @Serializable
@@ -268,6 +271,9 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
     private val homeOwners = HashMap<String, TabViewModelOwner>()
     private val tabStates = HashMap<String, TabState>()
     private val dormant = HashMap<String, WorkspaceSnapshot>()
+
+    /** Each workspace's two tabs side by side, as each desktop window's (Pardes desktop's TabSplits, request 59). */
+    val splits = TabSplits()
     private val closedTabs = HashMap<String, ArrayDeque<ClosedTab>>()
     private val restoredIds = HashSet<String>()
 
@@ -526,6 +532,54 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
             tabs.add(constrained(tabs, tab.pinned, to.coerceIn(0, tabs.size)), tab)
             s.copy(tabs = tabs, selectedIndex = tabs.indexOfFirst { it.id == s.selectedTab.id })
         }
+    }
+
+    // ---- Two tabs side by side (Pardes desktop's split view, request 59: core/presentation/tabs/TabSplitView.kt) ----
+
+    /** The workspace's pair while its two tabs stand next to each other, shown or not. */
+    fun splitOf(s: AppUiState = state.value): TabSplit? = splits.of(s.activeWorkspaceId, s.tabs.map { it.id })
+
+    /** The pair shown now: while one of its two is the tab selected (desktop's shownSplit). */
+    fun shownSplit(s: AppUiState = state.value): TabSplit? = splitOf(s)?.takeIf { s.selectedTab.id in it }
+
+    /**
+     * The tab [tabId] shown beside the tab selected: moved next to it when it is not, the two split half and half, the
+     * selected one still selected (desktop's splitBeside, Chrome's "Add tab to split view").
+     */
+    fun splitBeside(tabId: String) {
+        val s = state.value
+        val at = s.selectedIndex
+        val from = s.tabs.indexOfFirst { it.id == tabId }
+        if (from < 0 || from == at) return
+        if (abs(at - from) > 1) moveTab(from, if (from > at) at + 1 else at - 1)
+        splits.split(s.activeWorkspaceId, s.selectedTab.id, tabId)
+        changed()
+    }
+
+    /** A new tab, its Home, opened beside the tab selected and split with it, the new one selected (desktop's splitWithNewTab). */
+    fun splitWithNewTab() {
+        val s = state.value
+        val selected = s.selectedTab.id
+        val tab = homeTab()
+        mutate { st ->
+            val tabs = st.tabs.toMutableList()
+            val at = constrained(tabs, false, st.selectedIndex + 1)
+            tabs.add(at, tab)
+            st.copy(tabs = tabs, selectedIndex = at, overlays = st.overlays.filterNot { it == Overlay.Tabs })
+        }
+        splits.split(s.activeWorkspaceId, selected, tab.id)
+    }
+
+    /** The workspace's tabs shown one at a time again. */
+    fun endSplit() {
+        splits.end(state.value.activeWorkspaceId)
+        changed()
+    }
+
+    /** The left one's share of the width, between a quarter and three quarters. */
+    fun setSplitRatio(ratio: Float) {
+        splits.setRatio(state.value.activeWorkspaceId, ratio)
+        changed()
     }
 
     /** The plain title a screen gives its tab. */
@@ -844,6 +898,7 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
             activeWorkspaceId = s.activeWorkspaceId,
             snapshots = snapshots,
             tabStates = tabStates.filterKeys { it in ids },
+            splits = s.workspaces.mapNotNull { w -> splits.saved(w.id)?.let { w.id to it } }.toMap(),
         )
     }
 
@@ -870,6 +925,7 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
         val activeId = saved.activeWorkspaceId.takeIf { id -> workspaces.any { it.id == id } } ?: workspaces.first().id
         tabStates.clear()
         tabStates.putAll(saved.tabStates)
+        saved.splits.forEach { (id, split) -> splits.restore(id, split) }
         dormant.clear()
         saved.snapshots.filterKeys { it != activeId && workspaces.any { w -> w.id == it } }.forEach { (id, snap) -> dormant[id] = snap }
         val active = saved.snapshots[activeId]

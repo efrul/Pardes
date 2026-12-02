@@ -5,6 +5,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.TabState
 import io.github.kdroidfilter.seforimapp.android.ui.Workspace
 import io.github.kdroidfilter.seforimapp.android.ui.WorkspaceSnapshot
+import io.github.kdroidfilter.seforimapp.framework.desktop.TabSplit
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -13,7 +14,7 @@ import java.io.File
 /**
  * The navigation session: every workspace with its tabs (titles, pins), the selected ones, and each tab's reading
  * position. The Android subset of desktop 0.6.10 framework/session/SessionModels.kt `DesktopsState`
- * (desktops, activeDesktopId, snapshots, tabStates).
+ * (desktops, activeDesktopId, snapshots, tabStates), and Pardes desktop's split of each window ([splits]).
  */
 @Serializable
 data class SavedSession(
@@ -22,6 +23,8 @@ data class SavedSession(
     val activeWorkspaceId: String = "",
     val snapshots: Map<String, WorkspaceSnapshot> = emptyMap(),
     val tabStates: Map<String, TabState> = emptyMap(),
+    /** Each workspace's two tabs side by side, by its id (Pardes desktop's WindowSnapshot.split): a field added last. */
+    val splits: Map<String, TabSplit> = emptyMap(),
 )
 
 /**

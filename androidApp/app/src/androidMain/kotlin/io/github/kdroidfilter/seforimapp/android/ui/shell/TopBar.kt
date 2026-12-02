@@ -317,6 +317,8 @@ private fun TitleBarButton(icon: ImageVector, description: String, tooltip: Stri
 private fun TabStrip(state: AppUiState, appVm: AppViewModel, modifier: Modifier) {
     val context = LocalContext.current
     val listState = rememberLazyListState()
+    // Pardes desktop's split view: the tab shown beside the selected one is joined to it in the strip
+    val beside = appVm.shownSplit(state)?.partnerOf(state.selectedTab.id)
     // Keep the shown tab in view (a tab opened from a link, Ctrl+Tab, a restore…).
     LaunchedEffect(state.selectedIndex, state.tabs.size) {
         val info = listState.layoutInfo
@@ -334,6 +336,7 @@ private fun TabStrip(state: AppUiState, appVm: AppViewModel, modifier: Modifier)
             TabChip(
                 tab = tab,
                 selected = i == state.selectedIndex,
+                besideSelected = tab.id == beside,
                 onClick = { appVm.selectTab(i) },
                 onClose = { appVm.closeTab(i) },
                 menuItems = { tabMenuItems(context, appVm, i, vertical = false) },
@@ -376,13 +379,15 @@ private val PinMarkWidth = PinMarkSize + PinMarkGap
 
 /**
  * One tab of the strip. A pinned tab is compact (desktop: 40dp with its icon, or its acronym up to 80dp) and has no ×;
- * a pin marks it, beside its icon or acronym (desktop 0.6.5 1d50541d: 12dp, 4dp apart, the tab that much wider).
+ * a pin marks it, beside its icon or acronym (desktop 0.6.5 1d50541d: 12dp, 4dp apart, the tab that much wider). The
+ * tab shown beside the selected one in a split ([besideSelected]) has its tint without its frame, joined to it.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TabChip(
     tab: Tab,
     selected: Boolean,
+    besideSelected: Boolean,
     onClick: () -> Unit,
     onClose: () -> Unit,
     menuItems: () -> List<TabMenuItem>,
@@ -398,7 +403,7 @@ private fun TabChip(
                 .then(if (tab.pinned) Modifier.widthIn(min = 40.dp + PinMarkWidth, max = 96.dp + PinMarkWidth) else Modifier.widthIn(min = 96.dp, max = 220.dp))
                 .height(36.dp)
                 .clip(shape)
-                .background(if (selected) c.accentTint else Color.Transparent)
+                .background(if (selected || besideSelected) c.accentTint else Color.Transparent)
                 .border(1.dp, if (selected) c.accent.copy(alpha = 0.5f) else Color.Transparent, shape)
                 .combinedClickable(role = Role.Tab, onClickLabel = label, onLongClickLabel = "אפשרויות לשונית", onLongClick = { menu = true }, onClick = onClick)
                 .semantics { contentDescription = label }

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.DesktopWindows
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.VerticalSplit
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -64,6 +65,8 @@ fun tabMenuItems(context: Context, appVm: AppViewModel, index: Int, vertical: Bo
         }
         // Pardes desktop: a copy of the tab with its reading state (request 59 of its stage 3)
         add(TabMenuItem("שכפל לשונית", Icons.Outlined.ContentCopy) { appVm.duplicateTab(index) })
+        // Pardes desktop's split view (request 59), where the strip is: a tablet's two tabs side by side
+        if (!vertical) add(splitMenuItem(appVm, tab.id))
         if (tab.pinned) add(TabMenuItem("סגור לשונית", Icons.Outlined.Close) { appVm.closeTab(index) })
         add(TabMenuItem("סגור את כל הלשוניות", Icons.Outlined.Close) { appVm.closeAll() })
         if (count > 1) add(TabMenuItem("סגור לשוניות אחרות", Icons.Outlined.Close) { appVm.closeOthers(index) })
@@ -72,6 +75,24 @@ fun tabMenuItems(context: Context, appVm: AppViewModel, index: Int, vertical: Bo
         if (index < count - 1) add(TabMenuItem(if (vertical) "סגור את הלשוניות שמתחת" else "סגור את הלשוניות משמאל", Icons.Outlined.Close) { appVm.closeAfter(index) })
     }
 }
+
+/**
+ * The item of a tab's menu ([tabId]) for its workspace's split (desktop's splitTabActions): its end, for one of the two;
+ * for another tab, it shown beside the tab selected; for the tab selected, it split with a new tab.
+ */
+private fun splitMenuItem(appVm: AppViewModel, tabId: String): TabMenuItem {
+    val state = appVm.state.value
+    return when {
+        appVm.splitOf(state)?.contains(tabId) == true -> TabMenuItem(TAB_SPLIT_END, Icons.Outlined.Close) { appVm.endSplit() }
+        tabId != state.selectedTab.id -> TabMenuItem(TAB_SPLIT_BESIDE, Icons.Outlined.VerticalSplit) { appVm.splitBeside(tabId) }
+        else -> TabMenuItem(TAB_SPLIT_NEW, Icons.Outlined.VerticalSplit) { appVm.splitWithNewTab() }
+    }
+}
+
+// Desktop's strings (tab_split_beside, tab_split_new, tab_split_end)
+private const val TAB_SPLIT_BESIDE = "הצגה לצד הלשונית הנוכחית"
+private const val TAB_SPLIT_NEW = "פיצול עם לשונית חדשה"
+private const val TAB_SPLIT_END = "סיום התצוגה המפוצלת"
 
 fun copyLink(context: Context, link: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

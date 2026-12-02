@@ -184,10 +184,14 @@ val syncDesktopHome by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's window files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): what a tab shortcut
-// does (TabKeyAction, read by TabKeys' tabKeyAction, which has an Android variant in src/androidMain/.../android/ui/shell).
+// does (TabKeyAction, read by TabKeys' tabKeyAction, which has an Android variant in src/androidMain/.../android/ui/shell),
+// and two tabs side by side (TabSplits, a workspace's pair as a window's, which the shell's TabHost lays out).
 val syncDesktopTabs by tasks.registering(Sync::class) {
     from(desktopApp) {
-        include("io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeyAction.kt")
+        include(
+            "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeyAction.kt",
+            "io/github/kdroidfilter/seforimapp/framework/desktop/TabSplits.kt",
+        )
     }
     into(layout.buildDirectory.dir("generated/desktopTabs"))
 }
