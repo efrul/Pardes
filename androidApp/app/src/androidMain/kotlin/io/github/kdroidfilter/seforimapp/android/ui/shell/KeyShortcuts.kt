@@ -3,11 +3,14 @@ package io.github.kdroidfilter.seforimapp.android.ui.shell
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
+import androidx.compose.ui.input.key.Key
 import androidx.compose.runtime.staticCompositionLocalOf
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.Overlay
+import io.github.kdroidfilter.seforimapp.core.presentation.window.TabKeyAction
+import io.github.kdroidfilter.seforimapp.core.presentation.window.tabKeyAction
 
 /**
  * Hardware-keyboard shortcuts (tablets, DeX, Chromebooks). MainActivity forwards every key press here before the
@@ -45,11 +48,13 @@ fun handleShellShortcut(event: KeyEvent, appVm: AppViewModel, prefs: AppPrefs, a
     val shift = event.isShiftPressed
     val alt = event.isAltPressed
     val code = event.keyCode
+    // Chrome's tab keys (Pardes desktop's TabKeys, request 47): Ctrl with Tab or Page Down the next tab, Shift+Tab or
+    // Page Up the one before, 1 to 8 the tab at that place and 9 the last, Shift+Page Down or Up the tab moved one place
+    if (ctrl && !alt && tabKey(event, appVm)) return true
     when {
         ctrl && shift && code == KeyEvent.KEYCODE_W -> appVm.closeAll()
         ctrl && shift && code == KeyEvent.KEYCODE_T -> appVm.reopenClosedTab()
         ctrl && code == KeyEvent.KEYCODE_W -> appVm.closeSelectedTab(repeat = event.repeatCount > 0)
-        ctrl && code == KeyEvent.KEYCODE_TAB -> appVm.selectRelative(if (shift) -1 else 1)
         ctrl && shift && code == KeyEvent.KEYCODE_A -> actions.toggleTabSearch()
         ctrl && !shift && code == KeyEvent.KEYCODE_H -> appVm.showPage(Destination.History)
         ctrl && shift && code == KeyEvent.KEYCODE_O -> appVm.showPage(Destination.Favorites)
@@ -65,6 +70,18 @@ fun handleShellShortcut(event: KeyEvent, appVm: AppViewModel, prefs: AppPrefs, a
         ctrl && code in ZOOM_IN -> prefs.setTextSize(prefs.textSize.value + TEXT_SIZE_INCREMENT)
         ctrl && code in ZOOM_OUT -> prefs.setTextSize(prefs.textSize.value - TEXT_SIZE_INCREMENT)
         else -> return false
+    }
+    return true
+}
+
+// The tab shortcut [event] is, done on the app's tabs; false for another key. The strip lays its first tab on the right
+// in Hebrew, where it is read first: desktop's places as read are the tabs' own order, its rtl false
+private fun tabKey(event: KeyEvent, appVm: AppViewModel): Boolean {
+    val s = appVm.state.value
+    val action = tabKeyAction(Key(event.keyCode), event.isShiftPressed, s.selectedIndex, s.tabs.size, rtl = false) ?: return false
+    when (action) {
+        is TabKeyAction.Select -> appVm.selectTab(action.index)
+        is TabKeyAction.Move -> appVm.moveTab(s.selectedIndex, action.index)
     }
     return true
 }
@@ -86,6 +103,12 @@ fun shellKeyboardShortcuts(): KeyboardShortcutGroup {
             item("לשונית חדשה", KeyEvent.KEYCODE_T, ctrl),
             item("סגור לשונית", KeyEvent.KEYCODE_W, ctrl),
             item("סגור את כל הלשוניות", KeyEvent.KEYCODE_W, ctrl or shift),
+            item("הלשונית הבאה", KeyEvent.KEYCODE_PAGE_DOWN, ctrl),
+            item("הלשונית הקודמת", KeyEvent.KEYCODE_PAGE_UP, ctrl),
+            item("הלשונית הראשונה (עד השמינית: 1 עד 8)", KeyEvent.KEYCODE_1, ctrl),
+            item("הלשונית האחרונה", KeyEvent.KEYCODE_9, ctrl),
+            item("הזזת הלשונית מקום אחד הלאה", KeyEvent.KEYCODE_PAGE_DOWN, ctrl or shift),
+            item("הזזת הלשונית מקום אחד אחורה", KeyEvent.KEYCODE_PAGE_UP, ctrl or shift),
             item("פתח מחדש לשונית שנסגרה", KeyEvent.KEYCODE_T, ctrl or shift),
             item("חיפוש בלשוניות ובהיסטוריה", KeyEvent.KEYCODE_A, ctrl or shift),
             item("הצג את כל ההיסטוריה", KeyEvent.KEYCODE_H, ctrl),

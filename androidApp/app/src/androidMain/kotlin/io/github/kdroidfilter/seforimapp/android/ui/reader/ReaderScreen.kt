@@ -492,6 +492,10 @@ fun ReaderScreen(
     LaunchedEffect(session?.isFront, state.find.open) {
         if (session?.isFront != false && (!state.find.open || state.find.focusRequest == 0)) runCatching { focus.requestFocus() }
     }
+    // Pardes desktop's daf button: a tractate's daf or its text, a commentary printed on a daf that daf at its comment
+    val dafButton = rememberDafButton(vm, state, tabId, nav)
+    // Its click is Ctrl+D's (desktop's DafKeys, request 94), for the books that have it
+    val onDaf by rememberUpdatedState(dafButton?.onClick)
     val onTree: () -> Unit = { if (wide) vm.toggleTree() else scope.launch { drawerTab = 1; drawerState.open() } }
     val onToc: () -> Unit = { if (wide) vm.toggleToc() else scope.launch { drawerTab = 0; drawerState.open() } }
     val onPane: (ReaderPane) -> Unit = { p -> if (wide) vm.togglePane(p) else vm.togglePhonePane(p) }
@@ -502,21 +506,19 @@ fun ReaderScreen(
             scope.launch { selected.read()?.let { trimSelectionEdges(it.text) }?.takeIf { it.isNotBlank() }?.let { copyText(context, it) } }
             true
         } else {
-            bookShortcut(e, vm, onTree, onToc, onPane) || readerKey(e, vm, current, listState, scope)
+            bookShortcut(e, vm, onTree, onToc, onPane, onDaf) || readerKey(e, vm, current, listState, scope)
         }
     }
     // The book shortcuts work when nothing has the focus too, in the front tab: the keys no view used reach them
     // (desktop 0.6.5 f96e98f3, the window's readerShortcuts)
     val shortcuts = LocalKeyShortcuts.current
-    val bookKeys by rememberUpdatedState<(KeyEvent) -> Boolean> { e -> bookShortcut(e, vm, onTree, onToc, onPane) }
+    val bookKeys by rememberUpdatedState<(KeyEvent) -> Boolean> { e -> bookShortcut(e, vm, onTree, onToc, onPane, onDaf) }
     DisposableEffect(shortcuts, session?.isFront) {
         val fallback: (android.view.KeyEvent) -> Boolean = { native -> bookKeys(KeyEvent(native)) }
         if (shortcuts != null && session?.isFront != false) shortcuts.fallback = fallback
         onDispose { if (shortcuts?.fallback === fallback) shortcuts.fallback = null }
     }
 
-    // Pardes desktop's daf button: a tractate's daf or its text, a commentary printed on a daf that daf at its comment
-    val dafButton = rememberDafButton(vm, state, tabId, nav)
     // Pardes desktop: another book's own pages, offered once their experiment is on (BookDafView)
     val bookDaf = state.book?.let { !it.isBavli && hasBookDaf(it) } == true
 
@@ -934,13 +936,17 @@ private fun paneSpec(
     openDictionary: (String) -> Unit,
 ): SelectionMenuSpec = paneSpec(items, { vm.state.value }, nav, context, scope, app, openBookAt, vm, openDictionary)
 
-/** Desktop's book shortcuts (BookContentScreen handleBookShortcut): the book tree, the TOC, the panes, diacritics. */
+/**
+ * Desktop's book shortcuts (BookContentScreen handleBookShortcut): the book tree, the TOC, the panes, diacritics; and
+ * Pardes desktop's Ctrl+D, the daf button's click ([onDaf], none without one: DafKeys, request 94).
+ */
 private fun bookShortcut(
     e: KeyEvent,
     vm: ReaderViewModel,
     onTree: () -> Unit,
     onToc: () -> Unit,
     onPane: (ReaderPane) -> Unit,
+    onDaf: (() -> Unit)?,
 ): Boolean {
     if (e.type != KeyEventType.KeyDown) return false
     val ctrl = e.isCtrlPressed || e.isMetaPressed
@@ -955,6 +961,7 @@ private fun bookShortcut(
             },
         )
         ctrl && e.key == Key.J -> vm.cycleDiacritics()
+        ctrl && !e.isShiftPressed && !e.isAltPressed && e.key == Key.D -> onDaf?.invoke() ?: return false
         else -> return false
     }
     return true

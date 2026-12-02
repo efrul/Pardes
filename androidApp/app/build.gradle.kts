@@ -183,6 +183,15 @@ val syncDesktopHome by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/desktopHome"))
 }
 
+// Pardes desktop's window files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): what a tab shortcut
+// does (TabKeyAction, read by TabKeys' tabKeyAction, which has an Android variant in src/androidMain/.../android/ui/shell).
+val syncDesktopTabs by tasks.registering(Sync::class) {
+    from(desktopApp) {
+        include("io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeyAction.kt")
+    }
+    into(layout.buildDirectory.dir("generated/desktopTabs"))
+}
+
 // Pardes desktop's tables of the user database that Android's SQLite 3.18 runs as they are (SeforimApp/src/commonMain
 // /sqldelight, as-is): the reader's default commentators, the daily study plans, the search results' grades and the
 // user's PDF books and their folders, in the same user_settings.db, so that a backup moves them between the two.
@@ -256,6 +265,8 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             // The area beside the results: its sources and its query's faces (syncDesktopSearch)
             "io/github/kdroidfilter/seforimapp/features/search/domain/CommonSourcesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/area/SearchFacetsTest.kt",
+            // Chrome's tab shortcuts (syncDesktopTabs and TabKeys' Android variant)
+            "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeysTest.kt",
             // The daily study plans' store and parts (syncDesktopHome)
             "io/github/kdroidfilter/seforimapp/core/study/StudyPlanStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPartsTest.kt",
@@ -357,6 +368,8 @@ kotlin {
             kotlin.srcDir(syncDesktopReader)
             // Desktop's study plans' store and parts (see syncDesktopHome).
             kotlin.srcDir(syncDesktopHome)
+            // Desktop's tab shortcuts (see syncDesktopTabs).
+            kotlin.srcDir(syncDesktopTabs)
             kotlin.srcDir(syncDesktopDaf)
             // The open smart siddur's engine and its source of the library (see syncDesktopSiddur)
             kotlin.srcDir(syncDesktopSiddur)
