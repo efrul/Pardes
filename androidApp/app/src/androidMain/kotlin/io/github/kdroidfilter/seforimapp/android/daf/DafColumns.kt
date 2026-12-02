@@ -1,11 +1,8 @@
-// The columns of a daf's layout that Pardes desktop declares in files Android does not build, as they are there:
-// DafFindComments.kt (the find among an amud's commentaries, 8b06d0b3), which reads desktop's find and its repository's
-// use cases, and BookDafLayout.kt (a book's own pages, laid out as a daf), with its style and settings. The files
-// Android builds unchanged (DafLayout, DafSetting: syncDesktopDaf) need these names.
+// The columns of a daf's layout that Pardes desktop declares in a file Android does not build, as they are there:
+// BookDafLayout.kt (a book's own pages, laid out as a daf), with its style and settings. The files Android builds
+// unchanged (DafLayout, DafSetting: syncDesktopDaf) need these names. The Gemara's column is in DafFindComments.kt, as
+// desktop has it.
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
-
-/** The Gemara's column ([DafLine.c]) of a daf's layout. */
-internal const val GEMARA_COLUMN = "G"
 
 /**
  * The columns of a book's daf, as its lines name them: the commentaries' left one, the commentators' names, and the

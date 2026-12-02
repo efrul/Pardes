@@ -166,6 +166,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.shell.shareLink
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafFind
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberDafTractate
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberOpenTractateDaf
@@ -494,20 +495,58 @@ fun ReaderScreen(
         // Pardes desktop's daf view: a tractate as its Vilna page in the text's place
         val dafBook = state.book?.takeIf { state.dafShown && it.isBavli }
         if (dafBook != null) {
-            DafView(
-                book = dafBook,
-                tabId = tabId,
-                lineId = state.primaryLineId,
-                selectedLineIds = state.selectedLineIds,
-                isTocEntrySelection = state.isTocEntrySelection,
-                selectedPassage = state.selectedPassage,
-                onSelectLine = vm::selectLineById,
-                onSelectPassage = vm::selectDafPassage,
-                modifier = mod,
-                openAt = state.dafOpenAt,
-                onPlace = vm::setDafPlace,
-                onFocusComment = vm::setDafComment,
-            )
+            Box(mod) {
+                // Pardes desktop: the find on the daf marks its matches, Rashi's and Tosafot's too, and counts them
+                val f = state.find
+                val dafFind =
+                    if (!f.open) {
+                        DafFind.NONE
+                    } else {
+                        DafFind(
+                            query = f.activeQuery.takeIf { it.isNotEmpty() && !f.smart },
+                            current = f.current?.takeIf { m -> f.dafMatches?.let { m in it } == true }?.let { it.lineId to it.ordinal },
+                            lines = if (f.smart) f.smartLines?.lineIds?.toSet().orEmpty() + f.dafComments else emptySet(),
+                        )
+                    }
+                DafView(
+                    book = dafBook,
+                    tabId = tabId,
+                    lineId = state.primaryLineId,
+                    selectedLineIds = state.selectedLineIds,
+                    isTocEntrySelection = state.isTocEntrySelection,
+                    selectedPassage = state.selectedPassage,
+                    onSelectLine = vm::selectLineById,
+                    onSelectPassage = vm::selectDafPassage,
+                    openAt = state.dafOpenAt,
+                    onPlace = vm::setDafPlace,
+                    onFocusComment = vm::setDafComment,
+                    onPrinted = vm::setDafPrinted,
+                    find = dafFind,
+                )
+                if (f.open) {
+                    val compactFind = !wide && LocalConfiguration.current.screenWidthDp < 300
+                    val findToggle = SemanticSearchSupport.supported && !compactFind
+                    LaunchedEffect(findToggle) { vm.setFindToggle(findToggle) }
+                    FindBar(
+                        find = f.onDaf(),
+                        onQuery = vm::setFindQuery,
+                        onPrevious = { vm.navigateFind(false, 0) },
+                        onNext = { vm.navigateFind(true, 0) },
+                        onClose = vm::closeFind,
+                        onToggleSmart = if (findToggle) vm::toggleFindSmart else null,
+                        // The results pane lists the text's lines: not the daf's, which it does not show yet
+                        resultsShown = false,
+                        onToggleResults = null,
+                        compact = compactFind,
+                        modifier =
+                            if (wide) {
+                                Modifier.align(Alignment.TopEnd).padding(10.dp).widthIn(max = 420.dp)
+                            } else {
+                                Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Zayit.colors.panel).padding(6.dp)
+                            },
+                    )
+                }
+            }
             return@text
         }
         BookText(
@@ -883,7 +922,8 @@ private fun WideReader(
     val showReferences = ReaderPane.References in state.panes
     val showNotes = ReaderPane.Notes in state.panes
     // Pardes desktop's pane of every match of the find, on the text's start side while the find is open
-    val showFindResults = ReaderPane.FindResults in state.panes && state.find.open && book != null
+    // Not on the daf: the pane lists the text's lines, not the daf's matches in its comments
+    val showFindResults = ReaderPane.FindResults in state.panes && state.find.open && book != null && !state.dafShown
     val showDetails = bookDetails && book != null
     // Pardes desktop's pane of the line's topics, from Sefaria: one setting for every tab, beside the references
     val topicsShown by app.prefs.topicsPaneShown.collectAsState()
@@ -1413,7 +1453,7 @@ private fun PhoneBody(
                         if (book.hasSourceConnection) add(ReaderPane.Sources)
                         add(ReaderPane.Notes)
                         add(ReaderPane.BookInfo)
-                        if (state.find.open) add(ReaderPane.FindResults)
+                        if (state.find.open && !state.dafShown) add(ReaderPane.FindResults)
                     }
                     val tabs: @Composable () -> Unit = { PhonePaneTabs(shown, kinds, vm::showPane, vm::closePhonePane, dragModifier) }
                     when (shown) {

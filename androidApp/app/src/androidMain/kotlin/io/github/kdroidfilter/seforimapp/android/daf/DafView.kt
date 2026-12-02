@@ -6,12 +6,14 @@
 // selecting it on its segment, as desktop's click does; a long press selecting words, copied from a bar over the page.
 // It opens where the text was, tells where it is for the text to open there, and keeps its place when its zoom or its
 // spreads change. A commentary's tab opens it at its comment, selected (DafFocusRequests), and the comment a tap selects
-// is told to the tab, whose button opens its commentary there. A tractate's layout is downloaded or imported in place
-// while it is missing, and a newer one offered on the page (desktop's DafUpdate.kt). [isBavli], [amudOf], [amudIndex],
-// [amudTitle], [firstLines], [DafFind], [revealSpan] and [baseOf] are desktop's word for word. Android: a pinch zooms the
-// page as a picture while the fingers move, and sets the zoom when they are lifted (desktop sets it at each step of a
-// touchpad's pinch); no keys (desktop's page up and down, its arrows stepping through a commentary's comments); the find
-// in page, the reviews' marks and menu, the scans and a book's own pages are not ported yet.
+// is told to the tab, whose button opens its commentary there. The find marks its matches on it, Rashi's and Tosafot's
+// as the Gemara's, and the current one is brought into view (DafFindComments). A tractate's layout is downloaded or
+// imported in place while it is missing, and a newer one offered on the page (desktop's DafUpdate.kt). [isBavli],
+// [amudOf], [amudIndex], [amudTitle], [firstLines], [DafFind], [revealSpan] and [baseOf] are desktop's word for word.
+// Android: a pinch zooms the page as a picture while the fingers move, and sets the zoom when they are lifted (desktop
+// sets it at each step of a touchpad's pinch); no keys (desktop's page up and down, its arrows stepping through a
+// commentary's comments); the find's results pane on the daf, the reviews' marks and menu, the scans and a book's own
+// pages are not ported yet.
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import android.content.ClipData
@@ -202,6 +204,7 @@ fun DafView(
     openAt: Long? = null,
     onPlace: (lineId: Long) -> Unit = {},
     onFocusComment: (commentId: Long?) -> Unit = {},
+    onPrinted: (DafPrinted?) -> Unit = {},
     find: DafFind = DafFind.NONE,
 ) {
     val layouts = rememberDafLayouts() ?: return
@@ -230,6 +233,7 @@ fun DafView(
                     openAt = openAt,
                     onPlace = onPlace,
                     onFocusComment = onFocusComment,
+                    onPrinted = onPrinted,
                     find = find,
                 )
         }
@@ -270,6 +274,7 @@ private fun DafPages(
     openAt: Long?,
     onPlace: (Long) -> Unit,
     onFocusComment: (Long?) -> Unit,
+    onPrinted: (DafPrinted?) -> Unit,
     find: DafFind,
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
@@ -293,6 +298,20 @@ private fun DafPages(
     // Every line of the tractate's printed places: read off the UI thread (some 20,000 lines)
     val index by produceState<DafIndex?>(null, file, order) { value = withContext(Dispatchers.Default) { DafIndex(file, order) } }
     val places = index?.places.orEmpty()
+    // Pardes: the comments printed, for the find to search them too while the daf is shown (stage 3)
+    val currentOnPrinted by rememberUpdatedState(onPrinted)
+    DisposableEffect(index) {
+        val books =
+            file.library
+                ?.books
+                .orEmpty()
+                .filterKeys { it != GEMARA_COLUMN }
+                .values
+                .flatten()
+                .toSet()
+        currentOnPrinted(index?.let { DafPrinted(it.comments, it.places, books) })
+        onDispose { currentOnPrinted(null) }
+    }
     // Pardes: the amudim two side by side, as a Gemara open (request 47): the list's items are rows of them then, their
     // lines' places still the order's
     val spreads by prefs.pageSpreads.collectAsState()
@@ -488,6 +507,12 @@ private fun DafPages(
             focusComment(commentId)
             selectPassage(base.first, setOf(commentId), setOf(base.second))
             reveal(commentId, always = false)
+        }
+
+        // The find's current match in view, Rashi's and Tosafot's as the Gemara's
+        LaunchedEffect(find.current, places) {
+            val id = find.current?.first ?: return@LaunchedEffect
+            if (id in places) reveal(id, always = false)
         }
 
         // Its place told once it rests there, for the text to open there

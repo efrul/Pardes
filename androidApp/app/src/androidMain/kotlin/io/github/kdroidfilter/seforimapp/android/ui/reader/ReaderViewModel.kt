@@ -15,6 +15,11 @@ import io.github.kdroidfilter.seforimapp.android.search.BookDetailsLoader
 import io.github.kdroidfilter.seforimapp.android.search.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_PANE
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafFound
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafPrinted
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.MEANING_LIMIT
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.withComments
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.withMeaningComments
 import io.github.kdroidfilter.seforimlibrary.core.models.AltTocEntry
 import io.github.kdroidfilter.seforimlibrary.core.models.AltTocStructure
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
@@ -25,6 +30,7 @@ import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
 import io.github.kdroidfilter.seforimlibrary.dao.repository.CommentaryWithText
 import io.github.kdroidfilter.seforimlibrary.dao.repository.LineReference
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -97,12 +103,26 @@ data class FindState(
     val smart: Boolean = false,
     val resultsSmart: Boolean = false,
     val byMeaning: Boolean = false,
+    /**
+     * Pardes desktop's find on the daf: the Gemara's matches with those of the comments printed on it, in the daf's
+     * order (DafFindComments: each line index a place in that order), for the query [dafResultsQuery]; and the comments
+     * found by meaning, marked whole.
+     */
+    val dafResults: BookFindMatches? = null,
+    val dafResultsQuery: String = "",
+    val dafComments: Set<Long> = emptySet(),
 ) {
     /** The query highlighted in the text and the panes: the typed one, from 2 letters, while the bar is open. */
     val activeQuery: String get() = if (open && query.trim().length >= 2) query else ""
 
     /** The smart find's lines once known for the query shown: only they are lit (null while they are computed). */
     val smartLines: BookFindMatches? get() = results?.takeIf { smart && resultsSmart && resultsQuery == query }
+
+    /** The daf's matches of the query shown, once known (null while they are worked out). */
+    val dafMatches: BookFindMatches? get() = dafResults?.takeIf { dafResultsQuery == query && query.isNotEmpty() }
+
+    /** The find as its bar counts it over the daf: the daf's matches in its results' place. */
+    fun onDaf(): FindState = copy(results = dafMatches, resultsQuery = if (dafMatches != null) query else "")
 }
 
 /** Which lines a pane shows the links of: the primary line (its section when it heads one), or a manual multi-selection. */
@@ -851,10 +871,10 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
         val s = _state.value
         if (!s.dafShown) {
             dafPlace = null
-            _state.update { it.copy(dafShown = true, dafOpenAt = it.placeLineId ?: it.primaryLineId) }
+            _state.update { it.copy(dafShown = true, dafOpenAt = it.placeLineId ?: it.primaryLineId, find = it.find.copy(current = null)) }
             return
         }
-        _state.update { it.copy(dafShown = false, dafComment = null) }
+        _state.update { it.copy(dafShown = false, dafComment = null, find = it.find.copy(current = null)) }
         val place = dafPlace ?: return
         launchSafely("text at the daf's place") {
             val line = repository.getLine(place)?.takeIf { it.bookId == bookId } ?: return@launchSafely
@@ -865,6 +885,72 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
 
     // Where the daf rests: the Gemara's segment at its top, for the text to open there
     private var dafPlace: Long? = null
+
+    // What the daf prints besides the Gemara, while it is shown (its comments, their places and books), and the
+    // comments' text as the find read it
+    private var dafPrinted: DafPrinted? = null
+    private val dafTexts = ConcurrentHashMap<Long, String>()
+    private var dafFindJob: Job? = null
+
+    /** The daf shows its comments so ([printed]), or no longer: its find goes over them too (Pardes desktop). */
+    fun setDafPrinted(printed: DafPrinted?) {
+        if (printed === dafPrinted) return
+        if (printed?.comments != dafPrinted?.comments) dafTexts.clear()
+        dafPrinted = printed
+        recomputeDafFind()
+    }
+
+    /**
+     * Pardes desktop's find on the daf (rememberDafFound): once the Gemara's matches of the query are known, those with
+     * the comments the daf prints, in the daf's order; by meaning, each commentary's lines its search finds.
+     */
+    private fun recomputeDafFind() {
+        dafFindJob?.cancel()
+        val s = _state.value
+        val f = s.find
+        val printed = dafPrinted
+        val gemara = f.results?.takeIf { f.open && f.resultsQuery == f.query && f.query.isNotEmpty() }
+        if (!s.dafShown || printed == null || gemara == null) {
+            if (f.dafResults != null) {
+                _state.update { it.copy(find = it.find.copy(dafResults = null, dafResultsQuery = "", dafComments = emptySet())) }
+            }
+            return
+        }
+        val query = f.query
+        val smart = f.resultsSmart
+        dafFindJob = viewModelScope.launch {
+            val found = runCatching {
+                val engine = app.search.engine()
+                if (smart && engine != null) {
+                    withMeaningComments(gemara, printed, query) { book ->
+                        withContext(Dispatchers.Default) { engine.semanticFind(query, book, MEANING_LIMIT) }
+                    }
+                } else {
+                    DafFound(gemara, withComments(gemara, printed, query, dafTexts, repository::getLinesByIds))
+                }
+            }.getOrElse { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "find on the daf", e)
+                null
+            } ?: return@launch
+            _state.update {
+                if (it.find.query == query && it.find.resultsQuery == query) {
+                    it.copy(find = it.find.copy(dafResults = found.matches, dafResultsQuery = query, dafComments = found.comments))
+                } else {
+                    it
+                }
+            }
+        }
+    }
+
+    // The daf's match to step from without a current one: the first at the daf's top or below it, as the text's find
+    // goes from the line at its top
+    private fun dafStart(matches: BookFindMatches): Int {
+        val printed = dafPrinted ?: return 0
+        val (amud, top) = dafPlace?.let(printed.places::get) ?: return 0
+        val at = matches.lineIds.indexOfFirst { id -> printed.places[id]?.let { (a, y) -> a > amud || (a == amud && y >= top) } ?: true }
+        return if (at < 0) matches.lineIds.size else at
+    }
 
     /** The comment a tap on its own words selected on the daf, or none (a tap on the Gemara). */
     fun setDafComment(commentId: Long?) = _state.update { if (it.dafComment == commentId) it else it.copy(dafComment = commentId) }
@@ -1269,6 +1355,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             _state.update {
                 if (it.find.query == query && it.find.smart == smart) it.copy(find = it.find.copy(results = matches, resultsQuery = query, resultsSmart = smart)) else it
             }
+            recomputeDafFind()
         }
     }
 
@@ -1284,6 +1371,21 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
                 delay(50)
                 waited += 50
                 f = _state.value.find
+            }
+            // Pardes desktop: on the daf, its matches with the comments printed on it, from its top; the daf goes to them
+            if (_state.value.dafShown) {
+                while (f.dafMatches == null && f.open && waited < FIND_WAIT_MS) {
+                    delay(50)
+                    waited += 50
+                    f = _state.value.find
+                }
+                val daf = f.dafMatches ?: return@launch
+                val top = dafStart(daf)
+                val match = f.current?.takeIf { it in daf }?.let { daf.next(it, forward) }
+                    ?: daf.nextAfterLine(if (forward) top - 1 else top, forward)
+                    ?: return@launch
+                _state.update { it.copy(find = it.find.copy(current = match)) }
+                return@launch
             }
             val matches = f.results?.takeIf { f.resultsQuery == f.query } ?: return@launch
             val match = f.current?.takeIf { it in matches }?.let { matches.next(it, forward) }
