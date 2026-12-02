@@ -116,6 +116,7 @@ import io.github.kdroidfilter.seforimapp.android.search.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.components.Island
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox
+import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.pinchTextZoom
 import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneHeader
 import io.github.kdroidfilter.seforimapp.android.ui.reader.ReaderPrefs
@@ -125,11 +126,13 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalTabSession
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.features.search.SearchTrees
 import io.github.kdroidfilter.seforimapp.features.search.area.SearchArea
 import io.github.kdroidfilter.seforimapp.features.search.area.asResult
 import io.github.kdroidfilter.seforimapp.features.search.area.rememberSearchAreaShown
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.searchKey
+import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimlibrary.core.models.SearchResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -346,13 +349,15 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
         val compact = maxWidth < NarrowWidth
         val showToc = wide && state.tocTree != null
         val showDetails = wide && bookDetailsPref
+        // Pardes desktop's tree of books, a tab's own, opened by the rail's "ספרים" (SearchTrees)
+        val treeShown = wide && SearchTrees.isShown(tabId)
         // Tablets: the end rail at the far side, as desktop's window bar beside its search tab
         val railWidth = if (!wide) 0.dp else if (compactRails) 48.dp + 8.dp else 64.dp + 8.dp
         val room = maxWidth - railWidth
         // A tablet reads the selected passage beside the list, as a mail client, always (desktop 0.6.12): a phone has
         // not the room for both
         val twoPanes = wide && room >= ListMinWidth + SplitHandleWidth + PreviewMinWidth
-        val sides = (if (showToc) TocPaneWidth else 0.dp) + (if (showDetails) DetailsPaneWidth else 0.dp)
+        val sides = (if (treeShown) TocPaneWidth else 0.dp) + (if (showToc) TocPaneWidth else 0.dp) + (if (showDetails) DetailsPaneWidth else 0.dp)
         // The side panes give way so the list, and beside it the passage, keep their room (as the reader's text does)
         val mainMin = if (twoPanes) ListMinWidth + SplitHandleWidth + PreviewMinWidth else ListMinWidth
         val fit = if (sides > 0.dp && room - sides < mainMin) ((room - mainMin) / sides).coerceIn(0.6f, 1f) else 1f
@@ -470,6 +475,22 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
 
         // RTL: the list first, on the right, as on desktop
         Row(Modifier.fillMaxSize()) {
+            // Pardes desktop's tree of books at the start: the whole library, with what was found, checked to narrow
+            if (treeShown) {
+                Island(
+                    Modifier.width(TocPaneWidth * fit).fillMaxHeight().padding(vertical = 6.dp, horizontal = 4.dp),
+                    title = SEARCH_TREE_TITLE,
+                    titleActions = { ZIconButton(Icons.Outlined.Close, "הסתר", { SearchTrees.toggle(tabId) }, tint = c.textSecondary) },
+                ) {
+                    val libraryTree by vm.libraryTree.collectAsState()
+                    val tree = libraryTree
+                    if (tree == null) {
+                        LoadingBox(Modifier.fillMaxSize())
+                    } else {
+                        SearchTreePane(tree, state.selectedCategoryIds, state.treeBookIds, { id, on -> vm.setTreeCategory(id, on) }, { id, on -> vm.setTreeBook(id, on) })
+                    }
+                }
+            }
             // A search in one book: its TOC with the results' counts at the start (desktop's TOC dock pane), on a tablet
             val tocTree = state.tocTree
             if (showToc && tocTree != null) {
@@ -671,7 +692,7 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                     }
                 }
             }
-            if (wide) SearchRail(textSize, app.prefs::setTextSize, bookDetailsPref, readerPrefs::setBookDetails)
+            if (wide) SearchRail(textSize, app.prefs::setTextSize, bookDetailsPref, readerPrefs::setBookDetails, SearchTrees.isShown(tabId)) { SearchTrees.toggle(tabId) }
         }
 
         if (findOpen) {
@@ -720,12 +741,21 @@ private class CollapsingHeader {
  * bottom the book-details pane's toggle, one setting with the reader's. Tablets.
  */
 @Composable
-private fun SearchRail(textSize: Float, onTextSize: (Float) -> Unit, bookDetails: Boolean, onBookDetails: (Boolean) -> Unit) {
+private fun SearchRail(
+    textSize: Float,
+    onTextSize: (Float) -> Unit,
+    bookDetails: Boolean,
+    onBookDetails: (Boolean) -> Unit,
+    // Pardes desktop: the book tree's own button shows the search's tree of books
+    treeShown: Boolean,
+    onTree: () -> Unit,
+) {
     Column(
         Modifier.fillMaxHeight().padding(start = 2.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        ReaderRailButton(LibraryIcon, "ספרים", selected = treeShown, onClick = onTree)
         ReaderRailButton(Icons.Outlined.ZoomIn, ZOOM_IN, enabled = textSize < AppPrefs.MAX_TEXT_SIZE, description = ZOOM_IN_TOOLTIP) { onTextSize(textSize + ZOOM_STEP) }
         ReaderRailButton(Icons.Outlined.ZoomOut, ZOOM_OUT, enabled = textSize > AppPrefs.MIN_TEXT_SIZE, description = ZOOM_OUT_TOOLTIP) { onTextSize(textSize - ZOOM_STEP) }
         Spacer(Modifier.weight(1f))

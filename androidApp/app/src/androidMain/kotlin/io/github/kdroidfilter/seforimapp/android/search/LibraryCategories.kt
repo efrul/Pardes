@@ -37,6 +37,8 @@ class LibraryCategories private constructor(
     private val commentaries: Map<Long, LongArray> = emptyMap(),
     // The commentaries on a book by their time (CommentaryGroups), read with the categories
     private val groups: Map<Long, Entry> = emptyMap(),
+    /** The catalog's top categories, each with all it holds: Pardes desktop's search's tree of books (SearchTree.kt). */
+    val roots: List<CatalogCategory> = emptyList(),
 ) {
     // One category: as the bar shows it, and the books under it (its subcategories' too)
     private class Entry(val hit: CategoryHit, val bookIds: LongArray, val baseBookIds: LongArray)
@@ -153,7 +155,7 @@ class LibraryCategories private constructor(
             val on = HashMap<Long, MutableList<Long>>()
             commented.forEach { (commentary, commentedBooks) -> commentedBooks.forEach { on.getOrPut(it) { ArrayList(4) } += commentary } }
             val groups = CommentaryGroups.of(catalog.rootCategories, counted).associate { it.hit.id to Entry(it.hit, it.bookIds, it.bookIds) }
-            return LibraryCategories(result, byId, on.mapValues { it.value.toLongArray() }, groups)
+            return LibraryCategories(result, byId, on.mapValues { it.value.toLongArray() }, groups, catalog.rootCategories)
         }
 
         /**
