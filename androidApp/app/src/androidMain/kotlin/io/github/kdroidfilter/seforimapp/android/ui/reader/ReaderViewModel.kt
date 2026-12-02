@@ -165,6 +165,8 @@ data class ReaderUiState(
     val dafShown: Boolean = false,
     /** Where the daf opens: the text's place when it was turned on (desktop's openAt). */
     val dafOpenAt: Long? = null,
+    /** The comment a tap on its own words selected on the daf, whose commentary the daf's button opens (desktop's DafPlace). */
+    val dafComment: Long? = null,
     /** Lines (by index) of a passage to read, tinted, with an end mark (desktop MarkedRange). */
     val markedRange: IntRange? = null,
     val diacritics: DiacriticsMode = DiacriticsMode.All,
@@ -852,7 +854,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             _state.update { it.copy(dafShown = true, dafOpenAt = it.placeLineId ?: it.primaryLineId) }
             return
         }
-        _state.update { it.copy(dafShown = false) }
+        _state.update { it.copy(dafShown = false, dafComment = null) }
         val place = dafPlace ?: return
         launchSafely("text at the daf's place") {
             val line = repository.getLine(place)?.takeIf { it.bookId == bookId } ?: return@launchSafely
@@ -863,6 +865,9 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
 
     // Where the daf rests: the Gemara's segment at its top, for the text to open there
     private var dafPlace: Long? = null
+
+    /** The comment a tap on its own words selected on the daf, or none (a tap on the Gemara). */
+    fun setDafComment(commentId: Long?) = _state.update { if (it.dafComment == commentId) it else it.copy(dafComment = commentId) }
 
     /** The daf rests on the segment [lineId] at its top: the breadcrumb follows it, and the text opens there. */
     fun setDafPlace(lineId: Long) {

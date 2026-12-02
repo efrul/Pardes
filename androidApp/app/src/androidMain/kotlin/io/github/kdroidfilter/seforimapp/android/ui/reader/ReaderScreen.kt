@@ -167,6 +167,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.shareLink
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW_TOOLTIP
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberDafTractate
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberOpenTractateDaf
 import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_SPREADS
 import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_SPREADS_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.pdf.rememberDafZoom
@@ -202,6 +204,53 @@ data class ReaderNav(
 )
 
 private const val TAG = "Zayit"
+
+/** The daf's button of a book tab ([rememberDafButton]): lit while the daf is shown, and what a tap on it does. */
+internal class DafButton(
+    val selected: Boolean,
+    val onClick: () -> Unit,
+)
+
+/**
+ * The daf's button of the book tab [tabId], as Pardes desktop's end bar has it (requests 82, 83, 86 and 87 of its stage
+ * 3): on a tractate, its daf in place of the text, or the text again; with a comment of Rashi or Tosafot selected on the
+ * daf by a tap on it, that comment's commentary opened in the tab at it; on a commentary a daf prints (Rashi, Tosafot,
+ * the Rashbam, the Ran), its tractate's daf opened in the tab at its comment, selected there. Null for a book no daf is of.
+ */
+@Composable
+private fun rememberDafButton(
+    vm: ReaderViewModel,
+    state: ReaderUiState,
+    tabId: String,
+    nav: ReaderNav,
+): DafButton? {
+    val app = LocalContext.current.applicationContext as ZayitApplication
+    val session = LocalTabSession.current
+    val scope = rememberCoroutineScope()
+    val book = state.book
+    val tractate = rememberDafTractate(book) ?: return null
+    val openTractateDaf =
+        rememberOpenTractateDaf(tabId) { opened, lineId ->
+            nav.openBook(opened, lineId)
+            // The tab opened in place shows its daf (its kept state is the new book's)
+            session?.reportDafShown(true)
+        }
+    if (book?.isBavli != true) return DafButton(selected = false) { openTractateDaf(tractate, state.primaryLineId) }
+    // The comment a tap on itself selected, while it is the tab's passage still
+    val comment = state.dafComment?.takeIf { state.dafShown && it in state.selectedPassage?.targetLineIds.orEmpty() }
+    return DafButton(selected = state.dafShown) {
+        if (comment == null) {
+            vm.toggleDaf()
+        } else {
+            scope.launch {
+                val repository = app.libraryStore.repository()
+                val line = runCatching { repository.getLine(comment) }.getOrNull()
+                val commentary = line?.let { runCatching { repository.getBookCore(it.bookId) }.getOrNull() }
+                if (commentary != null) nav.openBook(commentary, comment) else vm.toggleDaf()
+            }
+        }
+    }
+}
 
 /**
  * The reader of a book tab: desktop 0.6.11 features/bookcontent (BookContentScreen, ReaderPanes, VerticalBars,
@@ -438,6 +487,9 @@ fun ReaderScreen(
         onDispose { if (shortcuts?.fallback === fallback) shortcuts.fallback = null }
     }
 
+    // Pardes desktop's daf button: a tractate's daf or its text, a commentary printed on a daf that daf at its comment
+    val dafButton = rememberDafButton(vm, state, tabId, nav)
+
     val text: @Composable (Modifier) -> Unit = text@{ mod ->
         // Pardes desktop's daf view: a tractate as its Vilna page in the text's place
         val dafBook = state.book?.takeIf { state.dafShown && it.isBavli }
@@ -454,6 +506,7 @@ fun ReaderScreen(
                 modifier = mod,
                 openAt = state.dafOpenAt,
                 onPlace = vm::setDafPlace,
+                onFocusComment = vm::setDafComment,
             )
             return@text
         }
@@ -500,11 +553,12 @@ fun ReaderScreen(
         // so its arrows, Home/End and the book search's ↑/↓ work; what it leaves reaches the reader's shortcuts.
         Box(Modifier.fillMaxSize().focusRequester(focus).focusable().onKeyEvent(keyHandler)) {
             if (wide) {
-                WideReader(vm, state, textSize, library, nav, paneActions, crumbNav, bookDetailsPref, readerPrefs, text, ::openAuthor, ::openBookAt, onNotesPage = { notesPage = true }, tabId = tabId)
+                WideReader(vm, state, textSize, library, nav, paneActions, crumbNav, bookDetailsPref, readerPrefs, text, ::openAuthor, ::openBookAt, onNotesPage = { notesPage = true }, tabId = tabId, dafButton = dafButton)
             } else {
                 PhoneReader(
                     vm, state, textSize, library, nav, paneActions, topBar, drawerState, drawerTab, { drawerTab = it }, text,
                     tabId = tabId,
+                    dafButton = dafButton,
                     barsHidden = barsHidden,
                     onNotesPage = { notesPage = true },
                     onBreadcrumb = { breadcrumbSheet = true },
@@ -806,6 +860,7 @@ private fun WideReader(
     onOpenBookAt: (Long, Long?) -> Unit,
     onNotesPage: () -> Unit,
     tabId: String,
+    dafButton: DafButton?,
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
     val context = LocalContext.current
@@ -980,7 +1035,7 @@ private fun WideReader(
                 }
                 if (book?.isChumash == true) ReaderRailButton(Icons.Outlined.AutoStories, "שנים מקרא", selected = state.shnayimMikra, description = "שנים מקרא ואחד תרגום: כל פסוק פעמיים ואחריו התרגום") { vm.toggleShnayimMikra() }
                 // Pardes desktop's daf view, for a tractate of the Bavli
-                if (book?.isBavli == true) ReaderRailButton(GemaraPage, DAF_VIEW, selected = state.dafShown, description = DAF_VIEW_TOOLTIP) { vm.toggleDaf() }
+                if (dafButton != null) ReaderRailButton(GemaraPage, DAF_VIEW, selected = dafButton.selected, description = DAF_VIEW_TOOLTIP, onClick = dafButton.onClick)
                 Spacer(Modifier.weight(1f))
                 ReaderRailButton(Icons.Outlined.Info, "פרטי הספר", selected = bookDetails) { prefs.setBookDetails(!bookDetails) }
                 if (book != null) {
@@ -1101,6 +1156,7 @@ private fun PhoneReader(
     setDrawerTab: (Int) -> Unit,
     text: @Composable (Modifier) -> Unit,
     tabId: String,
+    dafButton: DafButton?,
     /** The top bar and the toolbar hidden, all the room for the text (a tap on the line selected). */
     barsHidden: Boolean,
     onNotesPage: () -> Unit,
@@ -1179,6 +1235,7 @@ private fun PhoneReader(
                     PhoneToolbar(
                         vm, state, textSize,
                         tabId = tabId,
+                        dafButton = dafButton,
                         onHome = onHome,
                         onBooks = { setDrawerTab(1); scope.launch { drawerState.open() } },
                         onFind = if (narrowPhone) ({ vm.openFind() }) else null,
@@ -1420,6 +1477,7 @@ private fun PhoneToolbar(
     state: ReaderUiState,
     textSize: Float,
     tabId: String,
+    dafButton: DafButton?,
     onHome: () -> Unit,
     onBooks: () -> Unit,
     onFind: (() -> Unit)?,
@@ -1464,7 +1522,7 @@ private fun PhoneToolbar(
             }
             if (book?.isChumash == true) add(ToolbarAction(Icons.Outlined.AutoStories, "שנים מקרא", "שנים מקרא", state.shnayimMikra, onClick = vm::toggleShnayimMikra))
             // Pardes desktop's daf view, for a tractate of the Bavli
-            if (book?.isBavli == true) add(ToolbarAction(GemaraPage, DAF_VIEW, DAF_VIEW, state.dafShown, onClick = vm::toggleDaf))
+            if (dafButton != null) add(ToolbarAction(GemaraPage, DAF_VIEW, DAF_VIEW, dafButton.selected, onClick = dafButton.onClick))
         }
         val slots = (maxWidth / 58.dp).toInt().coerceIn(4, 7)
         // One slot for "גודל" and one for "עוד"

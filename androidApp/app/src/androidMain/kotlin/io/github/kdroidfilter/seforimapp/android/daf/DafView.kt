@@ -5,12 +5,13 @@
 // comments on it, a tap on a Gemara word selecting its segment, or the passage a dibbur quotes, and a tap on a comment
 // selecting it on its segment, as desktop's click does; a long press selecting words, copied from a bar over the page.
 // It opens where the text was, tells where it is for the text to open there, and keeps its place when its zoom or its
-// spreads change. A tractate's layout is downloaded or imported in place while it is missing, and a newer one offered
-// on the page (desktop's DafUpdate.kt). [isBavli], [amudOf], [amudIndex], [amudTitle], [firstLines], [DafFind] and
-// [revealSpan] are desktop's word for word. Android: a pinch zooms the page as a picture while the fingers move, and
-// sets the zoom when they are lifted (desktop sets it at each step of a touchpad's pinch); no keys (desktop's page up and
-// down, its arrows stepping through a commentary's comments); the find in page, the reviews' marks and menu, the scans
-// and a book's own pages are not ported yet.
+// spreads change. A commentary's tab opens it at its comment, selected (DafFocusRequests), and the comment a tap selects
+// is told to the tab, whose button opens its commentary there. A tractate's layout is downloaded or imported in place
+// while it is missing, and a newer one offered on the page (desktop's DafUpdate.kt). [isBavli], [amudOf], [amudIndex],
+// [amudTitle], [firstLines], [DafFind], [revealSpan] and [baseOf] are desktop's word for word. Android: a pinch zooms the
+// page as a picture while the fingers move, and sets the zoom when they are lifted (desktop sets it at each step of a
+// touchpad's pinch); no keys (desktop's page up and down, its arrows stepping through a commentary's comments); the find
+// in page, the reviews' marks and menu, the scans and a book's own pages are not ported yet.
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import android.content.ClipData
@@ -108,11 +109,14 @@ import io.github.kdroidfilter.seforimapp.features.search.domain.reference.Amud
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.ReferenceParser
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.TocNumber
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
+import io.github.kdroidfilter.seforimlibrary.core.models.ConnectionType
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
+import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -197,6 +201,7 @@ fun DafView(
     modifier: Modifier = Modifier,
     openAt: Long? = null,
     onPlace: (lineId: Long) -> Unit = {},
+    onFocusComment: (commentId: Long?) -> Unit = {},
     find: DafFind = DafFind.NONE,
 ) {
     val layouts = rememberDafLayouts() ?: return
@@ -224,6 +229,7 @@ fun DafView(
                     onSelectPassage = onSelectPassage,
                     openAt = openAt,
                     onPlace = onPlace,
+                    onFocusComment = onFocusComment,
                     find = find,
                 )
         }
@@ -263,6 +269,7 @@ private fun DafPages(
     onSelectPassage: (Long, Set<Long>, Set<Long>) -> Unit,
     openAt: Long?,
     onPlace: (Long) -> Unit,
+    onFocusComment: (Long?) -> Unit,
     find: DafFind,
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
@@ -322,6 +329,14 @@ private fun DafPages(
     val selectPassage: (Long, Set<Long>, Set<Long>) -> Unit = { id, comments, books ->
         clicked = id
         onSelectPassage(id, comments, books)
+    }
+    // The comment a tap on its own words selected (told to the tab: its button opens that comment's commentary); none
+    // after a tap on the Gemara, though it selects a comment's passage too
+    var focused by remember(file) { mutableStateOf<Long?>(null) }
+    val currentOnFocusComment by rememberUpdatedState(onFocusComment)
+    val focusComment: (Long?) -> Unit = { id ->
+        focused = id
+        currentOnFocusComment(id)
     }
     val currentIndex by rememberUpdatedState(index)
     val listState = rememberLazyListState()
@@ -461,6 +476,20 @@ private fun DafPages(
             revealed = true
         }
 
+        // Pardes: the comment a commentary's tab opened the daf at, once the tab's line is in view, selected as a tap on it
+        // selects it, on its segment (request 86)
+        LaunchedEffect(places) {
+            if (places.isEmpty()) return@LaunchedEffect
+            val commentId = DafFocusRequests.take(tabId, book.id)?.takeIf { it in places } ?: return@LaunchedEffect
+            snapshotFlow { revealed }.first { it }
+            val repository = app.libraryStore.repository()
+            val base =
+                baseOf(repository, book.id, commentId) { places[it]?.first == places[commentId]?.first } ?: return@LaunchedEffect
+            focusComment(commentId)
+            selectPassage(base.first, setOf(commentId), setOf(base.second))
+            reveal(commentId, always = false)
+        }
+
         // Its place told once it rests there, for the text to open there
         val currentOnPlace by rememberUpdatedState(onPlace)
         LaunchedEffect(listState) {
@@ -505,7 +534,7 @@ private fun DafPages(
                         measurer = measurer,
                         look = DafLook(perPoint, gemara, rashi, ink, focus),
                         marks = DafMarks(marked, passage, find),
-                        clicks = DafClicks(selectLine, selectPassage, onFocusComment = {}),
+                        clicks = DafClicks(selectLine, selectPassage, onFocusComment = focusComment),
                         modifier = Modifier.padding(horizontal = PagePadding).padding(bottom = 12.dp),
                     )
                 }
@@ -634,6 +663,24 @@ internal suspend fun LazyListState.revealSpan(
             if (room > 0) scrollBy(-room)
         }
     }
+}
+
+/**
+ * The Gemara line of [bookId] that the comment [commentId] is on, the one [preferred] when it is on several, with the
+ * comment's book; null for a comment on no line of it.
+ */
+internal suspend fun baseOf(
+    repository: SeforimRepository,
+    bookId: Long,
+    commentId: Long,
+    preferred: (Long) -> Boolean,
+): Pair<Long, Long>? {
+    val bases =
+        runSuspendCatching { repository.getCommentarySummariesForLines(listOf(commentId), includeSources = true) }
+            .getOrDefault(emptyList())
+            .map { it.link }
+            .filter { it.connectionType == ConnectionType.SOURCE && it.targetBookId == bookId }
+    return (bases.firstOrNull { preferred(it.targetLineId) } ?: bases.firstOrNull())?.let { it.targetLineId to it.sourceBookId }
 }
 
 /** One amud, laid out once at the tractate's sizes off the UI thread and kept while scrolled away, tied to the library. */
