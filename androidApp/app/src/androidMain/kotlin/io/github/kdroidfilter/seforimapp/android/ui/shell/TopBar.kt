@@ -84,6 +84,12 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.hasFindInPage
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ThemeMode
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.presentation.tabs.SplitJoint
+import io.github.kdroidfilter.seforimapp.core.presentation.tabs.splitFrame
+import io.github.kdroidfilter.seforimapp.core.presentation.tabs.splitPadding
+import io.github.kdroidfilter.seforimapp.core.presentation.tabs.splitShape
+import io.github.kdroidfilter.seforimapp.framework.desktop.TabSplit
+import io.github.kdroidfilter.seforimapp.framework.desktop.splitHalf
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
 import kotlin.math.abs
 
@@ -317,8 +323,9 @@ private fun TitleBarButton(icon: ImageVector, description: String, tooltip: Stri
 private fun TabStrip(state: AppUiState, appVm: AppViewModel, modifier: Modifier) {
     val context = LocalContext.current
     val listState = rememberLazyListState()
-    // Pardes desktop's split view: the tab shown beside the selected one is joined to it in the strip
-    val beside = appVm.shownSplit(state)?.partnerOf(state.selectedTab.id)
+    // Pardes desktop's split view: its two tabs joined in the strip while they stand next to each other, shown or not
+    val split = appVm.splitOf(state)
+    val ids = state.tabs.map { it.id }
     // Keep the shown tab in view (a tab opened from a link, Ctrl+Tab, a restore…).
     LaunchedEffect(state.selectedIndex, state.tabs.size) {
         val info = listState.layoutInfo
@@ -330,13 +337,12 @@ private fun TabStrip(state: AppUiState, appVm: AppViewModel, modifier: Modifier)
         modifier,
         state = listState,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         itemsIndexed(state.tabs, key = { _, t -> t.id }) { i, tab ->
             TabChip(
                 tab = tab,
                 selected = i == state.selectedIndex,
-                besideSelected = tab.id == beside,
+                joint = splitJoint(split, ids, tab.id),
                 onClick = { appVm.selectTab(i) },
                 onClose = { appVm.closeTab(i) },
                 menuItems = { tabMenuItems(context, appVm, i, vertical = false) },
@@ -347,7 +353,7 @@ private fun TabStrip(state: AppUiState, appVm: AppViewModel, modifier: Modifier)
         }
         item(key = "+") {
             var menu by remember { mutableStateOf(false) }
-            Box {
+            Box(Modifier.padding(start = 2.dp)) {
                 Box(
                     Modifier
                         .size(40.dp)
@@ -372,6 +378,20 @@ private fun TabStrip(state: AppUiState, appVm: AppViewModel, modifier: Modifier)
     }
 }
 
+/**
+ * The edge a tab of the strip ([tabId]) is joined to its partner on, when it is one of the workspace's split ([split],
+ * its tabs [ids]); null for a tab on its own. The strip is read from the right here: the earlier tab, on the right, is
+ * joined on its left edge (desktop's strip is read from the left, OpenWindow.splitJoint).
+ */
+private fun splitJoint(
+    split: TabSplit?,
+    ids: List<String>,
+    tabId: String,
+): SplitJoint? {
+    val half = split?.let { splitHalf(it, ids, it.first, tabId) } ?: return null
+    return if (half.left) SplitJoint.LEFT else SplitJoint.RIGHT
+}
+
 // The pin marking a pinned tab of the strip, beside its icon or acronym (desktop 0.6.5 TabsView PinMarkSize/Gap).
 private val PinMarkSize = 12.dp
 private val PinMarkGap = 4.dp
@@ -379,15 +399,16 @@ private val PinMarkWidth = PinMarkSize + PinMarkGap
 
 /**
  * One tab of the strip. A pinned tab is compact (desktop: 40dp with its icon, or its acronym up to 80dp) and has no ×;
- * a pin marks it, beside its icon or acronym (desktop 0.6.5 1d50541d: 12dp, 4dp apart, the tab that much wider). The
- * tab shown beside the selected one in a split ([besideSelected]) has its tint without its frame, joined to it.
+ * a pin marks it, beside its icon or acronym (desktop 0.6.5 1d50541d: 12dp, 4dp apart, the tab that much wider). A
+ * tab of a split ([joint]) is joined to its partner as on desktop (TabSplitShapes.kt): rounded and padded on its outer
+ * edge alone, outlined, and tinted when it is not selected.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TabChip(
     tab: Tab,
     selected: Boolean,
-    besideSelected: Boolean,
+    joint: SplitJoint?,
     onClick: () -> Unit,
     onClose: () -> Unit,
     menuItems: () -> List<TabMenuItem>,
@@ -395,16 +416,18 @@ private fun TabChip(
 ) {
     val c = Zayit.colors
     var menu by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(8.dp)
+    val shape = splitShape(joint, 8.dp)
     val label = stripLabel(tab)
     Box(modifier) {
         Row(
             Modifier
+                // Desktop's room around a tab, none where a split's tab meets its partner
+                .splitPadding(joint, horizontal = 2.dp, vertical = 0.dp)
                 .then(if (tab.pinned) Modifier.widthIn(min = 40.dp + PinMarkWidth, max = 96.dp + PinMarkWidth) else Modifier.widthIn(min = 96.dp, max = 220.dp))
                 .height(36.dp)
                 .clip(shape)
-                .background(if (selected || besideSelected) c.accentTint else Color.Transparent)
-                .border(1.dp, if (selected) c.accent.copy(alpha = 0.5f) else Color.Transparent, shape)
+                .splitFrame(joint, if (selected) c.accentTint else Color.Transparent, c.accent, shape)
+                .border(1.dp, if (selected && joint == null) c.accent.copy(alpha = 0.5f) else Color.Transparent, shape)
                 .combinedClickable(role = Role.Tab, onClickLabel = label, onLongClickLabel = "אפשרויות לשונית", onLongClick = { menu = true }, onClick = onClick)
                 .semantics { contentDescription = label }
                 .padding(start = 10.dp, end = if (tab.pinned) 10.dp else 2.dp),

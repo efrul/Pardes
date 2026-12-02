@@ -1,4 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -184,13 +186,15 @@ val syncDesktopHome by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's window files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): what a tab shortcut
-// does (TabKeyAction, read by TabKeys' tabKeyAction, which has an Android variant in src/androidMain/.../android/ui/shell),
-// and two tabs side by side (TabSplits, a workspace's pair as a window's, which the shell's TabHost lays out).
+// does (TabKeyAction, which the shell's KeyShortcuts reads), and two tabs side by side (TabSplits, a workspace's pair as
+// a window's, which the shell's TabHost lays out, and TabSplitShapes, its halves' widths and its two tabs joined in the
+// strip).
 val syncDesktopTabs by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeyAction.kt",
             "io/github/kdroidfilter/seforimapp/framework/desktop/TabSplits.kt",
+            "io/github/kdroidfilter/seforimapp/core/presentation/tabs/TabSplitShapes.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopTabs"))
@@ -269,7 +273,7 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             // The area beside the results: its sources and its query's faces (syncDesktopSearch)
             "io/github/kdroidfilter/seforimapp/features/search/domain/CommonSourcesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/area/SearchFacetsTest.kt",
-            // Chrome's tab shortcuts (syncDesktopTabs and TabKeys' Android variant)
+            // Chrome's tab shortcuts (syncDesktopTabs)
             "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeysTest.kt",
             // The daily study plans' store and parts (syncDesktopHome)
             "io/github/kdroidfilter/seforimapp/core/study/StudyPlanStoreTest.kt",
@@ -635,6 +639,94 @@ abstract class DesktopTextAssets : DefaultTask() {
         kleiKodesh.get().asFile.copyRecursively(dir.resolve("kleikodesh"))
     }
 }
+
+/**
+ * The Android files that follow a desktop file this build cannot compile as it is: copies of Zayit's and SeforimLibrary's
+ * files, which Pardes does not change for Android, and Android's own drawing of a desktop screen (CLAUDE.md › Pardes, the
+ * Android app). [mirrors] (androidApp/desktop-mirrors.tsv) names each with the desktop file and that file's git blob as
+ * it was when the Android file last followed it: the build stops when a desktop file has changed since, and says how to
+ * see the change. With [record], the blobs the desktop files have now are written instead, for the Android files [only]
+ * names, or for all.
+ */
+abstract class DesktopMirrors : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mirrors: RegularFileProperty
+
+    @get:Internal
+    abstract val repository: DirectoryProperty
+
+    @get:Input
+    abstract val record: Property<Boolean>
+
+    @get:Input
+    abstract val only: ListProperty<String>
+
+    @TaskAction
+    fun check() {
+        val repo = repository.get().asFile
+        val file = mirrors.get().asFile
+        val stale = mutableListOf<String>()
+        val lines =
+            file.readLines().map { line ->
+                if (line.isBlank() || line.startsWith("#")) return@map line
+                val parts = line.split('\t')
+                if (parts.size != 3) throw GradleException("desktop-mirrors.tsv: an Android file, a desktop file and a blob: $line")
+                val (android, desktop, blob) = parts
+                if (!repo.resolve(android).isFile) throw GradleException("desktop-mirrors.tsv: $android is not there")
+                val source = repo.resolve(desktop)
+                if (!source.isFile) throw GradleException("desktop-mirrors.tsv: $desktop, which $android follows, is not there")
+                val now = blobOf(source)
+                when {
+                    now == blob -> line
+                    record.get() && (only.get().isEmpty() || android in only.get()) -> "$android\t$desktop\t$now"
+                    else -> {
+                        // A submodule's blobs are in its own repository
+                        val git = if (desktop.startsWith("SeforimLibrary/")) "git -C SeforimLibrary diff" else "git diff"
+                        stale += "  $android\n    follows $desktop, changed since: $git $blob $now"
+                        line
+                    }
+                }
+            }
+        if (record.get()) {
+            file.writeText(lines.joinToString("\n", postfix = "\n"))
+            if (stale.isNotEmpty()) logger.warn("Still behind their desktop files:\n" + stale.joinToString("\n"))
+        } else if (stale.isNotEmpty()) {
+            throw GradleException(
+                "The desktop files these Android files follow have changed since they last followed them " +
+                    "(androidApp/desktop-mirrors.tsv):\n" + stale.joinToString("\n") +
+                    "\nBring each change over, then: ./gradlew :app:recordDesktopMirrors -Pmirrors=<Android file>,…",
+            )
+        }
+    }
+
+    // The file's git blob, as git hashes it: its lines ending in LF whatever the checkout's
+    private fun blobOf(file: File): String {
+        val raw = file.readBytes()
+        val bytes = ByteArrayOutputStream(raw.size)
+        raw.forEachIndexed { i, b -> if (b != '\r'.code.toByte() || raw.getOrNull(i + 1) != '\n'.code.toByte()) bytes.write(b.toInt()) }
+        val sha = MessageDigest.getInstance("SHA-1")
+        sha.update("blob ${bytes.size()}\u0000".toByteArray())
+        sha.update(bytes.toByteArray())
+        return sha.digest().joinToString("") { "%02x".format(it) }
+    }
+}
+
+val checkDesktopMirrors by tasks.registering(DesktopMirrors::class) {
+    description = "Stops the build when a desktop file an Android file follows has changed (androidApp/desktop-mirrors.tsv)."
+    mirrors.set(rootDir.resolve("desktop-mirrors.tsv"))
+    repository.set(desktopRoot)
+    record.set(false)
+    only.set(emptyList())
+}
+tasks.register<DesktopMirrors>("recordDesktopMirrors") {
+    description = "Records the blobs the desktop files have now, for -Pmirrors=<Android file>,… or for all."
+    mirrors.set(rootDir.resolve("desktop-mirrors.tsv"))
+    repository.set(desktopRoot)
+    record.set(true)
+    only.set(providers.gradleProperty("mirrors").map { it.split(',').map(String::trim).filter(String::isNotEmpty) }.orElse(emptyList()))
+}
+tasks.named("preBuild") { dependsOn(checkDesktopMirrors) }
 
 androidComponents {
     onVariants { variant ->

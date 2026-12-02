@@ -137,6 +137,16 @@ Also delete stale `-wal`/`-shm` files next to a pushed DB.
   - Pair the shots with Android ones using `scripts/contact-sheet.py out.png desktop.png android.png`.
 - [references/desktop-reference.md](references/desktop-reference.md) maps each desktop screen to its source file and its Android counterpart, and gives click coordinates for the desktop window.
 
+## Sharing desktop's code
+
+Since 2026-12-02 Android shares desktop's code rather than copying it (the user's question: "אם מעדכנים משהו במחשב זה לא עובר לאנדרואיד, למה לא להוסיף לקובץ המקור? מה מקובל בעולם?"). It is Kotlin Multiplatform's way: one source for what both can run, and only what differs by platform written twice.
+- **Compiled as they are:** the `syncDesktop*` tasks of `androidApp/app/build.gradle.kts` take Pardes's desktop files unchanged into the build. A desktop file that compiles on Android goes into one of them, never into a copy.
+- **Split, not copied:** when a Pardes desktop file mixes what Android can run with what it cannot (Jewel, the window, AWT, Java newer than Android 8 such as `Path.of`, `Files.readString`, `HttpClient`, `HexFormat`), move the part Android can run into a desktop file of its own and share that. It is a desktop change with no change of behaviour: its map entries, desktop's tests, ktlint and detekt as for any desktop change (the `zayit-fidelity` skill). Name the new file after what it holds, as desktop's files are.
+- **Android's own types:** where Android has its own of a desktop type or function (its `SearchScope`, its commentators, its diacritics), a file under `android/desktop/` declares desktop's names in desktop's package as Android's (`typealias`, a function that calls Android's), so the shared file compiles as it is. Android's classes stay the real ones: their saved sessions keep their names.
+- **What stays Android's:** its own drawing of a screen (Material, touch), beside the desktop code it shares. Such a file follows a desktop file, so it is in the mirrors list below.
+- **Zayit's files and SeforimLibrary** are not changed for Android: the few Android copies of them (JDBC, `MMapDirectory`, Android 8-11's limit of 999 SQL variables) stay.
+- **The mirrors list:** `androidApp/desktop-mirrors.tsv` names every Android file that follows a desktop file it cannot compile, with that desktop file's git blob. `checkDesktopMirrors` runs before every build and stops it when a desktop file has changed since, with the `git diff` that shows the change; once it is brought over, `./gradlew :app:recordDesktopMirrors -Pmirrors=<Android file>` records the new blob. A new Android file that follows a desktop file gets its line in the same commit.
+
 ## Architecture in brief
 
 Sources live in `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/`:

@@ -1,0 +1,25 @@
+# The Android files that follow a desktop file the Android build cannot compile as it is (CLAUDE.md › Pardes, the
+# Android app): the Android file, the desktop file it follows, and that desktop file's git blob as it was when the
+# Android file last followed it. The Android build stops when a desktop file has changed since (checkDesktopMirrors,
+# androidApp/app/build.gradle.kts); once its change is brought over, `./gradlew :app:recordDesktopMirrors
+# -Pmirrors=<Android file>` records the blob it has now. Paths are the repository's.
+
+# Copies of Zayit's own files, which Pardes does not change for Android
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/AcronymFrequencyCache.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/framework/search/AcronymFrequencyCache.kt	91c727012ec389f932cb854675615397161e694a
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/LuceneLookupSearchService.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/framework/search/LuceneLookupSearchService.kt	9cf1e72dd00e5211c6fb24f8bebc35a549aa9f99
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/reference/RepositoryReferenceSource.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/domain/reference/RepositoryReferenceSource.kt	6c29052cd686b17e2369f98722dda36ab37df27e
+
+# Copies of SeforimLibrary's files, Zayit's submodule at its pinned commit
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/delta/CatalogUpdater.kt	SeforimLibrary/delta-updater/src/jvmMain/kotlin/io/github/kdroidfilter/seforimlibrary/deltaupdater/CatalogUpdater.kt	320518c82d1bdb0072a60d379b2cb7d1f8612c9e
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/delta/DeltaApplierClient.kt	SeforimLibrary/delta-updater/src/jvmMain/kotlin/io/github/kdroidfilter/seforimlibrary/deltaupdater/DeltaApplierClient.kt	027207d6f8a167b818fa46a0ff231bc142b91d44
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/delta/DeltaDownloader.kt	SeforimLibrary/delta-updater/src/jvmMain/kotlin/io/github/kdroidfilter/seforimlibrary/deltaupdater/DeltaDownloader.kt	2f355836aae760e9c954a305edb05a7f6e38dd16
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/delta/DeltaUpdaterClient.kt	SeforimLibrary/delta-updater/src/jvmMain/kotlin/io/github/kdroidfilter/seforimlibrary/deltaupdater/DeltaUpdaterClient.kt	2431c5e6e1e5c7997a3a24bc1e405fb5bd9bf2e3
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/delta/LuceneUpdater.kt	SeforimLibrary/delta-updater/src/jvmMain/kotlin/io/github/kdroidfilter/seforimlibrary/deltaupdater/LuceneUpdater.kt	5c750cb6e513e53caca37a9a2bf2b6e39ba2e851
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/delta/UpdateOrchestrator.kt	SeforimLibrary/delta-updater/src/jvmMain/kotlin/io/github/kdroidfilter/seforimlibrary/deltaupdater/UpdateOrchestrator.kt	6676eac0dd16960bbe746ece7c4def2491b32f90
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/delta/LogicalContentHasher.kt	SeforimLibrary/generator/common/src/jvmMain/kotlin/io/github/kdroidfilter/seforimlibrary/common/patch/LogicalContentHasher.kt	fa6af859635b352959fd4e1aacaf6314fdcdd2ea
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/delta/PatchApplier.kt	SeforimLibrary/generator/common/src/jvmMain/kotlin/io/github/kdroidfilter/seforimlibrary/common/patch/PatchApplier.kt	7aea89587b4b6055e4e30ed2b09bba0677f2fea6
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/delta/PatchDbSchema.kt	SeforimLibrary/generator/common/src/jvmMain/kotlin/io/github/kdroidfilter/seforimlibrary/common/patch/PatchDbSchema.kt	ec8157555bc654320980cc59c13422e9b5a567e1
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/LuceneSearchEngine.kt	SeforimLibrary/search/src/jvmMain/kotlin/io/github/kdroidfilter/seforimlibrary/search/LuceneSearchEngine.kt	68c867a987e390fbad8ac5a80e060d2425765dc6
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/MagicDictionaryIndex.kt	SeforimLibrary/search/src/jvmMain/kotlin/io/github/kdroidfilter/seforimlibrary/search/MagicDictionaryIndex.kt	c39f5a9969c3adaba3ee7047ef6db528be3b7efc
+
+# Android's own drawing of a desktop screen, beside the desktop code it shares

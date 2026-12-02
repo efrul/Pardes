@@ -48,7 +48,7 @@ fun handleShellShortcut(event: KeyEvent, appVm: AppViewModel, prefs: AppPrefs, a
     val shift = event.isShiftPressed
     val alt = event.isAltPressed
     val code = event.keyCode
-    // Chrome's tab keys (Pardes desktop's TabKeys, request 47): Ctrl with Tab or Page Down the next tab, Shift+Tab or
+    // Chrome's tab keys (Pardes desktop's tabKeyAction, request 47): Ctrl with Tab or Page Down the next tab, Shift+Tab or
     // Page Up the one before, 1 to 8 the tab at that place and 9 the last, Shift+Page Down or Up the tab moved one place
     if (ctrl && !alt && tabKey(event, appVm)) return true
     when {

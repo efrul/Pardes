@@ -54,12 +54,12 @@ import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.Tab
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.presentation.tabs.leftWidth
 import io.github.kdroidfilter.seforimapp.framework.desktop.TabSplit
 import io.github.kdroidfilter.seforimapp.framework.desktop.splitHalf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlin.math.roundToInt
 
 /**
  * What a screen inside a tab may ask of its tab (desktop: the tabId-keyed TabPersistedStateStore, AppSettings'
@@ -311,13 +311,6 @@ private const val SPLIT_GRIP_SLOT = "split-grip"
 
 /** The grip's width between the two halves of a split: desktop's is 6dp, for a pointer; a finger needs more. */
 internal val SplitGripWidth = 16.dp
-
-/** The left half's width of [width] pixels with a grip [grip] pixels wide between, its share [ratio] (desktop's leftWidth). */
-private fun leftWidth(
-    width: Int,
-    grip: Int,
-    ratio: Float,
-): Int = ((width - grip).coerceAtLeast(0) * ratio).roundToInt()
 
 /** The grip between the halves of a split, which [splitDrag] moves. */
 @Composable
