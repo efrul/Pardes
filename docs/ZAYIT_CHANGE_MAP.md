@@ -4486,7 +4486,7 @@ carried by a backup (a `SettingsGroup`'s keys are not portable).
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafView.kt`
 
 - **Feature:** A book's own pages.
-- **Size:** 835 lines.
+- **Size:** 836 lines.
 - **What:** `BookDafView`, the book's pages inside the text view's frame as a tractate's are (its zoom, keys, find
   bar, selection and menu): the units in a list, each laid out when it comes into view and one on each side
   (`layUnits`, kept as they were while they are set again; a unit that could not be laid out is said in the log),
@@ -4507,7 +4507,9 @@ carried by a backup (a `SettingsGroup`'s keys are not portable).
   kept at a zoom (`KeepPlaceAtZoom`), the keys and the find bar are answered through `DafControl`
   (`BookDafControl`: a page up or down, the book's ends, a line brought into view, a step through a commentary), the
   tab's line is brought into view and the place told back (`RevealTabLine`), Ctrl or Cmd + C copies the words
-  selected (`selectionKeys`). A new `UnitSetter` (a check in the pane, the diacritics, the fonts, the style) sets the
+  selected (`selectionKeys`). `BookDafControl` and `RevealTabLine` are given the pages' list itself, not the state its
+  `latest` reads, which the same composition writes: read there, it composed the pages again at every frame (found on
+  Pardes for Android on 2026-12-02, where the pages never came). A new `UnitSetter` (a check in the pane, the diacritics, the fonts, the style) sets the
   pages again (`rememberUnitSetter` and `rememberDafLetters`, in `BookDafSetup.kt`: the commentaries' script is
   swapped for the text's only around the text, a band having its own letters since 2026-11-24). With no commentator checked, a banner says how to add
   them; at the pages' corner, a button shows the style's fields over them (`BookDafAdjust`).
@@ -4545,6 +4547,9 @@ carried by a backup (a `SettingsGroup`'s keys are not portable).
   then on its left), and Page Up went back; one page a row zoomed in to three views tall, Page Down went down the page
   a view at a time to its bottom, then to the next page's top; the app opened again with a row of pages at the view's
   top, and a zoom there kept the heads in view.
+  On 2026-12-02, Bereshit's pages with Rashi and Radak and the window idle: 135 to 140% of a CPU with the list's state
+  read in the composition, 0 to 0.2% with the list itself (the text view: 0 to 1%); Page Down and a passage's click as
+  before.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafSetup.kt`
 
