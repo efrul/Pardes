@@ -62,11 +62,14 @@ internal fun EntityPanel(
     modifier: Modifier = Modifier,
     // In the list (narrow screens) it sits on the results' card: outlined rather than a card of its own
     outlined: Boolean = false,
+    // Pardes desktop: the rest of the area beside the results inside it (SearchArea), under the book's or author's details
+    extra: @Composable ColumnScope.() -> Unit = {},
 ) {
     val shape = RoundedCornerShape(12.dp)
     val frame = if (outlined) modifier.padding(vertical = 4.dp).clip(shape).border(1.dp, Zayit.colors.panelBorder, shape) else modifier.card()
     Column(frame.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         EntityDetails(entity, onOpenBookAt, onOpenAuthor)
+        extra()
     }
 }
 

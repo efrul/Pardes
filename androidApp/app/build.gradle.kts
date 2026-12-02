@@ -61,8 +61,11 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
 // authors' names are shown and matched (AuthorNames), and the books and authors found by name
 // (framework/search/titles: the title index, its reading of names and acronyms, after Klei Kodesh's Kitvei Hakodesh, and
 // its loader, given the library's rows by android/search/TitleIndex.kt), the typed references (ReferenceParser,
-// ReferenceResolver) and the results' snippets (RepositorySnippetSourceProvider). The bar's picked books and categories
-// (ScopeItems) have an Android variant in src/androidMain/.../android/search: they name Android's own SearchScope.
+// ReferenceResolver), the results' snippets (RepositorySnippetSourceProvider), and the area beside the results: the
+// sources its first results link to (CommonSources) and the things its query names, one person's faces together
+// (SearchFacets). The bar's picked books and categories (ScopeItems) have an Android variant in
+// src/androidMain/.../android/search: they name Android's own SearchScope; so does the area's reading of the links
+// (CommonSourcesQueries), which reads the library through the app's connection.
 val syncDesktopSearch by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -78,6 +81,8 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/domain/AuthorBooks.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/CatalogOrderSearch.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/RecentFacets.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/domain/CommonSources.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/area/SearchFacets.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/reference/ReferenceParser.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/reference/ReferenceResolver.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/RepositorySnippetSourceProvider.kt",
@@ -187,6 +192,9 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/domain/RecentFacetsTest.kt",
             // The books of an author named as typed (AuthorBooks)
             "io/github/kdroidfilter/seforimapp/features/search/domain/AuthorBooksTest.kt",
+            // The area beside the results: its sources and its query's faces (syncDesktopSearch)
+            "io/github/kdroidfilter/seforimapp/features/search/domain/CommonSourcesTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/area/SearchFacetsTest.kt",
             // The daily study plans' store and parts (syncDesktopHome)
             "io/github/kdroidfilter/seforimapp/core/study/StudyPlanStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPartsTest.kt",
@@ -200,6 +208,12 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
         )
     }
     into(layout.buildDirectory.dir("generated/desktopSemanticTests"))
+}
+
+// Desktop's measured sources of a hundred searches (pardes-semantic's eval-real), read by its CommonSourcesTest.
+val syncDesktopTestResources by tasks.registering(Sync::class) {
+    from(rootDir.resolve("../SeforimApp/src/jvmTest/resources")) { include("search/common-sources-e100.json.gz") }
+    into(layout.buildDirectory.dir("generated/desktopTestResources"))
 }
 
 // Desktop's tokenizer parity fixtures (pardes-semantic/make_parity_fixtures.py), read by the on-device parity test.
@@ -361,6 +375,8 @@ android {
     sourceSets["main"].res.srcDirs("src/androidMain/res")
     // hallucination_blacklist.tsv, read by LuceneSearchEngine as a class-path resource.
     sourceSets["main"].resources.srcDirs(seforimLibrary.resolve("search/src/jvmMain/resources"))
+    // The JVM unit tests' resources: desktop's fixtures its synced tests read (syncDesktopTestResources)
+    sourceSets["test"].resources.srcDirs(layout.buildDirectory.dir("generated/desktopTestResources"))
     // licenses/: the third-party licence texts of Settings › רישיונות (the copied ones are added by licenceAssets below).
     sourceSets["main"].assets.srcDirs("src/androidMain/assets")
     // semantic/: desktop's tokenizer parity fixtures, for the on-device HfTokenizerParityTest (syncParityFixtures).
@@ -425,6 +441,7 @@ android {
 
 // The parity fixtures are generated assets of the instrumented test: copied before they are merged.
 tasks.matching { it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(syncParityFixtures) }
+tasks.matching { it.name.endsWith("UnitTestJavaRes") }.configureEach { dependsOn(syncDesktopTestResources) }
 
 /**
  * The licence texts copied into the APK's assets/licenses rather than kept twice in the repository: the repository's

@@ -18,6 +18,7 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLin
 import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLines
+import io.github.kdroidfilter.seforimapp.framework.search.CommonSourcesQueries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,6 +57,9 @@ class ZayitApplication : Application() {
 
     /** The library's lines by their heRef, as Sefaria's data names them (Pardes desktop's SefariaLines). */
     val sefariaLines: SefariaLines by lazy { SefariaLines { libraryStore.driver() } }
+
+    /** The sources the first results of a search link to, for the area beside them (Pardes desktop's CommonSourcesReader). */
+    val commonSources: CommonSourcesQueries by lazy { CommonSourcesQueries({ libraryStore.driver() }) { null } }
 
     private val _mediaChanges = MutableStateFlow(0)
 

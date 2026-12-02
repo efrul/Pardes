@@ -92,6 +92,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -124,6 +125,9 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalTabSession
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.features.search.area.SearchArea
+import io.github.kdroidfilter.seforimapp.features.search.area.asResult
+import io.github.kdroidfilter.seforimapp.features.search.area.rememberSearchAreaShown
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.searchKey
 import io.github.kdroidfilter.seforimlibrary.core.models.SearchResult
@@ -227,7 +231,7 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
     val restore = remember(tabId) {
         appVm.savedSearchView(tabId)?.let { SearchViewRestore(it.searchCategoryIds, it.searchScrollIndex, it.searchScrollOffset, it.searchAnchorId) }
     }
-    val vm: SearchViewModel = viewModel(key = "search-$tabId", factory = SearchViewModel.factory(repo, app.search, destination, restore, app.prefs))
+    val vm: SearchViewModel = viewModel(key = "search-$tabId", factory = SearchViewModel.factory(repo, app.search, destination, restore, app.prefs, app.commonSources))
     // The tab's order and mode are kept with it (Pardes desktop's SearchPersistedState)
     SideEffect { vm.onOrderChanged = { order, mode -> appVm.reportSearchOrder(tabId, order, mode) } }
     // The tab's own bar, opened where its search looked (desktop TabsContent "search-bar" + showScope)
@@ -362,7 +366,10 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
         val detailsBook: SearchEntity.BookEntity? = if (showDetails) vm.selectedBook.collectAsState().value else null
         // The query's book is not shown twice: it is already in the details pane when a result of it is (desktop)
         val panelEntity = entity.takeUnless { it is SearchEntity.BookEntity && detailsBook != null && it.book.id == detailsBook.book.id }
-        val entityCard = !twoPanes && panelEntity != null
+        // Pardes desktop's area beside the results: what the query names and the sources its first results link to
+        val sources by vm.commonSources.collectAsState()
+        val areaShown = rememberSearchAreaShown(state.executedQuery, panelEntity, sources)
+        val entityCard = !twoPanes && areaShown
         val header = if (entityCard) 1 else 0
         // A small screen gives the results the room: the header slides away as they scroll (two panes are tall)
         val collapsible = !twoPanes && (compact || maxHeight < ShortHeight)
@@ -565,8 +572,13 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                             // Narrower than desktop's two panes, the knowledge panel heads the list
                             // The value is captured here: an item composed after `entity` turned null must not read it again
                             val shownEntity = panelEntity
-                            if (entityCard && shownEntity != null) {
-                                item(key = "entity") { EntityPanel(shownEntity, ::openBookAt, openAuthor, Modifier.fillMaxWidth(), outlined = true) }
+                            if (entityCard) {
+                                item(key = "entity") {
+                                    // No preview here: a source opens as a result does
+                                    SearchArea(state.executedQuery, shownEntity, sources, onShowSource = { openResult(it.asResult()) }) { e, extra ->
+                                        EntityPanel(e, ::openBookAt, openAuthor, Modifier.fillMaxWidth(), outlined = true, extra = extra)
+                                    }
+                                }
                             }
                             items(listItems, key = { it.hit.lineId }) { item ->
                                 ResultView(
@@ -617,7 +629,16 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                     listSplit = (share - d / main.value).coerceIn(ListMinWidth / main, maxOf(ListMinWidth, main - PreviewMinWidth) / main)
                 }
                 Column(Modifier.weight(1f).fillMaxHeight()) {
-                    panelEntity?.let { EntityPanel(it, ::openBookAt, openAuthor, Modifier.fillMaxWidth()) }
+                    if (areaShown) {
+                        // At most about half the pane, scrolling, so that the passage keeps its room below it
+                        SearchArea(
+                            state.executedQuery,
+                            panelEntity,
+                            sources,
+                            onShowSource = vm::showSource,
+                            modifier = Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * AREA_SHARE).dp).verticalScroll(rememberScrollState()),
+                        ) { e, extra -> EntityPanel(e, ::openBookAt, openAuthor, Modifier.fillMaxWidth(), extra = extra) }
+                    }
                     // Until the first result's passage is loaded, the pane says so
                     if (preview == null && (listItems.isNotEmpty() || state.isLoading)) {
                         LoadingBox(Modifier.weight(1f).fillMaxWidth().card())
@@ -1072,3 +1093,6 @@ private fun FindButton(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         Icon(icon, label, tint = Zayit.colors.textSecondary, modifier = Modifier.size(18.dp))
     }
 }
+
+// The area beside the results takes at most this share of the screen's height above the passage (Pardes desktop's own pane)
+private const val AREA_SHARE = 0.45f

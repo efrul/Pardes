@@ -1,5 +1,7 @@
 package io.github.kdroidfilter.seforimapp.android.ui.search
 
+import io.github.kdroidfilter.seforimapp.features.search.area.asResult
+import io.github.kdroidfilter.seforimapp.features.search.domain.CommonSources
 import io.github.kdroidfilter.seforimapp.features.search.domain.takeSearchMode
 import io.github.kdroidfilter.seforimapp.features.search.domain.fartherLinesOf
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchModeEngine
@@ -25,6 +27,8 @@ import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.semantic.MeaningFacets
 import io.github.kdroidfilter.seforimapp.features.search.semantic.otherTabCategories
 import io.github.kdroidfilter.seforimapp.features.search.semantic.plusBooks
+import io.github.kdroidfilter.seforimapp.framework.search.CommonSource
+import io.github.kdroidfilter.seforimapp.framework.search.CommonSourcesQueries
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.Category
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
@@ -194,6 +198,8 @@ class SearchViewModel(
     destination: Destination.Search,
     private val restore: SearchViewRestore? = null,
     private val prefs: AppPrefs? = null,
+    // Pardes desktop: the sources the first results link to, for the area beside them; none without
+    private val commonSourcesQueries: CommonSourcesQueries? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         SearchUiState(query = destination.query.trim(), globalExtended = destination.globalExtended, catalogOrder = destination.catalogOrder),
@@ -414,12 +420,23 @@ class SearchViewModel(
 
     /** Shows a result in the preview beside the list. */
     fun selectResult(lineId: Long) {
+        shownSource.value = null
         selectedLineId.value = lineId
     }
 
-    private val selectedHit = combine(_state.map { it.results }.distinctUntilChanged(), selectedLineId) { results, id ->
-        results.firstOrNull { it.lineId == id } ?: results.firstOrNull()
+    // Pardes desktop (f5f06ac0): a source of the area shown in the preview as a result is, until a result is picked or
+    // another search runs
+    private val shownSource = MutableStateFlow<SearchResult?>(null)
+
+    /** Shows a source of the area beside the results in the preview, as a result. */
+    fun showSource(source: CommonSource) {
+        shownSource.value = source.asResult()
     }
+
+    private val selectedHit =
+        combine(_state.map { it.results }.distinctUntilChanged(), selectedLineId, shownSource) { results, id, source ->
+            source ?: results.firstOrNull { it.lineId == id } ?: results.firstOrNull()
+        }
 
     /** The selected result in its book (tablets' second pane); computed only while collected. */
     val preview: StateFlow<PassagePreview?> =
@@ -447,6 +464,37 @@ class SearchViewModel(
             .mapLatest { bookId -> bookId?.let { bookDetailsLoader.load(it) } }
             .flowOn(Dispatchers.IO)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * Pardes desktop: the sources the first results link to, for the area beside them (docs/COMMON_SOURCES_PLAN.md), in
+     * every search: read from the first page of the results shown, a tab picked too; in the library's order, those read
+     * by relevance for the same search and filters, else the library's first page. Lines of any book.
+     */
+    val commonSources: StateFlow<List<CommonSource>> =
+        _state
+            .map { s ->
+                val page = s.results.take(CommonSources.PAGE).map { it.lineId to it.bookId }
+                val scope = listOf(s.scopeBook?.id, s.scopeTocId, s.scopeAuthorName, s.scopeLabel, s.scopeBaseBooksOnly)
+                SourcesPage(page, s.catalogOrder, SourcesSearch(s.executedQuery, scope, s.globalExtended, s.searchMode, s.pickedTabs))
+            }.distinctUntilChanged()
+            .mapLatest(::readSources)
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    // The sources last read by relevance, and their search, which its library's order keeps
+    private var relevanceSources: Pair<SourcesSearch, List<CommonSource>>? = null
+
+    private suspend fun readSources(page: SourcesPage): List<CommonSource> {
+        relevanceSources?.takeIf { page.catalogOrder && it.first == page.search }?.let { return it.second }
+        val queries = commonSourcesQueries ?: return emptyList()
+        if (page.lines.isEmpty()) return emptyList()
+        val read =
+            runCatching { queries.line(page.lines) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrDefault(emptyList())
+        if (!page.catalogOrder) relevanceSources = page.search to read
+        return read
+    }
 
     /** The book or author the executed query names, for the knowledge panel; null mostly. */
     val entity: StateFlow<SearchEntity?> =
@@ -548,6 +596,7 @@ class SearchViewModel(
         job?.cancel()
         loadMoreJob?.cancel()
         _breadcrumbs.value = emptyMap()
+        shownSource.value = null
         scrollIndex = 0
         scrollOffset = 0
         anchorId = -1L
@@ -1156,10 +1205,32 @@ class SearchViewModel(
         /** The text size the preview's highlight ranges are computed at (ranges do not depend on it). */
         private const val PREVIEW_LAYOUT_SIZE = 16f
 
-        fun factory(repo: SeforimRepository, service: SearchService, destination: Destination.Search, restore: SearchViewRestore? = null, prefs: AppPrefs? = null) =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T = SearchViewModel(repo, service, destination, restore, prefs) as T
-            }
+        fun factory(
+            repo: SeforimRepository,
+            service: SearchService,
+            destination: Destination.Search,
+            restore: SearchViewRestore? = null,
+            prefs: AppPrefs? = null,
+            commonSources: CommonSourcesQueries? = null,
+        ) = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = SearchViewModel(repo, service, destination, restore, prefs, commonSources) as T
+        }
     }
 }
+
+/** Pardes desktop: what the area's sources are read from (`commonSources`): the first page of the results shown, of [search]. */
+private data class SourcesPage(
+    val lines: List<Pair<Long, Long>>,
+    val catalogOrder: Boolean,
+    val search: SourcesSearch,
+)
+
+/** Pardes desktop: a search but its order: its query, where and how it runs, and the tabs picked on its results. */
+private data class SourcesSearch(
+    val query: String,
+    val scope: List<Any?>,
+    val globalExtended: Boolean,
+    val mode: SearchMode,
+    val tabs: Set<Long>,
+)
