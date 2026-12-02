@@ -50,6 +50,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.automirrored.outlined.ViewSidebar
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FilterList
@@ -333,20 +335,36 @@ fun LinkItem(
 
 /**
  * Desktop CommentatorHeader: the commentator's name, bold and centred; a tap opens its book where it comments.
- * [compact], for a short pane, keeps that tap on one tighter line at the text's size.
+ * [compact], for a short pane, keeps that tap on one tighter line at the text's size. On a tablet, [onDetach] takes the
+ * commentator out to a pane of its own beside the text (Pardes desktop's split, its button beside the name).
  */
 @Composable
-fun CommentatorHeader(name: String, textSize: Float, compact: Boolean = false, onClick: () -> Unit) {
-    Text(
-        name,
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = if (compact) 3.dp else 8.dp, horizontal = 6.dp),
-        fontSize = (if (compact) textSize else textSize * 1.1f).sp,
-        fontWeight = FontWeight.Bold,
-        color = Zayit.colors.text,
-        textAlign = TextAlign.Center,
-        maxLines = if (compact) 1 else 2,
-        overflow = TextOverflow.Ellipsis,
-    )
+fun CommentatorHeader(
+    name: String,
+    textSize: Float,
+    compact: Boolean = false,
+    onDetach: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            name,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .padding(vertical = if (compact) 3.dp else 8.dp, horizontal = 6.dp),
+            fontSize = (if (compact) textSize else textSize * 1.1f).sp,
+            fontWeight = FontWeight.Bold,
+            color = Zayit.colors.text,
+            textAlign = TextAlign.Center,
+            maxLines = if (compact) 1 else 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (onDetach != null) {
+            ZIconButton(Icons.AutoMirrored.Outlined.OpenInNew, COMMENTATOR_DETACH, onDetach, tint = Zayit.colors.textSecondary)
+        }
+    }
 }
 
 /** The user's highlights of the books [items] belong to, by (book, line) (desktop highlightsByBookLine). */
@@ -376,6 +394,9 @@ private fun CommentatorColumn(
     modifier: Modifier = Modifier,
     compactHeader: Boolean = false,
     passage: SelectedPassage? = null,
+    onDetach: (() -> Unit)? = null,
+    // A commentator's own pane names it in its header
+    withHeader: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     val paged = remember(selection, commentatorId) { PagedLinks { o, l -> vm.linksPage(selection, ConnectionType.COMMENTARY, commentatorId, o, l) } }
@@ -403,7 +424,15 @@ private fun CommentatorColumn(
         paged.items.getOrNull(unit.toInt())?.let { buildHtmlAnnotation(it.targetText, textSize, diacritics, colors.isDark, colors.accent).text.text }
     }
     Column(modifier) {
-        CommentatorHeader(name, textSize, compact = compactHeader) { scope.launch { actions.openBookAt(commentatorId, vm.commentaryTargetLine(selection, commentatorId)) } }
+        if (withHeader) {
+            CommentatorHeader(name, textSize, compact = compactHeader, onDetach = onDetach) {
+                scope.launch { actions.openBookAt(commentatorId, vm.commentaryTargetLine(selection, commentatorId)) }
+            }
+        }
+        // A commentator's own pane on a line it does not comment on (desktop's commentator_not_on_line)
+        if (!withHeader && paged.done && paged.items.isEmpty()) {
+            EmptyHint(COMMENTATOR_NOT_ON_LINE.format(name), Modifier.fillMaxWidth().padding(top = 24.dp))
+        }
         SelectableArea(spec, textSelection, list, textOf, resetKey = diacritics, Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
                 itemsIndexed(paged.items, key = { i, it -> "${it.link.id}-$i" }) { i, item ->
@@ -482,6 +511,9 @@ fun CommentariesPane(vm: ReaderViewModel, state: ReaderUiState, textSize: Float,
         if (primary != null) state.commentators.shownOf(listed) else emptySet()
     }
     val shown = remember(available, selectedIds) { available.filter { it.bookId in selectedIds } }
+    // A tablet's commentators in panes of their own are not in this one
+    val own = state.ownCommentators
+    val inPane = remember(shown, own) { if (wide) shown.filter { item -> own.none { it.bookId == item.bookId } } else shown }
     var filterOpen by remember { mutableStateOf(false) }
     val pane = paneTextSize(textSize)
     val findQuery = state.find.activeQuery
@@ -547,10 +579,25 @@ fun CommentariesPane(vm: ReaderViewModel, state: ReaderUiState, textSize: Float,
                     }
                     if (!(compact && listVisible)) {
                         Box(Modifier.weight(1f).fillMaxHeight()) {
-                            if (shown.isEmpty()) {
-                                EmptyHint("אנא בחר לפחות מפרש אחד מהרשימה", Modifier.fillMaxSize())
-                            } else {
-                                CommentatorsGrid(vm, selection, shown, pane, state.diacritics, findQuery, actions, passage, kept)
+                            when {
+                                shown.isEmpty() -> EmptyHint("אנא בחר לפחות מפרש אחד מהרשימה", Modifier.fillMaxSize())
+                                inPane.isEmpty() -> EmptyHint(COMMENTATORS_ALL_DETACHED, Modifier.fillMaxSize())
+                                else -> {
+                                    val detach = { item: CommentatorItem -> vm.detachCommentator(item.bookId, item.name) }
+                                    val onDetach = detach.takeIf { own.size < MAX_OWN_COMMENTATORS }
+                                    CommentatorsGrid(
+                                        vm,
+                                        selection,
+                                        inPane,
+                                        pane,
+                                        state.diacritics,
+                                        findQuery,
+                                        actions,
+                                        passage,
+                                        kept,
+                                        onDetach,
+                                    )
+                                }
                             }
                         }
                     }
@@ -567,6 +614,62 @@ fun CommentariesPane(vm: ReaderViewModel, state: ReaderUiState, textSize: Float,
         }
     }
 }
+
+/**
+ * A commentator in a pane of its own beside the text, a tablet's ([own]): its name in the header, a tap on it opening its
+ * book at the lines that cite it (Pardes desktop's request 50), its return to the commentaries pane, and its comments on
+ * the line selected, as its column in the commentaries pane shows them.
+ */
+@Composable
+fun OwnCommentatorPane(
+    vm: ReaderViewModel,
+    state: ReaderUiState,
+    own: OwnCommentator,
+    textSize: Float,
+    actions: PaneActions,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val selection = state.linkSelection
+    val passage = state.selectedPassage?.takeIf { selection is LinkSelection.Single && it.lineId == selection.lineId }
+    Column(modifier) {
+        PaneHeader(
+            own.name,
+            onClose = null,
+            Modifier.clickable(role = Role.Button, enabled = selection != null) {
+                selection?.let { sel -> scope.launch { actions.openBookAt(own.bookId, vm.commentaryTargetLine(sel, own.bookId)) } }
+            },
+        ) {
+            val reattach = { vm.reattachCommentator(own.bookId) }
+            ZIconButton(Icons.AutoMirrored.Outlined.Undo, COMMENTATOR_REATTACH, reattach, tint = Zayit.colors.textSecondary)
+        }
+        if (selection == null) {
+            EmptyHint("בחר שורה כדי לצפות במפרשים שלה", Modifier.fillMaxSize())
+        } else {
+            val pane = paneTextSize(textSize)
+            CommentatorColumn(
+                vm,
+                selection,
+                own.bookId,
+                own.name,
+                pane,
+                state.diacritics,
+                state.find.activeQuery,
+                actions,
+                Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                passage = passage,
+                withHeader = false,
+            )
+        }
+    }
+}
+
+// Desktop's strings (commentator_reattach, commentator_not_on_line, commentators_all_detached), and Android's own for
+// the button that takes a commentator out (desktop drags its name out; book_daf_head_detach says it of a book's pages)
+private const val COMMENTATOR_REATTACH = "החזרה לחלונית המפרשים"
+private const val COMMENTATOR_NOT_ON_LINE = "אין פירוש של %1\$s לשורה זו"
+private const val COMMENTATORS_ALL_DETACHED = "המפרשים שנבחרו מוצגים בחלוניות נפרדות"
+private const val COMMENTATOR_DETACH = "הוצאה לחלונית משלו"
 
 /**
  * Desktop CommentatorsList: "כל המפרשים" and each group's header as a checkbox over its commentators (Pardes desktop:
@@ -728,6 +831,8 @@ private fun CommentatorsGrid(
     actions: PaneActions,
     passage: SelectedPassage?,
     kept: KeptCommentator,
+    // A tablet's: a commentator taken out to a pane of its own
+    onDetach: ((CommentatorItem) -> Unit)? = null,
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
     val max by app.prefs.maxCommentatorsPerPage.collectAsState()
@@ -808,6 +913,7 @@ private fun CommentatorsGrid(
                                         actions,
                                         Modifier.weight(1f).fillMaxHeight().padding(horizontal = 4.dp),
                                         passage = passage,
+                                        onDetach = onDetach?.let { detach -> { detach(item) } },
                                     )
                                 }
                             }

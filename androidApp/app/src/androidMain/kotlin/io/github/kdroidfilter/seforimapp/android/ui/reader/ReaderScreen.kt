@@ -87,6 +87,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -1071,6 +1072,8 @@ private fun WideReader(
     var findW by rememberSaveable { mutableFloatStateOf(300f) }
     var referencesW by rememberSaveable { mutableFloatStateOf(400f) }
     var topicsW by rememberSaveable { mutableFloatStateOf(320f) }
+    // Each commentator in a pane of its own, the same width (Pardes desktop's commentator panes)
+    var ownW by rememberSaveable { mutableFloatStateOf(300f) }
     var bottomH by rememberSaveable { mutableFloatStateOf(0.42f) }
     var sourcesShare by rememberSaveable { mutableFloatStateOf(0.34f) }
     val showTargum = ReaderPane.Targum in state.panes
@@ -1091,7 +1094,8 @@ private fun WideReader(
         val room = maxWidth.value - 12f - 2 * ((if (compactRails) 48f else 64f) + 6f)
         val side = (if (state.showTree) treeW + 8f else 0f) + (if (state.showToc && book != null) tocW + 8f else 0f) +
             (if (showNotes && book != null) notesW + 8f else 0f) + (if (showFindResults) findW + 8f else 0f) + (if (showReferences) referencesW + 8f else 0f) +
-            (if (showTargum) targumW + 8f else 0f) + (if (showDetails) detailsW + 8f else 0f) + (if (showTopics) topicsW + 8f else 0f)
+            (if (showTargum) targumW + 8f else 0f) + (if (showDetails) detailsW + 8f else 0f) + (if (showTopics) topicsW + 8f else 0f) +
+            state.ownCommentators.size * (ownW + 8f)
         val fit = if (side > 0f && room - side < room * 0.42f) ((room * 0.58f) / side).coerceIn(0.3f, 1f) else 1f
         Row(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 6.dp)) {
             // Start rail (right): books, contents; notes at the bottom (desktop StartVerticalBar)
@@ -1146,6 +1150,16 @@ private fun WideReader(
                 Column(Modifier.fillMaxSize()) {
                     Row(Modifier.weight(1f).fillMaxWidth()) {
                         Island(Modifier.weight(1f).fillMaxHeight()) { text(Modifier.fillMaxSize()) }
+                        // Pardes desktop: the commentators taken out of the commentaries pane, each in a pane of its own
+                        // beside the text, as a printed page sets them
+                        state.ownCommentators.forEach { own ->
+                            key(own.bookId) {
+                                SplitHandle(vertical = false) { d -> ownW = (ownW + d / fit).coerceIn(200f, 520f) }
+                                Island(Modifier.width((ownW * fit).dp).fillMaxHeight()) {
+                                    OwnCommentatorPane(vm, state, own, textSize, actions, Modifier.fillMaxSize())
+                                }
+                            }
+                        }
                         // Beside the text the panes are columns side by side, in the order of the rail's buttons: the
                         // first beside the rail, the last beside the text (desktop 0.6.11 LineLayeredSides)
                         if (showTopics) {

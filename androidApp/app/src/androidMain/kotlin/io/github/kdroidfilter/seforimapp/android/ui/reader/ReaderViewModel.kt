@@ -66,6 +66,15 @@ enum class ReaderPane(val title: String) {
     Topics(TOPICS_PANE),
 }
 
+/**
+ * A commentator taken out of the commentaries pane to a pane of its own beside the text, a tablet's: its book and its
+ * name (Pardes desktop's commentator in a pane of its own, 1.0.4 to 1.0.6, its title opening its book: request 50).
+ */
+data class OwnCommentator(val bookId: Long, val name: String)
+
+/** A tablet's commentators in panes of their own at most (desktop's are eight, in a window wider than a tablet). */
+const val MAX_OWN_COMMENTATORS = 3
+
 /** A request to bring a line into view; [top] puts it at the top (a TOC jump), else only when hidden. */
 data class ScrollRequest(val index: Int, val lineId: Long, val top: Boolean, val stamp: Long = System.nanoTime())
 
@@ -177,6 +186,8 @@ data class ReaderUiState(
     val altToc: AltTocUi = AltTocUi(),
     /** Line panes open on a tablet (desktop's independent toggles). */
     val panes: Set<ReaderPane> = emptySet(),
+    /** The commentators in panes of their own beside the text, in the order they were taken out (a tablet's). */
+    val ownCommentators: List<OwnCommentator> = emptyList(),
     /** The pane a phone shows under the text (one at a time). */
     val phonePane: ReaderPane? = null,
     val showToc: Boolean = true,
@@ -859,6 +870,19 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
     fun closePhonePane() = _state.update { s -> s.copy(phonePane = null, panes = s.phonePane?.let { s.panes - it } ?: s.panes) }
 
     fun closePane(pane: ReaderPane) = _state.update { s -> s.copy(panes = s.panes - pane, phonePane = if (s.phonePane == pane) null else s.phonePane) }
+
+    /** The commentator [bookId] taken out of the commentaries pane to a pane of its own beside the text. */
+    fun detachCommentator(bookId: Long, name: String) = _state.update { s ->
+        if (s.ownCommentators.any { it.bookId == bookId } || s.ownCommentators.size >= MAX_OWN_COMMENTATORS) {
+            s
+        } else {
+            s.copy(ownCommentators = s.ownCommentators + OwnCommentator(bookId, name))
+        }
+    }
+
+    /** The commentator [bookId] back in the commentaries pane (desktop's commentator_reattach). */
+    fun reattachCommentator(bookId: Long) =
+        _state.update { s -> s.copy(ownCommentators = s.ownCommentators.filterNot { it.bookId == bookId }) }
 
     fun toggleToc() = _state.update { it.copy(showToc = !it.showToc) }
 
