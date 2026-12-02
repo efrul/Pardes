@@ -256,6 +256,8 @@ private fun availableText(
         is Available.Pack ->
             if (offered(available, installed) == null) {
                 SemanticPackStrings.upToDate
+            } else if (available.update != null) {
+                SemanticPackStrings.availableUpdate.format(available.pack.pack, formatBytes(available.update.size))
             } else {
                 val bytes = available.pack.bundleBytes
                 SemanticPackStrings.available.format(available.pack.pack, formatBytes(bytes), formatBytes(SemanticPackInstaller.installBytes(bytes)))

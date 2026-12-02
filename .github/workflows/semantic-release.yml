@@ -9,10 +9,23 @@ name: Semantic pack release
 #
 # The release holds the pack as the app installs it, in SeforimLibrary's bundle format (pardes-semantic.tar.zst, or its
 # .partNN files under GitHub's 2 GiB per asset, and pardes-semantic.tar.zst.manifest.json with each file's size and
-# sha256), and two zips to install by hand. Its tag, semantic-<pack>-<library release>, comes from the manifest. Every
+# sha256), and two zips to install by hand. Its tag, semantic-<pack>-<library release>, comes from the manifest. A pack
+# whose model is past format 1 (the manifest's modelFormat: 2 is one index for two models) is tagged
+# semantic-f<format>-<pack>-<library release>: the apps from before that format do not take such a tag for a pack's, so
+# they keep the newest pack they can read and never download one they cannot (SemanticPack.parseTag). Such a pack is
+# released only after the apps that read it: their versions are given (desktop, android), each must have a release
+# here, and the notes name them. Before that it can be released for a testers' build (trial): no released app sees its
+# tag, and its title and notes say it is a trial; semantic-notes.yml writes them again once the apps are out. Every
 # release is --latest=false and then the Android release is made the Latest again (gh's publishing ignores the flag), so
 # the repository's Latest stays the Android one. Pardes for Android 0.3.0 to 0.4.1 reads only the 30 newest releases,
 # so keep few packs (gh release delete <tag> -R efrul/Pardes --cleanup-tag -y).
+#
+# A pack that differs from an earlier one by files of its model alone also holds a small update from it
+# (pardes-semantic.update-from-<N>.tar.zst, listed in the manifest's updates by package_pack.py --update-from): an app
+# that holds pack N downloads it in place of the bundle (SemanticPack.kt's PackUpdate). It is checked and released with
+# the pack's other files. Run again on a pack already released, the workflow adds the updates its dataset has gained
+# and the manifest that lists them, and writes the notes again: the bundle must be the one released, and nothing else
+# changes.
 #
 # Secret: KAGGLE_API_TOKEN, an API token of the Kaggle account that owns the dataset (kaggle.com › Settings › API). The
 # dataset is named without its owner, the token's account, whose name is never written here nor shown in the log.
@@ -26,6 +39,18 @@ on:
         description: 'The Kaggle dataset holding the pack, without its owner (the account of KAGGLE_API_TOKEN)'
         required: true
         default: 'pardes-semantic-pack-2'
+      desktop:
+        description: 'For a pack whose model is past format 1: the first Pardes for desktop that reads it (1.1.0)'
+        required: false
+        default: ''
+      android:
+        description: 'For a pack whose model is past format 1: the first Pardes for Android that reads it (0.10.0)'
+        required: false
+        default: ''
+      trial:
+        description: "A pack past format 1 for a testers' build, before the apps that read it are out"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -70,6 +95,11 @@ jobs:
           ls -l pack
 
       - name: Check the pack against its manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DESKTOP: ${{ inputs.desktop }}
+          ANDROID: ${{ inputs.android }}
+          TRIAL: ${{ inputs.trial }}
         run: |
           set -euo pipefail
           m=pack/pardes-semantic.tar.zst.manifest.json
@@ -77,13 +107,37 @@ jobs:
           jq -r '.parts[] | "\(.sha256)  pack/\(.file)"' "$m" | sha256sum --check --strict -
           jq -r '.parts[] | "\(.size) pack/\(.file)"' "$m" | while read -r size f; do test "$(stat -c %s "$f")" = "$size"; done
           test "$(jq -r '.parts[].file' "$m" | sed 's#^#pack/#' | xargs cat | sha256sum | cut -d' ' -f1)" = "$(jq -r .sha256 "$m")"
+          # The small updates the manifest lists, each named after the pack it is for
+          jq -e '[.updates[]? | .file == "pardes-semantic.update-from-\(.from).tar.zst"] | all' "$m" > /dev/null
+          jq -r '.updates[]? | "\(.sha256)  pack/\(.file)"' "$m" > updates.sha256
+          if [ -s updates.sha256 ]; then sha256sum --check --strict updates.sha256; fi
+          jq -r '.updates[]? | "\(.size) pack/\(.file)"' "$m" | while read -r size f; do test "$(stat -c %s "$f")" = "$size"; done
+          # A model past format 1 is said in the tag, which the apps from before that format do not take for a pack's
+          format="$(jq -r '.modelFormat // 1' "$m")"
+          if [ "$format" -gt 1 ]; then prefix="semantic-f$format"; else prefix=semantic; fi
+          # A pack every released app would take is no trial
+          if [ "$TRIAL" = true ] && [ "$format" -le 1 ]; then echo "::error::A pack of format 1 cannot be a trial"; exit 1; fi
+          # The apps that read the format come first, but for a testers' build: until they are out no one else is
+          # offered the pack
+          if [ "$format" -gt 1 ] && [ "$TRIAL" != true ]; then
+            released="$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 200 --json tagName --jq '.[].tagName')"
+            for app in "desktop-$DESKTOP" "android-$ANDROID"; do
+              case "$app" in
+                *-[0-9]*.[0-9]*) ;;
+                *) echo "::error::A pack of format $format: give the desktop and android versions that read it"; exit 1 ;;
+              esac
+              grep -q "^$app-" <<< "$released" \
+                || { echo "::error::$app has no release: release the app that reads format $format first"; exit 1; }
+            done
+          fi
           {
             echo "PACK=$(jq -r .pack "$m")"
             echo "LIBRARY=$(jq -r .library "$m")"
             echo "MODEL=$(jq -r .model "$m")"
             echo "DIMENSION=$(jq -r .dimension "$m")"
             echo "LINES=$(jq -r .lines "$m")"
-            echo "TAG=semantic-$(jq -r .pack "$m")-$(jq -r .library "$m")"
+            echo "MODEL_FORMAT=$format"
+            echo "TAG=$prefix-$(jq -r .pack "$m")-$(jq -r .library "$m")"
           } >> "$GITHUB_ENV"
 
       - name: Zip the two folders for installing by hand
@@ -93,6 +147,9 @@ jobs:
           mkdir unpacked
           jq -r '.parts[].file' pack/pardes-semantic.tar.zst.manifest.json | sed 's#^#pack/#' | xargs cat | zstd -dc |
             tar -x -C unpacked
+          # The tag's format is the model's own
+          test "$(jq -r .format unpacked/pardes-model/pardes-model.json)" = "$MODEL_FORMAT" \
+            || { echo "::error::The manifest's modelFormat ($MODEL_FORMAT) is not the format of pardes-model.json"; exit 1; }
           # What the pack holds, which the app reads to name it once installed (SemanticPack.INFO_NAME)
           jq '{pack, model, dimension, library, lines}' pack/pardes-semantic.tar.zst.manifest.json > unpacked/pardes-model/pardes-pack.json
           (cd unpacked && zip -q -r -9 ../pardes-model.zip pardes-model && zip -q -r -9 ../pardes.vec.lucene.zip pardes.vec.lucene)
@@ -105,18 +162,37 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
+          DESKTOP: ${{ inputs.desktop }}
+          ANDROID: ${{ inputs.android }}
+          TRIAL: ${{ inputs.trial }}
         run: |
           set -euo pipefail
+          if [ "$TRIAL" = true ]; then trial=--trial; else trial=; fi
+          m=pack/pardes-semantic.tar.zst.manifest.json
+          python3 semantic-model/release_notes.py $trial --desktop "$DESKTOP" --android "$ANDROID" "$m" > notes.md
+          title="$(python3 semantic-model/release_notes.py $trial --title "$m")"
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "::error::$TAG is already released"; exit 1
+            # Already released: only the small updates its dataset has gained are added, to the bundle as released
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p pardes-semantic.tar.zst.manifest.json -D released
+            old=released/pardes-semantic.tar.zst.manifest.json
+            added="$(jq -r --slurpfile old "$old" '[.updates[]?.file] - [$old[0].updates[]?.file] | .[]' "$m")"
+            if [ "$(jq -S 'del(.updates)' "$old")" != "$(jq -S 'del(.updates)' "$m")" ] || [ -z "$added" ]; then
+              echo "::error::$TAG is already released, and the dataset adds no small update to the pack as released"; exit 1
+            fi
+            # The updates first: the manifest never lists a file the release does not hold
+            for f in $added; do gh release upload "$TAG" "pack/$f" -R "$GITHUB_REPOSITORY" --clobber; done
+            gh release upload "$TAG" "$m" -R "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --latest=false --title "$title" --notes-file notes.md
+            echo "Added to [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG): $(echo $added)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh release create "$TAG" pack/* pardes-model.zip pardes.vec.lucene.zip \
+              -R "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "$title" \
+              --notes-file notes.md \
+              --latest=false
+            echo "Released [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"
           fi
-          python3 semantic-model/release_notes.py pack/pardes-semantic.tar.zst.manifest.json > notes.md
-          gh release create "$TAG" pack/* pardes-model.zip pardes.vec.lucene.zip \
-            -R "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
-            --title "$(python3 semantic-model/release_notes.py --title pack/pardes-semantic.tar.zst.manifest.json)" \
-            --notes-file notes.md \
-            --latest=false
           # With files, gh creates a draft, uploads them and then publishes it, and the publishing makes it the Latest
           # whatever --latest said (semantic-2's release did): the newest Android release is made the Latest again
           android="$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 \
@@ -124,4 +200,3 @@ jobs:
           if [ -n "$android" ]; then gh release edit "$android" -R "$GITHUB_REPOSITORY" --latest; fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" != "$TAG" \
             || { echo "::error::$TAG is the repository's Latest release: make the Android release the Latest by hand"; exit 1; }
-          echo "Released [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"

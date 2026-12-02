@@ -10,6 +10,8 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.InstalledPack
+import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.PackProblem
+import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.PackUpdate
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.PendingSemanticPack
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.SemanticPackInstaller
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.SemanticPackReleases
@@ -40,8 +42,10 @@ class SemanticPackViewModel(
     sealed interface Available {
         data object Checking : Available
 
+        /** The newest pack; [update] when the pack in use becomes it by a small update, downloaded in place of the pack. */
         data class Pack(
             val pack: SemanticPackReleases.Available,
+            val update: PackUpdate? = null,
         ) : Available
 
         /** No pack released yet. */
@@ -120,24 +124,48 @@ class SemanticPackViewModel(
             if (newest != null && installed is InstalledPack.InUse && installed.pack == null) {
                 releases.infoOf(newest)?.let { info -> _state.update { it.copy(installed = InstalledPack.named(dir, installed, info)) } }
             }
+            // An earlier pack of the same model and index: the newest comes as a small update of it, when it has one
+            newest?.let { updateOf(it, installed) }?.let { update ->
+                _state.update { if (it.available == available) it.copy(available = Available.Pack(newest, update)) else it }
+            }
         }
     }
 
-    /** Downloads the newest pack for the library and unpacks it, ready for the next start. */
+    // The small update that makes the pack [installed] the pack [newest]: of an earlier pack in use, when it has one
+    private suspend fun updateOf(
+        newest: SemanticPackReleases.Available,
+        installed: InstalledPack,
+    ): PackUpdate? {
+        val inUse = installed as? InstalledPack.InUse
+        val pack = inUse?.pack ?: return null
+        return if (pack < newest.pack) releases.updateOf(newest, pack, inUse.model) else null
+    }
+
+    /**
+     * Downloads the newest pack for the library and unpacks it, ready for the next start: its small update when the
+     * pack in use has one, else the pack whole.
+     */
     fun install() {
-        val pack = (_state.value.available as? Available.Pack)?.pack ?: return
+        val offered = _state.value.available as? Available.Pack ?: return
+        val pack = offered.pack
         launchInstall { installer ->
-            _state.update { it.copy(work = Work.Downloading(0, pack.bundleBytes)) }
+            _state.update { it.copy(work = Work.Downloading(0, offered.update?.size ?: pack.bundleBytes)) }
             // A download that failed keeps its whole files for the next try; one stopped does not
-            val bundle =
+            val source =
                 try {
-                    installer.download(pack) { read, total -> _state.update { it.copy(work = Work.Downloading(read, total)) } }
+                    installer.download(pack, offered.update) { read, total ->
+                        _state.update { it.copy(work = Work.Downloading(read, total)) }
+                    }
                 } catch (e: CancellationException) {
                     installer.discardDownload()
                     throw e
                 }
             try {
-                stage(installer, bundle)
+                stage(installer, source)
+            } catch (e: PackProblem) {
+                // An update that does not fit the pack in use: the pack whole is offered instead, for the user to choose
+                if (offered.update != null && e !is PackProblem.NoSpace) _state.update { it.copy(available = Available.Pack(pack)) }
+                throw e
             } finally {
                 installer.discardDownload()
             }

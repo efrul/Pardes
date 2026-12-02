@@ -5,10 +5,20 @@ The semantic search model of Pardes is **neodictabert-bilingual-embed** by
 <https://huggingface.co/dicta-il/neodictabert-bilingual-embed>, used under the
 [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 
+Models whose base model is **BEREL 3.0** (the `base_model` of their model card, or the `baseModel` of their
+`pardes-model.json`), such as the teacher released as `tuned-f65e398`, are derived instead from BEREL 3.0 by
+[Dicta: The Israel Center for Text Analysis](https://dicta.org.il/), <https://huggingface.co/dicta-il/BEREL_3.0>, used
+under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0), whose text travels with them as
+`LICENSE-Apache-2.0.txt`. BEREL: Avi Shmidman, Joshua Guedalia, Shaltiel Shmidman, Cheyn Shmuel Shmidman, Eli Handel
+and Moshe Koppel, "Introducing BEREL: BERT Embeddings for Rabbinic-Encoded Language", 2022, arXiv:2208.01875. The
+Pardes project trained it for search, with mean pooling, on the same pairs as its own models of the same date.
+
 Changes by the Pardes project: when `pardes-model.json` says `"derived": true`, fine-tuned on the library's own texts
 (passages its links pair, questions on its lines) and, for a model of fewer dimensions than Dicta's 768, distilled into
 it; in every case converted to ONNX (mean pooling and L2 normalisation added to the graph) and its weights quantized to
-int8. The vectors of the Pardes semantic index were computed with this model.
+int8. The vectors of the Pardes semantic index were computed with this model. A passage table that comes with a model
+(`passage-table.bin`, named in its `pardes-model.json`) was learnt from that model alone, from its vectors of passages
+of the library's lines.
 
 Models trained from run 3 on also learn from pairs made from:
 - Klei Kodesh's index of the library's reference works (Sefer HeAruch, Mikropedia Talmudit, Metzudat Tzion), their own

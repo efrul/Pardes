@@ -289,6 +289,9 @@ class IndependentSemanticSearch(
      * [keepGoing], asked before each run of the model, says to stop. Of a text of more than [MAX_PASSAGES] passages, the
      * first ones are weighed (what its vector holds: the corpus's embedding reads a line's first tokens) and, as many
      * more, those holding one of [matches] (the query's words in a text).
+     *
+     * A model that came with a passage table reads only the passages its table holds close to the closest
+     * ([PassagePicks]): a quarter of them, and none of a line where one passage stands alone.
      */
     fun bestPassages(
         query: String,
@@ -297,19 +300,62 @@ class IndependentSemanticSearch(
         matches: (String) -> List<IntRange> = { emptyList() },
     ): List<String?>? {
         val ranges = texts.map { text -> candidates(Passages.split(text)) { matches(text) } }
-        val passages = texts.indices.flatMap { i -> if (ranges[i].size > 1) ranges[i].map(texts[i]::substring) else emptyList() }
-        if (passages.isEmpty()) return texts.map { null }
+        if (ranges.none { it.size > 1 }) return texts.map { null }
         val query = queryVector(query) ?: return null
+        val read = narrowed(query, texts, ranges) ?: ranges
+        val passages = texts.indices.flatMap { i -> if (read[i].size > 1) read[i].map(texts[i]::substring) else emptyList() }
         val vectors = passageVectors(passages, keepGoing) ?: return null
         var next = 0
         return texts.indices.map { i ->
-            if (ranges[i].size <= 1) {
-                null
-            } else {
-                val scores = ranges[i].map { dot(query, vectors[next++]) }
-                texts[i].substring(ranges[i][scores.indices.maxBy(scores::get)])
+            when {
+                ranges[i].size <= 1 -> null
+                read[i].size == 1 -> texts[i].substring(read[i].single())
+                else -> {
+                    val scores = read[i].map { dot(query, vectors[next++]) }
+                    texts[i].substring(read[i][scores.indices.maxBy(scores::get)])
+                }
             }
         }
+    }
+
+    /** Whether [quickPassages] answers: the model came with a passage table. */
+    val picksAtOnce: Boolean get() = embeddingProvider.narrowsPassages
+
+    /**
+     * For each of [texts], the passage to show in bold at once, before the model has read any: the text itself when it
+     * is a single passage, and the passage the model's passage table holds closest in meaning to [query] when it holds
+     * no other close to it, which is the passage [bestPassages] gives for the text too. Null for a text whose passages
+     * the model has to weigh: its pick comes with [bestPassages], so a passage shown is never taken back. The model
+     * runs for the query's own vector alone, which the search has kept. Null when the model came without a table.
+     */
+    fun quickPassages(
+        query: String,
+        texts: List<String>,
+        matches: (String) -> List<IntRange> = { emptyList() },
+    ): List<String?>? {
+        if (!picksAtOnce) return null
+        val ranges = texts.map { text -> candidates(Passages.split(text)) { matches(text) } }
+        if (ranges.none { it.size > 1 }) return texts.map { it.trim() }
+        val kept = narrowed(queryVector(query) ?: return null, texts, ranges) ?: return null
+        return texts.indices.map { i ->
+            when {
+                ranges[i].size <= 1 -> texts[i].trim()
+                kept[i].size == 1 -> texts[i].substring(kept[i].single())
+                else -> null
+            }
+        }
+    }
+
+    // Of each text's passages ([ranges]), those the model has to weigh against [query], the closest by its passage table
+    // first; null when it came without one
+    private fun narrowed(
+        query: FloatArray,
+        texts: List<String>,
+        ranges: List<List<IntRange>>,
+    ): List<List<IntRange>>? {
+        if (!embeddingProvider.narrowsPassages) return null
+        val kept = embeddingProvider.narrowPassages(query, texts.indices.map { i -> ranges[i].map(texts[i]::substring) }) ?: return null
+        return kept.mapIndexed { i, passages -> passages.map(ranges[i]::get) }
     }
 
     override fun close() {
@@ -443,7 +489,8 @@ class IndependentSemanticSearch(
                         infoln {
                             "[IndependentSemanticSearch] Open model ${spec.id}, ${info.lines} vectors of the library ${info.dbRelease}"
                         }
-                        IndependentSemanticSearch(vectorDir, OnnxEmbeddingProvider.open(spec), spec.hybridDenseWeight)
+                        val provider = if (spec.joint != null) JointEmbeddingProvider.open(spec) else OnnxEmbeddingProvider.open(spec)
+                        IndependentSemanticSearch(vectorDir, provider, spec.hybridDenseWeight)
                     }
                 }
             } catch (e: Exception) {

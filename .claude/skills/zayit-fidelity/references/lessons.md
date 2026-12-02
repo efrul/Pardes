@@ -29,6 +29,9 @@ tools and the code did when it was written.
     script that puts the escape's text in the file, and read the bytes back.
   - A finding in a file that is gone is a stale report: `rm -f SeforimApp/build/reports/ktlint/*/*.txt`. When one
     ktlint task fails, the ones after it show old reports: `--continue`.
+  - A chain of four `.` or `?.` on one line is refused ("Expected newline before '.'", `chain-method-continuation`),
+    whatever its length: name a part of it in a `val` of its own, as the code around does.
+  - `gradle.sh` passes `--console=plain` itself: given it again, Gradle prints its help and builds nothing.
 - **detekt** (60-line methods, 6 parameters, 15 functions a file) is met by splitting, never by suppressing: a small
   class in place of a seventh parameter or a sixth destructured value, a second file for a second concern.
 - **`detekt` checks nothing of SeforimApp.** Its `detekt` task is NO-SOURCE (a multiplatform module); its source
@@ -295,6 +298,11 @@ tools and the code did when it was written.
   hunks left unstaged went into the middle of another section's paragraph (2026-11-19, put back by the next commit),
   and `git stash pop` after it wrote the entry twice. The check counts entries, not where they sit: read
   `git diff --cached` of the map before the commit.
+  - What worked for two changes that share their documents (2026-12-01): a patch of the first change's hunks alone,
+    the map's picked by the entry each sits in (`git diff -U0`, then `git apply --cached --unidiff-zero`), a line
+    changed and a line added in one hunk cut by hand; `git stash push --keep-index -u`, the check, the commit; then
+    `git stash pop`, and where it conflicts (the hunks that were cut), `git checkout stash@{0} -- <file>`:
+    `git diff stash@{0}` must come out empty before the stash is dropped.
 - The documents that list the hooks move with them: `branding/README.md`, the Pardes paragraph of `CLAUDE.md`, the
   licences list (`branding/pardes/assetsExtra/common/licenses/README.md`).
 
@@ -418,6 +426,12 @@ Each of these was built, shown, and sent back. They say what the user expects:
   ("תחשוב על העיצוב של זה").
 - **A new screen looks like its neighbours.** The install's feedback step was redone "בסגנון העיצוב של פרדס": laid out
   as the wizard's other steps, with the same components.
+- **Nothing shown is taken back.** Meaning highlights from a passage table first bolded the table's closest passage
+  in every line at once, and the model then moved a quarter of them: the user chose bold at once only where it is
+  final, and later for the rest (2026-12-01).
+- **A download is as large as what changed.** Semantic pack 7 added a 25 MB table to pack 6 and was announced as a
+  download of 1.9 GB: the user asked why, twice, and it became an update of 16 MB. Before asking for a download,
+  compare it with what the user already holds.
 - **Defaults are the user's to set.** The feedback step's boxes are all ticked ("ברירת מחדל הכל יהיה מסומן"); the
   siddur's days of Iyar are ordinary weekdays until a custom is picked.
 - **Zayit's own rendering is the reference.** A wrong link in a Gemara line was settled by the user's screenshot of

@@ -454,12 +454,14 @@ class HybridSearchEngine internal constructor(
             val withSnippets = if (snippets) lexical.attachSnippets(lexicalHits, query, near) else lexicalHits
             val lexicalById = withSnippets.associateBy { it.lineId }
 
-            return entries.mapNotNull { entry ->
-                val hit = lexicalById[entry.lineId] ?: denseHit(entry.lineId) ?: return@mapNotNull null
-                // No word in bold: the passage closest in meaning is highlighted once ready (refinedSnippets), the one
-                // rule every view highlights a found line with (SearchEngine.highlights)
-                val snippet = if (snippets) lexical.rangeSnippet(hit.rawText, emptyList(), hit.lineStart, hit.lineEnd) else hit.snippet
-                hit.copy(score = entry.score, snippet = snippet)
+            val hits = entries.mapNotNull { (lexicalById[it.lineId] ?: denseHit(it.lineId))?.copy(score = it.score) }
+            if (!snippets) return hits
+            // No word in bold: the passage closest in meaning is, the one rule every view highlights a found line with
+            // (SearchEngine.highlights). With a passage table, the passage it picks at once; the model's own pick
+            // follows where the table is not sure, and for every line without a table (refinedSnippets)
+            val picked = quickRanges(semantic, hits, query) { lexical.highlightRanges(it, query) }
+            return hits.mapIndexed { i, hit ->
+                hit.copy(snippet = lexical.rangeSnippet(hit.rawText, picked[i], hit.lineStart, hit.lineEnd))
             }
         }
 
@@ -544,16 +546,19 @@ class HybridSearchEngine internal constructor(
 
         override suspend fun refinedSnippets(hits: List<LineHit>): Map<Long, String> = refining.run(emptyMap()) { refined(hits) }
 
-        // [hits]' snippets with the passage closest in meaning in bold
+        // [hits]' snippets with the passage closest in meaning in bold, but for a hit that shows it already: the passage
+        // its table picked at once (resolvePage), which the model kept
         private suspend fun refined(hits: List<LineHit>): Map<Long, String> {
-            val shown = hits.filter { it.rawText.isNotBlank() && it.lineEnd > it.lineStart }
+            val shown = hits.filter { it.holdsLine() }
             if (shown.isEmpty()) return emptyMap()
             // The found line alone, not the neighbors its snippet shows around it
-            val highlights = highlights(shown.map { it.rawText.substring(it.lineStart, it.lineEnd) }, query)
+            val highlights = highlights(shown.map { it.line() }, query)
             return buildMap {
                 shown.forEachIndexed { i, hit ->
                     val ranges = highlights[i].ranges.map { (it.first + hit.lineStart)..(it.last + hit.lineStart) }
-                    if (ranges.isNotEmpty()) put(hit.lineId, lexical.rangeSnippet(hit.rawText, ranges, hit.lineStart, hit.lineEnd))
+                    if (ranges.isEmpty()) return@forEachIndexed
+                    val snippet = lexical.rangeSnippet(hit.rawText, ranges, hit.lineStart, hit.lineEnd)
+                    if (snippet != hit.snippet) put(hit.lineId, snippet)
                 }
             }
         }
@@ -817,6 +822,45 @@ class HybridSearchEngine internal constructor(
             return if (i > start && i < s.length && s[i] == ';') i else -1
         }
     }
+}
+
+// Whether the hit holds its found line's text, and that text, without the neighbors its snippet shows around it
+private fun LineHit.holdsLine(): Boolean = rawText.isNotBlank() && lineEnd > lineStart
+
+private fun LineHit.line(): String = rawText.substring(lineStart, lineEnd)
+
+/**
+ * For each of [hits], the passage of its found line that [semantic]'s passage table picks alone as the closest in
+ * meaning to [query] (the whole line when it is a single clause), as a range of the hit's text: what the page shows in
+ * bold at once, without a run of the model on its passages. None for a hit without its line or whose passages the
+ * model has to weigh, and none at all when the model is not loaded, came without a table, or its table fails: those
+ * lines are highlighted once the model has read them, so a highlight shown never moves.
+ * [matches] are the query's words in a text, for a very long line (IndependentSemanticSearch.bestPassages).
+ */
+private suspend fun quickRanges(
+    semantic: IndependentSemanticSearch?,
+    hits: List<LineHit>,
+    query: String,
+    matches: (String) -> List<IntRange>,
+): List<List<IntRange>> {
+    val none = hits.map { emptyList<IntRange>() }
+    val shown = hits.indices.filter { hits[it].holdsLine() }
+    if (semantic == null || !semantic.picksAtOnce || shown.isEmpty()) return none
+    val texts = shown.map { hits[it].line() }
+    val passages =
+        withContext(Dispatchers.Default) {
+            runSuspendCatching { semantic.quickPassages(query, texts, matches) }
+                .onFailure { warnln(it) { "[HybridSearchEngine] The passage table failed; the model's passages, once ready." } }
+                .getOrNull()
+        } ?: return none
+    val picked = none.toMutableList()
+    shown.forEachIndexed { i, at ->
+        // Placed as SearchEngine.highlights places a passage
+        val passage = passages[i]?.ifEmpty { null } ?: return@forEachIndexed
+        val start = texts[i].indexOf(passage)
+        if (start >= 0) picked[at] = listOf((start + hits[at].lineStart) until (start + hits[at].lineStart + passage.length))
+    }
+    return picked
 }
 
 /**

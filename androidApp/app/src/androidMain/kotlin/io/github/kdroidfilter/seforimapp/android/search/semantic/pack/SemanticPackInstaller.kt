@@ -8,6 +8,7 @@
 //  - files come from the system's file picker (content URIs, several picked at once: the manifest with its parts, or
 //    the two zips), not from a path whose folder holds the rest; the folders already unzipped are not offered (the
 //    transfer scripts copy them from a computer);
+//  - a small update is read as it downloads too, or from the one file picked, and its file is a Part as the bundle's;
 //  - HexFormat, InputStream.transferTo and OutputStream.nullOutputStream are API 33 and later: written out here.
 package io.github.kdroidfilter.seforimapp.features.search.semantic.pack
 
@@ -79,6 +80,9 @@ sealed class PackProblem(
  * on its volume ([stage]), and checked: the model reads, and the index is the model's. At the next start, before
  * anything opens the search, [PendingSemanticPack] puts the two folders in place of the old ones: the search keeps its
  * model and index open while the app runs.
+ *
+ * A small update ([PackUpdate]) is installed the same way, but for what is staged: the model's folder alone, made of the
+ * installed one's files and the update's over them, checked against the index in use, which stays where it is.
  */
 // Android: internal, as the app's download helpers it reads with (InstallToken, ResumingHttpInputStream) are
 internal class SemanticPackInstaller(
@@ -119,6 +123,12 @@ internal class SemanticPackInstaller(
             val model: PackFile,
             val index: PackFile,
         ) : Source
+
+        /** A small update of the pack in use ([PackUpdate]): its file, and what it makes, from the manifest that lists it. */
+        data class Update(
+            val part: Part,
+            val info: PackInfo? = null,
+        ) : Source
     }
 
     /** A pack unpacked and checked in [stagingDir]: what it holds, the model's id, the index's lines and library. */
@@ -131,11 +141,15 @@ internal class SemanticPackInstaller(
 
     /**
      * The pack [picked] are the files of: the bundle (its manifest with its parts, the parts alone, or the bundle whole),
-     * or the two zips (each told by what it holds, whatever the browser named it). Android: the files are all picked
-     * together, as the system's picker gives no file's folder.
+     * the two zips (each told by what it holds, whatever the browser named it), or a small update of the pack in use,
+     * picked alone and known by what it holds. Android: the files are all picked together, as the system's picker gives
+     * no file's folder.
      */
     fun resolve(picked: List<PackFile>): Source {
         if (picked.isEmpty()) throw PackProblem.NotAPack("")
+        picked.singleOrNull()?.takeIf { !SemanticPack.isBundleFile(it.name) && isUpdate(it) }?.let { file ->
+            return Source.Update(Part(file.name, file.size, null) { file.open() })
+        }
         picked.firstOrNull { !SemanticPack.isBundleFile(it.name) && !it.name.endsWith(".zip", ignoreCase = true) }
             ?.let { throw PackProblem.NotAPack(it.name) }
         val zips = picked.filter { it.name.endsWith(".zip", ignoreCase = true) }
@@ -144,12 +158,25 @@ internal class SemanticPackInstaller(
 
     /**
      * The bundle of [available], read from its release as it is unpacked ([stage]), each file checked against the
-     * manifest. Android: nothing is kept between tries (desktop keeps the whole parts of a stopped download).
+     * manifest. Android: nothing is kept between tries (desktop keeps the whole parts of a stopped download). With
+     * [update], the small update of the pack in use that its manifest lists ([SemanticPackReleases.updateOf]) is read
+     * in place of the bundle.
      */
-    suspend fun online(available: SemanticPackReleases.Available): Source.Bundle =
+    suspend fun online(
+        available: SemanticPackReleases.Available,
+        update: PackUpdate? = null,
+    ): Source =
         withContext(Dispatchers.IO) {
             val manifestAsset = available.assets[SemanticPack.MANIFEST_NAME] ?: throw PackProblem.Missing(SemanticPack.MANIFEST_NAME)
             val text = downloadText(manifestAsset.url)
+            if (update != null) {
+                val asset = available.assets[update.file] ?: throw PackProblem.Missing(update.file)
+                val part =
+                    Part(update.file, update.size, update.sha256) { token ->
+                        ResumingHttpInputStream(asset.url, update.size, token, networkAvailable) {}
+                    }
+                return@withContext Source.Update(part, PackInfo.parseOrNull(text))
+            }
             val manifest = BundleManifest.parseOrNull(text) ?: throw PackProblem.Unusable("Unknown manifest format")
             val parts =
                 manifest.parts.map { part ->
@@ -193,13 +220,16 @@ internal class SemanticPackInstaller(
                     when (source) {
                         is Source.Bundle -> untar(source, job, CheckedParts(source.parts, token).also(reads::add), onBytes)
                         is Source.Zips -> unzip(listOf(source.model, source.index), job, onBytes)
+                        is Source.Update -> update(source, job, CheckedParts(listOf(source.part), token).also(reads::add), onBytes)
                     }
-                    // What the pack holds: its manifest's, or the copy its zips carry (semantic-release.yml)
+                    // What the pack holds: its manifest's, or the copy its zips carry (semantic-release.yml) and an update leaves
                     val info = (source as? Source.Bundle)?.info ?: stagedInfo()
-                    verify(info, job).also { staged ->
+                    // An update stages the model alone: its index is the one in use
+                    val index = File(if (source is Source.Update) libraryDir else stagingDir, SemanticPack.INDEX_DIR)
+                    verify(info, index, job).also { staged ->
                         staged.info?.let { File(stagingDir, "${SemanticPack.MODEL_DIR}/${SemanticPack.INFO_NAME}").writeText(it.toJson()) }
                         // The folders known as this pack's wherever they are, should the next start be stopped halfway
-                        SemanticPack.FOLDERS.forEach { File(File(stagingDir, it), STAGED_MARK).writeText("") }
+                        stagedFolders().forEach { File(File(stagingDir, it), STAGED_MARK).writeText("") }
                     }
                 } catch (e: InstallCancelledException) {
                     discardStaged()
@@ -213,8 +243,14 @@ internal class SemanticPackInstaller(
             }
         }
 
-    /** Schedules the pack [stage] left in [stagingDir] for the next start ([PendingSemanticPack]), which puts it in place. */
-    fun schedule(markerDir: File) = PendingSemanticPack.schedule(PendingSemanticPack.Request(libraryDir), markerDir)
+    /**
+     * Schedules the pack [stage] left in [stagingDir] for the next start ([PendingSemanticPack]), which puts it in place:
+     * the folders staged, both of a whole pack, the model's alone of an update.
+     */
+    fun schedule(markerDir: File) = PendingSemanticPack.schedule(PendingSemanticPack.Request(libraryDir, stagedFolders()), markerDir)
+
+    // The pack's folders that are in [stagingDir]
+    private fun stagedFolders(): List<String> = SemanticPack.FOLDERS.filter { File(stagingDir, it).isDirectory }
 
     fun discardStaged() {
         stagingDir.deleteRecursively()
@@ -276,7 +312,11 @@ internal class SemanticPackInstaller(
         when (source) {
             is Source.Bundle -> unpackedEstimate(source.bytes)
             is Source.Zips -> unpackedEstimate(source.model.size.coerceAtLeast(0L) + source.index.size.coerceAtLeast(0L))
+            // A copy of the model in use, and the update's files
+            is Source.Update -> modelInUseBytes() + source.part.size.coerceAtLeast(0L) * UPDATE_UNPACK_RATIO
         }
+
+    private fun modelInUseBytes(): Long = File(libraryDir, SemanticPack.MODEL_DIR).walk().filter { it.isFile }.sumOf { it.length() }
 
     private fun requireSpace(needed: Long) {
         val free = freeBytes(libraryDir)
@@ -316,6 +356,91 @@ internal class SemanticPackInstaller(
         }
     }
 
+    /** Whether [file] is a small update: an archive as the bundle is, whose first file is the update's description. */
+    private fun isUpdate(file: PackFile): Boolean =
+        runCatching {
+            TarArchiveInputStream(ZstdInputStream(BufferedInputStream(file.open(), 64 * 1024))).use { tar ->
+                tar.nextEntry?.name == SemanticPack.UPDATE_INFO_NAME
+            }
+        }.getOrDefault(false)
+
+    /**
+     * The model's folder of the pack [source] makes, in [stagingDir]: the files of the model in use, but those the
+     * update says are gone, the update's own files over them, and what the update says the pack holds
+     * ([SemanticPack.INFO_NAME]). Refused when the pack in use is not the one the update is for. Android: the update's
+     * file is read through [joined], which checks its size and sha256 as it ends.
+     */
+    private fun update(
+        source: Source.Update,
+        job: Job,
+        joined: CheckedParts,
+        onBytes: (Long, Long) -> Unit,
+    ) {
+        val total = source.part.size.coerceAtLeast(1L)
+        joined.onRead = { read -> onBytes(read, total) }
+        val damaged = { PackProblem.Corrupted(source.part.name) }
+        joined.use { counted ->
+            TarArchiveInputStream(ZstdInputStream(BufferedInputStream(counted, BUFFER))).use { tar ->
+                val first = reading(damaged) { tar.nextEntry }
+                if (first == null || first.name != SemanticPack.UPDATE_INFO_NAME || first.size > MAX_INFO_BYTES) {
+                    throw PackProblem.NotAPack(source.part.name)
+                }
+                val fitting = fitting(source, reading(damaged) { String(tar.readBytes(), Charsets.UTF_8) })
+                copyModelInUse(fitting.removed, job)
+                target("${SemanticPack.MODEL_DIR}/${SemanticPack.INFO_NAME}").writeText(fitting.info.toJson())
+                while (true) {
+                    val entry = reading(damaged) { tar.nextEntry } ?: break
+                    val out = target(entry.name, listOf(SemanticPack.MODEL_DIR))
+                    if (entry.isDirectory) {
+                        out.mkdirs()
+                    } else {
+                        write(tar, out, job, damaged)
+                    }
+                }
+                // The tar ends before the compressed stream does: its end is read too, for the file's checksum
+                reading(damaged) { drain(counted, job) }
+            }
+        }
+    }
+
+    /** What an update makes ([info]) of the pack in use, and that pack's files that are gone ([removed]). */
+    private class Fitting(
+        val info: PackInfo,
+        val removed: List<String>,
+    )
+
+    // What the update's description [text] says, when it is the one [source]'s manifest lists and for the pack in use
+    private fun fitting(
+        source: Source.Update,
+        text: String,
+    ): Fitting {
+        val described = PackUpdate.describedOrNull(text)
+        val info = PackInfo.parseOrNull(text)
+        val inUse = InstalledPack.read(libraryDir) as? InstalledPack.InUse
+        val refused =
+            when {
+                described == null || info == null -> "Unknown update format"
+                source.info != null && source.info != info -> "The update is not the one its manifest lists"
+                inUse?.pack != described.from || inUse.model != info.model ->
+                    "An update of pack ${described.from} of ${info.model}; in use: pack ${inUse?.pack} of ${inUse?.model}"
+                else -> return Fitting(info, described.removed)
+            }
+        throw PackProblem.Unusable(refused)
+    }
+
+    // The files of the model in use into [stagingDir], but [removed] (their names in the pack) and the app's own marks
+    private fun copyModelInUse(
+        removed: List<String>,
+        job: Job,
+    ) {
+        val model = File(libraryDir, SemanticPack.MODEL_DIR)
+        model.walk().filter { it.isFile && it.name != SemanticPack.INFO_NAME && it.name != STAGED_MARK }.forEach { file ->
+            val name = "${SemanticPack.MODEL_DIR}/${file.relativeTo(model).invariantSeparatorsPath}"
+            if (name in removed) return@forEach
+            file.inputStream().use { input -> write(input, target(name), job) { PackProblem.Corrupted(file.name) } }
+        }
+    }
+
     private fun unzip(
         zips: List<PackFile>,
         job: Job,
@@ -343,12 +468,18 @@ internal class SemanticPackInstaller(
         }
     }
 
-    /** Where the pack's file [name] goes in [stagingDir]; a name outside the pack's two folders is refused. */
-    private fun target(name: String): File {
+    /**
+     * Where the pack's file [name] goes in [stagingDir]; a name outside [folders], the pack's two (an update's: the
+     * model's alone), is refused.
+     */
+    private fun target(
+        name: String,
+        folders: List<String> = SemanticPack.FOLDERS,
+    ): File {
         val clean = name.removePrefix("./")
         val file = File(stagingDir, clean).canonicalFile
         val inside = file.path.startsWith(stagingDir.canonicalPath + File.separator)
-        if (!inside || clean.substringBefore('/') !in SemanticPack.FOLDERS) throw PackProblem.NotAPack(name)
+        if (!inside || clean.substringBefore('/') !in folders) throw PackProblem.NotAPack(name)
         return file
     }
 
@@ -385,9 +516,10 @@ internal class SemanticPackInstaller(
 
     private fun stagedInfo(): PackInfo? = stagedInfo(libraryDir)
 
-    /** The staged folders checked as IndependentSemanticSearch opens them. */
+    /** The staged model checked as IndependentSemanticSearch opens it, with the index it goes with, [indexDir]. */
     private fun verify(
         info: PackInfo?,
+        indexDir: File,
         job: Job,
     ): Staged {
         val modelDir = File(stagingDir, SemanticPack.MODEL_DIR)
@@ -395,14 +527,13 @@ internal class SemanticPackInstaller(
             runCatching { OpenModelSpec.read(modelDir.toPath()) }
                 .getOrElse { throw PackProblem.Unusable(it.message ?: it.toString()) }
                 ?: throw PackProblem.Missing("${SemanticPack.MODEL_DIR}/${OpenModelSpec.FILE_NAME}")
-        // The checksums export_onnx.py gives the model's files, when it does
-        val described = JSONObject(File(modelDir, OpenModelSpec.FILE_NAME).readText())
-        for ((key, file) in listOf("onnxSha256" to spec.onnx.toFile(), "tokenizerSha256" to spec.tokenizer.toFile())) {
-            val expected = described.optString(key).ifEmpty { null } ?: continue
+        for ((expected, file) in describedFiles(spec)) {
+            if (!file.isFile) throw PackProblem.Missing(file.name)
+            if (expected.isEmpty()) continue
             if (!sha256(file, job).equals(expected, ignoreCase = true)) throw PackProblem.Corrupted(file.name)
         }
         val index =
-            runCatching { VectorIndexBuilder.readInfo(File(stagingDir, SemanticPack.INDEX_DIR).toPath()) }
+            runCatching { VectorIndexBuilder.readInfo(indexDir.toPath()) }
                 .getOrElse { throw PackProblem.Corrupted(SemanticPack.INDEX_DIR) }
                 ?: throw PackProblem.Missing(SemanticPack.INDEX_DIR)
         if (index.model != spec.id || index.dimension != spec.dimension) {
@@ -546,6 +677,12 @@ internal class SemanticPackInstaller(
 
         private const val BUFFER = 1 shl 20
 
+        /** What an update unpacks to, at most, for its size: a passage table's int8 rows unpack to 1.6 times theirs. */
+        private const val UPDATE_UNPACK_RATIO = 2
+
+        /** An update's description is a few lines. */
+        private const val MAX_INFO_BYTES = 1L shl 20
+
         fun stagingDirOf(libraryDir: File) = File(libraryDir, STAGING_DIR_NAME)
 
         /** What the pack staged beside [libraryDir] holds, as its manifest said, or null when it carries none. */
@@ -594,4 +731,29 @@ internal class SemanticPackInstaller(
         // Android: HexFormat is API 34
         private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
     }
+}
+
+/**
+ * The files of the model [spec] with the checksum its pardes-model.json gives each, empty where it gives none
+ * (pardes-semantic/export_onnx.py): the ONNX model and the tokenizer, of a joint model those of its parts (each in its own
+ * pardes-model.json) and its projection, and a model's passage table (highlight_table.py), beside it.
+ */
+private fun describedFiles(spec: OpenModelSpec): List<Pair<String, File>> {
+    val models = listOf(spec) + spec.joint?.parts.orEmpty()
+    val ofModels =
+        models.flatMap { model ->
+            val json = JSONObject(File(model.dir.toFile(), OpenModelSpec.FILE_NAME).readText())
+            val table = json.optJSONObject("passageTable")
+            listOfNotNull(
+                json.optString("onnxSha256") to model.onnx.toFile(),
+                json.optString("tokenizerSha256") to model.tokenizer.toFile(),
+                table?.let { it.optString("sha256") to File(model.dir.toFile(), it.getString("file")) },
+            )
+        }
+    val projection =
+        spec.joint?.let { joint ->
+            val described = JSONObject(File(spec.dir.toFile(), OpenModelSpec.FILE_NAME).readText())
+            described.optString("projectionSha256") to joint.projection.toFile()
+        }
+    return ofModels + listOfNotNull(projection)
 }

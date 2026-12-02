@@ -7,6 +7,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -138,15 +139,59 @@ class PassagesTest {
         search.close()
     }
 
+    @Test
+    fun `with a passage table the model reads the passages it holds close, and none where one stands alone`() {
+        // The table holds the last passage of a line closest, and the first one close to it in a line of three
+        val provider = KeywordProvider("שבת") { passages -> listOfNotNull(passages.lastIndex, 0.takeIf { passages.size > 2 }) }
+        val search = IndependentSemanticSearch(emptyIndex(), provider)
+        val texts =
+            listOf(
+                "ובשבת ויום טוב אומרים מזמורים אחרים. דיני תפילה ותחנונים בכל יום. וכן נוהגים בכל המקומות.",
+                "ובשבת אומרים מזמור שיר ליום השבת. ובחול אומרים מזמור אחר לגמרי.",
+                "אין כאן אלא משפט אחד ויחיד בלבד",
+            )
+        // At once, where the table decides alone and where a line is one passage; nothing where the model has to pick
+        assertEquals(
+            listOf(null, "ובחול אומרים מזמור אחר לגמרי.", "אין כאן אלא משפט אחד ויחיד בלבד"),
+            search.quickPassages("שבת", texts),
+        )
+        assertEquals(0, provider.passages)
+        // The model picks among the two the table holds close, and leaves the line it is sure of to it
+        assertEquals(
+            listOf("ובשבת ויום טוב אומרים מזמורים אחרים.", "ובחול אומרים מזמור אחר לגמרי.", null),
+            search.bestPassages("שבת", texts),
+        )
+        assertEquals(2, provider.passages)
+        assertEquals(1, provider.queries)
+        search.close()
+    }
+
+    @Test
+    fun `lines the table is sure of need no model, and without a table nothing is picked at once`() {
+        val alone = KeywordProvider("שבת", canEmbedPassages = false) { listOf(0) }
+        val line = "דיני תפילה ותחנונים בכל יום. ובשבת ויום טוב אומרים מזמורים אחרים לגמרי."
+        IndependentSemanticSearch(emptyIndex(), alone).use { search ->
+            assertTrue(search.picksAtOnce)
+            assertEquals(listOf("דיני תפילה ותחנונים בכל יום."), search.bestPassages("שבת", listOf(line)))
+        }
+        IndependentSemanticSearch(emptyIndex(), KeywordProvider("שבת")).use { search ->
+            assertFalse(search.picksAtOnce)
+            assertNull(search.quickPassages("שבת", listOf(line)))
+        }
+    }
+
+    private var indexes = 0
+
     private fun emptyIndex(): java.nio.file.Path =
-        root.toPath().resolve("index").also { dir ->
+        root.toPath().resolve("index-${indexes++}").also { dir ->
             FSDirectory.open(dir).use { IndexWriter(it, IndexWriterConfig()).use(IndexWriter::commit) }
         }
 
-    /** Two dimensions: whether a text holds [keyword]. */
+    /** Two dimensions: whether a text holds [keyword]. With [narrow], a passage table that keeps these of a line's passages. */
     private class KeywordProvider(
         private val keyword: String,
         private val canEmbedPassages: Boolean = true,
+        private val narrow: ((List<String>) -> List<Int>)? = null,
     ) : EmbeddingProvider {
         var queries = 0
 
@@ -169,6 +214,13 @@ class PassagesTest {
             passages += texts.size
             return texts.map(::vector)
         }
+
+        override val narrowsPassages: Boolean get() = narrow != null
+
+        override fun narrowPassages(
+            query: FloatArray,
+            lines: List<List<String>>,
+        ): List<List<Int>>? = narrow?.let(lines::map)
 
         private fun vector(text: String) = if (keyword in text) floatArrayOf(1f, 0f) else floatArrayOf(0f, 1f)
 

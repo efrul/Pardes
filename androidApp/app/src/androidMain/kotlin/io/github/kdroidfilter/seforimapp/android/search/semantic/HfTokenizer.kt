@@ -49,6 +49,24 @@ class HfTokenizer private constructor(
     ): LongArray {
         val room = maxTokens - prefixIds.size - suffixIds.size
         require(room > 0) { "maxTokens $maxTokens leaves no room for the text" }
+        val ids = tokenize(text, room)
+        val n = minOf(ids.size, room)
+        val out = LongArray(prefixIds.size + n + suffixIds.size)
+        var i = 0
+        for (id in prefixIds) out[i++] = id.toLong()
+        for (k in 0 until n) out[i++] = ids[k].toLong()
+        for (id in suffixIds) out[i++] = id.toLong()
+        return out
+    }
+
+    /** The pieces of [text] alone, all of them and no special token around them: what a [PassageTable] sums. */
+    fun pieces(text: String): IntArray = tokenize(text, Int.MAX_VALUE).toIntArray()
+
+    // The ids of [text]'s pieces, no further than the word that brings them to [room]
+    private fun tokenize(
+        text: String,
+        room: Int,
+    ): List<Int> {
         val ids = ArrayList<Int>()
         for ((piece, addedId) in splitOnAddedTokens(text)) {
             if (addedId != null) {
@@ -63,13 +81,7 @@ class HfTokenizer private constructor(
             }
             if (ids.size >= room) break
         }
-        val n = minOf(ids.size, room)
-        val out = LongArray(prefixIds.size + n + suffixIds.size)
-        var i = 0
-        for (id in prefixIds) out[i++] = id.toLong()
-        for (k in 0 until n) out[i++] = ids[k].toLong()
-        for (id in suffixIds) out[i++] = id.toLong()
-        return out
+        return ids
     }
 
     /**

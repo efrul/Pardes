@@ -9,6 +9,8 @@ import io.github.kdroidfilter.seforimapp.android.data.LibraryInstaller
 import io.github.kdroidfilter.seforimapp.android.data.LibraryStore
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.InstalledPack
+import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.PackProblem
+import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.PackUpdate
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.PendingSemanticPack
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.SemanticPackInstaller
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.SemanticPackReleases
@@ -38,8 +40,10 @@ class SemanticPackManager private constructor(private val app: ZayitApplication)
     sealed interface Available {
         data object Checking : Available
 
+        /** The newest pack; [update] when the pack in use becomes it by a small update, downloaded in place of the pack. */
         data class Pack(
             val pack: SemanticPackReleases.Available,
+            val update: PackUpdate? = null,
         ) : Available
 
         /** No pack released yet. */
@@ -107,7 +111,8 @@ class SemanticPackManager private constructor(private val app: ZayitApplication)
             val store = app.libraryStore
             val dir = store.libraryDir
             val hasLibrary = LibraryStore.hasDatabase(dir)
-            _state.update { it.copy(hasLibrary = hasLibrary, installed = InstalledPack.read(dir)) }
+            val installed = InstalledPack.read(dir)
+            _state.update { it.copy(hasLibrary = hasLibrary, installed = installed) }
             // Without a library the card asks for it, and offers no pack
             if (!hasLibrary) return@launch
             val available =
@@ -118,16 +123,41 @@ class SemanticPackManager private constructor(private val app: ZayitApplication)
                         Available.Unreachable
                     }
             _state.update { it.copy(available = available) }
+            // An earlier pack of the same model and index: the newest comes as a small update of it, when it has one
+            val newest = (available as? Available.Pack)?.pack
+            newest?.let { updateOf(it, installed) }?.let { update ->
+                _state.update { if (it.available == available) it.copy(available = Available.Pack(newest, update)) else it }
+            }
         }
     }
 
-    /** Downloads the newest pack and unpacks it, ready for the next start. */
+    // The small update that makes the pack [installed] the pack [newest]: of an earlier pack in use, when it has one
+    private suspend fun updateOf(
+        newest: SemanticPackReleases.Available,
+        installed: InstalledPack,
+    ): PackUpdate? {
+        val inUse = installed as? InstalledPack.InUse
+        val pack = inUse?.pack ?: return null
+        return if (pack < newest.pack) releases.updateOf(newest, pack, inUse.model) else null
+    }
+
+    /**
+     * Downloads the newest pack and unpacks it, ready for the next start: its small update when the pack in use has
+     * one, else the pack whole.
+     */
     fun install() {
-        val pack = (_state.value.available as? Available.Pack)?.pack ?: return
-        launchInstall(Work.Downloading(0, pack.bundleBytes)) { installer ->
+        val offered = _state.value.available as? Available.Pack ?: return
+        val pack = offered.pack
+        launchInstall(Work.Downloading(0, offered.update?.size ?: pack.bundleBytes)) { installer ->
             // Android: read as it downloads, straight into the staging folder (SemanticPackInstaller.online)
-            val bundle = installer.online(pack)
-            stage(installer, bundle) { read, total -> Work.Downloading(read, total) }
+            val source = installer.online(pack, offered.update)
+            try {
+                stage(installer, source) { read, total -> Work.Downloading(read, total) }
+            } catch (e: PackProblem) {
+                // An update that does not fit the pack in use: the pack whole is offered instead, for the user to choose
+                if (offered.update != null && e !is PackProblem.NoSpace) _state.update { it.copy(available = Available.Pack(pack)) }
+                throw e
+            }
         }
     }
 

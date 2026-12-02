@@ -11,6 +11,9 @@ import java.nio.file.Path
  * [id] names the weights and the cleaner, the two things a query must share with the corpus: the vector index
  * records the id it was embedded with ([VectorIndexBuilder]) and is only searched with a model of the same id.
  * The quantization of the query model is not part of it (the corpus is embedded by the unquantized model).
+ *
+ * The query model of one index for two models (format 2, pardes-semantic/joint_model.py) has its [joint] parts; its
+ * own files, prefixes and limits are its first part's, the model its passages are weighed by.
  */
 data class OpenModelSpec(
     val dir: Path,
@@ -27,10 +30,33 @@ data class OpenModelSpec(
     val hybridDenseWeight: Double = 1.0,
     /** What precedes a document's text when the model embeds it (the corpus, a found line's passages). */
     val documentPrefix: String = "",
+    /** The models whose query vectors are joined into this one's, or null for one model ([JointEmbeddingProvider]). */
+    val joint: Joint? = null,
+    /** The model's passage table and its rule, when it came with one ([PassagePicks]); of a joint model, its first part's. */
+    val passageTable: PassagePicks.Spec? = null,
 ) {
+    /**
+     * The parts of a joint model, joined as pardes-semantic/joint_vectors.py joined the corpus's vectors: each part's
+     * vector normalised and times the square root of its [weights] share, side by side, projected by [projection]
+     * ([rows] by [columns], the parts' dimensions together, float32 little-endian) and normalised. A part in
+     * [hebrewOnly] is left out of a query without a Hebrew letter.
+     */
+    data class Joint(
+        val parts: List<OpenModelSpec>,
+        val weights: List<Double>,
+        val hebrewOnly: List<Boolean>,
+        val projection: Path,
+        val rows: Int,
+        val columns: Int,
+    )
+
     companion object {
         const val FILE_NAME = "pardes-model.json"
         private const val FORMAT = 1
+        private const val FORMAT_JOINT = 2
+
+        /** The newest format [read] takes: a pack whose model is of a later one is not for this app (SemanticPack). */
+        const val NEWEST_FORMAT = FORMAT_JOINT
 
         /** The spec in [dir], or null when [dir] has none; throws when the manifest is unusable. */
         fun read(dir: Path): OpenModelSpec? {
@@ -38,9 +64,10 @@ data class OpenModelSpec(
             if (!Files.isRegularFile(file)) return null
             val json = JSONObject(Files.readString(file, StandardCharsets.UTF_8))
             val format = json.optInt("format", -1)
-            require(format == FORMAT) { "$file: format $format, this app reads $FORMAT" }
+            require(format == FORMAT || format == FORMAT_JOINT) { "$file: format $format, this app reads $FORMAT and $FORMAT_JOINT" }
             val cleaner = json.getString("cleaner")
             require(cleaner == OpenModelCleaner.ID) { "$file: cleaner $cleaner, this app has ${OpenModelCleaner.ID}" }
+            if (format == FORMAT_JOINT) return readJoint(dir, file, json)
             val spec =
                 OpenModelSpec(
                     dir = dir,
@@ -55,10 +82,48 @@ data class OpenModelSpec(
                     attribution = json.optString("attribution", ""),
                     hybridDenseWeight = json.optDouble("hybridDenseWeight", 1.0),
                     documentPrefix = json.optString("documentPrefix", ""),
+                    passageTable = json.optJSONObject("passageTable")?.let { PassagePicks.Spec.read(dir, it) },
                 )
             require(Files.isRegularFile(spec.onnx)) { "$file: missing ${spec.onnx.fileName}" }
             require(Files.isRegularFile(spec.tokenizer)) { "$file: missing ${spec.tokenizer.fileName}" }
             return spec
+        }
+
+        // A joint model: its parts, each a model of its own in its folder, the first standing for it where one model
+        // is asked for
+        private fun readJoint(
+            dir: Path,
+            file: Path,
+            json: JSONObject,
+        ): OpenModelSpec {
+            val names = json.getJSONArray("parts")
+            val parts =
+                (0 until names.length()).map { i ->
+                    val part = requireNotNull(read(dir.resolve(names.getString(i)))) { "$file: missing part ${names.getString(i)}" }
+                    require(part.joint == null) { "$file: part ${names.getString(i)} is joint itself" }
+                    part
+                }
+            val weights = json.getJSONArray("weights").let { a -> (0 until a.length()).map(a::getDouble) }
+            val hebrewOnly = json.optJSONArray("hebrewOnly")?.let { a -> (0 until a.length()).map(a::getBoolean) } ?: parts.map { false }
+            val shape = json.getJSONArray("projectionShape")
+            val rows = shape.getInt(0)
+            val columns = shape.getInt(1)
+            require(parts.size >= 2 && weights.size == parts.size && hebrewOnly.size == parts.size) {
+                "$file: ${parts.size} parts, ${weights.size} weights, ${hebrewOnly.size} hebrewOnly"
+            }
+            require(rows == json.getInt("dimension") && columns == parts.sumOf { it.dimension }) {
+                "$file: a projection of $rows x $columns for ${json.getInt("dimension")} dimensions of ${parts.sumOf { it.dimension }}"
+            }
+            val projection = dir.resolve(json.getString("projection"))
+            require(Files.isRegularFile(projection)) { "$file: missing ${projection.fileName}" }
+            return parts.first().copy(
+                dir = dir,
+                id = json.getString("id"),
+                dimension = rows,
+                attribution = json.optString("attribution", ""),
+                hybridDenseWeight = json.optDouble("hybridDenseWeight", 1.0),
+                joint = Joint(parts, weights, hebrewOnly, projection, rows, columns),
+            )
         }
     }
 }

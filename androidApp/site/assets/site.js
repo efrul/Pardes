@@ -166,13 +166,13 @@
     });
   }
 
-  // ── The semantic search's files: semantic-<number>-<library>, as semantic-release.yml tags it, with its two zips.
-  // The highest number, and of its builds the newest library's, as the apps pick one (SemanticPackReleases.newest: the
-  // files work on every library release).
+  // ── The semantic search's files: semantic-<number>-<library>, or semantic-f<format>-<number>-<library> for a model
+  // past format 1, as semantic-release.yml tags it, with its two zips. The highest number, and of its builds the newest
+  // library's, as the apps pick one (SemanticPackReleases.newest: the files work on every library release).
   function pack(list) {
     var best = null;
     list.forEach(function (r) {
-      var m = /^semantic-(\d+)-(.+)$/.exec(r.tag_name || '');
+      var m = /^semantic-(?:f\d+-)?(\d+)-(.+)$/.exec(r.tag_name || '');
       if (r.draft || r.prerelease || !m) return;
       var zips = ['pardes-model.zip', 'pardes.vec.lucene.zip'].map(function (name) {
         return (r.assets || []).filter(function (a) { return a.name === name; })[0];

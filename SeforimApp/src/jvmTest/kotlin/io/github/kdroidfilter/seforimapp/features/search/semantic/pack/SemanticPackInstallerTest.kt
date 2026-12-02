@@ -164,6 +164,22 @@ class SemanticPackInstallerTest {
     }
 
     @Test
+    fun `a model's passage table is checked as its other files are`() {
+        val tabled = PackFixtures.folders(File(root, "tabled"), passageTable = "the table")
+        val table = File(tabled, "pardes-model/${PackFixtures.PASSAGE_TABLE}")
+        val model = File(tabled, "pardes-model/pardes-model.json")
+
+        runBlocking { installer.stage(installer.resolve(model)) }
+        assertEquals("the table", File(installer.stagingDir, "pardes-model/${PackFixtures.PASSAGE_TABLE}").readText())
+
+        // Another table than the one the model names: it would pick other passages than the model does
+        table.writeText("another table")
+        assertEquals(table.name, assertFailsWith<PackProblem.Corrupted> { runBlocking { installer.stage(installer.resolve(model)) } }.name)
+        table.delete()
+        assertEquals(table.name, assertFailsWith<PackProblem.Missing> { runBlocking { installer.stage(installer.resolve(model)) } }.name)
+    }
+
+    @Test
     fun `a file outside the pack's folders is refused`() {
         for (name in listOf("../escaped.txt", "other/file.txt")) {
             val downloads = PackFixtures.bundle(source, File(root, "downloads-${name.length}"), extra = listOf(name))
@@ -183,6 +199,103 @@ class SemanticPackInstallerTest {
         val notes = File(root, "notes.txt").apply { writeText("notes") }
 
         assertEquals("notes.txt", assertFailsWith<PackProblem.NotAPack> { installer.resolve(notes) }.name)
+        // Neither a bundle by its name nor an update by what it holds
+        val other = File(root, "other.tar.zst").apply { writeText("notes") }
+        assertEquals("other.tar.zst", assertFailsWith<PackProblem.NotAPack> { installer.resolve(other) }.name)
+    }
+
+    @Test
+    fun `a small update makes the model in use the newer pack's, and the index stays the one in use`() {
+        val newer = install(pack = 6)
+        val inUse = PackFixtures.contents(library)
+        val file = PackFixtures.update(library, newer, File(root, "downloads"), from = 6, info = info(7))
+        val update = assertIs<SemanticPackInstaller.Source.Update>(installer.resolve(file))
+
+        val staged = runBlocking { installer.stage(update) }
+
+        assertEquals(SemanticPackInstaller.Staged(info(7), PackFixtures.MODEL, 2, PackFixtures.LIBRARY_TAG), staged)
+        // The newer pack's model, with what the update says of it; no index
+        assertEquals(
+            PackFixtures.contents(File(newer, SemanticPack.MODEL_DIR)) +
+                (SemanticPack.INFO_NAME to PackFixtures.sha256(info(7).toJson().toByteArray())),
+            PackFixtures.contents(File(installer.stagingDir, SemanticPack.MODEL_DIR)) - SemanticPackInstaller.STAGED_MARK,
+        )
+        val stagedFolders = installer.stagingDir.listFiles().orEmpty()
+        assertEquals(listOf(SemanticPack.MODEL_DIR), stagedFolders.map { it.name })
+        // The pack in use, and the user's file, stay as they are until the next start
+        val beside = PackFixtures.contents(library).filterKeys { !it.startsWith(SemanticPackInstaller.STAGING_DIR_NAME) }
+        assertEquals(inUse, beside)
+        assertTrue(file.isFile)
+
+        installer.schedule()
+        assertEquals(PendingSemanticPack.Request(library, listOf(SemanticPack.MODEL_DIR)), PendingSemanticPack.read())
+        assertEquals(PendingSemanticPack.Outcome.Installed, PendingSemanticPack.runOnce())
+
+        assertEquals(InstalledPack.InUse(7, PackFixtures.MODEL, 2, PackFixtures.LIBRARY), InstalledPack.read(library))
+        assertEquals("the table", File(library, "pardes-model/${PackFixtures.PASSAGE_TABLE}").readText())
+        assertEquals(
+            inUse.filterKeys { it.startsWith(SemanticPack.INDEX_DIR) },
+            PackFixtures.contents(library).filterKeys { it.startsWith(SemanticPack.INDEX_DIR) },
+        )
+        assertFalse(installer.stagingDir.exists())
+    }
+
+    @Test
+    fun `an update leaves out the files the newer pack has no more, and is checked against its manifest's sha256`() {
+        val newer = install(pack = 6)
+        File(library, "pardes-model/old-notes.txt").writeText("gone in pack 7")
+        val gone = listOf("pardes-model/old-notes.txt")
+        val file = PackFixtures.update(library, newer, File(root, "downloads"), from = 6, info = info(7), removed = gone)
+        val listed = SemanticPackInstaller.Source.Update(file, PackFixtures.sha256(file.readBytes()), info(7))
+
+        runBlocking { installer.stage(listed) }
+        assertFalse(File(installer.stagingDir, "pardes-model/old-notes.txt").exists())
+        assertTrue(File(installer.stagingDir, "pardes-model/${PackFixtures.PASSAGE_TABLE}").isFile)
+
+        // Another file than the one the manifest lists, or one for another pack than the manifest's
+        val damaged = assertFailsWith<PackProblem.Corrupted> { runBlocking { installer.stage(listed.copy(sha256 = "00")) } }
+        assertEquals(file.name, damaged.name)
+        assertFalse(installer.stagingDir.exists())
+        assertFailsWith<PackProblem.Unusable> { runBlocking { installer.stage(listed.copy(info = info(8))) } }
+        assertTrue(File(library, "pardes-model/old-notes.txt").isFile, "the pack in use is never written to")
+    }
+
+    @Test
+    fun `an update of another pack than the one in use is refused, and so is one where none is in use`() {
+        val newer = install(pack = 5)
+        val file = PackFixtures.update(library, newer, File(root, "downloads"), from = 6, info = info(7))
+
+        assertFailsWith<PackProblem.Unusable> { runBlocking { installer.stage(installer.resolve(file)) } }
+        assertFalse(installer.stagingDir.exists())
+
+        // The pack in use is of another model than the update's
+        val other = info(7).copy(model = "student@other/pardes-clean-1")
+        val ofOther = PackFixtures.update(library, newer, File(root, "other"), from = 5, info = other)
+        assertFailsWith<PackProblem.Unusable> { runBlocking { installer.stage(installer.resolve(ofOther)) } }
+
+        SemanticPack.FOLDERS.forEach { File(library, it).deleteRecursively() }
+        val onNone = PackFixtures.update(library, newer, File(root, "none"), from = 5, info = info(7))
+        assertFailsWith<PackProblem.Unusable> { runBlocking { installer.stage(installer.resolve(onNone)) } }
+    }
+
+    @Test
+    fun `an update brings files of the model alone, and its model is checked as any pack's`() {
+        val newer = install(pack = 6)
+        val inUse = PackFixtures.contents(library)
+        for (name in listOf("pardes.vec.lucene/segments_9", "../escaped.txt")) {
+            val downloads = File(root, "downloads-${name.length}")
+            val file = PackFixtures.update(library, newer, downloads, from = 6, info = info(7), extra = listOf(name))
+
+            assertEquals(name, assertFailsWith<PackProblem.NotAPack> { runBlocking { installer.stage(installer.resolve(file)) } }.name)
+            assertFalse(installer.stagingDir.exists())
+            assertFalse(File(library, "escaped.txt").exists())
+        }
+        // A table that is not the one the updated model names
+        File(newer, "pardes-model/${PackFixtures.PASSAGE_TABLE}").writeText("another table")
+        val file = PackFixtures.update(library, newer, File(root, "downloads"), from = 6, info = info(7))
+        val problem = assertFailsWith<PackProblem.Corrupted> { runBlocking { installer.stage(installer.resolve(file)) } }
+        assertEquals(PackFixtures.PASSAGE_TABLE, problem.name)
+        assertEquals(inUse, PackFixtures.contents(library))
     }
 
     @Test
@@ -238,6 +351,22 @@ class SemanticPackInstallerTest {
     }
 
     private fun marks() = SemanticPack.FOLDERS.map { "$it/${SemanticPackInstaller.STAGED_MARK}" }.toSet()
+
+    private fun info(pack: Int) = PackInfo(pack, PackFixtures.MODEL, PackFixtures.DIMENSION, PackFixtures.LIBRARY_TAG, 2)
+
+    /**
+     * The pack [pack] in use beside the library, as an install leaves it; returns the folders of a newer pack: the same
+     * model and index, and a passage table.
+     */
+    private fun install(pack: Int): File {
+        source.copyRecursively(library)
+        File(library, "pardes-model/${SemanticPack.INFO_NAME}").writeText(info(pack).toJson())
+        return File(root, "newer").also { newer ->
+            source.copyRecursively(newer)
+            PackFixtures.folders(File(root, "tabled"), passageTable = "the table")
+            File(root, "tabled/pardes-model").copyRecursively(File(newer, "pardes-model"), overwrite = true)
+        }
+    }
 
     private companion object {
         const val TEST_APP_ID = "seforimapp-tests"

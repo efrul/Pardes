@@ -76,13 +76,14 @@ jobs:
           ' > _site/releases.json
           jq -c '{generated_at, releases: (.releases | length), downloads: ([.releases[].assets[].download_count] | add)}' _site/releases.json
 
-      # Every semantic pack, in the API's shape too (only the bundle's files: the manifest and its parts)
+      # Every semantic pack, in the API's shape too (only the files the app downloads: the bundle's manifest and parts,
+      # and the small updates the manifest lists)
       - name: Semantic packs for the desktop app (semantic.json)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" | jq -s '
-            def bundle: .name | startswith("pardes-semantic.tar.zst");
+            def bundle: .name | startswith("pardes-semantic.");
             { generated_at: (now | todate),
               releases: [ add[] | select(.draft | not) | select(.tag_name | startswith("semantic-"))
                 | {tag_name, prerelease, published_at, html_url,

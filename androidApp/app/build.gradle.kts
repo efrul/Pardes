@@ -25,10 +25,11 @@ val syncPatchTables by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's semantic search files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the query
-// cleaner, the passages, the precedence of the earlier level, the embedding interface, the lines found by meaning alone
-// counted into the facets (MeaningFacets), a session's list shown in part (SessionViews) and its passages stopped when
-// it closes (Refining), the pack's names and manifest fields, the release lists as read lately (ReleaseLists), and the
-// helpers they use
+// cleaner, the passages, the precedence of the earlier level, the embedding interface, the query model of one index for
+// two models (JointEmbeddingProvider), a model's passage table and its rule (PassageTable, PassagePicks), the lines
+// found by meaning alone counted into the facets (MeaningFacets), a session's list shown in part (SessionViews) and its
+// passages stopped when it closes (Refining), the pack's names and manifest fields, the release lists as read lately
+// (ReleaseLists), and the helpers they use
 // (runSuspendCatching, the bundle's part names and manifest). Their Android variants
 // (same packages and class names) are in src/androidMain/.../android/search/semantic, each with a header naming its
 // changes.
@@ -40,6 +41,9 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/semantic/Passages.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/LevelPrecedence.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/EmbeddingProvider.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/JointEmbeddingProvider.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/PassageTable.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/PassagePicks.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/MeaningFacets.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/SessionViews.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/Refining.kt",
@@ -214,9 +218,9 @@ val syncDesktopZmanim by tasks.registering(Sync::class) {
 
 // Desktop's semantic tests that run on the port unchanged (SeforimApp/src/jvmTest): the fusion's leaders and quotes, its
 // weights (word for word, short dense lines, the window), the dense walk started again out of a trap of repeated lines,
-// the passages stopped with their session, the precedence by level, the passages, the fallback to words alone, the
-// lines found by meaning alone in the facets, the swap of a staged pack at the next start, and the choice of the pack
-// among the releases.
+// the passages stopped with their session, the precedence by level, the passages, a model's passage table, its rule and
+// the passage a page shows in bold with it, the fallback to words alone, the lines found by meaning alone in the facets,
+// the swap of a staged pack at the next start, and the choice of the pack among the releases.
 val desktopTests = rootDir.resolve("../SeforimApp/src/jvmTest/kotlin")
 val syncDesktopSemanticTests by tasks.registering(Sync::class) {
     from(desktopTests) {
@@ -230,6 +234,10 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/semantic/MeaningFacetsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/LevelPrecedenceTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/PassagesTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/PassageTableTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/PassagePicksTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/HybridSearchEnginePassagesTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/JointEmbeddingProviderTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/PendingSemanticPackTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPackReleasesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/PackFixtures.kt",
@@ -286,7 +294,8 @@ val syncDesktopTestResources by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/desktopTestResources"))
 }
 
-// Desktop's tokenizer parity fixtures (pardes-semantic/make_parity_fixtures.py), read by the on-device parity test.
+// Desktop's parity fixtures, the tokenizer's (pardes-semantic/make_parity_fixtures.py) and the passage table's
+// (highlight_table.py fixtures), read by the on-device parity tests.
 val syncParityFixtures by tasks.registering(Sync::class) {
     from(rootDir.resolve("../SeforimApp/src/jvmTest/resources")) { include("semantic/*.gz") }
     into(layout.buildDirectory.dir("generated/parityFixtures"))
@@ -462,7 +471,8 @@ android {
     sourceSets["test"].resources.srcDirs(layout.buildDirectory.dir("generated/desktopTestResources"))
     // licenses/: the third-party licence texts of Settings › רישיונות (the copied ones are added by licenceAssets below).
     sourceSets["main"].assets.srcDirs("src/androidMain/assets")
-    // semantic/: desktop's tokenizer parity fixtures, for the on-device HfTokenizerParityTest (syncParityFixtures).
+    // semantic/: desktop's parity fixtures, for the on-device HfTokenizerParityTest and PassageTableParityTest
+    // (syncParityFixtures).
     sourceSets["androidTest"].assets.srcDirs(layout.buildDirectory.dir("generated/parityFixtures"))
 
     compileOptions {

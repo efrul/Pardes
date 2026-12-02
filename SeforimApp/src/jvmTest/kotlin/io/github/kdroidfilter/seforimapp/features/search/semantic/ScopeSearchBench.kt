@@ -43,7 +43,7 @@ fun main(args: Array<String>) {
     val lexical =
         LuceneSearchEngine(indexPath, RepositorySnippetSourceProvider(repository), dictionaryPath = indexPath.resolveSibling("lexical.db"))
     val spec = IndependentSemanticSearch.findOpenModel(indexPath) ?: error("no pardes-model beside the index")
-    val embedder = OnnxEmbeddingProvider.open(spec)
+    val embedder = if (spec.joint != null) JointEmbeddingProvider.open(spec) else OnnxEmbeddingProvider.open(spec)
     val dense = IndependentSemanticSearch.open(indexPath) ?: error("no vector index beside the index")
     val engine =
         HybridSearchEngine(lexical, indexPath) { lineId, query ->

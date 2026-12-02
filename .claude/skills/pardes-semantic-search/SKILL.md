@@ -30,6 +30,11 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   feed-forward output that drifts most, when that passes (tune14: the third layer's `ffn/w3`, 0.939 → 0.993, 8 MB
   more), and `pardes-model.json`'s `quantization` names it.
 - **Mean pooling and L2 are in the ONNX graph**; output `sentence_embedding` [batch, dim]. Queries get `"query: "`.
+- **A passage table is its model's** (`passage-table.bin` beside the model, named in its `pardes-model.json` under
+  `passageTable`): its header names the id of the model it was learnt from, the app refuses any other (and then weighs
+  every passage by the model, as without a table), and the installer checks its sha256. A new model, tokenizer or
+  cleaner is a new table: `highlight_table.py passages`, `train`, `export`, then `fixtures` into
+  `SeforimApp/src/jvmTest/resources/semantic/` and `PassageTableParityTest` (desktop, and Android on a device).
 
 ## Pitfalls already solved
 
@@ -47,6 +52,31 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   quotes stay `"`): the cutter must not end a sentence at an entity's `;`. Check a change with the real model on
   the whole library: a page of 25 is refined in 0.8 s on average (1.5 s p90) on 4 CPUs, a line already embedded
   (the preview, the reader) in under 1 ms.
+- **The passage table** (2026-12-01; `PassageTable`, `PassagePicks`, pardes-semantic's `highlight_table.py` and
+  `eval-pool/results-static-highlights.md`): a row of int8 for each piece of the vocabulary, a passage's vector the sum
+  of its pieces' rows. The model reads only the passages within `gap` of the table's closest, `top` at most (0.15 and
+  5: a third of the passages), and none where one stands alone. A page comes with bold only where no model is needed
+  (`HybridSearchEngine.resolvePage`, `quickPassages`): the lines the table decides alone and those of one passage, 43%
+  of the lines of real searches; `refinedSnippets` then gives the model's pick for the others.
+  - **A highlight shown never moves** (the user's decision, 2026-12-01): the first trial bolded the table's closest in
+    every line at once, and in a quarter of the lines the model then moved it. Don't bring that back.
+  - **The int8 model's vector of a passage depends on the run it is in** (dynamic quantization takes its ranges from
+    the whole batch): the model's own pick changes with the batch in 5% of the lines, and the app's int8 pick is the
+    fp32 model's in 93.5%. Measure a change of the highlights on the same vectors (`highlight_table.py measure`: 95.9%
+    with the rule), and read the app's own number (`PassagesBench`: 93.2%, against a model run in other batches)
+    beside that bound; against fp32 the rule gives 91.0%.
+  - **Tried, and worse or no better:** rows of unit length (the index's quantization: 4% lost; one scale for the whole
+    table loses nothing); fewer dimensions by PCA (192: 0.8 points lost); the table fitted to the model's choice among a
+    line's passages, with pseudo-queries (72% alone became 65%); the query's words in a passage added to the table's
+    score; always the table's first three (never above 94% of the model's picks, for 40% of its work).
+  - **The tokenizer, not the table, is the cost:** 0.1 ms a passage in Kotlin (the pre-tokenizer's long alternation)
+    against 5 µs to weigh it, so `PassagePicks` keeps the last passages' pieces. The file is mapped (0.5 MB of heap);
+    `PassageTable.open` reads it whole where a runtime maps no file.
+  - **Android's unit tests did not compile on 2026-12-01**, before this change: three of desktop's tests copied there
+    name what Android's variants lack (`SessionViews`, `PendingSemanticPack.renameWaiting`,
+    `SemanticPackReleases.infoOf`). To run the others, leave those three out of `syncDesktopSemanticTests` for the run.
+    Android's `PendingSemanticPack` also drops a staged pack that can't go in, where desktop keeps it for the next
+    start: the cases of desktop's `PendingSemanticPackTest` that assert the keeping can't pass there.
 - Gradle can't resolve the Kotlin plugin through the plugins portal in the cloud container: compile the semantic
   package with a standalone kotlinc (`kotlin-compiler-embeddable` from Maven Central) plus SeforimLibrary's
   `search/` types, and let the PR's CI run Gradle.
@@ -114,6 +144,32 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   pack works on every library release and is never refused for another), downloaded or imported from the release's files, unpacked beside the library and swapped in at the next start; while
   none is in use, every start opens the settings on that card, which says how to install one (`SemanticPackPrompt`);
   `docs/SEMANTIC_PLAN.md` has the plan and its state.
+- **A pack's small update** (2026-12-01; `PackUpdate`, `package_pack.py --update-from`): a pack that differs from an
+  earlier one by files of its model alone, its index the same file for file, also brings
+  `pardes-semantic.update-from-<N>.tar.zst`, listed in the manifest's `updates`: its description first
+  (`pardes-update.json`), then the model's files that changed. An app that holds pack N downloads it in place of the
+  bundle (pack 7 from pack 6: 16 MB of 1.93 GB), stages the model alone, from the model in use and the update over it,
+  checks it against the index in use, and swaps the model's folder alone at the next start
+  (`PendingSemanticPack.Request.folders`). An update that does not fit is refused, and the whole pack is offered: never
+  download 1.9 GB behind a 16 MB offer.
+  - To add one to a pack already released: `package_pack.py --verify <pack> --model … --index … --update-from <the
+    earlier pack, unpacked as installed>`, upload the pack's folder to its dataset again, and run `semantic-release.yml`
+    on the same dataset: it adds the update's file and the manifest to the release and writes the notes again, only
+    when the bundle is the one released.
+  - Before asking a user to download a pack again, compare it with the one they hold: pack 7 was announced as a 1.9 GB
+    download for a 25 MB table, and the user had to ask why.
+  - Kaggle unpacks `.zip`, `.tar` and `.tar.gz` uploads, not `.tar.zst`: an update is a `.tar.zst`, as the bundle.
+  - The site's `semantic.json` lists only the files whose names start with `pardes-semantic.` (`android-site.yml`,
+    which a `workflow_run` runs from `main`'s copy, so a change to it acts only once it is on `main`: the updates are
+    listed there since the merge of 2026-12-02). An app that reads the site's list and finds no update's file in it is
+    offered the whole pack.
+- A pack whose model is past format 1 (the manifest's `modelFormat`, which `package_pack.py` takes from
+  `pardes-model.json`) is tagged `semantic-f<format>-<pack>-<library>`. An app from before that format does not take
+  such a tag for a pack's (`SemanticPack.parseTag`), so it keeps the newest pack it reads instead of downloading 2 GB it
+  would refuse; every app offers the newest pack among those it reads (`OpenModelSpec.NEWEST_FORMAT`). So the app that
+  reads a new format is released before the first pack of that format: `semantic-release.yml` takes the first versions
+  that read it (`desktop`, `android`), refuses while either has no release, and `release_notes.py` names them in the
+  notes, with a credit and a licence for every model the pack started from (the manifest's `bases`).
 
 ## Android (Pardes for Android)
 

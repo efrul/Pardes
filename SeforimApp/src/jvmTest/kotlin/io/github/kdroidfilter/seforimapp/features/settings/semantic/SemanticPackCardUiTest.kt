@@ -22,6 +22,7 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.InstalledPack
+import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.PackUpdate
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.SemanticPack
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.SemanticPackReleases
 import io.github.kdroidfilter.seforimapp.features.settings.semantic.SemanticPackViewModel.Available
@@ -85,6 +86,17 @@ class SemanticPackCardUiTest {
             onNodeWithText("זו הגרסה האחרונה של הקבצים.").assertExists()
             onAllNodesWithText("עם אינטרנט:", substring = true).assertCountEquals(0)
             onAllNodesWithText("לפתוח את המסך הזה בכל הפעלה", substring = true).assertCountEquals(0)
+        }
+
+    @Test
+    fun `a newer pack that comes as a small update is offered by the update's size`() =
+        runDesktopComposeUiTest(width = 520, height = 700) {
+            val newer = pack.copy(tag = "semantic-3-v3-20261012193827", pack = 3)
+            val update = PackUpdate(2, "pardes-semantic.update-from-2.tar.zst", 15L shl 20, "55ab")
+            show { SemanticPackCardContent(State(installed = inUse, available = Available.Pack(newer, update)), actions()) }
+            onNodeWithText("גרסה 3 של הקבצים זמינה כעדכון קטן של הגרסה המותקנת: 15", substring = true).assertExists()
+            onNodeWithText("עדכון לגרסה 3").assertExists()
+            onAllNodesWithText("זמינה להורדה", substring = true).assertCountEquals(0)
         }
 
     @Test

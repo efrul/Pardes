@@ -12,6 +12,14 @@ on:
         description: 'The pack release (semantic-<pack>-<library release>)'
         required: true
         default: 'semantic-2-v3-20261012193827'
+      desktop:
+        description: 'For a pack whose model is past format 1: the first Pardes for desktop that reads it (1.1.0)'
+        required: false
+        default: ''
+      android:
+        description: 'For a pack whose model is past format 1: the first Pardes for Android that reads it (0.10.0)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -32,12 +40,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          DESKTOP: ${{ inputs.desktop }}
+          ANDROID: ${{ inputs.android }}
         run: |
           set -euo pipefail
           case "$TAG" in semantic-*) ;; *) echo "::error::$TAG is not a semantic pack's release"; exit 1 ;; esac
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p 'pardes-semantic.tar.zst.manifest.json' -D "$RUNNER_TEMP"
           manifest="$RUNNER_TEMP/pardes-semantic.tar.zst.manifest.json"
-          python3 semantic-model/release_notes.py "$manifest" > notes.md
+          python3 semantic-model/release_notes.py --desktop "$DESKTOP" --android "$ANDROID" "$manifest" > notes.md
           gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --latest=false \
             --title "$(python3 semantic-model/release_notes.py --title "$manifest")" --notes-file notes.md
           # As in semantic-release.yml: the newest Android release stays the Latest
