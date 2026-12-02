@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,7 @@ import io.github.kdroidfilter.seforimapp.android.data.RelationKind
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
+import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -151,7 +153,9 @@ internal fun DictionaryCard(
     // Read on first use (the field focused, a dictionary or a random word asked for), not as soon as the Home shows
     var wanted by remember { mutableStateOf(readNow) }
     var attempt by remember { mutableIntStateOf(0) }
-    val read by produceState(DictionaryIndex.cached(needed), needed, wanted, attempt) {
+    // Pardes: read again once Sefaria's pack is put in place or taken out, for Krupnik's entries
+    val sefaria by SefariaData.revision.collectAsState()
+    val read by produceState(DictionaryIndex.cached(needed), needed, wanted, attempt, sefaria) {
         // Another choice's map would show this one's dictionaries as failed while they're read
         value = DictionaryIndex.cached(needed)
         if (wanted || value != null) {
@@ -291,7 +295,12 @@ private fun DictionaryOptionsPage(state: HomeWidgetsState) {
         Dictionary.entries.forEach { dictionary ->
             val ticked = dictionary in options.shown
             // The search needs one dictionary at least
-            val from = if (dictionary.source == DictionarySource.BOOK) dictionary.bookTitle else "${dictionary.bookTitle} · כלי קודש"
+            val from =
+                when {
+                    dictionary.source == DictionarySource.BOOK -> dictionary.bookTitle
+                    dictionary == Dictionary.KRUPNIK -> "${dictionary.bookTitle} · ספריא"
+                    else -> "${dictionary.bookTitle} · כלי קודש"
+                }
             OptionCheckRow(dictionary.label, from, ticked, enabled = !ticked || options.shown.size > 1) { on ->
                 state[DictionarySettings.shown] = (if (on) options.shown + dictionary else options.shown - dictionary).toSet()
             }

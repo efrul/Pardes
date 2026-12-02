@@ -1,7 +1,5 @@
 package io.github.kdroidfilter.seforimapp.android
 
-import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
-import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import android.app.Activity
 import android.app.Application
 import android.content.BroadcastReceiver
@@ -16,6 +14,10 @@ import io.github.kdroidfilter.seforimapp.android.data.ReadingHistory
 import io.github.kdroidfilter.seforimapp.android.data.UserDataStore
 import io.github.kdroidfilter.seforimapp.android.search.SearchService
 import io.github.kdroidfilter.seforimapp.android.search.SemanticSearchSupport
+import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
+import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
+import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
+import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLines
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,6 +54,9 @@ class ZayitApplication : Application() {
      */
     val libraryLinks: LibraryLinks by lazy { LibraryLinks { libraryStore.driver() } }
 
+    /** The library's lines by their heRef, as Sefaria's data names them (Pardes desktop's SefariaLines). */
+    val sefariaLines: SefariaLines by lazy { SefariaLines { libraryStore.driver() } }
+
     private val _mediaChanges = MutableStateFlow(0)
 
     /** Counts memory cards put in or taken out, for the screens that list or wait for a card. */
@@ -78,6 +83,8 @@ class ZayitApplication : Application() {
         prefs = AppPrefs(this)
         // The links Pardes adds to the texts, as desktop's main.kt gives them the library's links
         TextLinks.library = libraryLinks
+        // Sefaria's data beside the library (Pardes desktop's pack): where its file is
+        SefariaData.libraryDir = { libraryStore.libraryDir }
         registerActivityLifecycleCallbacks(ForegroundTracker())
         registerCardReceiver()
     }

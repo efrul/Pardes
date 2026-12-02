@@ -95,6 +95,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.LimudWidget
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.LuachPicker
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.WidgetOptions
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsState
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.SagesToolPage
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TopicsToolPage
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.PhoneHeader
 import io.github.kdroidfilter.seforimapp.android.ui.shell.WideBreakpoint
@@ -225,6 +227,8 @@ internal val ToolKind.panelSize: DpSize?
             ToolKind.ShnayimMikra -> DpSize(320.dp, 360.dp)
             ToolKind.DailyPrayer -> DpSize(380.dp, 320.dp)
             ToolKind.Measures -> DpSize(400.dp, 400.dp)
+            ToolKind.Sages -> DpSize(560.dp, 700.dp)
+            ToolKind.Topics -> DpSize(560.dp, 680.dp)
             else -> null
         }
 
@@ -373,6 +377,8 @@ internal fun ToolContent(
         ToolKind.Measures -> MeasuresTool(onBack)
         ToolKind.YearCycle -> YearCycleTool(onBack)
         ToolKind.Zmanim -> ZmanimTool(onBack)
+        ToolKind.Sages -> SagesToolPage(onBack)
+        ToolKind.Topics -> TopicsToolPage(onBack)
     }
     ToolOptionsHost(rememberToolsState())
 }

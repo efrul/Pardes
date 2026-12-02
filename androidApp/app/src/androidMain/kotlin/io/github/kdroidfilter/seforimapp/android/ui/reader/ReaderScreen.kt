@@ -153,6 +153,9 @@ import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.core.lettersOnly
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.DictionaryLookup
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.lookupWord
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.LineTopicsPane
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_PANE
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_TOOLTIP
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalKeyShortcuts
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalTabSession
@@ -161,6 +164,9 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.copyLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.shell.shareLink
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaWindows
+import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSugyaMenu
+import io.github.kdroidfilter.seforimapp.icons.Contextual_token
 import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimapp.icons.Library_books
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
@@ -266,6 +272,11 @@ fun ReaderScreen(
     val uriHandler = remember(platformUri) {
         object : UriHandler {
             override fun openUri(uri: String) {
+                // Pardes desktop: a sage's name in the Mishnah or the Talmud opens its page (SageLinks)
+                SefariaWindows.sageOf(uri)?.let { sage ->
+                    appVm?.let { SefariaWindows.openSage(it, sage) }
+                    return
+                }
                 val lineId = uri.takeIf { it.startsWith("seforim://line/") }?.removePrefix("seforim://line/")?.toLongOrNull()
                 if (lineId == null) {
                     runCatching { platformUri.openUri(uri) }
@@ -311,9 +322,14 @@ fun ReaderScreen(
         return lines.ifEmpty { visibleLines() }
     }
 
+    // Pardes desktop: the sugya of Sefaria's the selection's line is in, marked or copied (SugyaMenu)
+    val sugyaMenu = rememberSugyaMenu(app.sefariaLines, copy = { copyText(context, it) }) { first, last ->
+        vm.markPassage(first.bookId, first.id, first.lineIndex, last.lineIndex)
+    }
     // Desktop BookTextMenus on the book's text
     val mainSpec = remember(vm) {
         SelectionMenuSpec(
+            items = { text -> sugyaMenu.items(selectionLines().let { lines -> resolveLineRangeFromSelection(text, lines)?.first ?: lines.firstOrNull() }) },
             main = true,
             canCopyWithoutNikud = { text ->
                 val b = current.book
@@ -758,6 +774,7 @@ private fun WideReader(
     var detailsW by rememberSaveable { mutableFloatStateOf(280f) }
     var findW by rememberSaveable { mutableFloatStateOf(300f) }
     var referencesW by rememberSaveable { mutableFloatStateOf(400f) }
+    var topicsW by rememberSaveable { mutableFloatStateOf(320f) }
     var bottomH by rememberSaveable { mutableFloatStateOf(0.42f) }
     var sourcesShare by rememberSaveable { mutableFloatStateOf(0.34f) }
     val showTargum = ReaderPane.Targum in state.panes
@@ -768,6 +785,9 @@ private fun WideReader(
     // Pardes desktop's pane of every match of the find, on the text's start side while the find is open
     val showFindResults = ReaderPane.FindResults in state.panes && state.find.open && book != null
     val showDetails = bookDetails && book != null
+    // Pardes desktop's pane of the line's topics, from Sefaria: one setting for every tab, beside the references
+    val topicsShown by app.prefs.topicsPaneShown.collectAsState()
+    val showTopics = topicsShown && book != null
     // The side panes give way so the text keeps at least 42% of the room between the rails (an 840dp tablet with the
     // TOC and book details open left it ~150dp); the stored widths stay as dragged
     val compactRails by app.prefs.compactRails.collectAsState()
@@ -775,7 +795,7 @@ private fun WideReader(
         val room = maxWidth.value - 12f - 2 * ((if (compactRails) 48f else 64f) + 6f)
         val side = (if (state.showTree) treeW + 8f else 0f) + (if (state.showToc && book != null) tocW + 8f else 0f) +
             (if (showNotes && book != null) notesW + 8f else 0f) + (if (showFindResults) findW + 8f else 0f) + (if (showReferences) referencesW + 8f else 0f) +
-            (if (showTargum) targumW + 8f else 0f) + (if (showDetails) detailsW + 8f else 0f)
+            (if (showTargum) targumW + 8f else 0f) + (if (showDetails) detailsW + 8f else 0f) + (if (showTopics) topicsW + 8f else 0f)
         val fit = if (side > 0f && room - side < room * 0.42f) ((room * 0.58f) / side).coerceIn(0.3f, 1f) else 1f
         Row(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 6.dp)) {
             // Start rail (right): books, contents; notes at the bottom (desktop StartVerticalBar)
@@ -832,6 +852,14 @@ private fun WideReader(
                         Island(Modifier.weight(1f).fillMaxHeight()) { text(Modifier.fillMaxSize()) }
                         // Beside the text the panes are columns side by side, in the order of the rail's buttons: the
                         // first beside the rail, the last beside the text (desktop 0.6.11 LineLayeredSides)
+                        if (showTopics) {
+                            SplitHandle(vertical = false) { d -> topicsW = (topicsW + d / fit).coerceIn(240f, 520f) }
+                            Island(Modifier.width((topicsW * fit).dp).fillMaxHeight()) {
+                                LineTopicsPane(state.primaryLineId?.let(vm::lineById), { actions.openBookAt(it.bookId, it.id) }, Modifier.fillMaxSize()) {
+                                    PaneHeader(TOPICS_PANE, { app.prefs.setTopicsPaneShown(false) })
+                                }
+                            }
+                        }
                         if (showReferences) {
                             SplitHandle(vertical = false) { d -> referencesW = (referencesW + d / fit).coerceIn(240f, 640f) }
                             Island(Modifier.width((referencesW * fit).dp).fillMaxHeight()) {
@@ -909,6 +937,8 @@ private fun WideReader(
                             if (avail.references) vm.togglePane(ReaderPane.References) else Toast.makeText(context, NO_REFERENCES_FOR_LINE, Toast.LENGTH_SHORT).show()
                         }
                     }
+                    // Pardes desktop: the line's topics, from Sefaria (LineTopicsPane), one setting for every tab
+                    ReaderRailButton(Contextual_token, TOPICS_PANE, selected = topicsShown, description = TOPICS_TOOLTIP) { app.prefs.setTopicsPaneShown(!topicsShown) }
                     if (book.hasSourceConnection) {
                         ReaderRailButton(Icons.Outlined.Source, "מקור", selected = showSources, dimmed = !avail.sources) {
                             if (avail.sources) vm.togglePane(ReaderPane.Sources) else Toast.makeText(context, NO_SOURCES_FOR_LINE, Toast.LENGTH_SHORT).show()
@@ -1263,6 +1293,7 @@ private fun PhoneBody(
                         if (book.hasCommentaryConnection) add(ReaderPane.Commentaries)
                         if (book.hasTargumConnection) add(ReaderPane.Targum)
                         if (book.hasReferencesPane) add(ReaderPane.References)
+                        add(ReaderPane.Topics)
                         if (book.hasSourceConnection) add(ReaderPane.Sources)
                         add(ReaderPane.Notes)
                         add(ReaderPane.BookInfo)
@@ -1285,6 +1316,7 @@ private fun PhoneBody(
                                 search()
                             }
                         }
+                        ReaderPane.Topics -> LineTopicsPane(state.primaryLineId?.let(vm::lineById), { actions.openBookAt(it.bookId, it.id) }, Modifier.fillMaxSize(), tabs)
                     }
                 }
             }
@@ -1363,6 +1395,8 @@ private fun PhoneToolbar(
             if (book?.hasCommentaryConnection == true) add(ToolbarAction(Icons.AutoMirrored.Outlined.Comment, "מפרשים", "מפרשים", state.phonePane == ReaderPane.Commentaries, !avail.commentaries) { pane(ReaderPane.Commentaries, avail.commentaries, "אין מפרשים זמינים לפסקה זו") })
             if (book?.hasTargumConnection == true) add(ToolbarAction(Icons.Outlined.Translate, "תרגומים", "תרגומים", state.phonePane == ReaderPane.Targum, !avail.targum) { pane(ReaderPane.Targum, avail.targum, "אין תרגומים זמינים לשורה זו") })
             if (book?.hasReferencesPane == true) add(ToolbarAction(Library_books, REFERENCES, REFERENCES, state.phonePane == ReaderPane.References, !avail.references) { pane(ReaderPane.References, avail.references, NO_REFERENCES_FOR_LINE) })
+            // Pardes desktop's pane of the line's topics, from Sefaria, for every book
+            if (book != null) add(ToolbarAction(Contextual_token, TOPICS_PANE, TOPICS_PANE, state.phonePane == ReaderPane.Topics) { vm.togglePhonePane(ReaderPane.Topics) })
             if (book?.hasSourceConnection == true) add(ToolbarAction(Icons.Outlined.Source, "מקור", "מקור", state.phonePane == ReaderPane.Sources, !avail.sources) { pane(ReaderPane.Sources, avail.sources, NO_SOURCES_FOR_LINE) })
             if (book != null && (book.hasNekudot || book.hasTeamim)) {
                 // With teamim there are three states: the dots tell how much is shown (desktop VerticalBars LevelIndicator)

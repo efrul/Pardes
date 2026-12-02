@@ -166,6 +166,10 @@ enum class ToolKind(val title: String) {
     Measures("ממיר מידות"),
     YearCycle("מעגל השנה"),
     Zmanim("זמני היום"),
+
+    // Pardes desktop's tools of Sefaria's data (features/sefaria/), after the Home's widgets as its gallery orders them
+    Sages("חכמים"),
+    Topics("נושאים"),
 }
 
 data class AppUiState(

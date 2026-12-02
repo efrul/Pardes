@@ -1,0 +1,156 @@
+package io.github.kdroidfilter.seforimapp.android.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
+import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
+import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaDownloads
+import java.util.Locale
+
+// Port of Pardes desktop's features/sefaria/pack/SefariaPackCard.kt (fce2c7d4): Sefaria's data, its pack beside the
+// library, in Settings › ניהול נתונים, and the hint a screen of its data shows while it is missing, with the download
+// in place. Desktop's start offer and its checkbox ("להציע בכל הפעלה") are not ported (StartOffers).
+
+/**
+ * Settings › ניהול נתונים: Sefaria's data, its pack beside the library (SefariaPack): what the folder has, the newest pack
+ * and its size, its download or its update, and its removal.
+ */
+@Composable
+internal fun SefariaPackCard() {
+    val downloads = SefariaDownloads.shared
+    val state by downloads.state.collectAsState()
+    LaunchedEffect(Unit) { downloads.refresh() }
+    val c = Zayit.colors
+    SettingsCard(title = SefariaPackStrings.TITLE) {
+        Text(SefariaPackStrings.DESCRIPTION, fontSize = 13.sp, lineHeight = 19.sp, color = c.textSecondary)
+        Text(
+            state.installed?.let { SefariaPackStrings.INSTALLED.format(it) } ?: SefariaPackStrings.MISSING,
+            fontSize = 14.sp,
+            color = c.text,
+        )
+        Text(availableText(state), fontSize = 13.sp, color = c.textSecondary)
+        PackWork(state)
+        PackButtons(state, downloads)
+    }
+}
+
+/**
+ * Where a feature of Sefaria's data shows it is missing ([SefariaDownloads]): what it is, and its download in place, with
+ * its progress, without opening the settings.
+ */
+@Composable
+internal fun SefariaPackHint(modifier: Modifier = Modifier) {
+    val downloads = SefariaDownloads.shared
+    val state by downloads.state.collectAsState()
+    LaunchedEffect(Unit) { downloads.refresh() }
+    val c = Zayit.colors
+    Column(modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(SefariaPackStrings.NEEDED, fontSize = 13.sp, lineHeight = 19.sp, color = c.textSecondary)
+        PackWork(state)
+        val manifest = state.manifest
+        when {
+            state.work != null -> OutlineButton(SefariaPackStrings.CANCEL, downloads::cancel)
+            manifest != null && state.installed == null ->
+                AccentButton(SefariaPackStrings.DOWNLOAD.format(megabytes(manifest.size)), downloads::download)
+            state.checking -> Text(SefariaPackStrings.CHECKING, fontSize = 12.sp, color = c.textSecondary)
+        }
+    }
+}
+
+// The download or the update while one is out, its cancel while it goes on, and the removal of the folder's pack
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PackButtons(
+    state: SefariaDownloads.State,
+    downloads: SefariaDownloads,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        val manifest = state.manifest
+        when {
+            state.work != null -> OutlineButton(SefariaPackStrings.CANCEL, downloads::cancel)
+            manifest != null && state.newer ->
+                AccentButton(
+                    if (state.installed == null) {
+                        SefariaPackStrings.DOWNLOAD.format(megabytes(manifest.size))
+                    } else {
+                        SefariaPackStrings.UPDATE.format(manifest.pack, megabytes(manifest.size))
+                    },
+                    downloads::download,
+                )
+        }
+        if (state.installed != null && state.work == null) OutlineButton(SefariaPackStrings.REMOVE, downloads::remove)
+    }
+}
+
+// The download's progress, or why the last check or download stopped
+@Composable
+private fun ColumnScope.PackWork(state: SefariaDownloads.State) {
+    val c = Zayit.colors
+    val work = state.work
+    if (work != null) {
+        LinearProgressIndicator(
+            progress = { (work.done.toFloat() / work.total.coerceAtLeast(1L)).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+            color = c.accent,
+            trackColor = c.divider,
+        )
+        Text(SefariaPackStrings.PROGRESS.format(megabytes(work.done), megabytes(work.total)), fontSize = 12.sp, color = c.textSecondary)
+    }
+    state.problem?.let { ErrorBanner(SefariaPackStrings.PROBLEM.format(it), Modifier.fillMaxWidth()) }
+}
+
+// What is out: checking, nothing yet, the newest pack and its size, or that the folder has it
+private fun availableText(state: SefariaDownloads.State): String {
+    val manifest = state.manifest
+    return when {
+        state.checking || !state.checked -> SefariaPackStrings.CHECKING
+        manifest == null -> SefariaPackStrings.NONE
+        !state.newer -> SefariaPackStrings.CURRENT
+        else -> SefariaPackStrings.AVAILABLE.format(manifest.pack, megabytes(manifest.size))
+    }
+}
+
+// Bytes as megabytes, one decimal
+private fun megabytes(bytes: Long): String = String.format(Locale.US, "%.1f", bytes / (1024.0 * 1024.0))
+
+// Desktop's strings (sefaria_pack_*), its "התוכן של ספריא" card and its hint
+private object SefariaPackStrings {
+    const val TITLE = "התוכן של ספריא (ניסיוני)"
+    const val DESCRIPTION =
+        "הנושאים של כל שורה ודפי נושא, שמות החכמים במשנה ובתלמוד וכרטיסי חכם, הסוגיות ומילון קרופניק, מתוך הנתונים הפתוחים של ספריא. " +
+            "נשמר בתיקייה pardes-sefaria ליד הספרייה ונקרא לפי שורה, בלי לטעון הכול לזיכרון."
+    const val INSTALLED = "מותקנת חבילה %1\$d"
+    const val MISSING = "לא הורד עדיין"
+    const val CHECKING = "בודק אם יש חבילה…"
+    const val NONE = "עוד אין חבילה להורדה"
+    const val CURRENT = "זו החבילה האחרונה"
+    const val AVAILABLE = "חבילה %1\$d להורדה, %2\$s MB"
+    const val DOWNLOAD = "הורדה והתקנה (%1\$s MB)"
+    const val UPDATE = "עדכון לחבילה %1\$d (%2\$s MB)"
+    const val CANCEL = "ביטול"
+    const val REMOVE = "הסרה"
+    const val PROGRESS = "הורדו %1\$s מתוך %2\$s MB"
+    const val PROBLEM = "ההורדה נעצרה: %1\$s"
+    const val NEEDED =
+        "התוכן של ספריא לא הורד עדיין. הנושאים, החכמים והסוגיות נמצאים בקובץ נפרד, שאפשר להוריד כאן או בהגדרות › ניהול נתונים."
+}

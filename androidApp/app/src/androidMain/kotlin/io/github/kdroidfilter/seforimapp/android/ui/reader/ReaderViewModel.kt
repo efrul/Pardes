@@ -13,6 +13,7 @@ import io.github.kdroidfilter.seforimapp.android.data.SqlVariableLimit
 import io.github.kdroidfilter.seforimapp.android.search.BookDetailsLoader
 import io.github.kdroidfilter.seforimapp.android.search.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_PANE
 import io.github.kdroidfilter.seforimlibrary.core.models.AltTocEntry
 import io.github.kdroidfilter.seforimlibrary.core.models.AltTocStructure
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
@@ -52,6 +53,9 @@ enum class ReaderPane(val title: String) {
 
     // Every match of the find, while it is open (Pardes desktop's FindResultsPane)
     FindResults(FIND_RESULTS_PANE),
+
+    // The line's topics, from Sefaria (Pardes desktop's LineTopicsPane): the phone's tab; the tablet's follows a setting
+    Topics(TOPICS_PANE),
 }
 
 /** A request to bring a line into view; [top] puts it at the top (a TOC jump), else only when hidden. */
@@ -417,8 +421,8 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
 
     /**
      * The lines of the chunk that starts at [start], with the links Pardes adds to the texts (the verses the Talmud quotes,
-     * the marks of the notes: Pardes desktop's TextLinks, as its LinesPagingSource adds them to each page it loads), off
-     * the main thread.
+     * the marks of the notes, the sages' names: Pardes desktop's TextLinks, as its LinesPagingSource adds them to each
+     * page it loads), off the main thread.
      */
     private suspend fun readChunk(start: Int): List<Line> {
         val read = repository.getLines(bookId, start, start + CHUNK - 1)
@@ -1101,6 +1105,22 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
     }
 
     /** A line of the results pane ([lineIndex]): its first match, the text taken to it (Pardes desktop's BookFindHub.goTo). */
+    /**
+     * Pardes desktop's sugya marked (SugyaMenu, its OpenBookAtLine with a last line): the lines of book [book] from
+     * [first] to [last] (line indexes) tinted as a reading's range, the first ([firstLineId]) selected at the top.
+     */
+    fun markPassage(
+        book: Long,
+        firstLineId: Long,
+        first: Int,
+        last: Int,
+    ) {
+        if (book != bookId || last < first) return
+        ensureLoaded(first)
+        _state.update { it.copy(markedRange = first..last, scrollRequest = ScrollRequest(first, firstLineId, top = true)) }
+        viewModelScope.launch { repository.getLine(firstLineId)?.let { selectLineInternal(it, toggle = false) } }
+    }
+
     fun goToFindLine(lineIndex: Int) {
         val f = _state.value.find
         val matches = f.results?.takeIf { f.resultsQuery == f.query } ?: return

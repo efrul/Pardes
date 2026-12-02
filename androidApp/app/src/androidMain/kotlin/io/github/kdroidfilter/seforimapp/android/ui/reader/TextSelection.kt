@@ -152,7 +152,8 @@ enum class SelectionAction(val label: String, val icon: ImageVector, val mainOnl
  * What a selectable area offers: [main] for the book's text, else a pane column; [canCopyWithoutNikud] decides
  * desktop's condition (the book has diacritics, they are shown and the selection holds some); [onAction] gets the
  * selected text; [onHighlight] a palette colour ([Color.Transparent] clears). A text not in a book open (the passage
- * beside the search results) offers [only] those actions, and no highlight without [highlights].
+ * beside the search results) offers [only] those actions, and no highlight without [highlights]. [items] are rows of
+ * their own after "הוסף הערה" (Pardes desktop's sugya of the line, SugyaMenu).
  */
 @Stable
 class SelectionMenuSpec(
@@ -163,6 +164,14 @@ class SelectionMenuSpec(
     val canOpenInPlace: Boolean = false,
     val only: Set<SelectionAction>? = null,
     val highlights: Boolean = true,
+    val items: (String) -> List<SelectionItem> = { emptyList() },
+)
+
+/** A row of the selection's sheet that is no [SelectionAction]: its [label], its [icon], what a tap does. */
+class SelectionItem(
+    val label: String,
+    val icon: ImageVector,
+    val onClick: () -> Unit,
 )
 
 /**
@@ -773,7 +782,17 @@ private fun SelectionSheet(text: String, spec: SelectionMenuSpec, onDismiss: () 
                 val app = LocalContext.current.applicationContext as ZayitApplication
                 val lit = dictionaryLit(app, text)
                 LaunchedEffect(lit != null) { if (lit != null) runCatching { DictionaryLookup.read(app) } }
+                val items = remember(text, spec) { spec.items(text) }
                 SelectionAction.entries.forEach { action ->
+                    // The rows of their own between the note and the report, as desktop's line menu has them
+                    if (action == SelectionAction.ReportError) {
+                        items.forEach { item ->
+                            SheetRow(item.icon, item.label) {
+                                onDismiss()
+                                item.onClick()
+                            }
+                        }
+                    }
                     val shown = when {
                         spec.only != null && action !in spec.only -> false
                         action == SelectionAction.CopyWithoutNikud -> spec.canCopyWithoutNikud(text)
@@ -781,6 +800,8 @@ private fun SelectionSheet(text: String, spec: SelectionMenuSpec, onDismiss: () 
                         action == SelectionAction.CopyLettersOnly -> text.isNotBlank() && hasPunctuation(text)
                         action == SelectionAction.OpenInDictionary -> lit != null
                         action == SelectionAction.OpenInPlace -> spec.canOpenInPlace
+                        // The passage beside the search results' alone, which asks for it
+                        action == SelectionAction.OpenBook -> spec.only != null
                         else -> spec.only != null || spec.main || !action.mainOnly
                     }
                     if (shown) {

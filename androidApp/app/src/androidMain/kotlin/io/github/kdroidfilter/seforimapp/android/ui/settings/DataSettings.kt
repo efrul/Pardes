@@ -103,6 +103,8 @@ internal fun DataSettings(wide: Boolean) {
         LibraryLocationSection()
         // Pardes desktop's SemanticPackCard, after the library's location as there (hidden where the model cannot run).
         SemanticPackSection()
+        // Pardes desktop's SefariaPackCard: Sefaria's data, its pack beside the library
+        SefariaPackCard()
         SettingsCard {
             ActionRow("ייצוא הנתונים שלי", "שמירת גיבוי של ההערות, ההדגשות וההגדרות.") {
                 OutlineButton(

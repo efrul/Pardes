@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Schedule
@@ -70,6 +71,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberMinute
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsState
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.tefilaDayAt
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.sefaria.SEFARIA_TOPICS_CREDIT
+import io.github.kdroidfilter.seforimapp.icons.Contextual_token
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -92,6 +95,8 @@ private val ToolKind.icon: ImageVector
             ToolKind.Measures -> Icons.Outlined.Straighten
             ToolKind.YearCycle -> Icons.Outlined.Public
             ToolKind.Zmanim -> Icons.Outlined.Schedule
+            ToolKind.Sages -> Icons.Outlined.Groups
+            ToolKind.Topics -> Contextual_token
         }
 
 /**
@@ -124,6 +129,9 @@ private fun rememberToolSubtitles(state: HomeWidgetsState): Map<ToolKind, String
             ToolKind.Molad to safe { moladInfo(now, day, inIsrael, earliest, latest).let { "מולד חודש ${it.month} · ${it.weekday} · ⁦${it.time}⁩" } },
             ToolKind.ShnayimMikra to safe { "שנים מקרא · ${mikraWeek(day, inIsrael).name}" },
             ToolKind.Measures to "אצבע · טפח · אמה · מיל · פרסה",
+            // Desktop's credits under the two tools' titles (sefaria_sages_credit, sefaria_topics_credit)
+            ToolKind.Sages to "מתוך האזכורים של ספריא",
+            ToolKind.Topics to SEFARIA_TOPICS_CREDIT,
             ToolKind.YearCycle to
                 safe {
                     upcomingEvents(day.plusDays(1), location, opinion, cityLabel, inIsrael, limit = 1, horizonDays = 120)

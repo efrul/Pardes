@@ -9,6 +9,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.SagesTool
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TopicsTool
 
 /**
  * A Home widget, placed by [HomeWidgetsGrid] on an area of a grid of [HOME_GRID_COLUMNS] columns, as on Android's home
@@ -121,6 +123,8 @@ val availableHomeWidgets: List<HomeWidget> by lazy {
         StudyWidget,
         TempleCountdownWidget,
         ZmanimWidget,
+        SagesTool,
+        TopicsTool,
     )
 }
 
