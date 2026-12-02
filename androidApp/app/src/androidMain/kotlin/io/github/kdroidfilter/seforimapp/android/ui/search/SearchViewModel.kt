@@ -1,5 +1,8 @@
 package io.github.kdroidfilter.seforimapp.android.ui.search
 
+import io.github.kdroidfilter.seforimapp.core.feedback.FeedbackGrade
+import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedback
+import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedbackStore
 import io.github.kdroidfilter.seforimapp.features.search.LibraryShape
 import io.github.kdroidfilter.seforimapp.features.search.SearchMarks
 import io.github.kdroidfilter.seforimapp.features.search.area.asResult
@@ -213,6 +216,8 @@ class SearchViewModel(
     private val prefs: AppPrefs? = null,
     // Pardes desktop: the sources the first results link to, for the area beside them; none without
     private val commonSourcesQueries: CommonSourcesQueries? = null,
+    // Pardes desktop's feedback mode: where the grades are kept, the search keyed as the history keys it; none without
+    private val feedback: SearchFeedbackSink? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         SearchUiState(query = destination.query.trim(), globalExtended = destination.globalExtended, catalogOrder = destination.catalogOrder),
@@ -819,6 +824,69 @@ class SearchViewModel(
         executeFilteredSearch()
     }
 
+    // Pardes desktop: feedback mode (Settings › משוב), the grades given to the results shown, which the store keeps
+    private val _grades = MutableStateFlow<Map<Long, FeedbackGrade>>(emptyMap())
+    val grades: StateFlow<Map<Long, FeedbackGrade>> = _grades.asStateFlow()
+    private val gradeWrites = Mutex()
+
+    init {
+        val sink = feedback
+        if (sink != null && prefs != null) {
+            viewModelScope.launch {
+                val queries = _state.map { it.executedQuery }.distinctUntilChanged()
+                combine(prefs.searchFeedback, queries) { on, _ -> if (on) feedbackKey() else null }
+                    .distinctUntilChanged()
+                    .collect { key ->
+                        _grades.value = if (key == null) emptyMap() else runCatching { sink.store.grades(key) }.getOrDefault(emptyMap())
+                    }
+            }
+        }
+    }
+
+    // The search the results shown are of, keyed as the history keys it; null before there are any
+    private fun feedbackKey(): String? {
+        val query = _state.value.executedQuery.takeIf { it.isNotBlank() } ?: return null
+        return feedback?.searchKey(query, searchScope, _state.value.globalExtended)
+    }
+
+    /** Gives [result] the [grade], or takes it back when it has it already: shown at once, saved in order (Pardes desktop). */
+    fun grade(
+        result: SearchResult,
+        grade: FeedbackGrade,
+    ) {
+        val sink = feedback ?: return
+        val state = _state.value
+        val key = feedbackKey() ?: return
+        val again = _grades.value[result.lineId] == grade
+        _grades.value = if (again) _grades.value - result.lineId else _grades.value + (result.lineId to grade)
+        val rank = state.results.indexOfFirst { it.lineId == result.lineId }
+        val scope = searchScope
+        viewModelScope.launch {
+            gradeWrites.withLock {
+                runCatching {
+                    if (again) {
+                        sink.store.clear(key, result.lineId)
+                    } else {
+                        sink.store.save(
+                            SearchFeedback(
+                                searchKey = key,
+                                query = state.executedQuery,
+                                lineId = result.lineId,
+                                bookId = result.bookId,
+                                grade = grade,
+                                rank = rank,
+                                scope = scope,
+                                extended = state.globalExtended,
+                                model = withContext(Dispatchers.IO) { sink.model() },
+                                gradedAt = System.currentTimeMillis(),
+                            ),
+                        )
+                    }
+                }.onFailure { if (it is CancellationException) throw it }
+            }
+        }
+    }
+
     // The full results, kept while one book's are shown ("more from it"), to come back to as they were
     private class BeforeBook(val ui: SearchUiState, val session: SearchSession?, val generation: Int, val allowed: Set<Long>, val scroll: ScrollTarget)
 
@@ -1260,9 +1328,11 @@ class SearchViewModel(
             restore: SearchViewRestore? = null,
             prefs: AppPrefs? = null,
             commonSources: CommonSourcesQueries? = null,
+            feedback: SearchFeedbackSink? = null,
         ) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = SearchViewModel(repo, service, destination, restore, prefs, commonSources) as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                SearchViewModel(repo, service, destination, restore, prefs, commonSources, feedback) as T
         }
     }
 }
@@ -1282,3 +1352,17 @@ private data class SourcesSearch(
     val mode: SearchMode,
     val tabs: Set<Long>,
 )
+
+/**
+ * Where a search's grades go in feedback mode (Pardes desktop's SearchResultViewModel: its feedbackStore, the history's
+ * searchKey and the semantic model in use, read once): the [store], the [searchKey] of a search, and the [model].
+ */
+class SearchFeedbackSink(
+    val store: SearchFeedbackStore,
+    val searchKey: (query: String, scope: SearchScope, globalExtended: Boolean) -> String,
+    private val readModel: () -> String?,
+) {
+    private val model by lazy { runCatching(readModel).getOrNull() }
+
+    fun model(): String? = model
+}

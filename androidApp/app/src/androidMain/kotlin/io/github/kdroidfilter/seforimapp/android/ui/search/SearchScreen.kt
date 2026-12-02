@@ -234,7 +234,14 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
     val restore = remember(tabId) {
         appVm.savedSearchView(tabId)?.let { SearchViewRestore(it.searchCategoryIds, it.searchScrollIndex, it.searchScrollOffset, it.searchAnchorId) }
     }
-    val vm: SearchViewModel = viewModel(key = "search-$tabId", factory = SearchViewModel.factory(repo, app.search, destination, restore, app.prefs, app.commonSources))
+    val vm: SearchViewModel =
+        viewModel(
+            key = "search-$tabId",
+            factory = SearchViewModel.factory(repo, app.search, destination, restore, app.prefs, app.commonSources, app.searchFeedbackSink),
+        )
+    // Pardes desktop's feedback mode (Settings › משוב): the grades of the results shown
+    val feedbackOn by app.prefs.searchFeedback.collectAsState()
+    val grades by vm.grades.collectAsState()
     // The tab's order and mode are kept with it (Pardes desktop's SearchPersistedState)
     SideEffect { vm.onOrderChanged = { order, mode -> appVm.reportSearchOrder(tabId, order, mode) } }
     // The tab's own bar, opened where its search looked (desktop TabsContent "search-bar" + showScope)
@@ -622,6 +629,8 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                                     },
                                     onOpen = ::openResult,
                                     onMoreInBook = { vm.showMoreFromBook(item.hit.bookId) },
+                                    // Pardes desktop's feedback mode: the grade buttons under each result
+                                    feedback = if (feedbackOn) FeedbackRow(grades[item.hit.lineId]) { vm.grade(item.hit, it) } else null,
                                 )
                             }
                             if (listItems.isEmpty() && entityCard) {
@@ -995,6 +1004,7 @@ private fun ResultView(
     onClick: (SearchResult) -> Unit,
     onOpen: (SearchResult) -> Unit,
     onMoreInBook: () -> Unit,
+    feedback: FeedbackRow? = null,
 ) {
     val hit = item.hit
     val currentOnRequestBreadcrumb by rememberUpdatedState(onRequestBreadcrumb)
@@ -1009,6 +1019,7 @@ private fun ResultView(
         if (item.more > 0) {
             ResultLink(SEARCH_MORE_FROM_BOOK.fill(item.more, hit.bookTitle), Zayit.colors.accent, resultSp(if (wide) 11f else 13f), minHeight = if (wide) 0.dp else 36.dp, onClick = onMoreInBook)
         }
+        feedback?.let { SearchFeedbackButtons(it.grade, it.onGrade, wide, Modifier.padding(top = 4.dp)) }
     }
 }
 

@@ -161,6 +161,8 @@ val syncDesktopUserSchema by tasks.registering(Sync::class) {
         include(
             "io/github/kdroidfilter/seforimapp/db/CommentatorDefaults.sq",
             "io/github/kdroidfilter/seforimapp/db/StudyPlans.sq",
+            // The grades given to search results, and the other apps' rows (Pardes desktop's feedback)
+            "io/github/kdroidfilter/seforimapp/db/SearchFeedback.sq",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopUserSchema"))
@@ -389,7 +391,13 @@ android {
         versionCode = 13
         versionName = "0.10.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Pardes desktop's feedback service (feedback-service/), from the PARDES_FEEDBACK_URL variable or the feedback.url
+        // property as desktop's build reads it; without it, feedback is only saved to files
+        val feedbackUrl =
+            providers.environmentVariable("PARDES_FEEDBACK_URL").orElse(providers.gradleProperty("feedback.url")).orElse("").get()
+        buildConfigField("String", "FEEDBACK_URL", "\"${feedbackUrl.replace("\"", "")}\"")
     }
+    buildFeatures.buildConfig = true
 
     // The desktop tests run on the JVM with Android's classes as stubs: android.util.Log (the port's logging) answers
     // nothing instead of throwing.

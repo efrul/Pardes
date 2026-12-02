@@ -69,7 +69,8 @@ class UserDataStore(context: Context) {
     }
 
     private val driver = AndroidSqliteDriver(UserSettingsDb.Schema, context, DB_NAME)
-    private val db = UserSettingsDb(driver)
+    // The feedback's store and source read its tables too (Pardes desktop's SearchFeedbackStore, FeedbackSource)
+    internal val db = UserSettingsDb(driver)
 
     init {
         // As desktop: new tables reach existing databases (an older Android one, or a desktop one imported) through

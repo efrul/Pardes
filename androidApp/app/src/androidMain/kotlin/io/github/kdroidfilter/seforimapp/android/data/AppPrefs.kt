@@ -155,6 +155,14 @@ class AppPrefs(context: Context) {
     private val _pageSpreads = MutableStateFlow(sp.getBoolean(KEY_PAGE_SPREADS, false))
     val pageSpreads: StateFlow<Boolean> = _pageSpreads.asStateFlow()
 
+    /** Pardes desktop's feedback mode (Settings › משוב): the grade buttons under the search results. */
+    private val _searchFeedback = MutableStateFlow(sp.getBoolean(KEY_SEARCH_FEEDBACK, false))
+    val searchFeedback: StateFlow<Boolean> = _searchFeedback.asStateFlow()
+
+    /** Pardes desktop's feedback sent by itself, once the user agreed. */
+    private val _feedbackAutoSend = MutableStateFlow(sp.getBoolean(KEY_FEEDBACK_AUTO_SEND, false))
+    val feedbackAutoSend: StateFlow<Boolean> = _feedbackAutoSend.asStateFlow()
+
     /** Pardes desktop's DafSelectionSettings.marks: how the daf marks the selection and the comments on it. */
     private val _dafSelectionMarks = MutableStateFlow(dafSelectionMarksOf(sp.getString(KEY_DAF_SELECTION_MARKS, null)))
     val dafSelectionMarks: StateFlow<DafSelectionMarks> = _dafSelectionMarks.asStateFlow()
@@ -407,6 +415,51 @@ class AppPrefs(context: Context) {
         sp.edit().putBoolean(KEY_PAGE_SPREADS, spreads).apply()
     }
 
+    fun setSearchFeedback(enabled: Boolean) {
+        _searchFeedback.value = enabled
+        sp.edit().putBoolean(KEY_SEARCH_FEEDBACK, enabled).apply()
+    }
+
+    /** The feedback's sender: a random id the user can renew, made the first time it is asked for (desktop's). */
+    fun getFeedbackSender(): String = sp.getString(KEY_FEEDBACK_SENDER, null)?.takeIf { it.isNotBlank() } ?: renewFeedbackSender()
+
+    fun renewFeedbackSender(): String {
+        val sender = java.util.UUID.randomUUID().toString()
+        sp.edit().putString(KEY_FEEDBACK_SENDER, sender).apply()
+        return sender
+    }
+
+    // Whether the user answered the question to send feedback by itself (FeedbackAutoSender), and agreed to
+    fun isFeedbackAsked(): Boolean = sp.getBoolean(KEY_FEEDBACK_ASKED, false)
+
+    fun setFeedbackAsked(asked: Boolean) = sp.edit().putBoolean(KEY_FEEDBACK_ASKED, asked).apply()
+
+    fun isFeedbackAutoSend(): Boolean = _feedbackAutoSend.value
+
+    fun setFeedbackAutoSend(enabled: Boolean) {
+        _feedbackAutoSend.value = enabled
+        sp.edit().putBoolean(KEY_FEEDBACK_AUTO_SEND, enabled).apply()
+    }
+
+    /** Whether the feedback's kind [kind] is sent (FeedbackSender's kinds), [default] until the user said. */
+    fun isFeedbackKindSent(
+        kind: String,
+        default: Boolean,
+    ): Boolean = sp.getBoolean(KEY_FEEDBACK_KIND_PREFIX + kind, default)
+
+    fun setFeedbackKindSent(
+        kind: String,
+        sent: Boolean,
+    ) = sp.edit().putBoolean(KEY_FEEDBACK_KIND_PREFIX + kind, sent).apply()
+
+    /** Up to when the feedback's kind [kind] was sent, epoch millis, 0 for never. */
+    fun getFeedbackSentAt(kind: String): Long = sp.getLong(KEY_FEEDBACK_SENT_PREFIX + kind, 0L)
+
+    fun setFeedbackSentAt(
+        kind: String,
+        at: Long,
+    ) = sp.edit().putLong(KEY_FEEDBACK_SENT_PREFIX + kind, at).apply()
+
     fun setDafSelectionMarks(marks: DafSelectionMarks) {
         _dafSelectionMarks.value = marks
         sp.edit().putString(KEY_DAF_SELECTION_MARKS, json.encodeToString(DafSelectionMarks.serializer(), marks)).apply()
@@ -472,6 +525,8 @@ class AppPrefs(context: Context) {
         _dafZoomWide.value = false
         _pageSpreads.value = false
         _dafSelectionMarks.value = DafSelectionMarks()
+        _searchFeedback.value = false
+        _feedbackAutoSend.value = false
         _country.value = ""
         _city.value = ""
         _userCity.value = userCity(null, null)
@@ -539,6 +594,14 @@ class AppPrefs(context: Context) {
         private const val KEY_PAGE_SPREADS = "page_spreads"
         // Desktop's DafSelectionSettings.marks; not in a backup, as on desktop
         private const val KEY_DAF_SELECTION_MARKS = "daf_selection.marks"
+
+        // Desktop's feedback keys (Settings › משוב); not in a backup, as on desktop
+        private const val KEY_SEARCH_FEEDBACK = "search_feedback"
+        private const val KEY_FEEDBACK_SENDER = "feedback_sender"
+        private const val KEY_FEEDBACK_SENT_PREFIX = "feedback_sent_"
+        private const val KEY_FEEDBACK_ASKED = "feedback_asked"
+        private const val KEY_FEEDBACK_AUTO_SEND = "feedback_auto_send"
+        private const val KEY_FEEDBACK_KIND_PREFIX = "feedback_kind_"
 
         // Desktop's daf zoom: a size, 1 a row of pages 1000 dp wide, the levels a browser's
         const val DEFAULT_DAF_ZOOM = 1f

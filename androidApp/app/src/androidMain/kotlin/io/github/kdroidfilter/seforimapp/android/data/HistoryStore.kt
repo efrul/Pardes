@@ -200,7 +200,8 @@ class HistoryStore(database: UserSettingsDb) {
         searchGlobalExtended = searchExtended,
     )
 
-    private fun searchKey(query: String, scope: SearchScope, globalExtended: Boolean): String {
+    // The feedback's grades key their search so too (Pardes desktop's SearchResultViewModel.feedbackKey)
+    internal fun searchKey(query: String, scope: SearchScope, globalExtended: Boolean): String {
         val scopeKey = when (scope) {
             SearchScope.Global -> "g"
             is SearchScope.Category -> "c${scope.categoryId}" + if (scope.baseBooksOnly) BASE_BOOKS_KEY else ""

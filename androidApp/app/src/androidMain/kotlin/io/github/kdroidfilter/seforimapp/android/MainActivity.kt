@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import io.github.kdroidfilter.seforimapp.android.appwidget.WidgetLaunch
 import io.github.kdroidfilter.seforimapp.android.appwidget.ZayitWidgets
@@ -39,6 +40,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.database.DatabaseUpdateScree
 import io.github.kdroidfilter.seforimapp.android.ui.database.LibraryCardMissingScreen
 import io.github.kdroidfilter.seforimapp.android.ui.database.databaseUpdateReason
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.OnboardingFlow
+import io.github.kdroidfilter.seforimapp.android.ui.settings.FeedbackConsentDialog
 import io.github.kdroidfilter.seforimapp.android.ui.settings.SettingsPage
 import io.github.kdroidfilter.seforimapp.android.ui.shell.DismissKeyboardOnRequest
 import io.github.kdroidfilter.seforimapp.android.ui.shell.KeyShortcuts
@@ -53,6 +55,7 @@ import io.github.kdroidfilter.seforimapp.android.update.AppUpdater
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.PendingSemanticPack
 import io.github.kdroidfilter.seforimapp.features.settings.semantic.SemanticPackPrompt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -247,6 +250,13 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    // Pardes desktop's feedback sent by itself: asked once, at a start with nothing else in the way (no
+                    // update dialog), then sent at every start and every connection while the user agrees
+                    LaunchedEffect(Unit) {
+                        app.feedbackAutoSender.run(ready = { snapshotFlow { AppUpdater.get(app).dialogVisible.value }.first { !it } })
+                    }
+                    val askFeedback by app.feedbackAutoSender.askVisible.collectAsState()
+                    if (askFeedback) FeedbackConsentDialog(app.feedbackAutoSender)
                     // After the session is restored, or restoreFromDisk would replace what the tap opened
                     val widget = pendingWidget
                     LaunchedEffect(widget) {

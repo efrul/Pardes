@@ -14,11 +14,17 @@ import io.github.kdroidfilter.seforimapp.android.data.ReadingHistory
 import io.github.kdroidfilter.seforimapp.android.data.UserDataStore
 import io.github.kdroidfilter.seforimapp.android.search.SearchService
 import io.github.kdroidfilter.seforimapp.android.search.SemanticSearchSupport
+import io.github.kdroidfilter.seforimapp.android.ui.search.SearchFeedbackSink
+import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedbackStore
 import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
 import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
+import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.InstalledPack
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLines
+import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackAutoSender
+import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackSender
+import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackService
 import io.github.kdroidfilter.seforimapp.framework.search.CommonSourcesQueries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +67,18 @@ class ZayitApplication : Application() {
 
     /** The sources the first results of a search link to, for the area beside them (Pardes desktop's CommonSourcesReader). */
     val commonSources: CommonSourcesQueries by lazy { CommonSourcesQueries({ libraryStore.driver() }) { null } }
+
+    /** Pardes desktop's feedback: the grades given to results, their sending to the build's service, and by itself. */
+    val feedbackStore: SearchFeedbackStore by lazy { SearchFeedbackStore(userData.db) }
+    val feedbackSender: FeedbackSender by lazy { FeedbackSender(this, userData.db, FeedbackService(BuildConfig.FEEDBACK_URL)) }
+    val feedbackAutoSender: FeedbackAutoSender by lazy { FeedbackAutoSender(this, feedbackSender) }
+
+    /** Where a search's grades go: the store, the history's key of a search, the semantic model beside the library. */
+    val searchFeedbackSink: SearchFeedbackSink by lazy {
+        SearchFeedbackSink(feedbackStore, userData.history::searchKey) {
+            libraryStore.libraryDir?.let { (InstalledPack.read(it) as? InstalledPack.InUse)?.model }
+        }
+    }
 
     private val _mediaChanges = MutableStateFlow(0)
 

@@ -129,6 +129,8 @@ jobs:
           PARDES_KEYSTORE_PASSWORD: ${{ secrets.PARDES_KEYSTORE_PASSWORD }}
           PARDES_KEY_ALIAS: ${{ secrets.PARDES_KEY_ALIAS }}
           PARDES_KEY_PASSWORD: ${{ secrets.PARDES_KEY_PASSWORD }}
+          # Pardes's feedback service, as desktop-release.yml gives it: without it, feedback is only saved to files
+          PARDES_FEEDBACK_URL: ${{ secrets.PARDES_FEEDBACK_URL }}
         run: ./gradlew :app:assembleRelease --console=plain
 
       # The APK must carry the release key's certificate: a build that fell back to the debug key is never published

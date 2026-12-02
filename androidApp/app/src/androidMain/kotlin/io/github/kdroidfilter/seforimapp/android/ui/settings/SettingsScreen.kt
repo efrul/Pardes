@@ -60,6 +60,7 @@ import io.github.kdroidfilter.seforimapp.icons.RadixFontRoman
 import io.github.kdroidfilter.seforimapp.icons.GemaraPage
 import io.github.kdroidfilter.seforimapp.icons.TablerInfoSquare
 import io.github.kdroidfilter.seforimapp.icons.TablerLicense
+import io.github.kdroidfilter.seforimapp.icons.TablerMessage
 
 /**
  * The pages of the desktop settings window, in the sidebar order and with its icons (SettingsSidebar.kt). [summary]
@@ -74,6 +75,8 @@ enum class SettingsPage(val title: String, val summary: String, val icon: ImageV
     Daf("צורת הדף", "קובצי צורת הדף של המסכתות וסימון הבחירה בדף", GemaraPage),
     // Its first card is the database updates (the app's own updates are in General, as on desktop)
     Data("ניהול נתונים", "עדכוני מסד הנתונים, מיקום הספרייה, גיבוי ואיפוס", FileArrowDown),
+    // Pardes desktop's page of the feedback, after the data's as in its sidebar
+    Feedback("משוב", "ציונים לתוצאות החיפוש ושליחת משוב לשיפור פרדס", TablerMessage),
     About("אודות", "על פרדס ותודות", TablerInfoSquare),
     Terms("תנאים", "מקורות, זכויות ורישיון", TablerLicense),
     // Android only (desktop has no such page): the full licence texts the APK must carry
@@ -118,6 +121,7 @@ private fun PageContent(page: SettingsPage, wide: Boolean) {
         SettingsPage.Fonts -> FontsSettings(wide)
         SettingsPage.Daf -> DafSettings(wide)
         SettingsPage.Data -> DataSettings(wide)
+        SettingsPage.Feedback -> FeedbackSettings(wide)
         SettingsPage.About -> AboutSettings(wide)
         SettingsPage.Terms -> TermsSettings(wide)
         SettingsPage.Licences -> LicencesSettings(wide)
