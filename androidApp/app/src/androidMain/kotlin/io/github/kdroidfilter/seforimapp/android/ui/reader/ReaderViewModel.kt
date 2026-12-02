@@ -930,6 +930,9 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
     private val dafTexts = ConcurrentHashMap<Long, String>()
     private var dafFindJob: Job? = null
 
+    /** The books of the comments the daf prints (its find's results pane reads their contents), none without the daf. */
+    fun dafBooks(): Set<Long> = dafPrinted?.books.orEmpty()
+
     /** The daf shows its comments so ([printed]), or no longer: its find goes over them too (Pardes desktop). */
     fun setDafPrinted(printed: DafPrinted?) {
         if (printed === dafPrinted) return
@@ -1320,6 +1323,13 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
 
     fun goToFindLine(lineIndex: Int) {
         val f = _state.value.find
+        // Pardes desktop: on the daf, its matches, in its order (DafFindComments); the daf goes to the match itself
+        if (_state.value.dafShown) {
+            val daf = f.dafMatches ?: return
+            val match = daf.nextAfterLine(lineIndex - 1, forward = true)?.takeIf { it.lineIndex == lineIndex } ?: return
+            _state.update { it.copy(find = it.find.copy(current = match)) }
+            return
+        }
         val matches = f.results?.takeIf { f.resultsQuery == f.query } ?: return
         val match = matches.nextAfterLine(lineIndex - 1, forward = true)?.takeIf { it.lineIndex == lineIndex } ?: return
         ensureLoaded(match.lineIndex)

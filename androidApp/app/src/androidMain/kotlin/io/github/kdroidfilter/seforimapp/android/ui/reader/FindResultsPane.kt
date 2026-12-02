@@ -87,7 +87,8 @@ internal fun FindResultsPane(
     header: @Composable (searchButton: @Composable () -> Unit) -> Unit,
 ) {
     val c = Zayit.colors
-    val find = state.find
+    // Pardes desktop: on the daf, its matches with those of the comments printed on it (FindState.onDaf)
+    val find = if (state.dafShown) state.find.onDaf() else state.find
     val matches = find.results?.takeIf { find.resultsQuery == find.query && find.query.trim().length >= 2 }
     // The search of the entries' titles: its bar shown (not null) with what is typed in it, for the pane's life
     var search by remember { mutableStateOf<String?>(null) }
@@ -100,8 +101,16 @@ internal fun FindResultsPane(
         val app = LocalContext.current.applicationContext as ZayitApplication
         val smart = find.resultsSmart
         val lines = remember(matches) { matches.foundLines() }
-        val titles by produceState(emptyMap<Long, String>(), vm.bookId) {
-            value = withContext(Dispatchers.IO) { runCatching { entryTitles(app.libraryStore.repository(), vm.bookId) }.getOrDefault(emptyMap()) }
+        // The book's entries, and those of the other books its matches hold lines of (the daf's commentaries)
+        val books = if (state.dafShown) vm.dafBooks() else emptySet()
+        val titles by produceState(emptyMap<Long, String>(), vm.bookId, books) {
+            value =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val repository = app.libraryStore.repository()
+                        (listOf(vm.bookId) + books).fold(emptyMap<Long, String>()) { all, id -> all + entryTitles(repository, id) }
+                    }.getOrDefault(emptyMap())
+                }
         }
         val rows = remember(lines, titles) { findRows(lines, titles) }
         val current = find.current?.takeIf { it in matches }?.lineIndex
@@ -132,7 +141,10 @@ internal fun FindResultsPane(
                     itemsIndexed(filtered.rows) { index, row ->
                         when (row) {
                             is FindRow.Entry -> EntryTitle(row.title, filtered.highlights[index].orEmpty())
-                            is FindRow.Found -> FoundLineRow(row.line, find.query, smart, selected = row.line.lineIndex == current) { select(row.line.lineIndex) }
+                            is FindRow.Found ->
+                                FoundLineRow(row.line, find.query, smart, vm.bookId, selected = row.line.lineIndex == current) {
+                                    select(row.line.lineIndex)
+                                }
                         }
                     }
                 }
@@ -145,7 +157,10 @@ internal fun FindResultsPane(
             itemsIndexed(rows) { _, row ->
                 when (row) {
                     is FindRow.Entry -> EntryTitle(row.title)
-                    is FindRow.Found -> FoundLineRow(row.line, find.query, smart, selected = row.line.lineIndex == current) { vm.goToFindLine(row.line.lineIndex) }
+                    is FindRow.Found ->
+                        FoundLineRow(row.line, find.query, smart, vm.bookId, selected = row.line.lineIndex == current) {
+                            vm.goToFindLine(row.line.lineIndex)
+                        }
                 }
             }
         }
@@ -222,22 +237,29 @@ private fun FoundLineRow(
     line: FoundLine,
     query: String,
     smart: Boolean,
+    bookId: Long,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
     val c = Zayit.colors
     val app = LocalContext.current.applicationContext as ZayitApplication
-    // Read once it is on screen, off the UI thread
-    val snippet by produceState("", line.lineId, query, smart) {
+    // Read once it is on screen, off the UI thread; with the title of its book when it is another's (a comment of Rashi
+    // or Tosafot, found on the daf: Pardes desktop)
+    val shown by produceState("" to null as String?, line.lineId, query, smart) {
         value =
             withContext(Dispatchers.Default) {
                 runCatching {
-                    val content = app.libraryStore.repository().getLine(line.lineId)?.content.orEmpty()
+                    val repository = app.libraryStore.repository()
+                    val found = repository.getLine(line.lineId)
+                    val content = found?.content.orEmpty()
                     val engine = if (smart) app.search.engine() else null
-                    if (engine != null) meaningSnippet(engine, content, query) else findSnippet(plainTextFromHtml(content), query)
-                }.onFailure { if (it is CancellationException) throw it }.getOrDefault("")
+                    val snippet =
+                        if (engine != null) meaningSnippet(engine, content, query) else findSnippet(plainTextFromHtml(content), query)
+                    snippet to found?.bookId?.takeIf { it != bookId }?.let { repository.getBookCore(it)?.title }
+                }.onFailure { if (it is CancellationException) throw it }.getOrDefault("" to null)
             }
     }
+    val (snippet, source) = shown
     Row(
         Modifier
             .fillMaxWidth()
@@ -248,7 +270,10 @@ private fun FoundLineRow(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(Modifier.weight(1f)) { SnippetText(snippet, findQuery = if (smart) "" else query, wide = true, maxLines = 2) }
+        Column(Modifier.weight(1f)) {
+            if (source != null) Text(source, color = c.textSecondary, fontSize = 11.sp)
+            SnippetText(snippet, findQuery = if (smart) "" else query, wide = true, maxLines = 2)
+        }
         if (line.count > 1) Text("(${line.count})", color = c.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
     }
 }

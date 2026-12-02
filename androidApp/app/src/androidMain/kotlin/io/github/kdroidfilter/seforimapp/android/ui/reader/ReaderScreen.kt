@@ -573,9 +573,9 @@ fun ReaderScreen(
                         onNext = { vm.navigateFind(true, 0) },
                         onClose = vm::closeFind,
                         onToggleSmart = if (findToggle) vm::toggleFindSmart else null,
-                        // The results pane lists the text's lines: not the daf's, which it does not show yet
-                        resultsShown = false,
-                        onToggleResults = null,
+                        // Pardes desktop: the results pane lists the daf's matches, the comments' too
+                        resultsShown = ReaderPane.FindResults in state.panes,
+                        onToggleResults = if (compactFind) null else vm::toggleFindResults,
                         compact = compactFind,
                         modifier =
                             if (wide) {
@@ -960,9 +960,8 @@ private fun WideReader(
     val showSources = ReaderPane.Sources in state.panes
     val showReferences = ReaderPane.References in state.panes
     val showNotes = ReaderPane.Notes in state.panes
-    // Pardes desktop's pane of every match of the find, on the text's start side while the find is open
-    // Not on the daf: the pane lists the text's lines, not the daf's matches in its comments
-    val showFindResults = ReaderPane.FindResults in state.panes && state.find.open && book != null && !state.dafShown
+    // Pardes desktop's pane of every match of the find, on the text's start side while the find is open, the daf's too
+    val showFindResults = ReaderPane.FindResults in state.panes && state.find.open && book != null
     val showDetails = bookDetails && book != null
     // Pardes desktop's pane of the line's topics, from Sefaria: one setting for every tab, beside the references
     val topicsShown by app.prefs.topicsPaneShown.collectAsState()
@@ -1510,7 +1509,7 @@ private fun PhoneBody(
                         if (book.hasSourceConnection) add(ReaderPane.Sources)
                         add(ReaderPane.Notes)
                         add(ReaderPane.BookInfo)
-                        if (state.find.open && !state.dafShown) add(ReaderPane.FindResults)
+                        if (state.find.open) add(ReaderPane.FindResults)
                     }
                     val tabs: @Composable () -> Unit = { PhonePaneTabs(shown, kinds, vm::showPane, vm::closePhonePane, dragModifier) }
                     when (shown) {
