@@ -361,7 +361,7 @@ private fun NameField(label: String, value: String, onChange: (String) -> Unit, 
 
 // ---------------------------------------------------------------- גופנים
 
-/** Desktop FontsSettingsScreen: the four reader fonts, each previewed in a verse, and "איפוס לברירת מחדל". */
+/** Desktop FontsSettingsScreen: the four reader fonts and the daf's two, each previewed in a verse, and "איפוס לברירת מחדל". */
 @Composable
 internal fun FontsSettings(wide: Boolean) {
     val prefs = appPrefs()
@@ -369,11 +369,16 @@ internal fun FontsSettings(wide: Boolean) {
     val commentary by prefs.commentaryFont.collectAsState()
     val targum by prefs.targumFont.collectAsState()
     val source by prefs.sourceFont.collectAsState()
+    val dafGemara by prefs.dafGemaraFont.collectAsState()
+    val dafCommentary by prefs.dafCommentaryFont.collectAsState()
     SettingsColumn(wide) {
         FontCard("גופן לטקסט הספר", book, prefs::setBookFont)
         FontCard("גופן למפרשים", commentary, prefs::setCommentaryFont)
         FontCard("גופן לתרגומים", targum, prefs::setTargumFont)
         FontCard("גופן למקורות", source, prefs::setSourceFont)
+        // Pardes desktop: the daf's two fonts (settings_font_daf_*)
+        FontCard("גופן לגמרא בצורת הדף", dafGemara, prefs::setDafGemaraFont)
+        FontCard("גופן לרש״י ותוספות בצורת הדף", dafCommentary, prefs::setDafCommentaryFont)
         // Pardes desktop: fonts of one's own, added from a file and offered in the lists above
         UserFontsCard()
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {

@@ -75,6 +75,7 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
@@ -166,12 +167,16 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.shareLink
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW_TOOLTIP
+import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_SPREADS
+import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_SPREADS_TOOLTIP
+import io.github.kdroidfilter.seforimapp.features.pdf.rememberDafZoom
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafView
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.isBavli
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaWindows
 import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSugyaMenu
 import io.github.kdroidfilter.seforimapp.icons.Contextual_token
 import io.github.kdroidfilter.seforimapp.icons.GemaraPage
+import io.github.kdroidfilter.seforimapp.icons.PageSpread
 import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimapp.icons.Library_books
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
@@ -256,12 +261,27 @@ fun ReaderScreen(
                 .debounce(300)
                 .collect { p ->
                     val book = current.book ?: return@collect
+                    // The daf tells its own place (below): the text's list stands where it was left
+                    if (current.dafShown) return@collect
                     val lineId = vm.lines[p.first]?.id
                     session.reportReaderPosition(lineId, p.placeHeading)
                     if (session.isFront && !session.restored) app.history.record(book.id, p.primaryLineId ?: lineId, book.title, p.heading)
                 }
         }
         LaunchedEffect(session) { session.findRequests.collect { vm.openFind() } }
+
+        // Pardes desktop: each tab keeps its view, text or daf, and the daf where it rests, which the tab reopens at
+        val reopenDaf = remember(vm, session) { session.dafShown }
+        LaunchedEffect(vm, session) { if (reopenDaf && !current.dafShown) vm.toggleDaf() }
+        LaunchedEffect(state.dafShown) { session.reportDafShown(state.dafShown) }
+        if (state.dafShown) {
+            LaunchedEffect(vm, session) {
+                snapshotFlow { current.placeLineId to current.placeHeading }
+                    .distinctUntilChanged()
+                    .debounce(300)
+                    .collect { (lineId, heading) -> if (current.dafShown && lineId != null) session.reportReaderPosition(lineId, heading) }
+            }
+        }
 
         // The reading time (data/ReadingTime.kt, for the Home's learning split): while the tab is in front and the app on screen
         val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
@@ -422,7 +442,19 @@ fun ReaderScreen(
         // Pardes desktop's daf view: a tractate as its Vilna page in the text's place
         val dafBook = state.book?.takeIf { state.dafShown && it.isBavli }
         if (dafBook != null) {
-            DafView(dafBook, state.primaryLineId, state.selectedLineIds, onSelectLine = vm::selectLineById, modifier = mod)
+            DafView(
+                book = dafBook,
+                tabId = tabId,
+                lineId = state.primaryLineId,
+                selectedLineIds = state.selectedLineIds,
+                isTocEntrySelection = state.isTocEntrySelection,
+                selectedPassage = state.selectedPassage,
+                onSelectLine = vm::selectLineById,
+                onSelectPassage = vm::selectDafPassage,
+                modifier = mod,
+                openAt = state.dafOpenAt,
+                onPlace = vm::setDafPlace,
+            )
             return@text
         }
         BookText(
@@ -468,10 +500,11 @@ fun ReaderScreen(
         // so its arrows, Home/End and the book search's ↑/↓ work; what it leaves reaches the reader's shortcuts.
         Box(Modifier.fillMaxSize().focusRequester(focus).focusable().onKeyEvent(keyHandler)) {
             if (wide) {
-                WideReader(vm, state, textSize, library, nav, paneActions, crumbNav, bookDetailsPref, readerPrefs, text, ::openAuthor, ::openBookAt, onNotesPage = { notesPage = true })
+                WideReader(vm, state, textSize, library, nav, paneActions, crumbNav, bookDetailsPref, readerPrefs, text, ::openAuthor, ::openBookAt, onNotesPage = { notesPage = true }, tabId = tabId)
             } else {
                 PhoneReader(
                     vm, state, textSize, library, nav, paneActions, topBar, drawerState, drawerTab, { drawerTab = it }, text,
+                    tabId = tabId,
                     barsHidden = barsHidden,
                     onNotesPage = { notesPage = true },
                     onBreadcrumb = { breadcrumbSheet = true },
@@ -772,6 +805,7 @@ private fun WideReader(
     onOpenAuthor: (Long, String) -> Unit,
     onOpenBookAt: (Long, Long?) -> Unit,
     onNotesPage: () -> Unit,
+    tabId: String,
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
     val context = LocalContext.current
@@ -923,9 +957,19 @@ private fun WideReader(
             // End rail (left): zoom, diacritics, shnayim mikra; book details and the line panes at the bottom (desktop EndVerticalBar)
             Column(Modifier.fillMaxHeight().padding(start = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val textSizeNow = app.prefs.textSize.collectAsState().value
-                ReaderRailButton(Icons.Outlined.ZoomIn, "הגדל", enabled = textSizeNow < 50f) { app.prefs.setTextSize(textSizeNow + 2f) }
-                ReaderRailButton(Icons.Outlined.ZoomOut, "הקטן", enabled = textSizeNow > 14f) { app.prefs.setTextSize(textSizeNow - 2f) }
-                if (book != null && (book.hasNekudot || book.hasTeamim)) {
+                // Pardes desktop: with the daf shown, the zoom is the daf's alone, the panes keeping the text's size
+                val dafZoom = rememberDafZoom(tabId, shown = state.dafShown && book?.isBavli == true)
+                if (dafZoom != null) {
+                    ReaderRailButton(Icons.Outlined.ZoomIn, "הגדל", enabled = dafZoom.canZoomIn) { dafZoom.zoomIn() }
+                    ReaderRailButton(Icons.Outlined.ZoomOut, "הקטן", enabled = dafZoom.canZoomOut) { dafZoom.zoomOut() }
+                    // Under the zoom's: two pages side by side, and the fit of a page in the view
+                    ReaderRailButton(PageSpread, PAGE_SPREADS, selected = dafZoom.spreads, description = PAGE_SPREADS_TOOLTIP) { dafZoom.toggleSpreads() }
+                    ReaderRailButton(dafZoom.fitIcon, dafZoom.fitLabel, selected = dafZoom.atFit, description = dafZoom.fitTooltip) { dafZoom.nextFit() }
+                } else {
+                    ReaderRailButton(Icons.Outlined.ZoomIn, "הגדל", enabled = textSizeNow < 50f) { app.prefs.setTextSize(textSizeNow + 2f) }
+                    ReaderRailButton(Icons.Outlined.ZoomOut, "הקטן", enabled = textSizeNow > 14f) { app.prefs.setTextSize(textSizeNow - 2f) }
+                }
+                if (dafZoom == null && book != null && (book.hasNekudot || book.hasTeamim)) {
                     ReaderRailButton(
                         Icons.Outlined.TextFormat,
                         "ניקוד",
@@ -1056,6 +1100,7 @@ private fun PhoneReader(
     drawerTab: Int,
     setDrawerTab: (Int) -> Unit,
     text: @Composable (Modifier) -> Unit,
+    tabId: String,
     /** The top bar and the toolbar hidden, all the room for the text (a tap on the line selected). */
     barsHidden: Boolean,
     onNotesPage: () -> Unit,
@@ -1133,6 +1178,7 @@ private fun PhoneReader(
                 ) {
                     PhoneToolbar(
                         vm, state, textSize,
+                        tabId = tabId,
                         onHome = onHome,
                         onBooks = { setDrawerTab(1); scope.launch { drawerState.open() } },
                         onFind = if (narrowPhone) ({ vm.openFind() }) else null,
@@ -1373,6 +1419,7 @@ private fun PhoneToolbar(
     vm: ReaderViewModel,
     state: ReaderUiState,
     textSize: Float,
+    tabId: String,
     onHome: () -> Unit,
     onBooks: () -> Unit,
     onFind: (() -> Unit)?,
@@ -1433,8 +1480,21 @@ private fun PhoneToolbar(
                 Box(item) {
                     ReaderRailButton(Icons.Outlined.ZoomIn, "גודל", width = Dp.Unspecified, modifier = Modifier.fillMaxWidth()) { zoomMenu = true }
                     DropdownMenu(zoomMenu, { zoomMenu = false }, containerColor = c.panel) {
-                        DropdownMenuItem(text = { Text("הגדל") }, leadingIcon = { Icon(Icons.Outlined.ZoomIn, null) }, enabled = textSize < 50f, onClick = { app.prefs.setTextSize(textSize + 2f) })
-                        DropdownMenuItem(text = { Text("הקטן") }, leadingIcon = { Icon(Icons.Outlined.ZoomOut, null) }, enabled = textSize > 14f, onClick = { app.prefs.setTextSize(textSize - 2f) })
+                        // Pardes desktop: with the daf shown, its own zoom, its fit and its two pages
+                        val dafZoom = rememberDafZoom(tabId, shown = state.dafShown && book?.isBavli == true)
+                        if (dafZoom != null) {
+                            DropdownMenuItem(text = { Text("הגדל") }, leadingIcon = { Icon(Icons.Outlined.ZoomIn, null) }, enabled = dafZoom.canZoomIn, onClick = dafZoom::zoomIn)
+                            DropdownMenuItem(text = { Text("הקטן") }, leadingIcon = { Icon(Icons.Outlined.ZoomOut, null) }, enabled = dafZoom.canZoomOut, onClick = dafZoom::zoomOut)
+                            DropdownMenuItem(text = { Text(dafZoom.fitTooltip) }, leadingIcon = { Icon(dafZoom.nextFitIcon, null) }, onClick = dafZoom::nextFit)
+                            DropdownMenuItem(
+                                text = { Text(PAGE_SPREADS) },
+                                leadingIcon = { Icon(PageSpread, null, tint = if (dafZoom.spreads) c.accent else LocalContentColor.current) },
+                                onClick = dafZoom::toggleSpreads,
+                            )
+                        } else {
+                            DropdownMenuItem(text = { Text("הגדל") }, leadingIcon = { Icon(Icons.Outlined.ZoomIn, null) }, enabled = textSize < 50f, onClick = { app.prefs.setTextSize(textSize + 2f) })
+                            DropdownMenuItem(text = { Text("הקטן") }, leadingIcon = { Icon(Icons.Outlined.ZoomOut, null) }, enabled = textSize > 14f, onClick = { app.prefs.setTextSize(textSize - 2f) })
+                        }
                     }
                 }
                 Box(item) {

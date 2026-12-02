@@ -63,6 +63,12 @@ class TabSession internal constructor(
     /** The reader's first visible line and the chapter heading there: the session reopens the tab there. */
     fun reportReaderPosition(lineId: Long?, heading: String) = appVm.reportReaderPosition(tabId, lineId, heading)
 
+    /** Whether the tab showed its tractate as its daf, which it opens so again (Pardes desktop's dafView). */
+    val dafShown: Boolean get() = appVm.dafShownOf(tabId)
+
+    /** The tab shows its tractate as its daf, or its text. */
+    fun reportDafShown(shown: Boolean) = appVm.reportDafShown(tabId, shown)
+
     /** A query run in this search tab, in [scope] and [globalExtended]: the tab title follows it and it goes into the history. */
     fun reportSearchQuery(query: String, scope: SearchScope = SearchScope.Global, globalExtended: Boolean = false) =
         appVm.reportSearchQuery(tabId, query, scope, globalExtended)

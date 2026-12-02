@@ -117,18 +117,22 @@ val syncDesktopReader by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's daf view (צורת הדף) that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): a tractate's
-// layout file and its folder (DafLayout), each amud set into its runs of lines at a size (DafSetting) and drawn
-// (DafPage), the index of a tractate's amudim (DafIndex) and the reviews' files the layouts' folder reads (DafReview).
-// The columns they name from desktop files Android does not build are in .../android/daf/DafColumns.kt; their
-// download and their view are drawn again in src/androidMain/.../android/daf.
+// layout file and its folder (DafLayout), each amud set into its runs of lines at a size (DafSetting), the index of a
+// tractate's amudim (DafIndex), the reviews' files the layouts' folder reads (DafReview), an amud's words tied to the
+// library (DafAmudLinks) with the Gemara's words a dibbur quotes (DafLemmas), and the amudim two a row (DafSpreads).
+// The columns they name from desktop files Android does not build are in .../android/daf/DafColumns.kt; the amud's
+// drawing (DafPage, a finger's gestures), its links' marks, their download and their view are Android variants in
+// src/androidMain/.../android/daf.
 val syncDesktopDaf by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLayout.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSetting.kt",
-            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafPage.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafIndex.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafReview.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafAmudLinks.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLemmas.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSpreads.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopDaf"))
@@ -223,14 +227,24 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseQuotesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/NoteLinksTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/SageLinksTest.kt",
+            // The daf view: its tractates' index, a dibbur's words in the Gemara, the page's links and marks, the amudim
+            // two a row, the reviews' files and the layouts' folder (syncDesktopDaf and its Android variants)
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafIndexTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLemmasTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLinksTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSelectionMarksTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSpreadsTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafReviewTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLayoutsTest.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopSemanticTests"))
 }
 
-// Desktop's measured sources of a hundred searches (pardes-semantic's eval-real), read by its CommonSourcesTest.
+// Desktop's measured sources of a hundred searches (pardes-semantic's eval-real), read by its CommonSourcesTest, and an
+// amud's layout (Berakhot 35b), read by its DafLayoutsTest.
 val syncDesktopTestResources by tasks.registering(Sync::class) {
-    from(rootDir.resolve("../SeforimApp/src/jvmTest/resources")) { include("search/common-sources-e100.json.gz") }
+    from(rootDir.resolve("../SeforimApp/src/jvmTest/resources")) { include("search/common-sources-e100.json.gz", "daf/berakhot-35b.json") }
     into(layout.buildDirectory.dir("generated/desktopTestResources"))
 }
 

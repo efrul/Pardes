@@ -1,6 +1,7 @@
 package io.github.kdroidfilter.seforimapp.android.data
 
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchMode
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafSelectionMarks
 import android.content.Context
 import android.content.SharedPreferences
 import io.github.kdroidfilter.seforimapp.android.appwidget.ZayitWidgets
@@ -12,6 +13,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.fontChoiceOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.Json
 
 /** Communities of the desktop profile ("עדה"), stored by code like AppSettings.setUserCommunityCode. */
 enum class Community(val label: String) {
@@ -131,6 +133,31 @@ class AppPrefs(context: Context) {
 
     private val _sourceFont = MutableStateFlow(fontChoiceOf(sp.getString(KEY_FONT_SOURCE, null), ZayitFont.DefaultSource))
     val sourceFont: StateFlow<FontChoice> = _sourceFont.asStateFlow()
+
+    /** Pardes desktop's daf fonts (Settings › גופנים): the Gemara's and Rashi's and Tosafot's on the daf's page. */
+    private val _dafGemaraFont = MutableStateFlow(fontChoiceOf(sp.getString(KEY_FONT_DAF_GEMARA, null), ZayitFont.FrankRuehlClm))
+    val dafGemaraFont: StateFlow<FontChoice> = _dafGemaraFont.asStateFlow()
+
+    private val _dafCommentaryFont = MutableStateFlow(fontChoiceOf(sp.getString(KEY_FONT_DAF_COMMENTARY, null), ZayitFont.NotoRashiHebrew))
+    val dafCommentaryFont: StateFlow<FontChoice> = _dafCommentaryFont.asStateFlow()
+
+    /**
+     * Pardes desktop's daf zoom (AppSettings.dafZoom): a size, 1 a row of pages 1000 dp wide (PageFit.kt), and whether it
+     * was set wider than the view ([dafZoomWide]); never set, the pages shown first fit their view's width.
+     */
+    private val _dafZoom = MutableStateFlow(sp.getFloat(KEY_DAF_ZOOM, DEFAULT_DAF_ZOOM).coerceIn(MIN_DAF_ZOOM, MAX_DAF_ZOOM))
+    val dafZoom: StateFlow<Float> = _dafZoom.asStateFlow()
+
+    private val _dafZoomWide = MutableStateFlow(sp.getBoolean(KEY_DAF_ZOOM_WIDE, false))
+    val dafZoomWide: StateFlow<Boolean> = _dafZoomWide.asStateFlow()
+
+    /** Pardes desktop's pageSpreads: the daf's amudim two side by side, as a Gemara open. */
+    private val _pageSpreads = MutableStateFlow(sp.getBoolean(KEY_PAGE_SPREADS, false))
+    val pageSpreads: StateFlow<Boolean> = _pageSpreads.asStateFlow()
+
+    /** Pardes desktop's DafSelectionSettings.marks: how the daf marks the selection and the comments on it. */
+    private val _dafSelectionMarks = MutableStateFlow(dafSelectionMarksOf(sp.getString(KEY_DAF_SELECTION_MARKS, null)))
+    val dafSelectionMarks: StateFlow<DafSelectionMarks> = _dafSelectionMarks.asStateFlow()
 
     private val _onboardingFinished = MutableStateFlow(sp.getBoolean(KEY_ONBOARDING, false))
     val onboardingFinished: StateFlow<Boolean> = _onboardingFinished.asStateFlow()
@@ -351,12 +378,48 @@ class AppPrefs(context: Context) {
         sp.edit().putString(KEY_FONT_SOURCE, font.code).apply()
     }
 
+    fun setDafGemaraFont(font: FontChoice) {
+        _dafGemaraFont.value = font
+        sp.edit().putString(KEY_FONT_DAF_GEMARA, font.code).apply()
+    }
+
+    fun setDafCommentaryFont(font: FontChoice) {
+        _dafCommentaryFont.value = font
+        sp.edit().putString(KEY_FONT_DAF_COMMENTARY, font.code).apply()
+    }
+
+    // Never set: the pages shown first fit their view's width (desktop's hasDafZoom)
+    fun hasDafZoom(): Boolean = sp.contains(KEY_DAF_ZOOM)
+
+    /** The daf's zoom set to [zoom], within its ends, [wide] when it is wider than the pages' view (desktop setDafZoom). */
+    fun setDafZoom(
+        zoom: Float,
+        wide: Boolean = false,
+    ) {
+        val value = zoom.coerceIn(MIN_DAF_ZOOM, MAX_DAF_ZOOM)
+        _dafZoom.value = value
+        _dafZoomWide.value = wide
+        sp.edit().putFloat(KEY_DAF_ZOOM, value).putBoolean(KEY_DAF_ZOOM_WIDE, wide).apply()
+    }
+
+    fun setPageSpreads(spreads: Boolean) {
+        _pageSpreads.value = spreads
+        sp.edit().putBoolean(KEY_PAGE_SPREADS, spreads).apply()
+    }
+
+    fun setDafSelectionMarks(marks: DafSelectionMarks) {
+        _dafSelectionMarks.value = marks
+        sp.edit().putString(KEY_DAF_SELECTION_MARKS, json.encodeToString(DafSelectionMarks.serializer(), marks)).apply()
+    }
+
     /** "איפוס לברירת מחדל" on the fonts page (desktop FontsSettingsEvents.ResetToDefaults writes the default codes). */
     fun resetFonts() {
         setBookFont(ZayitFont.DefaultBook)
         setCommentaryFont(ZayitFont.DefaultCommentary)
         setTargumFont(ZayitFont.DefaultTargum)
         setSourceFont(ZayitFont.DefaultSource)
+        setDafGemaraFont(ZayitFont.FrankRuehlClm)
+        setDafCommentaryFont(ZayitFont.NotoRashiHebrew)
     }
 
     fun setSiddurNusach(code: String?) {
@@ -403,6 +466,12 @@ class AppPrefs(context: Context) {
         _commentaryFont.value = ZayitFont.DefaultCommentary
         _targumFont.value = ZayitFont.DefaultTargum
         _sourceFont.value = ZayitFont.DefaultSource
+        _dafGemaraFont.value = ZayitFont.FrankRuehlClm
+        _dafCommentaryFont.value = ZayitFont.NotoRashiHebrew
+        _dafZoom.value = DEFAULT_DAF_ZOOM
+        _dafZoomWide.value = false
+        _pageSpreads.value = false
+        _dafSelectionMarks.value = DafSelectionMarks()
         _country.value = ""
         _city.value = ""
         _userCity.value = userCity(null, null)
@@ -463,6 +532,25 @@ class AppPrefs(context: Context) {
         private const val KEY_FONT_COMMENTARY = "font_commentary"
         private const val KEY_FONT_TARGUM = "font_targum"
         private const val KEY_FONT_SOURCE = "font_source"
+        private const val KEY_FONT_DAF_GEMARA = "font_daf_gemara"
+        private const val KEY_FONT_DAF_COMMENTARY = "font_daf_commentary"
+        private const val KEY_DAF_ZOOM = "daf_page_zoom"
+        private const val KEY_DAF_ZOOM_WIDE = "daf_page_zoom_wide"
+        private const val KEY_PAGE_SPREADS = "page_spreads"
+        // Desktop's DafSelectionSettings.marks; not in a backup, as on desktop
+        private const val KEY_DAF_SELECTION_MARKS = "daf_selection.marks"
+
+        // Desktop's daf zoom: a size, 1 a row of pages 1000 dp wide, the levels a browser's
+        const val DEFAULT_DAF_ZOOM = 1f
+        const val MIN_DAF_ZOOM = 0.3f
+        const val MAX_DAF_ZOOM = 4f
+        val DAF_ZOOM_LEVELS =
+            listOf(0.3f, 0.4f, 0.5f, 0.6f, 0.67f, 0.75f, 0.8f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 3.5f, 4f)
+
+        private val json = Json { ignoreUnknownKeys = true }
+
+        private fun dafSelectionMarksOf(text: String?): DafSelectionMarks =
+            text?.let { runCatching { json.decodeFromString(DafSelectionMarks.serializer(), it) }.getOrNull() } ?: DafSelectionMarks()
         private const val KEY_ONBOARDING = "onboarding_finished"
         private const val KEY_FIRST_NAME = "user_first_name"
         private const val KEY_LAST_NAME = "user_last_name"
@@ -501,7 +589,8 @@ class AppPrefs(context: Context) {
         /** Desktop AppSettings.PORTABLE_KEYS: what a backup carries to another machine. */
         private val PORTABLE_KEYS = setOf(
             KEY_TEXT_SIZE, KEY_LINE_HEIGHT, KEY_MAX_COMMENTATORS, KEY_CLOSE_TREE, KEY_PERSIST_SESSION, KEY_SCREEN_ON,
-            KEY_FONT_BOOK, KEY_FONT_COMMENTARY, KEY_FONT_TARGUM, KEY_FONT_SOURCE, KEY_COUNTRY, KEY_CITY, KEY_FIRST_NAME,
+            KEY_FONT_BOOK, KEY_FONT_COMMENTARY, KEY_FONT_TARGUM, KEY_FONT_SOURCE, KEY_FONT_DAF_GEMARA, KEY_FONT_DAF_COMMENTARY,
+            KEY_DAF_ZOOM, KEY_DAF_ZOOM_WIDE, KEY_PAGE_SPREADS, KEY_COUNTRY, KEY_CITY, KEY_FIRST_NAME,
             KEY_LAST_NAME, KEY_SIDDUR_NUSACH, KEY_SIDDUR_MINYAN, KEY_SIDDUR_BEIT_AVEL, KEY_COMMUNITY, KEY_THEME, KEY_ACCENT,
             KEY_HOME_WIDGETS_LAYOUT, KEY_WALLPAPER, KEY_HOME_LOGO, KEY_COMPACT_RAILS,
         )
@@ -515,9 +604,12 @@ class AppPrefs(context: Context) {
             HOME_WIDGET_SETTINGS_PREFIX + "limud.shown", HOME_WIDGET_SETTINGS_PREFIX + "temple_countdown.count",
         )
 
-        private val FLOAT_KEYS = setOf(KEY_TEXT_SIZE)
+        private val FLOAT_KEYS = setOf(KEY_TEXT_SIZE, KEY_DAF_ZOOM)
         private val INT_KEYS = setOf(KEY_MAX_COMMENTATORS)
-        private val BOOLEAN_KEYS = setOf(KEY_CLOSE_TREE, KEY_PERSIST_SESSION, KEY_SCREEN_ON, KEY_SIDDUR_MINYAN, KEY_SIDDUR_BEIT_AVEL, KEY_WALLPAPER, KEY_HOME_LOGO, KEY_COMPACT_RAILS)
+        private val BOOLEAN_KEYS = setOf(
+            KEY_CLOSE_TREE, KEY_PERSIST_SESSION, KEY_SCREEN_ON, KEY_SIDDUR_MINYAN, KEY_SIDDUR_BEIT_AVEL, KEY_WALLPAPER, KEY_HOME_LOGO,
+            KEY_COMPACT_RAILS, KEY_DAF_ZOOM_WIDE, KEY_PAGE_SPREADS,
+        )
 
         private fun isPortableKey(key: String): Boolean = key in PORTABLE_KEYS || key.startsWith(HOME_WIDGET_SETTINGS_PREFIX)
 

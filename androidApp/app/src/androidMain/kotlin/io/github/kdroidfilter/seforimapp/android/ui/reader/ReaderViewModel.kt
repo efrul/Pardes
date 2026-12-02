@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import io.github.kdroidfilter.seforim.htmlparser.CommentAnchor
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.CommentatorSelection
@@ -162,6 +163,8 @@ data class ReaderUiState(
     val shnayimMikra: Boolean = false,
     /** A tractate shown as its Vilna page in the text's place (Pardes desktop's daf view, DafView). */
     val dafShown: Boolean = false,
+    /** Where the daf opens: the text's place when it was turned on (desktop's openAt). */
+    val dafOpenAt: Long? = null,
     /** Lines (by index) of a passage to read, tinted, with an end mark (desktop MarkedRange). */
     val markedRange: IntRange? = null,
     val diacritics: DiacriticsMode = DiacriticsMode.All,
@@ -838,12 +841,67 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
 
     fun toggleShnayimMikra() = _state.update { it.copy(shnayimMikra = !it.shnayimMikra && it.book?.isChumash == true) }
 
-    /** Pardes desktop's daf view: the tractate shown as its Vilna page in the text's place, or its text again. */
-    fun toggleDaf() = _state.update { it.copy(dafShown = !it.dafShown) }
+    /**
+     * Pardes desktop's daf view: the tractate shown as its Vilna page in the text's place, opened where the text is; or
+     * its text again, where the daf was ([setDafPlace]: "מעבר בין צורת הדף לטקסט באותו מקום").
+     */
+    fun toggleDaf() {
+        val s = _state.value
+        if (!s.dafShown) {
+            dafPlace = null
+            _state.update { it.copy(dafShown = true, dafOpenAt = it.placeLineId ?: it.primaryLineId) }
+            return
+        }
+        _state.update { it.copy(dafShown = false) }
+        val place = dafPlace ?: return
+        launchSafely("text at the daf's place") {
+            val line = repository.getLine(place)?.takeIf { it.bookId == bookId } ?: return@launchSafely
+            ensureLoaded(line.lineIndex)
+            _state.update { it.copy(scrollRequest = ScrollRequest(line.lineIndex, line.id, top = true)) }
+        }
+    }
+
+    // Where the daf rests: the Gemara's segment at its top, for the text to open there
+    private var dafPlace: Long? = null
+
+    /** The daf rests on the segment [lineId] at its top: the breadcrumb follows it, and the text opens there. */
+    fun setDafPlace(lineId: Long) {
+        dafPlace = lineId
+        followPlace(lineId)
+    }
 
     /** The line [lineId] of the book selected, as a tap on it selects it (a word tapped on the daf's page). */
     fun selectLineById(lineId: Long) {
-        viewModelScope.launch { repository.getLine(lineId)?.takeIf { it.bookId == bookId }?.let { selectLineInternal(it, toggle = false) } }
+        viewModelScope.launch {
+            repository.getLine(lineId)?.takeIf { it.bookId == bookId }?.let {
+                selectLineInternal(it, toggle = false)
+                clearPassage()
+            }
+        }
+    }
+
+    /**
+     * A passage the daf selected ([comments] on the Gemara line [lineId]), as Pardes desktop's selectDafPassage: their
+     * commentators shown in the commentaries pane, as when checked in its list; then the passage, as a tap on one in the
+     * text selects it (its line too), which the pane brings in view. The pane is not opened for it.
+     */
+    fun selectDafPassage(
+        lineId: Long,
+        comments: Set<Long>,
+        commentBooks: Set<Long>,
+    ) {
+        launchSafely("daf passage on $lineId") {
+            val line = repository.getLine(lineId)?.takeIf { it.bookId == bookId } ?: return@launchSafely
+            val listed = lineConnections.of(lineId).commentatorGroups.listedCommentators()
+            val shown = _state.value.commentators.shownOf(listed)
+            val missing = commentBooks.filter { it in listed && it !in shown }
+            if (missing.isNotEmpty()) updateSelectedCommentators(shown + missing, listed)
+            // Anchors of its own: a daf passage is none of the text's (the Bavli's text has no anchors)
+            val anchors = comments.mapTo(HashSet()) { CommentAnchor(DAF_PASSAGE, it.toInt()) }
+            if (_state.value.needsLineSelectionFor(line.id)) selectLineInternal(line, toggle = false)
+            val passage = SelectedPassage(lineId, anchors, comments, commentBooks)
+            _state.update { it.copy(selectedPassage = passage).withPassageOfItsSelection(previous = it) }
+        }
     }
 
     /** Loads the book-details pane's data once (desktop BookDetailsLoader). */
@@ -1282,3 +1340,6 @@ internal fun ReaderUiState.withPassageOfItsSelection(previous: ReaderUiState): R
     val isStale = passage.lineId != primaryLineId || (selectionChanged && passage == previous.selectedPassage)
     return if (isStale) copy(selectedPassage = null) else this
 }
+
+// The anchors' commentator of a passage the daf selected (Pardes desktop's DAF_PASSAGE)
+private const val DAF_PASSAGE = "daf"

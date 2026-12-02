@@ -57,6 +57,7 @@ import io.github.kdroidfilter.seforimapp.icons.FileArrowDown
 import io.github.kdroidfilter.seforimapp.icons.LucideInspectionPanel
 import io.github.kdroidfilter.seforimapp.icons.MaterialIconsDisplay_settings
 import io.github.kdroidfilter.seforimapp.icons.RadixFontRoman
+import io.github.kdroidfilter.seforimapp.icons.GemaraPage
 import io.github.kdroidfilter.seforimapp.icons.TablerInfoSquare
 import io.github.kdroidfilter.seforimapp.icons.TablerLicense
 
@@ -69,6 +70,8 @@ enum class SettingsPage(val title: String, val summary: String, val icon: ImageV
     Display("תצוגה", "צבע מבטא, תמונת רקע ומפרשים בעמוד", MaterialIconsDisplay_settings),
     Profile("פרופיל", "שם, עדה ואזור", BootstrapPersonLines),
     Fonts("גופנים", "גופני הספר, המפרשים, התרגומים והמקורות", RadixFontRoman),
+    // Pardes desktop's page of the daf view, after the fonts' as in its sidebar
+    Daf("צורת הדף", "קובצי צורת הדף של המסכתות וסימון הבחירה בדף", GemaraPage),
     // Its first card is the database updates (the app's own updates are in General, as on desktop)
     Data("ניהול נתונים", "עדכוני מסד הנתונים, מיקום הספרייה, גיבוי ואיפוס", FileArrowDown),
     About("אודות", "על פרדס ותודות", TablerInfoSquare),
@@ -113,6 +116,7 @@ private fun PageContent(page: SettingsPage, wide: Boolean) {
         SettingsPage.Display -> DisplaySettings(wide)
         SettingsPage.Profile -> ProfileSettings(wide)
         SettingsPage.Fonts -> FontsSettings(wide)
+        SettingsPage.Daf -> DafSettings(wide)
         SettingsPage.Data -> DataSettings(wide)
         SettingsPage.About -> AboutSettings(wide)
         SettingsPage.Terms -> TermsSettings(wide)

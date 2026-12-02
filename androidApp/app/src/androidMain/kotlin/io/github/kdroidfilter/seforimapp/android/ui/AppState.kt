@@ -140,6 +140,8 @@ data class TabState(
     val searchScrollIndex: Int = 0,
     val searchScrollOffset: Int = 0,
     val searchAnchorId: Long = -1L,
+    /** Pardes desktop's dafView: the tab's tractate shown as its Vilna page, reopened so. */
+    val dafShown: Boolean = false,
 )
 
 /** Full-screen routes that sit above the tabbed browser (the desktop opens these as windows). */
@@ -612,6 +614,20 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
 
     /** The line the reader of [tabId] stands at, when known. */
     fun anchorOf(tabId: String): Long? = tabStates[tabId]?.anchorLineId?.takeIf { it > 0 }
+
+    /** Whether the book tab [tabId] shows its tractate as its daf (Pardes desktop: each tab keeps its own view). */
+    fun dafShownOf(tabId: String): Boolean = tabStates[tabId]?.dafShown == true
+
+    /** The book tab [tabId] shows its tractate as its daf, or its text: kept for the session and for reopening it. */
+    fun reportDafShown(
+        tabId: String,
+        shown: Boolean,
+    ) {
+        val old = tabStates[tabId] ?: TabState()
+        if (old.dafShown == shown) return
+        tabStates[tabId] = old.copy(dafShown = shown)
+        changed()
+    }
 
     fun ownerFor(tabId: String): ViewModelStoreOwner = owners.getOrPut(tabId) { TabViewModelOwner(app) }
 
