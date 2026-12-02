@@ -172,6 +172,7 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_SCAN_TOOLT
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafFind
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafScanReader
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.LocatedSelection
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_VIEW_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberDafTractate
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberOpenTractateDaf
@@ -551,14 +552,22 @@ fun ReaderScreen(
                     onFocusComment = vm::setDafComment,
                     onPrinted = vm::setDafPrinted,
                     find = dafFind,
-                    // Pardes desktop's text menu on the daf's selected words: what of the reader's needs them alone
-                    onAction = { action, words ->
-                        when (action) {
-                            SelectionAction.CopyLettersOnly -> copyText(context, lettersOnly(words))
-                            SelectionAction.SearchDatabase -> selectionQuery(words)?.let(nav.search)
-                            SelectionAction.OpenInDictionary -> openDictionary(words)
-                            SelectionAction.FindInPage -> selectionQuery(words)?.let(vm::openFind)
-                            else -> copyText(context, words)
+                    // Pardes desktop's text menu on the daf's selected words, on the lines they are located in
+                    onAction = { action, words, located ->
+                        dafAction(action, words, located, vm, current, nav, context, scope, app, ::openDictionary)
+                    },
+                    // Each line's part in its own book (a comment's in its commentary's), as desktop's
+                    onHighlight = { color, ranges ->
+                        scope.launch {
+                            guardedWrite("Highlight") {
+                                ranges.forEach { r ->
+                                    if (color == Color.Transparent) {
+                                        app.userData.removeOverlappingHighlights(r.bookId, r.lineId, r.start, r.end)
+                                    } else {
+                                        app.userData.addHighlight(r.bookId, r.lineId, r.start, r.end, color.toArgbLong())
+                                    }
+                                }
+                            }
                         }
                     },
                 )
@@ -735,24 +744,78 @@ private fun mainAction(
         SelectionAction.ReportError -> scope.launch {
             val range = resolveLineRangeFromSelection(text, lines) ?: state.primaryLineId?.let { id -> vm.lineById(id)?.let { it to it } }
             val mailto = runCatching { bookErrorReportMailto(app.libraryStore.repository(), book, state.rootCategory?.title, range, text) }.getOrNull() ?: return@launch
-            try {
-                context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(mailto)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            } catch (_: ActivityNotFoundException) {
-                // No mail app: the address and message go to the clipboard
-                // mailto: is an opaque URI (no getQueryParameter): its parts are split by hand
-                val address = mailto.removePrefix("mailto:").substringBefore('?')
-                val parts = mailto.substringAfter('?', "").split('&').mapNotNull { kv ->
-                    kv.substringAfter('=', "").takeIf { it.isNotEmpty() }?.let { java.net.URLDecoder.decode(it, "UTF-8") }
-                }
-                copyLink(context, (listOf(address) + parts).joinToString("\n\n"))
-                Toast.makeText(context, "לא נמצאה אפליקציית דואר: פרטי הדיווח הועתקו", Toast.LENGTH_LONG).show()
-            }
+            sendReport(context, mailto)
         }
         SelectionAction.MultiSelect -> {
             vm.setMultiSelect(true)
             resolveLineRangeFromSelection(text, lines)?.first?.takeIf { it.id !in state.selectedLineIds }?.let { vm.toggleLine(it) }
         }
         SelectionAction.OpenInPlace, SelectionAction.OpenBook -> Unit
+    }
+}
+
+/** The report's [mailto] opened in a mail app; without one, its address and message copied. */
+private fun sendReport(context: android.content.Context, mailto: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(mailto)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        // No mail app: the address and message go to the clipboard
+        // mailto: is an opaque URI (no getQueryParameter): its parts are split by hand
+        val address = mailto.removePrefix("mailto:").substringBefore('?')
+        val parts = mailto.substringAfter('?', "").split('&').mapNotNull { kv ->
+            kv.substringAfter('=', "").takeIf { it.isNotEmpty() }?.let { java.net.URLDecoder.decode(it, "UTF-8") }
+        }
+        copyLink(context, (listOf(address) + parts).joinToString("\n\n"))
+        Toast.makeText(context, "לא נמצאה אפליקציית דואר: פרטי הדיווח הועתקו", Toast.LENGTH_LONG).show()
+    }
+}
+
+/**
+ * Pardes desktop's text menu on the daf's selected words ([text]), whose words are the print's, not the lines': the
+ * copy with source, the link, the note and the report on the lines they are [located] in, a comment's in its own book;
+ * the copy with source the book's alone, the link and the report the tab's line, while they are not found.
+ */
+private fun dafAction(
+    action: SelectionAction,
+    text: String,
+    located: LocatedSelection?,
+    vm: ReaderViewModel,
+    state: ReaderUiState,
+    nav: ReaderNav,
+    context: android.content.Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    app: ZayitApplication,
+    openDictionary: (String) -> Unit,
+) {
+    val book = state.book ?: return
+    // The segment a link to them goes to, and the report is of: the line of their first word, else the tab's
+    val lineId = located?.lineId ?: state.primaryLineId
+    when (action) {
+        SelectionAction.CopyLettersOnly -> copyText(context, lettersOnly(text))
+        SelectionAction.CopyWithSource -> scope.launch {
+            val ranges = located?.ranges.orEmpty()
+            val own =
+                runCatching {
+                    val repository = app.libraryStore.repository()
+                    locatedLinesOf(ranges, repository)?.let { copyWithSourceOf(text, it, repository) }
+                }.getOrNull()
+            copyText(context, own ?: buildCopyWithSourcePayload(text, book, state.rootCategory?.title, emptyList()))
+        }
+        SelectionAction.CopyLink -> copyLink(context, bookShareLink(book.id, lineId))
+        SelectionAction.SearchDatabase -> selectionQuery(text)?.let(nav.search)
+        SelectionAction.OpenInDictionary -> openDictionary(text)
+        SelectionAction.FindInPage -> selectionQuery(text)?.let(vm::openFind)
+        SelectionAction.AddNote -> located?.note?.let(vm::startNoteDraft)
+        SelectionAction.ReportError -> scope.launch {
+            val mailto =
+                runCatching {
+                    val repository = app.libraryStore.repository()
+                    val range = lineId?.let { repository.getLine(it) }?.let { it to it }
+                    bookErrorReportMailto(repository, book, state.rootCategory?.title, range, text)
+                }.getOrNull() ?: return@launch
+            sendReport(context, mailto)
+        }
+        else -> copyText(context, text)
     }
 }
 

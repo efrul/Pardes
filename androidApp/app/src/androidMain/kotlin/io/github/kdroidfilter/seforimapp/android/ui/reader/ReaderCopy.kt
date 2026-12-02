@@ -1,5 +1,6 @@
 package io.github.kdroidfilter.seforimapp.android.ui.reader
 
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.LocatedRange
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import io.github.kdroidfilter.seforimlibrary.core.text.HebrewTextUtils
@@ -76,7 +77,7 @@ fun buildCopyWithSourcePayload(selectedText: String, book: Book, rootTitle: Stri
 // Port of Pardes desktop's core/CommentarySource.kt (14973fee, request 40 of docs/DESKTOP_STAGE2.md): "העתק עם מקור" of a
 // selection made in a commentary or targum cites the commentary itself, its own book and lines ("רשב״א על בבא בתרא
 // ב."), not the book open in the tab. Here a pane's column is its links (book and line of each commentary) with their
-// texts, as the pane shows them.
+// texts, as the pane shows them. The daf view's selection cites the lines it locates itself (locatedLinesOf).
 
 /** A commentary of a pane's column: its book and line, and its text as the pane shows it (HTML). */
 class CommentaryLineRef(val bookId: Long, val lineId: Long, val content: String)
@@ -134,7 +135,31 @@ suspend fun commentaryCopyWithSource(selectedText: String, column: List<Commenta
     val (first, last) = commentaryRangeOf(selectedText, column) ?: return null
     val firstLine = repository.getLine(first.lineId) ?: return null
     val lastLine = last.takeIf { it.bookId == first.bookId }?.let { repository.getLine(it.lineId) } ?: firstLine
-    val book = repository.getBookCore(firstLine.bookId) ?: return null
+    return copyWithSourceOf(selectedText, firstLine to lastLine, repository)
+}
+
+/**
+ * The first and last lines, in their book's order, of the library lines [ranges] locate in the first one's book (the
+ * daf view's selection: the Gemara's, Rashi's or Tosafot's); null when none is found (desktop's locatedLinesOf).
+ */
+suspend fun locatedLinesOf(ranges: List<LocatedRange>, repository: SeforimRepository): Pair<Line, Line>? {
+    val bookId = ranges.firstOrNull()?.bookId ?: return null
+    val lines =
+        ranges
+            .filter { it.bookId == bookId }
+            .map { it.lineId }
+            .distinct()
+            .mapNotNull { repository.getLine(it) }
+    val first = lines.minByOrNull { it.lineIndex } ?: return null
+    return first to lines.maxBy { it.lineIndex }
+}
+
+/**
+ * [selectedText] with the source of the lines [range], first to last, in their own book: its reference and theirs, as
+ * the copy with source cites a book's lines (desktop's copyWithSourceOf). Null when their book is not found.
+ */
+suspend fun copyWithSourceOf(selectedText: String, range: Pair<Line, Line>, repository: SeforimRepository): String? {
+    val book = repository.getBookCore(range.first.bookId) ?: return null
     // Its root category's title, for the Talmud's citation by daf (desktop's CatalogCache.getRootForBook)
     var category = repository.getCategory(book.categoryId)
     var depth = 0
@@ -142,7 +167,7 @@ suspend fun commentaryCopyWithSource(selectedText: String, column: List<Commenta
         val parent = category?.parentId?.takeIf { it != 0L } ?: break
         category = repository.getCategory(parent)
     }
-    return "${selectedText.trim()}\n\n(${formatHebrewSourceReference(book, category?.title, firstLine, lastLine)})"
+    return "${selectedText.trim()}\n\n(${formatHebrewSourceReference(book, category?.title, range.first, range.second)})"
 }
 
 private const val SEFARIA_SOURCE = "Sefaria"

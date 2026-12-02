@@ -1,10 +1,12 @@
 // Android variant of Pardes desktop's SeforimApp/src/jvmMain/.../features/bookcontent/daf/DafLinkedAmud.kt (7412c653,
 // 5118b8dc, 17bbccad and on), same package and names: an amud's text tied to the library, its words' taps, marks and
-// selection the text's. [loadLinks], [dafHighlight], [clickOn], [isMarked] and [segmentOf] are desktop's word for word.
-// Android: no right-click menu (desktop's text menu on the selection, the review's actions on a line), the selection
-// copied from the daf's own bar (DafView); the user's highlights and notes read from the app's UserDataStore; the
-// selection's marks as the reader set them in Settings › צורת הדף, on AppPrefs (desktop's DafSelectionSettings); a word
-// tapped is not selected in the text (desktop's onWordInText: the daf takes the text's place on Android).
+// selection the text's. [loadLinks], [dafHighlight], [clickOn], [isMarked], [segmentOf] and [rememberLocated] are
+// desktop's word for word. Android: no right-click menu (desktop's text menu on the selection, the review's actions on
+// a line), the daf's own bar is it (DafView), given where the selection is in the library by the amud that holds it
+// (AmudSelection.onLocated, in desktop's LocalLocatedSelection's place); the user's highlights and notes read from the
+// app's UserDataStore; the selection's marks as the reader set them in Settings › צורת הדף, on AppPrefs (desktop's
+// DafSelectionSettings); a word tapped is not selected in the text (desktop's onWordInText: the daf takes the text's
+// place on Android).
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import androidx.compose.foundation.layout.Box
@@ -18,6 +20,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,11 +69,15 @@ internal class DafClicks(
     val onClear: (() -> Unit)? = null,
 )
 
-/** An amud's own selection of its words ([range], each change given to [onRange]); [onPress] comes on any press on it. */
+/**
+ * An amud's own selection of its words ([range], each change given to [onRange]); [onPress] comes on any press on it.
+ * Android: [onLocated] is given, while the amud holds the selection, where it is in the library ([rememberLocated]).
+ */
 internal class AmudSelection(
     val range: DafRange?,
     val onRange: (DafRange?) -> Unit,
     val onPress: () -> Unit,
+    val onLocated: (() -> LocatedSelection?) -> Unit = {},
 )
 
 /** The daf's layout scale, pixels a point: an amud is laid out once at it, and drawn at any width. */
@@ -103,6 +110,11 @@ internal fun LinkedAmud(
         value = runSuspendCatching { loadLinks(app.libraryStore.repository(), book.id, amud) }.getOrNull()
     }
     val words = linkedWords(book.id, links, marks, tints, look.color)
+    val located = rememberLocated(amud, book.id, selection.range, links)
+    // Android: the daf's bar, its text menu, told where the selection is once this amud holds it
+    val holds = selection.range != null
+    val currentOnLocated by rememberUpdatedState(selection.onLocated)
+    LaunchedEffect(located, holds) { if (holds) currentOnLocated(located) }
     val width = (amud.block[2] - amud.block[0]) * look.perPoint
     val height = (amud.block[3] - amud.block[1]) * look.perPoint
     with(density) {
@@ -128,6 +140,25 @@ internal fun LinkedAmud(
                 underlined = words.noted,
                 underlineColor = Zayit.colors.textSecondary,
             )
+        }
+    }
+}
+
+/** The selection [range] of [amud] located in the library, for the text's menu: its highlights, its note and its link. */
+@Composable
+private fun rememberLocated(
+    amud: DafAmud,
+    bookId: Long,
+    range: DafRange?,
+    links: DafAmudLinks?,
+): () -> LocatedSelection? {
+    val currentRange by rememberUpdatedState(range)
+    val currentLinks by rememberUpdatedState(links)
+    return remember(amud, bookId) {
+        {
+            val r = currentRange
+            val l = currentLinks
+            if (r == null || l == null) null else locate(amud, r, l.anchors, bookId) { w -> l.segmentOf(w) }
         }
     }
 }

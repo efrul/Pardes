@@ -12,9 +12,11 @@
 // [amudOf], [amudIndex], [amudTitle], [firstLines], [DafFind], [revealSpan] and [baseOf] are desktop's word for word.
 // Android: a pinch zooms the page as a picture while the fingers move, and sets the zoom when they are lifted (desktop
 // sets it at each step of a touchpad's pinch); no keys (desktop's page up and down, its arrows stepping through a
-// commentary's comments); the reviews' actions in a menu of the bar over a long press's selection, where desktop's are
-// items of its text menu ([asShown] and [reviewColors] word for word); the find's results pane on the daf and a book's
-// own pages are not ported yet (a tractate's scan is DafScanView).
+// commentary's comments); desktop's text menu on a long press's selection is a bar over the page, as the text's on
+// Android: its copy, its highlight and its note, the rest of the menu's items and the reviews' actions in its menu
+// ([asShown] and [reviewColors] word for word), all on the lines the selection is located in (locate); no copy
+// without nikud, which the print's words have not. A book's own pages are not ported yet (a tractate's scan is
+// DafScanView).
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import android.content.ClipData
@@ -43,6 +45,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -93,11 +96,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -107,13 +112,19 @@ import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
+import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.DictionaryLookup
+import io.github.kdroidfilter.seforimapp.android.ui.reader.Eraser
+import io.github.kdroidfilter.seforimapp.android.ui.reader.HighlightPalette
+import io.github.kdroidfilter.seforimapp.android.ui.reader.Highlighter
 import io.github.kdroidfilter.seforimapp.android.ui.reader.SelectionAction
 import io.github.kdroidfilter.seforimapp.android.ui.reader.SelectedPassage
+import io.github.kdroidfilter.seforimapp.android.ui.reader.dictionaryLit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.FontChoice
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFont
 import io.github.kdroidfilter.seforimapp.catalog.CatalogPresets
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
+import io.github.kdroidfilter.seforimapp.core.hasPunctuation
 import io.github.kdroidfilter.seforimapp.features.pdf.PageFits
 import io.github.kdroidfilter.seforimapp.features.pdf.ZOOM_LEVEL_SLACK
 import io.github.kdroidfilter.seforimapp.features.pdf.ZOOM_ONE_WIDTH
@@ -123,6 +134,7 @@ import io.github.kdroidfilter.seforimapp.features.pdf.shownDafZoom
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.Amud
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.ReferenceParser
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.TocNumber
+import io.github.kdroidfilter.seforimapp.icons.NotebookPen
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.ConnectionType
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
@@ -221,7 +233,8 @@ fun DafView(
     onFocusComment: (commentId: Long?) -> Unit = {},
     onPrinted: (DafPrinted?) -> Unit = {},
     find: DafFind = DafFind.NONE,
-    onAction: (SelectionAction, String) -> Unit = { _, _ -> },
+    onAction: (SelectionAction, String, LocatedSelection?) -> Unit = { _, _, _ -> },
+    onHighlight: (Color, List<LocatedRange>) -> Unit = { _, _ -> },
 ) {
     val layouts = rememberDafLayouts() ?: return
     val downloads = remember(layouts) { DafDownloads.of(layouts) }
@@ -253,6 +266,7 @@ fun DafView(
                     find = find,
                     reviews = layouts.reviews,
                     onAction = onAction,
+                    onHighlight = onHighlight,
                 )
         }
         // A newer version of the tractate's layout among the released ones, when its file is an older one
@@ -295,7 +309,8 @@ private fun DafPages(
     onPrinted: (DafPrinted?) -> Unit,
     find: DafFind,
     reviews: DafReviews,
-    onAction: (SelectionAction, String) -> Unit,
+    onAction: (SelectionAction, String, LocatedSelection?) -> Unit,
+    onHighlight: (Color, List<LocatedRange>) -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
     val prefs = app.prefs
@@ -359,6 +374,8 @@ private fun DafPages(
     val passage = selectedPassage?.targetLineIds.orEmpty()
     // The words selected on the page by a long press, one amud's at a time, copied from the bar over the page
     var selection by remember(file) { mutableStateOf<Pair<String, DafRange>?>(null) }
+    // Where they are in the library, as the amud holding them finds it (desktop's LocalLocatedSelection)
+    var located by remember(file) { mutableStateOf<(() -> LocatedSelection?)?>(null) }
     // Pardes desktop: the daf's marks (DafMarksButton), and the reader's review of the tractate's lines, read once, said
     // from the bar over the selection (desktop's text menu)
     val marksShown by prefs.dafMarksShown.collectAsState()
@@ -582,6 +599,7 @@ private fun DafPages(
                         marksShown = marksShown,
                         range = selection?.takeIf { it.first == name }?.second,
                         onRange = { range -> selection = range?.let { name to it } },
+                        onLocated = { located = it },
                         layouts = layouts,
                         measurer = measurer,
                         look = DafLook(perPoint, gemara, rashi, ink, focus),
@@ -662,7 +680,11 @@ private fun DafPages(
             val reviewed =
                 amud?.let { a -> review?.let { r -> reviewActions(a, file, range, r, marksShown, reviews, scope) { review = it } } }
             val text = amud?.asShown(review, marksShown)?.textOf(range).orEmpty()
+            // Read again as the amud's links come: the highlight and the note need the selection found in the library
+            val where = located?.invoke()
             SelectionBar(
+                text = text,
+                width = maxWidth,
                 onCopy = {
                     copyText(app, text)
                     selection = null
@@ -670,9 +692,17 @@ private fun DafPages(
                 onClose = { selection = null },
                 modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
                 onAction = { action ->
-                    onAction(action, text)
+                    onAction(action, text, where)
                     selection = null
                 },
+                onHighlight =
+                    where?.ranges?.takeIf { it.isNotEmpty() }?.let { ranges ->
+                        { color ->
+                            onHighlight(color, ranges)
+                            selection = null
+                        }
+                    },
+                notable = where?.note != null,
                 review = reviewed,
             )
         }
@@ -753,6 +783,7 @@ private fun AmudItem(
     marksShown: Boolean,
     range: DafRange?,
     onRange: (DafRange?) -> Unit,
+    onLocated: (() -> LocatedSelection?) -> Unit,
     layouts: LayoutCache,
     measurer: TextMeasurer,
     look: DafLook,
@@ -780,7 +811,7 @@ private fun AmudItem(
         layout = layout,
         look = look,
         marks = marks,
-        selection = AmudSelection(range, onRange, onPress = {}),
+        selection = AmudSelection(range, onRange, onPress = {}, onLocated = onLocated),
         clicks = clicks,
         modifier = modifier,
         markUnsure = marksShown,
@@ -898,20 +929,27 @@ private class LayoutCache(
 }
 
 /**
- * Android: the bar over the page while words are selected on it: their copy, a menu as desktop's text menu on the daf
- * (the reader's actions on the selection, [onAction], and the review said of its lines, [review]), and the selection
- * let go; icons, as narrow as a small phone.
+ * Android: the bar over the page while words are selected on it ([text]), as the text's bar: their copy, their highlight
+ * in the palette ([onHighlight]; null while they are not found in the library) and a note on them ([notable]) when the
+ * view is [width] wide enough for it, a menu as desktop's text menu on the daf (the reader's actions on the selection,
+ * [onAction], and the review said of its lines, [review]), and the selection let go; icons, as narrow as a small phone.
  */
 @Composable
 private fun SelectionBar(
+    text: String,
+    width: Dp,
     onCopy: () -> Unit,
     onClose: () -> Unit,
     onAction: (SelectionAction) -> Unit,
     modifier: Modifier = Modifier,
+    onHighlight: ((Color) -> Unit)? = null,
+    notable: Boolean = false,
     review: ReviewActions? = null,
 ) {
     val c = Zayit.colors
     val shape = RoundedCornerShape(24.dp)
+    // The highlight's colours in the bar's place, as the text's bar shows them
+    var palette by remember { mutableStateOf(false) }
     Row(
         modifier
             .clip(shape)
@@ -921,30 +959,68 @@ private fun SelectionBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        if (palette && onHighlight != null) {
+            // Its six swatches narrow to fit a Jelly Star's view (about 240dp) rather than losing the last ones
+            val swatch = ((width - BAR_ROOM) / (HighlightPalette.size + 1)).coerceIn(MIN_SWATCH, MAX_SWATCH)
+            (HighlightPalette + Color.Transparent).forEach { color ->
+                Box(
+                    Modifier.size(swatch, MAX_SWATCH).clickable(role = Role.Button) { onHighlight(color) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (color == Color.Transparent) {
+                        Icon(Eraser, DAF_HIGHLIGHT_CLEAR, tint = c.textSecondary, modifier = Modifier.size(18.dp))
+                    } else {
+                        Box(Modifier.size(22.dp).clip(RoundedCornerShape(5.dp)).background(color))
+                    }
+                }
+            }
+            return@Row
+        }
         ZIconButton(Icons.Outlined.ContentCopy, DAF_COPY, onCopy)
-        SelectionMenu(onAction, review)
+        if (onHighlight != null) ZIconButton(Highlighter, DAF_HIGHLIGHT, { palette = true })
+        // In the menu alone in a view too narrow for the bar's five buttons
+        if (notable && width >= NOTE_IN_BAR_WIDTH) {
+            ZIconButton(NotebookPen, SelectionAction.AddNote.label, { onAction(SelectionAction.AddNote) })
+        }
+        SelectionMenu(text, onAction, notable, review)
         ZIconButton(Icons.Outlined.Close, DAF_SELECTION_CLOSE, onClose)
     }
 }
 
-// The menu over a selection, as desktop's text menu on the daf: the reader's actions on the selected words, then the
-// review's three checkboxes (a box checked unchecks the ones it excludes, as the menu stays open) and a former mark taken
-// away
+// The menu over a selection, as desktop's text menu on the daf, in its order: the reader's actions on the selected words
+// that desktop offers for them, then the review's three checkboxes (a box checked unchecks the ones it excludes, as the
+// menu stays open) and a former mark taken away
 @Composable
 private fun SelectionMenu(
+    text: String,
     onAction: (SelectionAction) -> Unit,
+    notable: Boolean,
     review: ReviewActions?,
 ) {
+    val app = LocalContext.current.applicationContext as ZayitApplication
     var open by remember { mutableStateOf(false) }
     // What is said, kept while the menu stays open: a box checked unchecks at once the ones it excludes
     var said by remember(review?.said) { mutableStateOf(review?.said.orEmpty()) }
     Box {
         ZIconButton(Icons.Outlined.MoreVert, DAF_MORE, { open = true })
         DropdownMenu(open, { open = false }) {
+            // The dictionaries read once the menu opens on a selection short enough, so that their item says what they have
+            val lit = dictionaryLit(app, text)
+            LaunchedEffect(lit != null) { if (lit != null) runCatching { DictionaryLookup.read(app) } }
             for (action in DAF_ACTIONS) {
+                val shown =
+                    when (action) {
+                        // Only where there is punctuation, as on the text
+                        SelectionAction.CopyLettersOnly -> hasPunctuation(text)
+                        SelectionAction.OpenInDictionary -> lit != null
+                        SelectionAction.AddNote -> notable
+                        else -> true
+                    }
+                if (!shown) continue
                 DropdownMenuItem(
                     text = { Text(action.label) },
                     leadingIcon = { Icon(action.icon, contentDescription = null) },
+                    enabled = action != SelectionAction.OpenInDictionary || lit == true,
                     onClick = {
                         open = false
                         onAction(action)
@@ -1175,18 +1251,33 @@ private const val DAF_UPDATE_AVAILABLE = "לצורת הדף של המסכת יש
 private const val DAF_UPDATE_NOW = "עדכון"
 private const val DAF_COPY = "העתק"
 private const val DAF_SELECTION_CLOSE = "סגור"
+private const val DAF_HIGHLIGHT = "סמן"
+private const val DAF_HIGHLIGHT_CLEAR = "הסר סימון"
 
 // Desktop's strings (daf_review_*, daf_marks), but the menu's button: desktop's are items of its text menu
 private const val DAF_MORE = "עוד"
 
 // The reader's actions on a selection the daf's menu offers (desktop's text menu): those the selected words alone need
+// Desktop's text menu on the daf, in its order (BookTextMenus): what of it the bar's copy, highlight and note leave
 private val DAF_ACTIONS =
     listOf(
         SelectionAction.CopyLettersOnly,
+        SelectionAction.CopyWithSource,
+        SelectionAction.CopyLink,
         SelectionAction.SearchDatabase,
         SelectionAction.OpenInDictionary,
         SelectionAction.FindInPage,
+        SelectionAction.AddNote,
+        SelectionAction.ReportError,
     )
+
+// The bar's room around its swatches (its padding and the page's margins), and their sizes
+private val BAR_ROOM = 48.dp
+private val MIN_SWATCH = 28.dp
+private val MAX_SWATCH = 40.dp
+
+// The narrowest view the bar shows its note's button in: its five buttons, about 250dp
+private val NOTE_IN_BAR_WIDTH = 280.dp
 private const val DAF_REVIEW_LAYOUT = "הקטע מעומד לא נכון"
 private const val DAF_REVIEW_WORDS = "יש טעות במילים"
 private const val DAF_REVIEW_RIGHT = "הקטע תקין"

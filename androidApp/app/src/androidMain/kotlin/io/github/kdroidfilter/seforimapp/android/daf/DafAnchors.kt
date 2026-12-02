@@ -1,13 +1,15 @@
 // Android variant of Pardes desktop's SeforimApp/src/jvmMain/.../features/bookcontent/daf/DafAnchors.kt (7412c653,
 // 5118b8dc), same package and names, word for word but for the app's own types: the user's highlights and notes are
-// Android's (data/UserDataStore: a highlight's [start, end) and its color as ARGB), and the find's matches Android's
-// (ui/reader ReaderText's findAllMatchesOriginal, a port of desktop's HebrewSearch). The selection located for the text's
-// menu (locate: a highlight, a note or a link made from the daf) is not ported yet.
+// Android's (data/UserDataStore: a highlight's [start, end) and its color as ARGB, a note's draft the reader's
+// NoteDraftAnchor), and the find's matches Android's (ui/reader ReaderText's findAllMatchesOriginal, a port of desktop's
+// HebrewSearch). The selection located for the text's menu ([locate]) gives desktop's LocatedSelection and LocatedRange
+// (its views/LocatedSelection.kt), here beside it: the daf's own bar is its menu (DafView), with no LocalLocatedSelection.
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import androidx.compose.ui.graphics.Color
 import io.github.kdroidfilter.seforimapp.android.data.UserHighlight
 import io.github.kdroidfilter.seforimapp.android.data.UserNote
+import io.github.kdroidfilter.seforimapp.android.ui.reader.NoteDraftAnchor
 import io.github.kdroidfilter.seforimapp.android.ui.reader.findAllMatchesOriginal
 
 // Where each printed word of the daf is in the library's own text, found when an amud is shown, against the library
@@ -241,4 +243,67 @@ internal fun notedWords(
         .filterTo(HashMap()) { (_, a) ->
             a.bookId == bookId && byLine[a.lineId]?.any { it.startOffset < a.end && it.endOffset > a.start } == true
         }.keys
+}
+
+/**
+ * Pardes: a selection its content locates in the library itself, the daf view's, whose printed words are not the
+ * book's lines' text (the text's menu would search the book's lines for them): each library line's part of it, in
+ * that line's own book ([ranges]); the note it anchors, on the main book's first line of it (null when it has none);
+ * and the line a link to it goes to ([lineId]).
+ */
+data class LocatedSelection(
+    val ranges: List<LocatedRange>,
+    val note: NoteDraftAnchor?,
+    val lineId: Long?,
+)
+
+/** The characters [start] until [end] of the line [lineId] of book [bookId], in its plain text with diacritics. */
+data class LocatedRange(
+    val bookId: Long,
+    val lineId: Long,
+    val start: Int,
+    val end: Int,
+)
+
+/**
+ * [range] of [amud] located in the library, for the text's menu: its words of the column it began in, each library
+ * line's part of them (in that line's book, so a comment's highlight is its commentary's, as in the comments pane),
+ * the note the main book's ([bookId]) first line of them anchors (notes are the main book's, as in the text), and the
+ * Gemara segment a link to it goes to ([segmentOf]). Null when none of its words is found in the library.
+ */
+internal fun locate(
+    amud: DafAmud,
+    range: DafRange,
+    anchors: Map<DafWord, DafAnchor>,
+    bookId: Long,
+    segmentOf: (DafWord) -> Long?,
+): LocatedSelection? {
+    val column = amud.lines.getOrNull(range.anchor.line)?.c ?: return null
+    val words =
+        (range.first.line..range.last.line).flatMap { li ->
+            val line = amud.lines.getOrNull(li)?.takeIf { it.c == column } ?: return@flatMap emptyList()
+            val count = line.t.split(' ').count { it.isNotEmpty() }
+            val from = if (li == range.first.line) range.first.word else 0
+            val to = if (li == range.last.line) range.last.word else count - 1
+            (from..minOf(to, count - 1)).map { DafWord(li, it) }
+        }
+    val found = words.mapNotNull { w -> anchors[w]?.let { w to it } }
+    if (found.isEmpty()) return null
+    val parts = found.groupBy { (_, a) -> a.bookId to a.lineId }
+    val ranges =
+        parts.map { (key, ofLine) ->
+            LocatedRange(key.first, key.second, ofLine.minOf { it.second.start }, ofLine.maxOf { it.second.end })
+        }
+    val note =
+        parts.entries.firstOrNull { it.key.first == bookId }?.let { (key, ofLine) ->
+            val texts =
+                ofLine.map { (w, _) ->
+                    amud.lines[w.line]
+                        .t
+                        .split(' ')
+                        .filter { it.isNotEmpty() }[w.word]
+                }
+            NoteDraftAnchor(key.second, ofLine.minOf { it.second.start }, ofLine.maxOf { it.second.end }, texts.joinToString(" "))
+        }
+    return LocatedSelection(ranges = ranges, note = note, lineId = segmentOf(found.first().first))
 }
