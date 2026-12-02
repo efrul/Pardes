@@ -722,6 +722,17 @@
     <string name="home_widget_name_notes">ההערות שלי</string>
     <string name="home_widget_name_measures">ממיר מידות</string>
     <string name="home_widget_name_dictionary">מילון</string>
+    <string name="home_widget_name_logo">הלוגו</string>
+    <string name="home_widget_name_search_bar">שורת החיפוש</string>
+    <string name="home_widget_name_shortcuts">קיצורי ספרים</string>
+    <string name="home_shortcuts_menu">קיצורים</string>
+    <string name="catalog_shortcut_tanakh">תנ"ך</string>
+    <string name="catalog_shortcut_mishna">משנה</string>
+    <string name="catalog_shortcut_bavli">תלמוד בבלי</string>
+    <string name="catalog_shortcut_yerushalmi">תלמוד ירושלמי</string>
+    <string name="catalog_shortcut_mishne_torah">משנה תורה</string>
+    <string name="catalog_shortcut_tur">טור</string>
+    <string name="catalog_shortcut_shulchan_aruch">שולחן ערוך</string>
     <string name="home_dictionary_hint">חיפוש ב%1$s</string>
     <string name="home_dictionary_not_found">המילה לא נמצאה</string>
     <string name="home_dictionary_all">כל המילונים</string>
@@ -781,7 +792,7 @@
     <string name="settings_show_home_wallpaper_description">כאשר אפשרות זו מופעלת, יוצג נוף של כרם זיתים כרקע דקורטיבי בדף הבית.</string>
     <!-- Pardes: the Home's big name shown or hidden (request 67 of stage 3) -->
     <string name="settings_show_home_logo">הצג את הכיתוב הגדול של פרדס בדף הבית</string>
-    <string name="settings_show_home_logo_description">כאשר אפשרות זו מופעלת, הכיתוב הגדול של פרדס מוצג מעל שורת החיפוש בדף הבית. כשהיא כבויה, שורת החיפוש עולה למעלה.</string>
+    <string name="settings_show_home_logo_description">כאשר אפשרות זו מופעלת, הכיתוב הגדול של פרדס מוצג בדף הבית. כשהיא כבויה, הוא מוסר מדף הבית.</string>
     <string name="settings_compact_mode">מצב קומפקטי לסרגל הצדדי</string>
     <string name="settings_compact_mode_description">כאשר אפשרות זו מופעלת, הסרגלים הצדדיים יוצגו בצורה צפופה יותר: האייקונים יהיו קטנים יותר והטקסט שמתחת לאייקונים לא יוצג.</string>
     <string name="settings_max_commentators_per_page">מספר מרבי של מפרשים בעמוד</string>
