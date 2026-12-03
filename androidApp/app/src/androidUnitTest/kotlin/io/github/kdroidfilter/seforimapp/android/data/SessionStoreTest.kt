@@ -5,6 +5,11 @@ import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.Tab
 import io.github.kdroidfilter.seforimapp.android.ui.TabState
 import io.github.kdroidfilter.seforimapp.android.ui.WorkspaceSnapshot
+import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneDock
+import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneDrop
+import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneIds
+import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneSide
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panes.commentatorPaneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -47,5 +52,17 @@ class SessionStoreTest {
         assertEquals(saved, SessionStore.decode(SessionStore.encode(saved)))
         val before = SessionStore.decode("""{"tabStates":{"t0":{"bookTitle":"בראשית"}}}""")
         assertEquals(emptyList(), before.tabStates.getValue("t0").detachedCommentators)
+    }
+
+    @Test
+    fun `each workspace's reader panes come back where its tablet docked them, and a file from before them reads too`() {
+        val rashi = commentatorPaneId("רש\"י")
+        val dock =
+            PaneDock()
+                .moved(PaneIds.REFERENCES, PaneDrop(PaneSide.Left, outer = true, index = 0))
+                .moved(rashi, PaneDrop(PaneSide.Right, outer = false, index = 0))
+        val saved = SavedSession(paneDocks = mapOf("w" to dock))
+        assertEquals(saved, SessionStore.decode(SessionStore.encode(saved)))
+        assertEquals(emptyMap(), SessionStore.decode("""{"workspaces":[]}""").paneDocks)
     }
 }

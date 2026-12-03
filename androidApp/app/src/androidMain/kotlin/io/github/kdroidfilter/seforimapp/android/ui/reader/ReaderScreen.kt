@@ -87,7 +87,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -115,6 +114,8 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -184,6 +185,8 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberDafTra
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberOpenTractateDaf
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedRange
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedSelection
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panes.commentatorNameOf
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panes.commentatorPaneId
 import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_COLORS_ORIGINAL
 import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_COLORS_ORIGINAL_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.pdf.PAGE_SPREADS
@@ -1071,43 +1074,67 @@ private fun WideReader(
     val context = LocalContext.current
     val book = state.book
     val avail = availability(vm, state)
-    // Pane sizes, per tab (desktop SplitDefaults and the splitters)
+    // The navigation columns' sizes, per tab (desktop SplitDefaults and the splitters)
     var treeW by rememberSaveable { mutableFloatStateOf(250f) }
     var tocW by rememberSaveable { mutableFloatStateOf(220f) }
     var notesW by rememberSaveable { mutableFloatStateOf(300f) }
-    var targumW by rememberSaveable { mutableFloatStateOf(300f) }
-    var detailsW by rememberSaveable { mutableFloatStateOf(280f) }
-    var findW by rememberSaveable { mutableFloatStateOf(300f) }
-    var referencesW by rememberSaveable { mutableFloatStateOf(400f) }
-    var topicsW by rememberSaveable { mutableFloatStateOf(320f) }
-    // Each commentator in a pane of its own, the same width (Pardes desktop's commentator panes)
-    var ownW by rememberSaveable { mutableFloatStateOf(300f) }
-    var bottomH by rememberSaveable { mutableFloatStateOf(0.42f) }
-    var sourcesShare by rememberSaveable { mutableFloatStateOf(0.34f) }
+    // The panes docked around the text: their sizes per tab, their places per workspace (Pardes desktop's, per window);
+    // outside a tab (the search's preview), for the preview's life
+    var sizes by rememberSaveable(stateSaver = PaneSizesSaver) { mutableStateOf(PaneSizes()) }
+    val session = LocalTabSession.current
+    var ownDock by remember { mutableStateOf(PaneDock()) }
+    val dock = session?.paneDock?.collectAsState()?.value ?: ownDock
     val showTargum = ReaderPane.Targum in state.panes
     val showComments = ReaderPane.Commentaries in state.panes
     val showSources = ReaderPane.Sources in state.panes
     val showReferences = ReaderPane.References in state.panes
     val showNotes = ReaderPane.Notes in state.panes
-    // Pardes desktop's pane of every match of the find, on the text's start side while the find is open, the daf's too
+    // Pardes desktop's pane of every match of the find, while the find is open, the daf's too
     val showFindResults = ReaderPane.FindResults in state.panes && state.find.open && book != null
     val showDetails = bookDetails && book != null
     // Pardes desktop's pane of the line's topics, from Sefaria: one setting for every tab, beside the references
     val topicsShown by app.prefs.topicsPaneShown.collectAsState()
     val showTopics = topicsShown && book != null
-    // The side panes give way so the text keeps at least 42% of the room between the rails (an 840dp tablet with the
-    // TOC and book details open left it ~150dp); the stored widths stay as dragged
+    val shown =
+        buildList {
+            if (showComments) add(PaneIds.COMMENTS)
+            if (showSources) add(PaneIds.SOURCES)
+            if (showTargum) add(PaneIds.TARGUM)
+            if (showReferences) add(PaneIds.REFERENCES)
+            if (showTopics) add(PaneIds.TOPICS)
+            if (showDetails) add(PaneIds.BOOK_DETAILS)
+            if (showFindResults) add(PaneIds.FIND_RESULTS)
+            // Pardes desktop: the commentators taken out of the commentaries pane, each in a pane of its own
+            state.ownCommentators.forEach { add(commentatorPaneId(it)) }
+        }
+    // A pane dropped in its new place, for the whole workspace; a commentator torn off gets its pane there (desktop's
+    // dock)
+    val dropped by rememberUpdatedState<(PaneDrag.Dragged, PaneDock) -> Unit> { what, moved ->
+        what.tearOff?.let(vm::detachCommentator)
+        if (session != null) session.setPaneDock(moved) else ownDock = moved.normalized()
+    }
+    val drag = remember { PaneDrag { what, moved -> dropped(what, moved) } }
     val compactRails by app.prefs.compactRails.collectAsState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The columns give way so the text keeps at least 42% of the room between the rails (PaneRoom.fit); the stored
+        // widths stay as dragged
         val room = maxWidth.value - 12f - 2 * ((if (compactRails) 48f else 64f) + 6f)
-        val side = (if (state.showTree) treeW + 8f else 0f) + (if (state.showToc && book != null) tocW + 8f else 0f) +
-            (if (showNotes && book != null) notesW + 8f else 0f) + (if (showFindResults) findW + 8f else 0f) + (if (showReferences) referencesW + 8f else 0f) +
-            (if (showTargum) targumW + 8f else 0f) + (if (showDetails) detailsW + 8f else 0f) + (if (showTopics) topicsW + 8f else 0f) +
-            state.ownCommentators.size * (ownW + 8f)
-        val fit = if (side > 0f && room - side < room * 0.42f) ((room * 0.58f) / side).coerceIn(0.3f, 1f) else 1f
+        val navWidths =
+            listOfNotNull(
+                treeW.takeIf { state.showTree },
+                tocW.takeIf { state.showToc && book != null },
+                notesW.takeIf { showNotes && book != null },
+            )
+        val spec = PaneLayoutSpec(dock, shown, sizes, PaneRoom(room, navWidths.sum(), navWidths.size))
+        val fit = spec.fit
         Row(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 6.dp)) {
-            // Start rail (right): books, contents; notes at the bottom (desktop StartVerticalBar)
-            Column(Modifier.fillMaxHeight().padding(end = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Start rail (right): books, contents; notes at the bottom (desktop StartVerticalBar); a pane dropped on it
+            // docks at the reader's right edge
+            Column(
+                Modifier.onGloballyPositioned { drag.rightRail = it.boundsInRoot() }.fillMaxHeight().padding(end = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 ReaderRailButton(LibraryIcon, "ספרים", selected = state.showTree) { vm.toggleTree() }
                 if (book != null) ReaderRailButton(Icons.AutoMirrored.Outlined.FormatListBulleted, "תוכן עניינים", selected = state.showToc) { vm.toggleToc() }
                 Spacer(Modifier.weight(1f))
@@ -1147,88 +1174,74 @@ private fun WideReader(
                 }
                 SplitHandle(vertical = false) { d -> notesW = (notesW - d / fit).coerceIn(220f, 480f) }
             }
-            if (showFindResults) {
-                Island(Modifier.width((findW * fit).dp).fillMaxHeight()) {
-                    FindResultsPane(vm, state, Modifier.fillMaxSize()) { search -> PaneHeader(FIND_RESULTS_PANE, vm::toggleFindResults) { search() } }
-                }
-                SplitHandle(vertical = false) { d -> findW = (findW - d / fit).coerceIn(220f, 480f) }
-            }
-            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val total = maxHeight
-                Column(Modifier.fillMaxSize()) {
-                    Row(Modifier.weight(1f).fillMaxWidth()) {
-                        Island(Modifier.weight(1f).fillMaxHeight()) { text(Modifier.fillMaxSize()) }
-                        // Pardes desktop: the commentators taken out of the commentaries pane, each in a pane of its own
-                        // beside the text, as a printed page sets them
-                        state.ownCommentators.forEach { name ->
-                            key(name) {
-                                SplitHandle(vertical = false) { d -> ownW = (ownW + d / fit).coerceIn(200f, 520f) }
-                                Island(Modifier.width((ownW * fit).dp).fillMaxHeight()) {
-                                    OwnCommentatorPane(vm, state, name, textSize, actions, Modifier.fillMaxSize())
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                // The text and the panes around it where the workspace docked them (Pardes desktop's dock): beside it,
+                // columns from the rail to the text; under it, a row from its right; each moved by its header
+                DockedPanes(
+                    spec,
+                    drag,
+                    onResize = { resize, by -> sizes = sizes.resized(resize, by) },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    text = { Island(Modifier.fillMaxSize()) { text(Modifier.fillMaxSize()) } },
+                ) { id ->
+                    Island(Modifier.fillMaxSize()) {
+                        when (id) {
+                            PaneIds.COMMENTS -> {
+                                // A commentator's name, dragged, tears it off to a pane of its own (desktop's tear-off)
+                                val tearOff = drag.takeIf { state.ownCommentators.size < MAX_OWN_COMMENTATORS }
+                                CompositionLocalProvider(LocalPaneTearOff provides tearOff) {
+                                    CommentariesPane(vm, state, textSize, wide = true, actions, Modifier.fillMaxSize()) { extra ->
+                                        DockedPaneHeader("מפרשים", drag, id, { vm.closePane(ReaderPane.Commentaries) }) { extra() }
+                                    }
                                 }
                             }
-                        }
-                        // Beside the text the panes are columns side by side, in the order of the rail's buttons: the
-                        // first beside the rail, the last beside the text (desktop 0.6.11 LineLayeredSides)
-                        if (showTopics) {
-                            SplitHandle(vertical = false) { d -> topicsW = (topicsW + d / fit).coerceIn(240f, 520f) }
-                            Island(Modifier.width((topicsW * fit).dp).fillMaxHeight()) {
+                            PaneIds.SOURCES ->
+                                LinePlacesPane(LinePlaces.Sources, vm, state, textSize, wide = true, actions, Modifier.fillMaxSize()) {
+                                    DockedPaneHeader("מקורות", drag, id, { vm.closePane(ReaderPane.Sources) })
+                                }
+                            PaneIds.TARGUM ->
+                                LinksPane(vm, state, textSize, actions, Modifier.fillMaxSize()) {
+                                    DockedPaneHeader("תרגומים", drag, id, { vm.closePane(ReaderPane.Targum) })
+                                }
+                            PaneIds.REFERENCES ->
+                                LinePlacesPane(LinePlaces.References, vm, state, textSize, wide = true, actions, Modifier.fillMaxSize()) {
+                                    DockedPaneHeader(REFERENCES, drag, id, { vm.closePane(ReaderPane.References) })
+                                }
+                            PaneIds.TOPICS ->
                                 LineTopicsPane(state.primaryLineId?.let(vm::lineById), { actions.openBookAt(it.bookId, it.id) }, Modifier.fillMaxSize()) {
-                                    PaneHeader(TOPICS_PANE, { app.prefs.setTopicsPaneShown(false) })
+                                    DockedPaneHeader(TOPICS_PANE, drag, id, { app.prefs.setTopicsPaneShown(false) })
                                 }
-                            }
-                        }
-                        if (showReferences) {
-                            SplitHandle(vertical = false) { d -> referencesW = (referencesW + d / fit).coerceIn(240f, 640f) }
-                            Island(Modifier.width((referencesW * fit).dp).fillMaxHeight()) {
-                                LinePlacesPane(LinePlaces.References, vm, state, textSize, wide = true, actions, Modifier.fillMaxSize()) { PaneHeader(REFERENCES, { vm.closePane(ReaderPane.References) }) }
-                            }
-                        }
-                        if (showTargum) {
-                            SplitHandle(vertical = false) { d -> targumW = (targumW + d / fit).coerceIn(200f, 520f) }
-                            Island(Modifier.width((targumW * fit).dp).fillMaxHeight()) {
-                                LinksPane(vm, state, textSize, actions, Modifier.fillMaxSize()) { PaneHeader("תרגומים", { vm.closePane(ReaderPane.Targum) }) }
-                            }
-                        }
-                        if (showDetails) {
-                            SplitHandle(vertical = false) { d -> detailsW = (detailsW + d / fit).coerceIn(200f, 520f) }
-                            Island(Modifier.width((detailsW * fit).dp).fillMaxHeight()) {
-                                PaneHeader("פרטי הספר", { prefs.setBookDetails(false) })
+                            PaneIds.BOOK_DETAILS -> {
+                                DockedPaneHeader("פרטי הספר", drag, id, { prefs.setBookDetails(false) })
                                 BookDetailsPane(vm, onOpenPart = { onOpenBookAt(vm.bookId, it) }, onOpenAuthor = onOpenAuthor)
                             }
+                            PaneIds.FIND_RESULTS ->
+                                FindResultsPane(vm, state, Modifier.fillMaxSize()) { search ->
+                                    DockedPaneHeader(FIND_RESULTS_PANE, drag, id, vm::toggleFindResults) { search() }
+                                }
+                            else ->
+                                commentatorNameOf(id)?.let { name ->
+                                    val handle = Modifier.paneDragHandle(drag, id, name)
+                                    OwnCommentatorPane(vm, state, name, textSize, actions, Modifier.fillMaxSize(), handle)
+                                }
                         }
                     }
-                    if (showComments || showSources) {
-                        SplitHandle(vertical = true) { d -> bottomH = (bottomH - d / total.value).coerceIn(0.18f, 0.8f) }
-                        BoxWithConstraints(Modifier.fillMaxWidth().height(total * bottomH)) {
-                            val width = maxWidth
-                            // The sources at the row's start, the commentaries after them (desktop 0.6.11 orders)
-                            Row(Modifier.fillMaxSize()) {
-                                if (showSources) {
-                                    Island(if (showComments) Modifier.width(width * sourcesShare).fillMaxHeight() else Modifier.weight(1f).fillMaxHeight()) {
-                                        LinePlacesPane(LinePlaces.Sources, vm, state, textSize, wide = true, actions, Modifier.fillMaxSize()) { PaneHeader("מקורות", { vm.closePane(ReaderPane.Sources) }) }
-                                    }
-                                }
-                                // The handle is on the sources' end side (left in Hebrew): dragged left, they grow
-                                if (showComments && showSources) SplitHandle(vertical = false) { d -> sourcesShare = (sourcesShare - d / width.value).coerceIn(0.2f, 0.7f) }
-                                if (showComments) {
-                                    Island(Modifier.weight(1f).fillMaxHeight()) {
-                                        CommentariesPane(vm, state, textSize, wide = true, actions, Modifier.fillMaxSize()) { extra ->
-                                            PaneHeader("מפרשים", { vm.closePane(ReaderPane.Commentaries) }) { extra() }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (book != null) {
-                        Spacer(Modifier.height(6.dp))
-                        Island(Modifier.fillMaxWidth().heightIn(min = 44.dp)) { BreadcrumbBar(vm, state, crumbNav) }
+                }
+                if (book != null) {
+                    Spacer(Modifier.height(6.dp))
+                    // A pane dropped on the breadcrumb docks under the panes, the full width
+                    Island(Modifier.onGloballyPositioned { drag.crumbs = it.boundsInRoot() }.fillMaxWidth().heightIn(min = 44.dp)) {
+                        BreadcrumbBar(vm, state, crumbNav)
                     }
                 }
             }
-            // End rail (left): zoom, diacritics, shnayim mikra; book details and the line panes at the bottom (desktop EndVerticalBar)
-            Column(Modifier.fillMaxHeight().padding(start = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // End rail (left): zoom, diacritics, shnayim mikra; book details and the line panes at the bottom (desktop
+            // EndVerticalBar); a pane dropped on it docks at the reader's left edge
+            Column(
+                Modifier.onGloballyPositioned { drag.leftRail = it.boundsInRoot() }.fillMaxHeight().padding(start = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 val textSizeNow = app.prefs.textSize.collectAsState().value
                 // Pardes desktop: with the daf shown, the zoom is the daf's alone, the panes keeping the text's size; a book's own
                 // pages' too, their width's fit setting them again for the view
@@ -1303,6 +1316,8 @@ private fun WideReader(
                 }
             }
         }
+        // Over the whole reader: where a dragged pane will go, and its card under the finger
+        PaneDragOverlay(drag)
     }
 }
 

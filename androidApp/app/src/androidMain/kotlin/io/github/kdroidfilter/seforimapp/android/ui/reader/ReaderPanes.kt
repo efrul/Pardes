@@ -346,7 +346,8 @@ fun LinkItem(
 /**
  * Desktop CommentatorHeader: the commentator's name, bold and centred; a tap opens its book where it comments.
  * [compact], for a short pane, keeps that tap on one tighter line at the text's size. On a tablet, [onDetach] takes the
- * commentator out to a pane of its own beside the text (Pardes desktop's split, its button beside the name).
+ * commentator out to a pane of its own beside the text (Pardes desktop's split, its button beside the name), and so
+ * does its name dragged after a long press, to where it is dropped (desktop's tear-off, [LocalPaneTearOff]).
  */
 @Composable
 fun CommentatorHeader(
@@ -356,6 +357,7 @@ fun CommentatorHeader(
     onDetach: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
+    val tearOff = LocalPaneTearOff.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             name,
@@ -363,6 +365,8 @@ fun CommentatorHeader(
                 Modifier
                     .weight(1f)
                     .clickable(role = Role.Button, onClick = onClick)
+                    // Inside the tap, so that a drag's release opens nothing
+                    .then(if (tearOff != null) Modifier.paneTearOff(tearOff, name) else Modifier)
                     .padding(vertical = if (compact) 3.dp else 8.dp, horizontal = 6.dp),
             fontSize = (if (compact) textSize else textSize * 1.1f).sp,
             fontWeight = FontWeight.Bold,
@@ -640,6 +644,7 @@ fun CommentariesPane(vm: ReaderViewModel, state: ReaderUiState, textSize: Float,
  * that name (desktop's bookIdOf: Rashi on Bereshit, then on Shemot), its name in the header, a tap on it opening its
  * book at the lines that cite it (Pardes desktop's request 50), its return to the commentaries pane, and its comments
  * on the line selected, as its column in the commentaries pane shows them; desktop's hint on a line it is not on.
+ * [dragHandle] moves the pane by its header (PaneDockView.kt).
  */
 @Composable
 fun OwnCommentatorPane(
@@ -649,6 +654,7 @@ fun OwnCommentatorPane(
     textSize: Float,
     actions: PaneActions,
     modifier: Modifier = Modifier,
+    dragHandle: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
     val selection = state.linkSelection
@@ -661,11 +667,14 @@ fun OwnCommentatorPane(
         PaneHeader(
             name,
             onClose = null,
-            Modifier.clickable(role = Role.Button, enabled = selection != null && bookId != null) {
-                val sel = selection ?: return@clickable
-                val id = bookId ?: return@clickable
-                scope.launch { actions.openBookAt(id, vm.commentaryTargetLine(sel, id)) }
-            },
+            Modifier
+                .clickable(role = Role.Button, enabled = selection != null && bookId != null) {
+                    val sel = selection ?: return@clickable
+                    val id = bookId ?: return@clickable
+                    scope.launch { actions.openBookAt(id, vm.commentaryTargetLine(sel, id)) }
+                }
+                // Inside the tap, so that a drag's release opens nothing
+                .then(dragHandle),
         ) {
             val reattach = { vm.reattachCommentator(name) }
             ZIconButton(Icons.AutoMirrored.Outlined.Undo, DesktopStrings.commentatorReattach, reattach, tint = Zayit.colors.textSecondary)

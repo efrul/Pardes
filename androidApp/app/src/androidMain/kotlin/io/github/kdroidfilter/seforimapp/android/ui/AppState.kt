@@ -15,6 +15,7 @@ import io.github.kdroidfilter.seforim.tabs.SearchScope
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.SavedSession
 import io.github.kdroidfilter.seforimapp.android.data.SessionStore
+import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneDock
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.shell.WorkspaceLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.toShareLink
@@ -30,11 +31,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -277,6 +283,16 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
 
     /** Each workspace's two tabs side by side, as each desktop window's (Pardes desktop's TabSplits, request 59). */
     val splits = TabSplits()
+
+    // Each workspace's reader panes as a tablet docked them, by its id, as each desktop window's (Pardes desktop's
+    // request ב)
+    private val paneDocks = MutableStateFlow<Map<String, PaneDock>>(emptyMap())
+
+    /** The shown workspace's reader panes, where its tablet's reader docks them. */
+    val paneDock: StateFlow<PaneDock> =
+        combine(_state.map { it.activeWorkspaceId }, paneDocks) { id, docks -> docks[id] ?: PaneDock() }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.Eagerly, PaneDock())
     private val closedTabs = HashMap<String, ArrayDeque<ClosedTab>>()
     private val restoredIds = HashSet<String>()
 
@@ -586,6 +602,15 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
     /** The left one's share of the width, between a quarter and three quarters. */
     fun setSplitRatio(ratio: Float) {
         splits.setRatio(state.value.activeWorkspaceId, ratio)
+        changed()
+    }
+
+    /** The shown workspace's reader panes docked anew (a pane dragged to another place). */
+    fun setPaneDock(dock: PaneDock) {
+        val id = state.value.activeWorkspaceId
+        val normalized = dock.normalized()
+        if (paneDocks.value[id] == normalized) return
+        paneDocks.update { it + (id to normalized) }
         changed()
     }
 
@@ -920,6 +945,7 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
             snapshots = snapshots,
             tabStates = tabStates.filterKeys { it in ids },
             splits = s.workspaces.mapNotNull { w -> splits.saved(w.id)?.let { w.id to it } }.toMap(),
+            paneDocks = paneDocks.value.filterKeys { id -> s.workspaces.any { it.id == id } },
         )
     }
 
@@ -947,6 +973,7 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
         tabStates.clear()
         tabStates.putAll(saved.tabStates)
         saved.splits.forEach { (id, split) -> splits.restore(id, split) }
+        paneDocks.value = saved.paneDocks.mapValues { (_, dock) -> dock.normalized() }
         dormant.clear()
         saved.snapshots.filterKeys { it != activeId && workspaces.any { w -> w.id == it } }.forEach { (id, snap) -> dormant[id] = snap }
         val active = saved.snapshots[activeId]

@@ -53,11 +53,13 @@ import io.github.kdroidfilter.seforimapp.android.ui.AppUiState
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.Tab
+import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneDock
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.core.presentation.tabs.leftWidth
 import io.github.kdroidfilter.seforimapp.framework.desktop.TabSplit
 import io.github.kdroidfilter.seforimapp.framework.desktop.splitHalf
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 
@@ -99,6 +101,12 @@ class TabSession internal constructor(
 
     /** The commentators the tab shows in panes of their own, by name (Pardes desktop's detachedCommentators). */
     fun reportDetachedCommentators(names: List<String>) = appVm.reportDetachedCommentators(tabId, names)
+
+    /** The workspace's reader panes, where a tablet's reader docks them (Pardes desktop's, kept with each window). */
+    val paneDock: StateFlow<PaneDock> get() = appVm.paneDock
+
+    /** The reader's panes docked anew, for every tab of the workspace. */
+    fun setPaneDock(dock: PaneDock) = appVm.setPaneDock(dock)
 
     /** A query run in this search tab, in [scope] and [globalExtended]: the tab title follows it and it goes into the history. */
     fun reportSearchQuery(query: String, scope: SearchScope = SearchScope.Global, globalExtended: Boolean = false) =

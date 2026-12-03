@@ -278,23 +278,6 @@ sealed class ReaderPane(
     }
 }
 
-private const val COMMENTATOR_ID_PREFIX = "commentator-"
-
-/**
- * The stable id of [name]'s pane: its UTF-8 bytes in hex, so any name (Hebrew, quotes, spaces) gives a plain id and
- * the id gives the name back ([commentatorNameOf]).
- */
-fun commentatorPaneId(name: String): String =
-    COMMENTATOR_ID_PREFIX + name.toByteArray(Charsets.UTF_8).joinToString("") { "%02x".format(it) }
-
-/** The commentator whose pane id is [paneId], null for an id that is no commentator's. */
-fun commentatorNameOf(paneId: String): String? {
-    val hex = paneId.removePrefix(COMMENTATOR_ID_PREFIX)
-    if (hex.length == paneId.length || hex.isEmpty() || hex.length % 2 != 0) return null
-    val bytes = hex.chunked(2).map { it.toIntOrNull(16)?.toByte() ?: return null }
-    return String(bytes.toByteArray(), Charsets.UTF_8)
-}
-
 /**
  * Where the [index]th split-off commentator's pane opens when nothing placed it yet (a session reopened): spread
  * around the text, so that it keeps its width — the first on its left (after the links), the second on its right, the

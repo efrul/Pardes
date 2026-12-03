@@ -160,7 +160,8 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 // Sefaria's data the sages' names (SageLinks), with the catalog's category ids they read (CatalogPresets, in
 // SeforimApp/src/commonMain), and the library's links no repository query reads (LibraryLinks), through LibraryReader;
 // the keys of the book tree and of the contents (TreeKeys, on the window's FocusStops, syncDesktopTabs); the
-// commentators a tab shows in panes of their own, kept by name (DetachedCommentators).
+// commentators a tab shows in panes of their own, kept by name (DetachedCommentators), and their panes' ids
+// (CommentatorPaneId), by which a tablet docks them.
 // Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's names: the library's
 // categories (LibraryCategories, the app's own), a commentator's name beside its book (CommentatorNames, the
 // reader's), a tree in a pane (TreePaneFocus, Android's window has no focus keys between its panes) and a list's row
@@ -205,6 +206,7 @@ val syncDesktopReader by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/references/LibraryLinks.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/components/TreeKeys.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/DetachedCommentators.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panes/CommentatorPaneId.kt",
         )
     }
     from(rootDir.resolve("../SeforimApp/src/commonMain/kotlin")) {
