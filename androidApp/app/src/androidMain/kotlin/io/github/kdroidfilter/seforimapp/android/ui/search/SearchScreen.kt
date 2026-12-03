@@ -112,7 +112,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
-import io.github.kdroidfilter.seforimapp.android.search.SearchEntity
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.components.Island
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox

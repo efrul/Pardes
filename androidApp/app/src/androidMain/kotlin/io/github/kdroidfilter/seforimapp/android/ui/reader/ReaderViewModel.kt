@@ -11,8 +11,8 @@ import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.CommentatorSelection
 import io.github.kdroidfilter.seforimapp.android.data.SqlVariableLimit
-import io.github.kdroidfilter.seforimapp.android.search.BookDetailsLoader
-import io.github.kdroidfilter.seforimapp.android.search.SearchEntity
+import io.github.kdroidfilter.seforimapp.features.search.domain.BookDetailsLoader
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_PANE
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafFound

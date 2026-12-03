@@ -29,12 +29,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.search.AUTHOR_ERAS
-import io.github.kdroidfilter.seforimapp.android.search.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.search.authorYears
 import io.github.kdroidfilter.seforimapp.android.search.plainPersonLinks
 import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
 import io.github.kdroidfilter.seforimapp.icons.WritingHand
 
 // Desktop 0.6.10 strings.

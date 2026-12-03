@@ -82,7 +82,9 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
 // searched as a category (CommentaryGroups: "ראשונים על בבא בתרא"), the results listed in the library's order
 // (CatalogOrderSearch, with its facets counted once, RecentFacets), the books of an author named as typed (AuthorBooks),
 // a category's base books (BaseBooks), how
-// authors' names are shown and matched (AuthorNames), and the books and authors found by name
+// authors' names are shown and matched (AuthorNames), the book or author a query names, with the book's details
+// (Zayit's SearchEntityFinder and BookDetailsLoader, the search's panel and the book's details pane), and the books
+// and authors found by name
 // (framework/search/titles: the title index, its reading of names and acronyms, after Klei Kodesh's Kitvei Hakodesh, and
 // its loader, given the library's rows by android/search/TitleIndex.kt), the typed references (ReferenceParser,
 // ReferenceResolver), the results' snippets (RepositorySnippetSourceProvider), and the area beside the results: the
@@ -101,6 +103,8 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/domain/CategorySuggestions.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/SearchKey.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/AuthorNames.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/domain/SearchEntityFinder.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/domain/BookDetailsLoader.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/titles/TitleText.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/titles/TitleAbbreviations.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/titles/BookTitleIndex.kt",
