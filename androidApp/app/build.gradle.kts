@@ -309,10 +309,11 @@ val syncDesktopDaf by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's open smart siddur (addons/siddur/open, built on siddur-open, SeforimOpenSiddur's engine by Ariel Daniely):
-// the engine as Pardes copies it (siddur-open/, its README) and the library's own siddurim read as its sources
-// (LibrarySiddurSource), unchanged. Its screen is drawn again in src/androidMain/.../android/siddur, with the Android
-// variants of the engine's two files that call Java newer than Android 8 (AmudAnnotations: java.util.HexFormat;
-// CorpusSections: List.removeLast).
+// the engine as Pardes copies it (siddur-open/, its README), the library's own siddurim read as its sources
+// (LibrarySiddurSource), the book's items, its contents and the place kept when the book changes (SiddurItems), and its
+// lines' text, links and marks (SiddurLines), unchanged. Its screen is drawn again in src/androidMain/.../android/siddur,
+// with the Android variants of the engine's two files that call Java newer than Android 8 (AmudAnnotations:
+// java.util.HexFormat; CorpusSections: List.removeLast).
 val syncDesktopSiddur by tasks.registering(Sync::class) {
     from(rootDir.resolve("../siddur-open/src/main/kotlin")) {
         exclude(
@@ -321,7 +322,11 @@ val syncDesktopSiddur by tasks.registering(Sync::class) {
         )
     }
     from(rootDir.resolve("../SeforimApp/addons/siddur/open/kotlin")) {
-        include("io/github/kdroidfilter/seforimapp/features/siddur/LibrarySiddurSource.kt")
+        include(
+            "io/github/kdroidfilter/seforimapp/features/siddur/LibrarySiddurSource.kt",
+            "io/github/kdroidfilter/seforimapp/features/siddur/SiddurItems.kt",
+            "io/github/kdroidfilter/seforimapp/features/siddur/SiddurLines.kt",
+        )
     }
     into(layout.buildDirectory.dir("generated/desktopSiddur"))
 }
@@ -522,8 +527,12 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/pdf/PageFitTest.kt",
         )
     }
-    // The open siddur's engine's own tests (siddur-open/src/jvmTest), on its Android variants too (syncDesktopSiddur)
+    // The open siddur's engine's own tests (siddur-open/src/jvmTest), on its Android variants too, and the place its
+    // book keeps when "show all" is turned (SiddurScrollTest, of SiddurItems) (syncDesktopSiddur)
     from(rootDir.resolve("../siddur-open/src/jvmTest/kotlin"))
+    from(rootDir.resolve("../SeforimApp/addons/siddur/open-test/kotlin")) {
+        include("io/github/kdroidfilter/seforimapp/features/siddur/SiddurScrollTest.kt")
+    }
     into(layout.buildDirectory.dir("generated/desktopSemanticTests"))
 }
 

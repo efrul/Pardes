@@ -1,13 +1,14 @@
 // Android variant of Pardes desktop's SeforimApp/addons/siddur/open/.../features/siddur/SiddurScreen.kt and
 // IsraeliOccasionNames.kt (8665bc75, 358098c4, c2b2064f), same package and names for what it ports: the open smart
-// siddur, on SeforimOpenSiddur's engine by Ariel Daniely (siddur-open/, built unchanged but for the two files beside this
-// one) and the library's own siddurim (LibrarySiddurSource, built unchanged). The day's book, its items, its contents,
-// what changes today, the slots, the readings, the titles and the lines' text are desktop's word for word. Android: a
-// tool's page (ToolPage), its bar holding the contents' and the diacritics' buttons where desktop's tab has its side
-// bars; the contents over the text where desktop's is a pane beside it; the day's label goes back to today where
-// desktop's opens the luach; the text's size, line height and font the reader's; a source's link opened as a link from
-// outside the app; the state kept while the page is (desktop keeps it with the tab); the screen kept on as the library's
-// siddur keeps it (SiddurTool's KeepScreenOn). Its strings are desktop's, but the diacritics button's label.
+// siddur, on SeforimOpenSiddur's engine by Ariel Daniely (siddur-open/, built unchanged but for the two files beside
+// this one), the library's own siddurim (LibrarySiddurSource), the book's items, contents and kept place (SiddurItems)
+// and its lines' text (SiddurLines), desktop's files built unchanged. What changes today, the slots, the readings and
+// the titles are desktop's word for word. Android: a tool's page (ToolPage), its bar holding the contents' and the
+// diacritics' buttons where desktop's tab has its side bars; the contents over the text where desktop's is a pane
+// beside it; the day's label goes back to today where desktop's opens the luach; the text's size, line height and font
+// the reader's; a source's link opened as a link from outside the app; the state kept while the page is (desktop keeps
+// it with the tab); the screen kept on as the library's siddur keeps it (SiddurTool's KeepScreenOn). Its strings are
+// desktop's, but the diacritics button's label.
 package io.github.kdroidfilter.seforimapp.features.siddur
 
 import android.content.Intent
@@ -49,7 +50,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -60,7 +60,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -71,15 +70,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -107,7 +99,6 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.icons.TableOfContents
 import io.github.kdroidfilter.seforimapp.siddur.*
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
-import io.github.kdroidfilter.seforimlibrary.core.text.HebrewTextUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -122,7 +113,6 @@ import kotlinx.datetime.toKotlinLocalDate
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -446,151 +436,6 @@ private fun SiddurContents(
         }
     }
 }
-private data class LoadedSiddurBook(
-    val date: LocalDate,
-    val showAll: Boolean,
-    val sections: List<BookSection>,
-    val items: List<BookItem>,
-)
-
-/** What the book's column shows: a tefila's title, what changes in it today, its choices, and its lines. */
-@Immutable
-internal sealed interface BookItem {
-    val section: BookSection
-
-    data class Title(
-        override val section: BookSection,
-    ) : BookItem
-
-    data class Options(
-        override val section: BookSection,
-    ) : BookItem
-
-    data class MealOriginNote(
-        override val section: BookSection,
-    ) : BookItem
-
-    data class Text(
-        override val section: BookSection,
-        val line: SiddurLine,
-    ) : BookItem
-}
-
-internal fun bookItems(book: List<BookSection>): List<BookItem> =
-    book.flatMap { section ->
-        buildList {
-            add(BookItem.Title(section))
-            if (section.part.options.isNotEmpty()) add(BookItem.Options(section))
-            // The book titles each tefila itself: the template's own opening title ("מנחה לימות החול") would repeat it
-            val opening = section.lines.firstOrNull()?.takeIf { it.kind == SiddurLine.Kind.HEADING }
-            section.lines.forEach { if (it !== opening) add(BookItem.Text(section, it)) }
-            if (section.part == SiddurPart.MEEIN_SHALOSH && section.lines.isNotEmpty()) add(BookItem.MealOriginNote(section))
-        }
-    }
-
-/** A section's name in the saved table of contents: its part, and tonight's meal apart from the day's. */
-private val BookSection.key get() = if (night && !part.night) "${part.name}/night" else part.name
-
-private data class SiddurItemAnchor(
-    val section: String,
-    val type: Int,
-    val text: String?,
-)
-
-private fun List<BookItem>.scrollAnchors(): List<Pair<SiddurItemAnchor, Int>> {
-    val occurrences = mutableMapOf<SiddurItemAnchor, Int>()
-    return map { item ->
-        val text = (item as? BookItem.Text)?.line?.html?.filterNot { it in MARK_START..SKIP_END }
-        val anchor = SiddurItemAnchor(item.section.key, item.contentType, text)
-        val count = occurrences.getOrDefault(anchor, 0)
-        occurrences[anchor] = count + 1
-        anchor to count
-    }
-}
-
-internal fun retainedSiddurPosition(
-    before: List<BookItem>,
-    after: List<BookItem>,
-    index: Int,
-    offset: Int,
-): Pair<Int, Int>? {
-    if (index !in before.indices || after.isEmpty()) return null
-    val oldKeys = before.scrollAnchors()
-    val newIndices = after.scrollAnchors().withIndex().associate { (index, key) -> key to index }
-    newIndices[oldKeys[index]]?.let { return it to offset }
-    // The current line can itself be filtered out. Prefer the next surviving line at equal distance.
-    for (distance in 1..maxOf(index, oldKeys.lastIndex - index)) {
-        oldKeys.getOrNull(index + distance)?.let(newIndices::get)?.let { return it to 0 }
-        oldKeys.getOrNull(index - distance)?.let(newIndices::get)?.let { return it to 0 }
-    }
-    return null
-}
-
-/** The book's table of contents, as the book view's: a tefila per root, its headings nested by level. */
-@Immutable
-internal class BookToc(
-    val roots: List<TocEntry>,
-    val children: Map<Long, List<TocEntry>>,
-    /** The item each entry scrolls to. */
-    val itemOf: Map<Long, Int>,
-    /** The entry each item index starts (the last one at or above the top is the one being read). */
-    val anchors: java.util.SortedMap<Int, Long>,
-    /** A stable key of each expandable entry (the tefila and its heading), for the session. */
-    val keyOf: Map<Long, String>,
-) {
-    fun entryIds(keys: Set<String>): Set<Long> = keyOf.filterValues { it in keys }.keys
-}
-
-internal fun bookToc(
-    items: List<BookItem>,
-    title: (BookSection) -> String,
-): BookToc {
-    val roots = mutableListOf<TocEntry>()
-    val children = mutableMapOf<Long, MutableList<TocEntry>>()
-    val itemOf = mutableMapOf<Long, Int>()
-    val anchors = java.util.TreeMap<Int, Long>()
-    val keyOf = mutableMapOf<Long, String>()
-    // The open entries above the next heading, by level (the tefila at level 0)
-    val stack = ArrayDeque<Pair<Int, Long>>()
-    var nextId = 1L
-    items.forEachIndexed { index, item ->
-        when {
-            item is BookItem.Title -> {
-                val id = nextId++
-                roots += TocEntry(id = id, bookId = 0, text = title(item.section), level = 0)
-                itemOf[id] = index
-                anchors[index] = id
-                keyOf[id] = item.section.key
-                stack.clear()
-                stack.addLast(0 to id)
-            }
-            item is BookItem.Text && item.line.kind == SiddurLine.Kind.HEADING && item.line.headingLevel <= 5 -> {
-                val level = item.line.headingLevel
-                while (stack.size > 1 && stack.last().first >= level) stack.removeLast()
-                val parent = stack.lastOrNull()?.second ?: return@forEachIndexed
-                val id = nextId++
-                val text =
-                    item.line.html
-                        .replace(TAGS, "")
-                        .trim()
-                children.getOrPut(parent) { mutableListOf() } +=
-                    TocEntry(id = id, bookId = 0, parentId = parent, text = text, level = level)
-                itemOf[id] = index
-                anchors[index] = id
-                keyOf[id] = "${item.section.key}/$text/$index"
-                stack.addLast(level to id)
-            }
-        }
-    }
-
-    // The book view's tree marks parents and last children itself from these flags
-    fun fix(list: List<TocEntry>) =
-        list.mapIndexed { i, e -> e.copy(hasChildren = children[e.id]?.isNotEmpty() == true, isLastChild = i == list.lastIndex) }
-    val fixedChildren = children.mapValues { (_, list) -> fix(list) }
-    return BookToc(fix(roots), fixedChildren, itemOf, anchors, keyOf)
-}
-
-private val TAGS = Regex("<[^>]+>")
 
 /**
  * The book's day, a line above its text: the day and its occasion, today, and the user's [choices] (Android: folded
@@ -1013,18 +858,6 @@ private fun PartOptions(
     }
 }
 
-/** How the book view shows its text, for the siddur's lines. */
-private data class LineStyle(
-    val textSize: Float,
-    val lineHeight: Float,
-    val fontFamily: FontFamily,
-    val boldScale: Float,
-    val showDiacritics: Boolean,
-    val accent: Color,
-) {
-    fun html(html: String) = if (showDiacritics) html else HebrewTextUtils.removeAllDiacritics(html)
-}
-
 /** A heading, as the book view shows its headings: bold, a little larger the higher it is. */
 @Composable
 private fun Heading(
@@ -1087,47 +920,6 @@ private fun Paragraph(
     )
 }
 
-/** The book's lines as text in [style], built once per line: ahead of display by [prepare], else on first use. */
-private class LineAnnotations(
-    private val style: LineStyle,
-    private val openLink: (String) -> Unit,
-    private val skippedText: Color,
-) {
-    private val paragraphs = ConcurrentHashMap<String, AnnotatedString>()
-    private val notes = ConcurrentHashMap<String, AnnotatedString>()
-
-    fun paragraph(html: String): AnnotatedString =
-        paragraphs.getOrPut(html) {
-            htmlWithLinks(style.html(html), style.textSize, style.accent, openLink, style.boldScale)
-                .marked(SpanStyle(color = style.accent, fontWeight = FontWeight.Bold))
-                .marked(SpanStyle(color = skippedText), SKIP_START, SKIP_END)
-        }
-
-    fun note(html: String): AnnotatedString =
-        notes.getOrPut(html) {
-            htmlWithLinks(style.html(html), style.textSize * 0.8f, style.accent, openLink, style.boldScale)
-                .marked(SpanStyle(color = skippedText), SKIP_START, SKIP_END)
-        }
-
-    fun prepare(line: SiddurLine) {
-        when (line.kind) {
-            SiddurLine.Kind.TEXT -> paragraph(line.html)
-            SiddurLine.Kind.NOTE -> note(line.html)
-            else -> Unit
-        }
-    }
-}
-
-/** Which items can share a composition as the list scrolls: titles with titles, paragraphs with paragraphs... */
-private val BookItem.contentType: Int
-    get() =
-        when (this) {
-            is BookItem.Title -> 0
-            is BookItem.Options -> 1
-            is BookItem.MealOriginNote -> 2 + SiddurLine.Kind.entries.size
-            is BookItem.Text -> 2 + line.kind.ordinal
-        }
-
 // The mark beside the day's additions, as a book marks its selected line
 private val SPECIAL_MARK_WIDTH = 4.dp
 
@@ -1142,91 +934,6 @@ private fun Modifier.specialMark(color: Color): Modifier =
         val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
         drawRect(color = color, topLeft = Offset(x, 0f), size = Size(width, size.height))
     }
-
-/** Opens a zayit:// link of the siddur's text (a halacha's source): set by the screen, for its tab's window. */
-internal val LocalSiddurLinks = staticCompositionLocalOf<(String) -> Unit> { {} }
-
-private const val LINK_START = '\uE002'
-private const val LINK_END = '\uE003'
-private val ANCHOR = Regex("""<a\b[^>]*\bhref="([^"]+)"[^>]*>(.*?)</a>""")
-
-/**
- * [html] as text, its `<a href="zayit://...">` sources underlined in [accent] and opening with [open] (the HTML parser
- * has no links: they are marked around their text, then made links once it is laid out).
- */
-internal fun htmlWithLinks(
-    html: String,
-    textSize: Float,
-    accent: Color,
-    open: (String) -> Unit,
-    boldScale: Float = 1f,
-): AnnotatedString {
-    val hrefs = mutableListOf<String>()
-    val marked =
-        ANCHOR.replace(html) { m ->
-            hrefs += m.groupValues[1]
-            "$LINK_START${m.groupValues[2]}$LINK_END"
-        }
-    val source = buildAnnotatedFromHtml(marked, textSize, boldScale)
-    if (hrefs.isEmpty()) return source
-    return buildAnnotatedString {
-        var linkFrom = -1
-        var link = 0
-        for (i in source.indices) {
-            when (source.text[i]) {
-                LINK_START -> linkFrom = length
-                LINK_END -> {
-                    val href = hrefs.getOrNull(link++)
-                    if (linkFrom >= 0 && href != null) {
-                        addLink(
-                            LinkAnnotation.Clickable(
-                                tag = href,
-                                styles = TextLinkStyles(SpanStyle(color = accent, textDecoration = TextDecoration.Underline)),
-                            ) { open(href) },
-                            linkFrom,
-                            length,
-                        )
-                    }
-                    linkFrom = -1
-                }
-                else -> append(source.subSequence(i, i + 1))
-            }
-        }
-    }
-}
-
-/** Style the text between the markers and remove the markers from the result. */
-internal fun AnnotatedString.marked(
-    style: SpanStyle,
-    start: Char = MARK_START,
-    end: Char = MARK_END,
-): AnnotatedString {
-    val source = this
-    if (source.text.none { it == start || it == end }) return source
-    val markers = charArrayOf(start, end)
-    return buildAnnotatedString {
-        var markFrom = -1
-        var i = 0
-        while (i < source.length) {
-            when (source.text[i]) {
-                start -> {
-                    markFrom = length
-                    i++
-                }
-                end -> {
-                    if (markFrom >= 0) addStyle(style, markFrom, length)
-                    markFrom = -1
-                    i++
-                }
-                else -> {
-                    val next = source.text.indexOfAny(markers, i).let { if (it < 0) source.length else it }
-                    append(source.subSequence(i, next))
-                    i = next
-                }
-            }
-        }
-    }
-}
 
 /** What a template's @slot shows for the day. */
 @Composable
