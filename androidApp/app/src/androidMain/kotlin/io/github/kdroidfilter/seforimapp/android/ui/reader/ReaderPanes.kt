@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.interaction.DragInteraction
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.core.annotations.UserHighlight
 import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
 import io.github.kdroidfilter.seforimapp.core.presentation.text.applyUserHighlights
@@ -439,7 +440,7 @@ private fun CommentatorColumn(
         }
         // A commentator's own pane on a line it does not comment on (desktop's commentator_not_on_line)
         if (!withHeader && paged.done && paged.items.isEmpty()) {
-            EmptyHint(COMMENTATOR_NOT_ON_LINE.format(name), Modifier.fillMaxWidth().padding(top = 24.dp))
+            EmptyHint(DesktopStrings.commentatorNotOnLine.format(name), Modifier.fillMaxWidth().padding(top = 24.dp))
         }
         SelectableArea(spec, textSelection, list, textOf, resetKey = diacritics, Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -521,6 +522,7 @@ fun CommentariesPane(vm: ReaderViewModel, state: ReaderUiState, textSize: Float,
     val shown = remember(available, selectedIds) { available.filter { it.bookId in selectedIds } }
     // A tablet's commentators in panes of their own are not in this one
     val own = state.ownCommentators
+    val detached = remember(own) { own.mapTo(HashSet()) { it.bookId } }
     val inPane = remember(shown, own) { if (wide) shown.filter { item -> own.none { it.bookId == item.bookId } } else shown }
     var filterOpen by remember { mutableStateOf(false) }
     val pane = paneTextSize(textSize)
@@ -581,7 +583,16 @@ fun CommentariesPane(vm: ReaderViewModel, state: ReaderUiState, textSize: Float,
                 else -> Row(Modifier.fillMaxSize()) {
                     if (listVisible) {
                         Column(Modifier.then(if (compact) Modifier.fillMaxSize() else Modifier.width(maxOf(150.dp, paneWidth * 0.22f)).fillMaxHeight()).verticalScroll(rememberScrollState())) {
-                            CommentatorChecklist(groups, selectedIds, ::toggle, ::setGroup, ::setAll, pin)
+                            CommentatorChecklist(
+                                groups,
+                                selectedIds,
+                                ::toggle,
+                                ::setGroup,
+                                ::setAll,
+                                pin,
+                                detached,
+                                vm::reattachCommentator,
+                            )
                         }
                         if (!compact) Box(Modifier.width(1.dp).fillMaxHeight().background(Zayit.colors.divider))
                     }
@@ -589,7 +600,7 @@ fun CommentariesPane(vm: ReaderViewModel, state: ReaderUiState, textSize: Float,
                         Box(Modifier.weight(1f).fillMaxHeight()) {
                             when {
                                 shown.isEmpty() -> EmptyHint("אנא בחר לפחות מפרש אחד מהרשימה", Modifier.fillMaxSize())
-                                inPane.isEmpty() -> EmptyHint(COMMENTATORS_ALL_DETACHED, Modifier.fillMaxSize())
+                                inPane.isEmpty() -> EmptyHint(DesktopStrings.commentatorsAllDetached, Modifier.fillMaxSize())
                                 else -> {
                                     val detach = { item: CommentatorItem -> vm.detachCommentator(item.bookId, item.name) }
                                     val onDetach = detach.takeIf { own.size < MAX_OWN_COMMENTATORS }
@@ -649,7 +660,7 @@ fun OwnCommentatorPane(
             },
         ) {
             val reattach = { vm.reattachCommentator(own.bookId) }
-            ZIconButton(Icons.AutoMirrored.Outlined.Undo, COMMENTATOR_REATTACH, reattach, tint = Zayit.colors.textSecondary)
+            ZIconButton(Icons.AutoMirrored.Outlined.Undo, DesktopStrings.commentatorReattach, reattach, tint = Zayit.colors.textSecondary)
         }
         if (selection == null) {
             EmptyHint("בחר שורה כדי לצפות במפרשים שלה", Modifier.fillMaxSize())
@@ -672,11 +683,8 @@ fun OwnCommentatorPane(
     }
 }
 
-// Desktop's strings (commentator_reattach, commentator_not_on_line, commentators_all_detached), and Android's own for
-// the button that takes a commentator out (desktop drags its name out; book_daf_head_detach says it of a book's pages)
-private const val COMMENTATOR_REATTACH = "החזרה לחלונית המפרשים"
-private const val COMMENTATOR_NOT_ON_LINE = "אין פירוש של %1\$s לשורה זו"
-private const val COMMENTATORS_ALL_DETACHED = "המפרשים שנבחרו מוצגים בחלוניות נפרדות"
+// Android's own text for the button that takes a commentator out (desktop drags its name out; book_daf_head_detach
+// says it of a book's pages)
 private const val COMMENTATOR_DETACH = "הוצאה לחלונית משלו"
 
 /**
@@ -694,6 +702,9 @@ internal fun CommentatorChecklist(
     onSetAll: (Boolean) -> Unit,
     // The reader's default, at the end of "כל המפרשים"
     pin: DefaultPin? = null,
+    // The commentators in panes of their own beside the text (a tablet's), and what gives one back to this pane
+    detached: Set<Long> = emptySet(),
+    onReattach: (Long) -> Unit = {},
 ) {
     val c = Zayit.colors
     val all = remember(groups) { groups.flatMap { group -> group.commentators.map { it.bookId } } }
@@ -708,7 +719,29 @@ internal fun CommentatorChecklist(
         if (groups.size > 1 && group.label.isNotBlank()) {
             CheckAllRow(group.label, group.commentators.map { it.bookId }, selected, FontWeight.SemiBold, onCheckedChange = { onSetGroup(group.label, it) })
         }
-        group.commentators.forEach { item -> ZCheckRow(item.name, item.bookId in selected, onToggle = { onToggle(item.bookId) }) }
+        group.commentators.forEach { item ->
+            ZCheckRow(item.name, item.bookId in selected, onToggle = { onToggle(item.bookId) })
+            if (item.bookId in detached) ReattachCommentatorRow(onClick = { onReattach(item.bookId) })
+        }
+    }
+}
+
+/**
+ * Desktop's ReattachCommentatorButton, under a commentator in a pane of its own: its hint, shown, as no hover is under a
+ * finger, with the icon of the pane's own button, and a tap gives the commentator back to the commentaries pane.
+ */
+@Composable
+private fun ReattachCommentatorRow(onClick: () -> Unit) {
+    val c = Zayit.colors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 36.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The icon under the commentator's checkbox, the hint under its name (ZCheckRow)
+        Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) {
+            Icon(Icons.AutoMirrored.Outlined.Undo, null, tint = c.textSecondary, modifier = Modifier.size(16.dp))
+        }
+        Text(DesktopStrings.commentatorDetachedHint, fontSize = 12.sp, color = c.textSecondary, modifier = Modifier.weight(1f))
     }
 }
 
