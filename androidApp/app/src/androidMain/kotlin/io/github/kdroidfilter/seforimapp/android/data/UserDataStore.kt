@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
+import io.github.kdroidfilter.seforimapp.core.shnayimmikra.ShnayimMikraStore
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlanStore
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaults
 import io.github.kdroidfilter.seforimapp.features.search.domain.LibraryCategories
@@ -86,7 +87,7 @@ class UserDataStore(context: Context) {
     /** Favorites and their folders (desktop FavoritesStore). */
     val favorites = FavoritesStore(db)
 
-    /** Shnayim mikra ticks (desktop ShnayimMikraStore). */
+    /** Shnayim mikra ticks (Zayit's ShnayimMikraStore, as it is). */
     val shnayimMikra = ShnayimMikraStore(db)
 
     /** How long each book was read, per day (Pardes's own, for the Home's learning split). */

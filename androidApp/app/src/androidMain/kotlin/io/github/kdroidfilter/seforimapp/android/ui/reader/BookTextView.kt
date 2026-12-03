@@ -37,6 +37,9 @@ import io.github.kdroidfilter.seforimapp.android.data.UserNote
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox
 import io.github.kdroidfilter.seforimapp.android.ui.components.pinchTextZoom
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.shouldExtendToNext
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.shouldPlaceAltHeadingsInsideBar
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.shouldUseThickBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -284,10 +287,11 @@ fun BookText(
                     val selected = line.id in state.selectedLineIds
                     val thick = shouldUseThickBar(line.id, state.primaryLineId, state.isTocEntrySelection)
                     val next = vm.lines[index + 1]?.id
-                    val extend = selected && next != null && next in state.selectedLineIds && shouldUseThickBar(next, state.primaryLineId, state.isTocEntrySelection) == thick
+                    val nextThick = shouldUseThickBar(next ?: -1, state.primaryLineId, state.isTocEntrySelection)
+                    val extend = shouldExtendToNext(selected, next, state.selectedLineIds, thick, nextThick)
                     val prevSelected = vm.lines[index - 1]?.id?.let { it in state.selectedLineIds } == true
                     val headings = state.altToc.lineHeadings[line.id].orEmpty()
-                    val headingsInBar = selected && prevSelected && headings.isNotEmpty()
+                    val headingsInBar = shouldPlaceAltHeadingsInsideBar(selected, prevSelected, headings.isNotEmpty())
                     val barColor = if (thick) c.accent else c.panelBorder
                     val marked = state.markedRange?.contains(line.lineIndex) == true
                     val tap: (Boolean) -> Unit = { ctrl ->

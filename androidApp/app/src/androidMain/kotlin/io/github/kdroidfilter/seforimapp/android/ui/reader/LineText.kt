@@ -94,12 +94,6 @@ fun buildHtmlAnnotation(
     return HtmlAnnotation(text, inline)
 }
 
-/**
- * Desktop's selection bar logic (views/SelectionBarLogic.kt): the primary line, and every line of a manual
- * selection, get the thick bar; the other lines of a TOC section a thin one.
- */
-fun shouldUseThickBar(lineId: Long, primaryLineId: Long?, isTocEntrySelection: Boolean): Boolean = lineId == primaryLineId || !isTocEntrySelection
-
 /** Desktop selectionBar modifier: a bar in the start slot, the line's full height, reaching the next selected line. */
 fun Modifier.selectionBar(isSelected: Boolean, extendToNext: Boolean, color: Color, isPrimary: Boolean): Modifier = drawBehind {
     if (!isSelected) return@drawBehind
