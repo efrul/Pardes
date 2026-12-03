@@ -521,10 +521,10 @@ fun CommentariesPane(vm: ReaderViewModel, state: ReaderUiState, textSize: Float,
         if (primary != null) state.commentators.shownOf(listed) else emptySet()
     }
     val shown = remember(available, selectedIds) { available.filter { it.bookId in selectedIds } }
-    // A tablet's commentators in panes of their own are not in this one
+    // A tablet's commentators in panes of their own, by name, are not in this one
     val own = state.ownCommentators
-    val detached = remember(own) { own.mapTo(HashSet()) { it.bookId } }
-    val inPane = remember(shown, own) { if (wide) shown.filter { item -> own.none { it.bookId == item.bookId } } else shown }
+    val detached = remember(own) { own.toSet() }
+    val inPane = remember(shown, own) { if (wide) shown.filter { it.name !in detached } else shown }
     var filterOpen by remember { mutableStateOf(false) }
     val pane = paneTextSize(textSize)
     val findQuery = state.find.activeQuery
@@ -603,7 +603,7 @@ fun CommentariesPane(vm: ReaderViewModel, state: ReaderUiState, textSize: Float,
                                 shown.isEmpty() -> EmptyHint("אנא בחר לפחות מפרש אחד מהרשימה", Modifier.fillMaxSize())
                                 inPane.isEmpty() -> EmptyHint(DesktopStrings.commentatorsAllDetached, Modifier.fillMaxSize())
                                 else -> {
-                                    val detach = { item: CommentatorItem -> vm.detachCommentator(item.bookId, item.name) }
+                                    val detach = { item: CommentatorItem -> vm.detachCommentator(item.name) }
                                     val onDetach = detach.takeIf { own.size < MAX_OWN_COMMENTATORS }
                                     CommentatorsGrid(
                                         vm,
@@ -636,15 +636,16 @@ fun CommentariesPane(vm: ReaderViewModel, state: ReaderUiState, textSize: Float,
 }
 
 /**
- * A commentator in a pane of its own beside the text, a tablet's ([own]): its name in the header, a tap on it opening its
- * book at the lines that cite it (Pardes desktop's request 50), its return to the commentaries pane, and its comments on
- * the line selected, as its column in the commentaries pane shows them.
+ * A commentator in a pane of its own beside the text, a tablet's, by its [name]: the selected line's commentator of
+ * that name (desktop's bookIdOf: Rashi on Bereshit, then on Shemot), its name in the header, a tap on it opening its
+ * book at the lines that cite it (Pardes desktop's request 50), its return to the commentaries pane, and its comments
+ * on the line selected, as its column in the commentaries pane shows them; desktop's hint on a line it is not on.
  */
 @Composable
 fun OwnCommentatorPane(
     vm: ReaderViewModel,
     state: ReaderUiState,
-    own: OwnCommentator,
+    name: String,
     textSize: Float,
     actions: PaneActions,
     modifier: Modifier = Modifier,
@@ -652,37 +653,50 @@ fun OwnCommentatorPane(
     val scope = rememberCoroutineScope()
     val selection = state.linkSelection
     val passage = state.selectedPassage?.takeIf { selection is LinkSelection.Single && it.lineId == selection.lineId }
+    val snapshot by produceState<LineConnectionsSnapshot?>(null, selection, vm.connections[state.primaryLineId]) {
+        value = selection?.let { vm.connectionsOf(it) }
+    }
+    val bookId = remember(snapshot, name) { snapshot?.commentatorGroups?.bookIdOf(name) }
     Column(modifier) {
         PaneHeader(
-            own.name,
+            name,
             onClose = null,
-            Modifier.clickable(role = Role.Button, enabled = selection != null) {
-                selection?.let { sel -> scope.launch { actions.openBookAt(own.bookId, vm.commentaryTargetLine(sel, own.bookId)) } }
+            Modifier.clickable(role = Role.Button, enabled = selection != null && bookId != null) {
+                val sel = selection ?: return@clickable
+                val id = bookId ?: return@clickable
+                scope.launch { actions.openBookAt(id, vm.commentaryTargetLine(sel, id)) }
             },
         ) {
-            val reattach = { vm.reattachCommentator(own.bookId) }
+            val reattach = { vm.reattachCommentator(name) }
             ZIconButton(Icons.AutoMirrored.Outlined.Undo, DesktopStrings.commentatorReattach, reattach, tint = Zayit.colors.textSecondary)
         }
-        if (selection == null) {
-            EmptyHint("בחר שורה כדי לצפות במפרשים שלה", Modifier.fillMaxSize())
-        } else {
-            val pane = paneTextSize(textSize)
-            CommentatorColumn(
-                vm,
-                selection,
-                own.bookId,
-                own.name,
-                pane,
-                state.diacritics,
-                state.find.activeQuery,
-                actions,
-                Modifier.fillMaxSize().padding(horizontal = 4.dp),
-                passage = passage,
-                withHeader = false,
-            )
+        when {
+            selection == null -> EmptyHint("בחר שורה כדי לצפות במפרשים שלה", Modifier.fillMaxSize())
+            snapshot == null -> LoadingBox(Modifier.fillMaxSize())
+            bookId == null -> EmptyHint(DesktopStrings.commentatorNotOnLine.format(name), Modifier.fillMaxSize())
+            else -> {
+                val pane = paneTextSize(textSize)
+                CommentatorColumn(
+                    vm,
+                    selection,
+                    bookId,
+                    name,
+                    pane,
+                    state.diacritics,
+                    state.find.activeQuery,
+                    actions,
+                    Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                    passage = passage,
+                    withHeader = false,
+                )
+            }
         }
     }
 }
+
+/** The book of the commentator named [name] among these groups, null when none is (desktop's bookIdOf). */
+private fun List<CommentatorGroup>.bookIdOf(name: String): Long? =
+    firstNotNullOfOrNull { group -> group.commentators.firstOrNull { it.name == name }?.bookId }
 
 // Android's own text for the button that takes a commentator out (desktop drags its name out; book_daf_head_detach
 // says it of a book's pages)
@@ -703,9 +717,9 @@ internal fun CommentatorChecklist(
     onSetAll: (Boolean) -> Unit,
     // The reader's default, at the end of "כל המפרשים"
     pin: DefaultPin? = null,
-    // The commentators in panes of their own beside the text (a tablet's), and what gives one back to this pane
-    detached: Set<Long> = emptySet(),
-    onReattach: (Long) -> Unit = {},
+    // The commentators in panes of their own beside the text (a tablet's), by name, and what gives one back to this pane
+    detached: Set<String> = emptySet(),
+    onReattach: (String) -> Unit = {},
 ) {
     val c = Zayit.colors
     val all = remember(groups) { groups.flatMap { group -> group.commentators.map { it.bookId } } }
@@ -722,7 +736,7 @@ internal fun CommentatorChecklist(
         }
         group.commentators.forEach { item ->
             ZCheckRow(item.name, item.bookId in selected, onToggle = { onToggle(item.bookId) })
-            if (item.bookId in detached) ReattachCommentatorRow(onClick = { onReattach(item.bookId) })
+            if (item.name in detached) ReattachCommentatorRow(onClick = { onReattach(item.name) })
         }
     }
 }

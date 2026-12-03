@@ -148,6 +148,8 @@ data class TabState(
     val dafShown: Boolean = false,
     /** Pardes desktop's scanView: the tab's tractate shown as its scan, reopened so. */
     val scanShown: Boolean = false,
+    /** Pardes desktop's detachedCommentators: the commentators the tab shows in panes of their own, by name. */
+    val detachedCommentators: List<String> = emptyList(),
 )
 
 /** Full-screen routes that sit above the tabbed browser (the desktop opens these as windows). */
@@ -318,6 +320,9 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
     /** Navigates the selected tab (desktop replaceCurrentTabWithNewTabId: fresh ViewModels, same place and pin). */
     fun openInCurrentTab(destination: Destination, title: String) {
         val current = state.value.selectedTab
+        // The commentators the tab shows in panes of their own stay, by name, in a book opened in it (Pardes desktop's
+        // DetachedCommentators: Rashi stays in his pane from Bereshit to Shemot)
+        val detached = tabStates[current.id]?.detachedCommentators.orEmpty().takeIf { destination is Destination.Book }.orEmpty()
         owners[current.id]?.viewModelStore?.clear()
         tabStates.remove(current.id)
         restoredIds.remove(current.id)
@@ -328,6 +333,7 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
             s.copy(tabs = tabs, overlays = s.overlays.filterNot { it == Overlay.Tabs })
         }
         onOpened(current.id, destination)
+        if (detached.isNotEmpty()) reportDetachedCommentators(current.id, detached)
     }
 
     /** A tab opened from another one lands next to it, on the "+" side, and remembers its opener (desktop openTab). */
@@ -697,6 +703,20 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
         val old = tabStates[tabId] ?: TabState()
         if (old.scanShown == shown) return
         tabStates[tabId] = old.copy(scanShown = shown)
+        changed()
+    }
+
+    /** The commentators the book tab [tabId] shows in panes of their own (Pardes desktop: each tab keeps its own). */
+    fun detachedCommentatorsOf(tabId: String): List<String> = tabStates[tabId]?.detachedCommentators.orEmpty()
+
+    /** The commentators the book tab [tabId] shows in panes of their own: kept for the session and for reopening it. */
+    fun reportDetachedCommentators(
+        tabId: String,
+        names: List<String>,
+    ) {
+        val old = tabStates[tabId] ?: TabState()
+        if (old.detachedCommentators == names) return
+        tabStates[tabId] = old.copy(detachedCommentators = names)
         changed()
     }
 

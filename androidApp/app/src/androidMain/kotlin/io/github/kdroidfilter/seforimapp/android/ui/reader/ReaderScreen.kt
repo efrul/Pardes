@@ -354,6 +354,11 @@ fun ReaderScreen(
         val reopenScan = remember(vm, session) { session.scanShown }
         LaunchedEffect(vm, session) { if (reopenScan && !current.scanShown) vm.toggleScan() }
         LaunchedEffect(state.scanShown) { session.reportScanShown(state.scanShown) }
+        // And the commentators it shows in panes of their own, by name, in the book opened in it next too (Pardes desktop's
+        // detachedCommentators)
+        val reopenOwn = remember(vm, session) { session.detachedCommentators }
+        LaunchedEffect(vm, session) { if (current.ownCommentators.isEmpty()) vm.restoreOwnCommentators(reopenOwn) }
+        LaunchedEffect(state.ownCommentators) { session.reportDetachedCommentators(state.ownCommentators) }
         if (state.dafShown || state.scanShown) {
             LaunchedEffect(vm, session) {
                 snapshotFlow { current.placeLineId to current.placeHeading }
@@ -1155,11 +1160,11 @@ private fun WideReader(
                         Island(Modifier.weight(1f).fillMaxHeight()) { text(Modifier.fillMaxSize()) }
                         // Pardes desktop: the commentators taken out of the commentaries pane, each in a pane of its own
                         // beside the text, as a printed page sets them
-                        state.ownCommentators.forEach { own ->
-                            key(own.bookId) {
+                        state.ownCommentators.forEach { name ->
+                            key(name) {
                                 SplitHandle(vertical = false) { d -> ownW = (ownW + d / fit).coerceIn(200f, 520f) }
                                 Island(Modifier.width((ownW * fit).dp).fillMaxHeight()) {
-                                    OwnCommentatorPane(vm, state, own, textSize, actions, Modifier.fillMaxSize())
+                                    OwnCommentatorPane(vm, state, name, textSize, actions, Modifier.fillMaxSize())
                                 }
                             }
                         }

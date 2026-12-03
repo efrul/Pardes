@@ -94,6 +94,12 @@ class TabSession internal constructor(
     /** The tab shows its tractate as its scan, or not. */
     fun reportScanShown(shown: Boolean) = appVm.reportScanShown(tabId, shown)
 
+    /** The commentators the tab showed in panes of their own, by name, which a book opened in it shows so again. */
+    val detachedCommentators: List<String> get() = appVm.detachedCommentatorsOf(tabId)
+
+    /** The commentators the tab shows in panes of their own, by name (Pardes desktop's detachedCommentators). */
+    fun reportDetachedCommentators(names: List<String>) = appVm.reportDetachedCommentators(tabId, names)
+
     /** A query run in this search tab, in [scope] and [globalExtended]: the tab title follows it and it goes into the history. */
     fun reportSearchQuery(query: String, scope: SearchScope = SearchScope.Global, globalExtended: Boolean = false) =
         appVm.reportSearchQuery(tabId, query, scope, globalExtended)

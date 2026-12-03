@@ -3,6 +3,7 @@ package io.github.kdroidfilter.seforimapp.android.data
 import io.github.kdroidfilter.seforim.tabs.SearchScope
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.Tab
+import io.github.kdroidfilter.seforimapp.android.ui.TabState
 import io.github.kdroidfilter.seforimapp.android.ui.WorkspaceSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,5 +38,14 @@ class SessionStoreTest {
                 "\"io.github.kdroidfilter.seforimapp.android.data.SearchScope.",
             )
         assertEquals(saved, SessionStore.decode(before))
+    }
+
+    @Test
+    fun `a book tab comes back with its commentators in panes of their own, and a file from before them reads too`() {
+        val tab = TabState(bookTitle = "בראשית", detachedCommentators = listOf("רש\"י", "רמב\"ן"))
+        val saved = SavedSession(tabStates = mapOf("t0" to tab))
+        assertEquals(saved, SessionStore.decode(SessionStore.encode(saved)))
+        val before = SessionStore.decode("""{"tabStates":{"t0":{"bookTitle":"בראשית"}}}""")
+        assertEquals(emptyList(), before.tabStates.getValue("t0").detachedCommentators)
     }
 }
