@@ -56,6 +56,7 @@ import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.CityPicker
 import io.github.kdroidfilter.seforimapp.android.ui.tools.isPhoneWindow
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import java.util.Date
 import kotlin.math.PI
 import kotlin.math.abs

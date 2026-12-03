@@ -67,6 +67,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.ZCheckRow
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.rememberSiddurInLibrary
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetSettings
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat

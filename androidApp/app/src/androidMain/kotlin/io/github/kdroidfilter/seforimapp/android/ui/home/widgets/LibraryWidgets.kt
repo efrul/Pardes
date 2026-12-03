@@ -51,6 +51,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.destination
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

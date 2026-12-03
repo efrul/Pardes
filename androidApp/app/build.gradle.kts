@@ -297,17 +297,19 @@ val syncDesktopSiddur by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's Home files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the daily study plans'
-// store (core/study/StudyPlanStore) and the reckoning of their parts (features/home/widgets/study: StudyParts, StudyBooks,
-// StudyPeriods), the aliyos of Shnayim Mikra ticked in the user DB (Zayit's core/shnayimmikra/ShnayimMikraStore), a
-// widget's own settings (Zayit's WidgetSettings, on desktop's typed settings, syncDesktopSettings, in AppSettings,
-// which Android gives in src/androidMain/.../android/desktop), and the Home's arrange action (Zayit's ArrangeLayout,
-// with Pardes's ArrangeInGroups past 20 widgets, on Android's widgets and grid, which
-// src/androidMain/.../android/desktop/HomeWidgetGrid.kt gives at desktop's names). The widgets, their cards and the
+// store (core/study/StudyPlanStore) and the reckoning of their parts (features/home/widgets/study: StudyParts,
+// StudyBooks, StudyPeriods), the aliyos of Shnayim Mikra ticked in the user DB (Zayit's
+// core/shnayimmikra/ShnayimMikraStore), a widget's own settings (Zayit's WidgetSettings, on desktop's typed settings,
+// syncDesktopSettings, in AppSettings, which Android gives in src/androidMain/.../android/desktop), the Home's grid
+// (Zayit's CellLayout: its cells, a widget's limits and the areas a drag or a resize finds) and its arrange action
+// (Zayit's ArrangeLayout, with Pardes's ArrangeInGroups past 20 widgets), on Android's widgets, which
+// src/androidMain/.../android/desktop/HomeWidgetGrid.kt gives at desktop's names. The widgets, their cards and the
 // study plans' editor are drawn again in src/androidMain/.../android/ui/home/widgets.
 val syncDesktopHome by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/features/home/widgets/WidgetSettings.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/CellLayout.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/ArrangeLayout.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/ArrangeInGroups.kt",
             "io/github/kdroidfilter/seforimapp/core/study/StudyPlanStore.kt",

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlan
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.DayPart
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.ShownPlan
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.linesOf

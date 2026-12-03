@@ -2,7 +2,15 @@ package io.github.kdroidfilter.seforimapp.android.ui.home.widgets
 
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.core.settings.Setting
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellPitch
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellRect
+import io.github.kdroidfilter.seforimapp.features.home.widgets.MAX_GRID_WIDTH
+import io.github.kdroidfilter.seforimapp.features.home.widgets.clamp
+import io.github.kdroidfilter.seforimapp.features.home.widgets.firstVacant
+import io.github.kdroidfilter.seforimapp.features.home.widgets.isVacant
+import io.github.kdroidfilter.seforimapp.features.home.widgets.nearestArea
 import io.github.kdroidfilter.seforimapp.features.home.widgets.rearranged
+import io.github.kdroidfilter.seforimapp.features.home.widgets.reorder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext

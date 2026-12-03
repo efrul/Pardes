@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.home.widgets.ResizeEdge
 
 // Port of desktop 0.6.10 features/home/widgets/WidgetFrame.kt for touch: a long press opens the widget's menu (desktop's
 // right click), as a bottom sheet on a phone and a menu on a tablet's grid. In edit mode, on the grid, a "−" badge on

@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
-import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidget
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidgetsState
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.PanelCard
@@ -45,6 +44,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.settings.SefariaPackHint
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolPage
 import io.github.kdroidfilter.seforimapp.android.ui.tools.inToolPanel
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.features.sefaria.AmbiguousSage
 import io.github.kdroidfilter.seforimapp.features.sefaria.BackTitle
 import io.github.kdroidfilter.seforimapp.features.sefaria.ChipFlow
