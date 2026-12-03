@@ -15,9 +15,6 @@ import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.data.City
 import io.github.kdroidfilter.seforimapp.android.data.DEFAULT_TEMPLE_COUNT
 import io.github.kdroidfilter.seforimapp.android.data.JewishDay
-import io.github.kdroidfilter.seforimapp.android.data.LimudItem
-import io.github.kdroidfilter.seforimapp.android.data.LuachEvent
-import io.github.kdroidfilter.seforimapp.android.data.NextZman
 import io.github.kdroidfilter.seforimapp.android.data.ShabbatTimes
 import io.github.kdroidfilter.seforimapp.android.data.TempleCount
 import io.github.kdroidfilter.seforimapp.android.data.TempleCountdownData
@@ -26,16 +23,19 @@ import io.github.kdroidfilter.seforimapp.android.data.ZmanimDay
 import io.github.kdroidfilter.seforimapp.android.data.ZmanimOpinion
 import io.github.kdroidfilter.seforimapp.android.data.computeShabbatTimes
 import io.github.kdroidfilter.seforimapp.android.data.computeTempleCountdown
-import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
-import io.github.kdroidfilter.seforimapp.android.data.limudOfDay
 import io.github.kdroidfilter.seforimapp.android.data.millisUntilNextJerusalemSunset
-import io.github.kdroidfilter.seforimapp.android.data.nextZmanim
-import io.github.kdroidfilter.seforimapp.android.data.upcomingEvents
 import io.github.kdroidfilter.seforimapp.android.ui.theme.AccentColor
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ThemeMode
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitColors
 import io.github.kdroidfilter.seforimapp.android.ui.theme.zayitColors
 import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.Limud
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.LimudItem
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.LuachEvent
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.Zman
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewFormatter
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.limudOfDay
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.nextZmanim
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.upcomingEvents
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -168,7 +168,7 @@ internal class WidgetData(val app: ZayitApplication, nowMillis: Long, private va
     val zmanRows: List<ZmanRow> get() = day.zmanRows
 
     /** The next 12 zmanim (nextZmanim's count for the widget), from the day's list. */
-    val upcomingZmanim: List<NextZman> by lazy { day.zmanimFromMidnight.asSequence().filter { it.time.after(now) }.take(12).toList() }
+    val upcomingZmanim: List<Zman> by lazy { day.zmanimFromMidnight.asSequence().filter { it.time.after(now) }.take(12).toList() }
     val shabbat: ShabbatTimes get() = day.shabbat
     val events: List<LuachEvent> get() = day.events
 

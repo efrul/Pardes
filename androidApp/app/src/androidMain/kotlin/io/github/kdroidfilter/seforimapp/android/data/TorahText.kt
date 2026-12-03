@@ -2,6 +2,7 @@ package io.github.kdroidfilter.seforimapp.android.data
 
 import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.JewishCalendar.Parsha
 import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewNumeral
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.parshaPlace
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import kotlinx.coroutines.Dispatchers

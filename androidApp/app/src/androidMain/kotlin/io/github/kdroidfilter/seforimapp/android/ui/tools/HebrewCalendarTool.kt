@@ -25,7 +25,6 @@ import io.github.kdroidfilter.seforimapp.android.data.ZmanimOpinion
 import io.github.kdroidfilter.seforimapp.android.data.candleLightingTime
 import io.github.kdroidfilter.seforimapp.android.data.computeZmanimTimes
 import io.github.kdroidfilter.seforimapp.android.data.havdalahTime
-import io.github.kdroidfilter.seforimapp.android.data.limudOfDay
 import io.github.kdroidfilter.seforimapp.android.data.luachName
 import io.github.kdroidfilter.seforimapp.android.data.mikraWeek
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
@@ -38,6 +37,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberClock
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsState
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.Limud
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.limudOfDay
 import java.time.LocalDate
 import java.util.Date
 

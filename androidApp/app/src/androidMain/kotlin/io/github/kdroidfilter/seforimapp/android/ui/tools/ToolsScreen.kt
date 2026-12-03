@@ -57,13 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.data.Dictionary
 import io.github.kdroidfilter.seforimapp.android.data.JewishDay
-import io.github.kdroidfilter.seforimapp.android.data.TefilaLine
 import io.github.kdroidfilter.seforimapp.android.data.computeZmanimTimes
-import io.github.kdroidfilter.seforimapp.android.data.limudOfDay
 import io.github.kdroidfilter.seforimapp.android.data.mikraWeek
-import io.github.kdroidfilter.seforimapp.android.data.moladInfo
-import io.github.kdroidfilter.seforimapp.android.data.tefilaOfDay
-import io.github.kdroidfilter.seforimapp.android.data.upcomingEvents
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidgetsState
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberMinute
@@ -71,6 +66,11 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsSt
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.tefilaDayAt
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.Limud
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.TefilaLine
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.limudOfDay
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.moladInfo
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.tefilaOfDay
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.upcomingEvents
 import io.github.kdroidfilter.seforimapp.features.sefaria.SEFARIA_TOPICS_CREDIT
 import io.github.kdroidfilter.seforimapp.icons.Contextual_token
 import java.text.SimpleDateFormat

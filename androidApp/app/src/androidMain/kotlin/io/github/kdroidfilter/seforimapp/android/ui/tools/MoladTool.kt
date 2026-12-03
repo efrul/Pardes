@@ -23,8 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.JewishCalendar
-import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
-import io.github.kdroidfilter.seforimapp.android.data.hebrewWeekday
 import io.github.kdroidfilter.seforimapp.android.data.toDate
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidgetsState
@@ -33,6 +31,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.ltr
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberMinute
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsState
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewFormatter
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewWeekday
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
 import kotlinx.datetime.toJavaLocalDate

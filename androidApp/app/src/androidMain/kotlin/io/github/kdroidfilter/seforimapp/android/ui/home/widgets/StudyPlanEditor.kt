@@ -69,7 +69,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.JewishCalendar
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.search.BookSuggestionDto
 import io.github.kdroidfilter.seforimapp.android.ui.search.CATEGORY_BASE_BOOKS_ONLY
@@ -81,6 +80,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.search.dedupAdjacent
 import io.github.kdroidfilter.seforimapp.android.ui.shell.WindowBackScope
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlan
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewFormatter
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.DayPart
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.PERIOD_DAYS
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.PlanBook

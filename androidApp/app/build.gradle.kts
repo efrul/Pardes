@@ -345,9 +345,11 @@ val syncDesktopSiddur by tasks.registering(Sync::class) {
 // at desktop's names, its pack a class-path resource as on desktop, DesktopJavaResources), the aliyos of Shnayim Mikra
 // ticked in the user DB (Zayit's core/shnayimmikra/ShnayimMikraStore), the daily limudim (Zayit's
 // features/home/widgets/luach/LimudCycles, their schedules in LimudSchedules, a class-path resource as on desktop,
-// DesktopJavaResources, on Android's places and limudim, which src/androidMain/.../android/desktop/LuachNames.kt gives
-// at desktop's names), a widget's own settings (Zayit's WidgetSettings, on desktop's typed settings,
-// syncDesktopSettings, in AppSettings, which Android gives in src/androidMain/.../android/desktop), the Home's grid
+// DesktopJavaResources) and what the luach widgets show (Zayit's LuachData: the limudim's places, the day's tefila, the
+// coming events, the next zmanim and the molad, on Android's zmanim and week of Shnayim Mikra, which
+// src/androidMain/.../android/desktop gives at desktop's names: EarthWidgetZmanimNames.kt, ZmanimWidgetNames.kt,
+// LuachNames.kt), a widget's own settings (Zayit's WidgetSettings, on desktop's typed settings, syncDesktopSettings,
+// in AppSettings, which Android gives in src/androidMain/.../android/desktop), the Home's grid
 // (Zayit's CellLayout: its cells, a widget's limits and the areas a drag or a resize finds) and its arrange action
 // (Zayit's ArrangeLayout, with Pardes's ArrangeInGroups past 20 widgets), on Android's widgets, which
 // src/androidMain/.../android/desktop/HomeWidgetGrid.kt gives at desktop's names. The widgets, their cards and the
@@ -371,6 +373,7 @@ val syncDesktopHome by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/core/shnayimmikra/ShnayimMikraStore.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LimudCycles.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LimudSchedules.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LuachData.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopHome"))
@@ -500,7 +503,7 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             // Chrome's tab shortcuts (syncDesktopTabs)
             "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeysTest.kt",
             // The daily study plans' store and parts, the learning split, Klei Kodesh's dictionaries, Shnayim Mikra's
-            // ticks, and Zayit's tests of the daily limudim and their schedules (syncDesktopHome)
+            // ticks, and Zayit's tests of the daily limudim, their schedules and the luach's data (syncDesktopHome)
             "io/github/kdroidfilter/seforimapp/core/study/StudyPlanStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/core/shnayimmikra/ShnayimMikraStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPartsTest.kt",
@@ -508,6 +511,7 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/KleiKodeshDictionaryTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LimudCyclesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LimudSchedulesTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LuachDataTest.kt",
             // The reader's copy of the words alone, the diacritics and the finds' matching, the ranges a selection's
             // highlight covers, the history's search scopes, the contents' search, the find in a whole book and its
             // results pane's rows and search, a PDF book's bookmarks as its contents and the find in its pages, the

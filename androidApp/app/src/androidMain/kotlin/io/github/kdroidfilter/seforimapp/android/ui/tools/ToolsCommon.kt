@@ -83,8 +83,6 @@ import io.github.kdroidfilter.seforimapp.android.data.City
 import io.github.kdroidfilter.seforimapp.android.data.ZmanimOpinion
 import io.github.kdroidfilter.seforimapp.android.data.ZmanimTimes
 import io.github.kdroidfilter.seforimapp.android.data.computeZmanimTimes
-import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
-import io.github.kdroidfilter.seforimapp.android.data.hebrewWeekday
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.Overlay
@@ -103,6 +101,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.WideBreakpoint
 import io.github.kdroidfilter.seforimapp.android.ui.shell.WindowBackScope
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewFormatter
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewWeekday
 import io.github.kdroidfilter.seforimapp.features.siddur.OpenSiddurScreen
 import io.github.kdroidfilter.seforimapp.features.zmanim.data.worldPlaces
 import io.github.kdroidfilter.seforimlibrary.core.models.Book

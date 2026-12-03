@@ -70,7 +70,6 @@ import io.github.kdroidfilter.seforimapp.android.data.SiddurData
 import io.github.kdroidfilter.seforimapp.android.data.SiddurNusach
 import io.github.kdroidfilter.seforimapp.android.data.SiddurPart
 import io.github.kdroidfilter.seforimapp.android.data.SiddurSection
-import io.github.kdroidfilter.seforimapp.android.data.moladInfo
 import io.github.kdroidfilter.seforimapp.android.data.nextDay
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.components.EmptyHint
@@ -88,6 +87,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
 import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaEarliestOpinion
 import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaLatestOpinion
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.moladInfo
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import kotlinx.coroutines.Dispatchers

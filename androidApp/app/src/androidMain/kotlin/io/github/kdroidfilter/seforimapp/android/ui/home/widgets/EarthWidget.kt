@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.R
 import io.github.kdroidfilter.seforimapp.android.data.hebrewDateOf
-import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.CityPicker
 import io.github.kdroidfilter.seforimapp.android.ui.tools.isPhoneWindow
@@ -61,6 +60,7 @@ import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaData
 import io.github.kdroidfilter.seforimapp.earthwidget.ORBIT_DAY_LABEL_START_DEGREES
 import io.github.kdroidfilter.seforimapp.earthwidget.computeSunLightDirectionForEarth
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewFormatter
 import java.util.Date
 import kotlin.math.PI
 import kotlin.math.abs
