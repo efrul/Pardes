@@ -220,8 +220,9 @@ val syncDesktopSettings by tasks.registering(Sync::class) {
 // folder reads (DafReview), the layouts' download (DafDownloads), an amud's words tied to the library (DafAmudLinks) with
 // the Gemara's words a dibbur quotes (DafLemmas) and a selection's place in the library (DafAnchors, LocatedSelection),
 // the amudim two a row (DafSpreads), an amud's setting into its runs of lines (DafSetting) and its drawing (DafPage, a
-// finger's gestures in TouchGesture), how it marks the tab's selection (DafSelectionMarks), the scans' files (ScanNames,
-// ScanSource), a book's own pages: their text (BookDafSource), their setting in bands (BookDafBands,
+// finger's gestures in TouchGesture), how it marks the tab's selection (DafSelectionMarks), its links, its marks' colors
+// and what a click selects (DafAmudMarks, apart from its drawing), the scans' files (ScanNames, ScanSource), a book's
+// own pages: their text (BookDafSource), their setting in bands (BookDafBands,
 // BookDafBandsPage, BookDafMeasures) or around the text (DafAroundSetter), their pieces, columns and places
 // (BookDafPieces, BookDafLayout, BookDafPlaces) and the find in their commentators (BookDafFind), the find in a
 // tractate's comments on the daf (DafFindComments), and the pages' fits in their view, of the daf, a book's pages and a
@@ -246,6 +247,7 @@ val syncDesktopDaf by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafPage.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/TouchGesture.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSelectionMarks.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafAmudMarks.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/ScanNames.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/ScanSource.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafSource.kt",
