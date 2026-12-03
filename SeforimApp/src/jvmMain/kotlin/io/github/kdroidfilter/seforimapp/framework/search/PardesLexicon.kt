@@ -1,16 +1,16 @@
 package io.github.kdroidfilter.seforimapp.framework.search
 
+import io.github.kdroidfilter.seforimapp.features.search.semantic.indexDirectory
 import io.github.kdroidfilter.seforimapp.logger.infoln
 import io.github.kdroidfilter.seforimapp.logger.warnln
 import io.github.kdroidfilter.seforimlibrary.search.HebrewTextUtils
 import org.apache.lucene.index.DirectoryReader
 import org.apache.lucene.index.Term
-import org.apache.lucene.store.FSDirectory
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.sql.Connection
-import java.sql.DriverManager
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
 
 /**
  * Pardes's copy of the library's word dictionary (lexical.db), which the regular search reads in its place
@@ -35,7 +35,8 @@ import java.sql.DriverManager
  * 114/145/154 → 115/146/155; eval-real 4 searches better, none worse; the feedback's graded searches, one query worse.
  *
  * Built from lexical.db and the text index when they change (a library install or update), in the background, into
- * [FILE] next to lexical.db; until it is there the search reads lexical.db itself.
+ * [FILE] next to lexical.db; until it is there the search reads lexical.db itself. Written through [LexiconConnection],
+ * JDBC's here, so that Pardes for Android, which reads SQLite its own way, compiles this file as it is.
  */
 object PardesLexicon {
     const val FILE = "pardes-lexical.db"
@@ -43,7 +44,6 @@ object PardesLexicon {
     /** Bump when the derivation changes: older files are rebuilt. */
     private const val VERSION = 2
     private const val META = "pardes_meta"
-    private const val BATCH = 5_000
 
     @Volatile
     private var building: Thread? = null
@@ -52,8 +52,9 @@ object PardesLexicon {
      * The dictionary the search should read: [FILE] when it is up to date with [lexical] and [indexDir], else
      * [lexical], with [FILE] then rebuilt in the background. A stale [FILE] is deleted first, so the search never
      * reads one of another library. The search opens its dictionary on its first query and keeps it: a rebuild that
-     * ends after that serves from the next start.
+     * ends after that serves from the next start. Asked again while it is built, it gives [FILE] and starts no other.
      */
+    @Synchronized
     fun dictionaryFor(
         lexical: Path,
         indexDir: Path,
@@ -61,7 +62,7 @@ object PardesLexicon {
         val target = lexical.resolveSibling(FILE)
         if (!Files.isRegularFile(lexical)) return lexical
         val fingerprint = runCatching { fingerprint(lexical, indexDir) }.getOrElse { return lexical }
-        if (storedFingerprint(target) == fingerprint) return target
+        if (storedFingerprint(target) == fingerprint || building?.isAlive == true) return target
         runCatching { Files.deleteIfExists(target) }
         building =
             Thread({
@@ -69,6 +70,8 @@ object PardesLexicon {
                     .onFailure { warnln(it) { "[PardesLexicon] could not build $target; the search keeps lexical.db" } }
             }, "pardes-lexicon").apply {
                 isDaemon = true
+                // Below the app's own work, which a phone's few cores need (Pardes for Android)
+                priority = Thread.MIN_PRIORITY
                 start()
             }
         return target
@@ -87,26 +90,17 @@ object PardesLexicon {
         lexical: Path,
         indexDir: Path,
     ): String {
-        val segments =
-            Files.list(indexDir).use { s ->
-                s
-                    .map { it.fileName.toString() }
-                    .filter { it.startsWith("segments_") }
-                    .sorted()
-                    .toList()
-            }
+        // Not Stream.toList, which Android has from 14 only (Pardes for Android)
+        val segments = indexDir.listDirectoryEntries("segments_*").map { it.name }.sorted()
+        check(segments.isNotEmpty()) { "No index at $indexDir" }
         return "v$VERSION|${Files.size(lexical)}|${Files.getLastModifiedTime(lexical).toMillis()}|${segments.joinToString(",")}"
     }
 
     internal fun storedFingerprint(target: Path): String? {
         if (!Files.isRegularFile(target)) return null
         return runCatching {
-            DriverManager.getConnection("jdbc:sqlite:${target.toAbsolutePath()}").use { c ->
-                c.createStatement().use { st ->
-                    st.executeQuery("SELECT value FROM $META WHERE key = 'fingerprint'").use { rs ->
-                        if (rs.next()) rs.getString(1) else null
-                    }
-                }
+            LexiconConnection.open(target, readOnly = true).use { c ->
+                c.rows("SELECT value FROM $META WHERE key = 'fingerprint'") { it.getString(1) }.firstOrNull()
             }
         }.getOrNull()
     }
@@ -122,27 +116,20 @@ object PardesLexicon {
         val tmp = target.resolveSibling("$FILE.tmp")
         Files.deleteIfExists(tmp)
         try {
-            DriverManager.getConnection("jdbc:sqlite:${tmp.toAbsolutePath()}").use { c ->
-                c.autoCommit = false
+            LexiconConnection.open(tmp).use { c ->
+                // Attached before the transaction, which SQLite asks
                 c.exec("ATTACH DATABASE '${lexical.toAbsolutePath().toString().replace("'", "''")}' AS src")
                 val hasExtra = c.hasTable("src", "surface_extra_base")
+                c.begin()
                 c.exec(SCHEMA)
                 // Surface ids, each base's surfaces by their lines in the index, the defective spellings it lacks among them
                 val surfaces =
                     DirectoryReader
-                        .open(FSDirectory.open(indexDir))
+                        .open(indexDirectory(indexDir))
                         .use { reader -> c.surfaces(reader) }
                         .sortedWith(compareBy<Surface> { it.base }.thenByDescending { it.lines }.thenBy { it.id })
                 c.exec("CREATE TEMP TABLE smap (old INTEGER PRIMARY KEY, new INTEGER NOT NULL)")
-                c.prepareStatement("INSERT INTO smap VALUES (?, ?)").use { ps ->
-                    surfaces.forEachIndexed { i, s ->
-                        ps.setLong(1, s.id)
-                        ps.setLong(2, i + 1L)
-                        ps.addBatch()
-                        if (i % BATCH == 0) ps.executeBatch()
-                    }
-                    ps.executeBatch()
-                }
+                c.insert("INSERT INTO smap VALUES (?, ?)", surfaces.asSequence().mapIndexed { i, s -> arrayOf(s.id, i + 1L) })
                 val extraBases = if (hasExtra) " OR EXISTS (SELECT 1 FROM src.surface_extra_base e WHERE e.base_id = b.id)" else ""
                 c.exec(
                     "INSERT INTO base SELECT b.id, b.value FROM src.base b " +
@@ -164,12 +151,8 @@ object PardesLexicon {
                     )
                 }
                 c.exec(INDEXES)
-                c.prepareStatement("INSERT INTO $META VALUES ('fingerprint', ?)").use {
-                    it.setString(1, fingerprint)
-                    it.executeUpdate()
-                }
+                c.insert("INSERT INTO $META VALUES ('fingerprint', ?)", sequenceOf(arrayOf(fingerprint)))
                 c.commit()
-                c.autoCommit = true
                 c.exec("DETACH DATABASE src")
                 c.exec("ANALYZE")
             }
@@ -192,13 +175,8 @@ object PardesLexicon {
      * lexical.db's surfaces with their lines in the index, and the defective spellings ([defectiveForms]) of each that
      * some line holds and the dictionary doesn't have, as surfaces of its base.
      */
-    private fun Connection.surfaces(reader: DirectoryReader): List<Surface> {
-        val rows = ArrayList<Triple<Long, Long, String>>()
-        createStatement().use { st ->
-            st.executeQuery("SELECT id, base_id, value FROM src.surface").use { rs ->
-                while (rs.next()) rows += Triple(rs.getLong(1), rs.getLong(2), rs.getString(3) ?: "")
-            }
-        }
+    private fun LexiconConnection.surfaces(reader: DirectoryReader): List<Surface> {
+        val rows = rows("SELECT id, base_id, value FROM src.surface") { Triple(it.getLong(1), it.getLong(2), it.getString(3) ?: "") }
         // The terms the dictionary has, and those already looked for
         val seen = rows.mapTo(HashSet(rows.size * 2)) { HebrewTextUtils.normalizeHebrew(it.third) }
         val out = rows.mapTo(ArrayList(rows.size)) { (id, base, value) -> Surface(id, base, reader.lines(value)) }
@@ -220,19 +198,12 @@ object PardesLexicon {
     }
 
     /** The added spellings among [surfaces], numbered by their place in it, as forms of their bases. */
-    private fun Connection.insertSpellings(surfaces: List<Surface>) {
-        prepareStatement("INSERT INTO surface VALUES (?, ?, ?, NULL)").use { ps ->
-            var batched = 0
-            surfaces.forEachIndexed { i, surface ->
-                val spelling = surface.spelling ?: return@forEachIndexed
-                ps.setLong(1, i + 1L)
-                ps.setString(2, spelling)
-                ps.setLong(3, surface.base)
-                ps.addBatch()
-                if (++batched % BATCH == 0) ps.executeBatch()
+    private fun LexiconConnection.insertSpellings(surfaces: List<Surface>) {
+        val spellings =
+            surfaces.asSequence().withIndex().mapNotNull { (i, surface) ->
+                surface.spelling?.let { arrayOf<Any>(i + 1L, it, surface.base) }
             }
-            ps.executeBatch()
-        }
+        insert("INSERT INTO surface VALUES (?, ?, ?, NULL)", spellings)
     }
 
     /** At most this many ו and as many י left out of one word ([defectiveForms]). */
@@ -278,24 +249,10 @@ object PardesLexicon {
         return at
     }
 
-    private fun Connection.exec(sql: String) {
-        createStatement().use { st ->
-            sql
-                .split(";")
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .forEach { st.execute(it) }
-        }
-    }
-
-    private fun Connection.hasTable(
+    private fun LexiconConnection.hasTable(
         schema: String,
         name: String,
-    ): Boolean =
-        prepareStatement("SELECT 1 FROM $schema.sqlite_master WHERE type = 'table' AND name = ?").use { ps ->
-            ps.setString(1, name)
-            ps.executeQuery().use { it.next() }
-        }
+    ): Boolean = rows("SELECT 1 FROM $schema.sqlite_master WHERE type = 'table' AND name = ?", name) { true }.isNotEmpty()
 
     // The tables and indexes MagicDictionaryIndex reads, as lexical.db declares them
     private const val SCHEMA = """

@@ -9,6 +9,7 @@ import io.github.kdroidfilter.seforimapp.features.search.semantic.WordsEngine
 import io.github.kdroidfilter.seforimapp.features.search.semantic.VectorIndexBuilder
 import io.github.kdroidfilter.seforimapp.framework.search.AcronymFrequencyCache
 import io.github.kdroidfilter.seforimapp.framework.search.LuceneLookupSearchService
+import io.github.kdroidfilter.seforimapp.framework.search.PardesLexicon
 import io.github.kdroidfilter.seforimapp.framework.search.RepositorySnippetSourceProvider
 import io.github.kdroidfilter.seforimlibrary.search.LineHit
 import io.github.kdroidfilter.seforimlibrary.search.LuceneSearchEngine
@@ -16,6 +17,7 @@ import io.github.kdroidfilter.seforimlibrary.search.SearchEngine
 import io.github.kdroidfilter.seforimlibrary.search.SearchFacets
 import io.github.kdroidfilter.seforimlibrary.search.SnippetProvider
 import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
@@ -90,8 +92,10 @@ class SearchService(private val store: LibraryStore) {
         mutex.withLock {
             val dir = store.libraryDir
             // Pardes's dictionary (PardesLexicon): rebuilt in the background after a library install or update, before
-            // the key is read, so the first search after the build reopens the engine with it
-            val dictionary = PardesLexicon.dictionaryFor(File(dir, DICTIONARY), File(dir, TEXT_INDEX))
+            // the key is read, so the first search after the build reopens the engine with it; lexical.db until then
+            val lexical = File(dir, DICTIONARY).toPath()
+            val dictionary =
+                PardesLexicon.dictionaryFor(lexical, File(dir, TEXT_INDEX).toPath()).takeIf { Files.isRegularFile(it) } ?: lexical
             val key = libraryKey(dir)
             opened?.let { if (it.key == key) return@withLock it }
             // The library was replaced (reinstall, files pushed from a computer): drop handles on the old files.
@@ -102,7 +106,7 @@ class SearchService(private val store: LibraryStore) {
             val engine = if (isIndex(text)) {
                 // The repository is looked up per page: the installer closes and reopens it when it replaces the library.
                 val snippets = SnippetProvider { lines -> RepositorySnippetSourceProvider(store.repository()).getSnippetSources(lines) }
-                withSemanticSearch(LuceneSearchEngine(text.toPath(), snippets, dictionaryPath = dictionary.toPath()), text)
+                withSemanticSearch(LuceneSearchEngine(text.toPath(), snippets, dictionaryPath = dictionary), text)
             } else {
                 null
             }

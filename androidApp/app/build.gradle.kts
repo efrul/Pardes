@@ -92,7 +92,9 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
 // and where a search runs: desktop's SearchScope, of its
 // navigation module (Android's own until 2026-12-02: SessionStore reads a session saved with it), and the area's reading
 // of the links (CommonSourcesQueries), through desktop's LibraryReader, which Android gives in
-// src/androidMain/.../android/desktop (the app's connection), and the bar's picked books and categories (ScopeItems).
+// src/androidMain/.../android/desktop (the app's connection), the bar's picked books and categories (ScopeItems), and
+// Pardes's dictionary (PardesLexicon: lexical.db with no base without forms, each word's commonest forms first, and its
+// defective spellings), built through desktop's LexiconConnection, which Android gives on its own SQLite.
 val syncDesktopSearch by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -117,6 +119,7 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/domain/SearchModes.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/CommonSourcesQueries.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/ScopeItems.kt",
+            "io/github/kdroidfilter/seforimapp/framework/search/PardesLexicon.kt",
         )
     }
     from(rootDir.resolve("../navigation/src/commonMain/kotlin")) {
