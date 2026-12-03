@@ -390,6 +390,7 @@ Not ported yet, in the order planned:
 - [x] **L** Temple countdown: no Jerusalem-sunset rollover, anniversary semantics, subtitle wording, static image
 - [x] **L** Home chrome: wallpaper blending and search placeholder hints differ
 - [x] **L** Tools menu presentation: subtitles built on divergent data; tablet opens every tool full-screen
+- [x] **L** History, favourites and notes cards showed "empty" for an instant before their lists were read: the loading card until read, as Pardes desktop's `7f398828` (`ui/home/widgets/LibraryWidgets.kt`; found by the 2026-12-03 audit of every Android file that follows a desktop file, now all in `androidApp/desktop-mirrors.tsv`)
 
 ## Settings, onboarding, database updates
 

@@ -60,7 +60,7 @@ import java.time.ZoneId
 
 // Port of desktop 0.6.10 features/home/widgets/library/LibraryWidgets.kt: the app's own lists on the Home, the
 // history, the favorites and the user's notes, each opening its entry in a new tab. They follow their stores' writes,
-// and show as many whole rows as the card holds.
+// show as many whole rows as the card holds, and are loading, not empty, until read (desktop 7f398828).
 
 private const val LIST_LIMIT = 40
 
@@ -79,7 +79,11 @@ internal object HistoryWidget : HomeWidget {
     ) {
         val store = state.app.userData.history
         val revision by store.revision.collectAsState()
-        val entries by produceState(emptyList<VisitEntry>(), revision) { value = runCatching { store.query("", LIST_LIMIT) }.getOrDefault(emptyList()) }
+        // null until read: loading, not "empty", meanwhile (a write reads it again, the former list shown until then)
+        val read by produceState<List<VisitEntry>?>(null, revision) {
+            value = runCatching { store.query("", LIST_LIMIT) }.getOrDefault(emptyList())
+        }
+        val entries = read ?: return WidgetCardLoading(modifier)
         val open = rememberOpenBookAt(state)
         ListCard(
             title = "היסטוריה",
@@ -120,10 +124,18 @@ internal object FavoritesWidget : HomeWidget {
     ) {
         val store = state.app.userData.favorites
         val revision by store.revision.collectAsState()
-        val entries by produceState(emptyList<FavoriteEntry>(), revision) { value = runCatching { store.query() }.getOrDefault(emptyList()) }
-        val folders by produceState(emptyList<FavoriteFolder>(), revision) { value = runCatching { store.folders() }.getOrDefault(emptyList()) }
+        // null until read, as the history's
+        val readEntries by produceState<List<FavoriteEntry>?>(null, revision) {
+            value = runCatching { store.query() }.getOrDefault(emptyList())
+        }
+        val readFolders by produceState<List<FavoriteFolder>?>(null, revision) {
+            value = runCatching { store.folders() }.getOrDefault(emptyList())
+        }
         // null: every favorite
         var folder by remember { mutableStateOf<Long?>(null) }
+        val entries = readEntries
+        val folders = readFolders
+        if (entries == null || folders == null) return WidgetCardLoading(modifier)
         val shown = entries.filter { folder == null || it.folderId == folder }
         val open = rememberOpenBookAt(state)
         ListCard(
@@ -187,7 +199,8 @@ internal object NotesWidget : HomeWidget {
     ) {
         val c = Zayit.colors
         val written by state.app.userData.revision.collectAsState()
-        val notes by produceState(emptyList<Pair<UserNote, String>>(), written) {
+        // null until read, as the history's
+        val read by produceState<List<Pair<UserNote, String>>?>(null, written) {
             // One hop off the UI thread for the notes and all their books, not one per book
             value =
                 withContext(Dispatchers.IO) {
@@ -205,6 +218,7 @@ internal object NotesWidget : HomeWidget {
         val open: (Long, Long, String) -> Unit = { bookId, lineId, title -> appVm.openInNewTab(Destination.Book(bookId, lineId, title, openNotes = true), title) }
         var showAll by remember { mutableStateOf(false) }
         if (showAll && isTabInFront()) NotesPage(onOpen = open, onDismiss = { showAll = false })
+        val notes = read ?: return WidgetCardLoading(modifier)
         ListCard(title = "ההערות שלי", onShowAll = { showAll = true }, showAllLabel = "הצג את כל ההערות", empty = "אין הערות".takeIf { notes.isEmpty() }, modifier = modifier) {
             notes.forEach { (note, bookTitle) ->
                 HoverBox(onClick = { open(note.bookId, note.lineId, bookTitle) }, modifier = Modifier.fillMaxWidth()) {
