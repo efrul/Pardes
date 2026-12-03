@@ -1,8 +1,9 @@
 // Android variant of Pardes desktop's SeforimApp/src/jvmMain/.../features/search/area/SearchArea.kt (239180bc, f5f06ac0,
-// b355c747), same package and names. Android: where desktop docks it in a pane of its own, the area stands where the
+// b355c747, fce2c7d4), same package and names. Android: where desktop docks it in a pane of its own, the area stands where the
 // book's or author's panel stood: at the top of the passage's pane beside the results on a tablet, at the head of the
 // results on a phone; one column, so no [wide] row of desktop's dock under the results. Drawn with the app's colours
-// for touch. What it shows, in what order and why, is desktop's (SearchFacets, SefariaNamed and facetsOf word for word).
+// for touch. What it shows, in what order and why, is desktop's: SearchFacets, and SefariaNamed and
+// facetsOf (SefariaNamed.kt), which the build compiles as they are (syncDesktopSearch).
 package io.github.kdroidfilter.seforimapp.features.search.area
 
 import androidx.compose.foundation.background
@@ -22,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,12 +41,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.search.readingSecondary
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
-import io.github.kdroidfilter.seforimapp.features.search.domain.searchKey
-import io.github.kdroidfilter.seforimapp.features.sefaria.Sage
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
-import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaSages
-import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaTopics
-import io.github.kdroidfilter.seforimapp.features.sefaria.Topic
 import io.github.kdroidfilter.seforimapp.features.sefaria.generationLabel
 import io.github.kdroidfilter.seforimapp.framework.search.CommonSource
 import io.github.kdroidfilter.seforimapp.icons.Book
@@ -122,50 +117,6 @@ fun rememberSearchAreaShown(
     }
     return entity != null || named || sources.isNotEmpty()
 }
-
-/** The person and the topic of Sefaria's a query names, with the data they are read from. */
-@Immutable
-internal class SefariaNamed(
-    val sages: SefariaSages,
-    val topics: SefariaTopics,
-    val sage: Sage?,
-    val topic: Topic?,
-) {
-    /** Whether the query names a person or a topic of Sefaria's. */
-    val any: Boolean get() = sage != null || topic != null
-
-    companion object {
-        /** What [query] names in Sefaria's data; null without the data (SefariaPack). Reads the file: off the UI thread. */
-        fun of(query: String): SefariaNamed? {
-            val data = SefariaData.current() ?: return null
-            val sages = data.sages
-            val topics = data.topics
-            return SefariaNamed(sages, topics, sages.named(query), topics.named(query)?.takeIf { topics.sourceCount(it.id) > 0 })
-        }
-    }
-}
-
-// What the query names: the book or author, then Sefaria's person and topic
-private fun facetsOf(
-    query: String,
-    entity: SearchEntity?,
-    named: SefariaNamed?,
-): List<Facet> =
-    buildList {
-        when (entity) {
-            is SearchEntity.BookEntity -> {
-                val title = entity.book.title
-                add(Facet(FacetKind.BOOK, entity.book.id, listOf(title), byTitle = title.searchKey() == query.searchKey()))
-            }
-            is SearchEntity.AuthorEntity -> {
-                val details = entity.details
-                add(Facet(FacetKind.AUTHOR, details.id, listOf(details.name, AuthorNames.display(details.name)) + details.aliases))
-            }
-            null -> Unit
-        }
-        named?.sage?.let { add(Facet(FacetKind.SAGE, it.id.toLong(), listOf(it.name) + it.others)) }
-        named?.topic?.let { add(Facet(FacetKind.TOPIC, it.id.toLong(), listOf(it.name) + it.others)) }
-    }
 
 // A card of the passage's pane, as the panel of a book or an author
 @Composable
@@ -280,9 +231,6 @@ private fun pillOf(
                 }
             }
     }
-
-// The kinds the book's or author's panel shows
-private val ZAYIT_KINDS = setOf(FacetKind.BOOK, FacetKind.AUTHOR)
 
 // Desktop's strings (search_area_also, search_area_kind_*, search_area_topic_sources, author_books_count)
 private const val SEARCH_AREA_ALSO = "גם:"

@@ -32,7 +32,6 @@ import io.github.kdroidfilter.seforimapp.features.search.readingSecondary
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimapp.framework.search.CommonSource
 import io.github.kdroidfilter.seforimapp.icons.Link
-import io.github.kdroidfilter.seforimlibrary.core.models.SearchResult
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.theme.JewelTheme
@@ -98,9 +97,6 @@ private fun SourceRow(
         Text(source.text, fontFamily = font, fontSize = 14.sp, color = grey, maxLines = SOURCE_LINES, overflow = TextOverflow.Ellipsis)
     }
 }
-
-/** [this] source as a result of the list, to show it in the preview beside it. */
-fun CommonSource.asResult(): SearchResult = SearchResult(bookId, bookTitle, lineId, lineIndex, text, 0.0)
 
 // A source's text, at most
 private const val SOURCE_LINES = 2

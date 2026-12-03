@@ -89,7 +89,8 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
 // its loader, given the library's rows by android/search/TitleIndex.kt), the typed references (ReferenceParser,
 // ReferenceResolver), the results' snippets (RepositorySnippetSourceProvider), and the area beside the results: the
 // sources its first results link to (CommonSources) and the things its query names, one person's faces together
-// (SearchFacets), the grades given to results (SearchFeedbackStore), the modes a search reads its text in (SearchModes:
+// (SearchFacets), with Sefaria's person and topic it names and a source as a result (SefariaNamed, apart from the
+// area's drawing), the grades given to results (SearchFeedbackStore), the modes a search reads its text in (SearchModes:
 // the home page's choice for the next one is kept in Android's preferences, by android/desktop/SearchModeSettings.kt),
 // and where a search runs: desktop's SearchScope, of its
 // navigation module (Android's own until 2026-12-02: SessionStore reads a session saved with it), and the area's reading
@@ -116,6 +117,7 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/domain/RecentFacets.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/CommonSources.kt",
             "io/github/kdroidfilter/seforimapp/features/search/area/SearchFacets.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/area/SefariaNamed.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/reference/ReferenceParser.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/reference/ReferenceResolver.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/RepositorySnippetSourceProvider.kt",
@@ -379,8 +381,9 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/domain/RecentFacetsTest.kt",
             // The books of an author named as typed (AuthorBooks)
             "io/github/kdroidfilter/seforimapp/features/search/domain/AuthorBooksTest.kt",
-            // The area beside the results: its sources and its query's faces (syncDesktopSearch)
+            // The area beside the results: its sources, a source as a result and its query's faces (syncDesktopSearch)
             "io/github/kdroidfilter/seforimapp/features/search/domain/CommonSourcesTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/area/AreaSourcesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/area/SearchFacetsTest.kt",
             // Chrome's tab shortcuts (syncDesktopTabs)
             "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeysTest.kt",

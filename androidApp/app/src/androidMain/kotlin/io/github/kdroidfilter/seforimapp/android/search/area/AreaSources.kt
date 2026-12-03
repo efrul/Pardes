@@ -1,7 +1,7 @@
 // Android variant of Pardes desktop's SeforimApp/src/jvmMain/.../features/search/area/AreaSources.kt (f5f06ac0, 2ec10632),
 // same package and names. Android: drawn with the app's colours and the book's font, for touch (desktop's place is
 // underlined under the pointer); a tap shows the source in the preview beside the results, or opens it where there is
-// none (a phone). [asResult] is desktop's word for word.
+// none (a phone). A source as a result (asResult) is desktop's SefariaNamed.kt's, which the build compiles as it is.
 package io.github.kdroidfilter.seforimapp.features.search.area
 
 import androidx.compose.foundation.background
@@ -33,7 +33,6 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
 import io.github.kdroidfilter.seforimapp.framework.search.CommonSource
 import io.github.kdroidfilter.seforimapp.icons.Link
-import io.github.kdroidfilter.seforimlibrary.core.models.SearchResult
 
 /**
  * The sources the first results link to (docs/COMMON_SOURCES_PLAN.md), each its place and its text, a tap showing it
@@ -89,9 +88,6 @@ private fun SourceRow(
         )
     }
 }
-
-/** [this] source as a result of the list, to show it in the preview beside it. */
-fun CommonSource.asResult(): SearchResult = SearchResult(bookId, bookTitle, lineId, lineIndex, text, 0.0)
 
 // A source's text, at most
 private const val SOURCE_LINES = 2
