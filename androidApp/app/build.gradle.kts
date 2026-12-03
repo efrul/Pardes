@@ -153,7 +153,9 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 // it), the commentator the commentaries' pages stay on from
 // line to line (KeptCommentator), the selection's bars (SelectionBarLogic), the commentators a book's lines show and
 // the reader's default ones (CommentatorSelection, CommentatorDefaults, with Zayit's CommentatorGroup and
-// LineConnectionsSnapshot), and the links Pardes adds to the texts (quotelinks, TextLinks): from the library's own
+// LineConnectionsSnapshot), the passages of a line that commentaries explain and where each base book's anchors lead
+// (Zayit's CommentSegments and CommentAnchorTargets, their tables class-path resources as on desktop:
+// DesktopJavaResources), and the links Pardes adds to the texts (quotelinks, TextLinks): from the library's own
 // links, the verses the Talmud quotes (VerseQuotes, VerseLinks) and the marks of the notes (NoteLinks), and from
 // Sefaria's data the sages' names (SageLinks), with the catalog's category ids they read (CatalogPresets, in
 // SeforimApp/src/commonMain), and the library's links no repository query reads (LibraryLinks), through LibraryReader.
@@ -188,6 +190,8 @@ val syncDesktopReader by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/LineConnectionsSnapshot.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorSelection.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorDefaults.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/segments/CommentSegments.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/segments/CommentAnchorTargets.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/QuoteLinksFeature.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseQuotes.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseLinks.kt",
@@ -484,7 +488,8 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             // highlight covers, the history's search scopes, the contents' search, the find in a whole book and its
             // results pane's rows and search, a PDF book's bookmarks as its contents and the find in its pages, the
             // reader's commentator kept from line to line, its selection's bars and the commentators a book's lines
-            // show, with Zayit's tests of their groups and of a line's connections (syncDesktopReader)
+            // show, with Zayit's tests of their groups, of a line's connections and of its commentary passages
+            // (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/core/LettersOnlyTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/DiacriticsModeTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/HebrewSearchTest.kt",
@@ -502,6 +507,7 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorSelectionTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorGroupTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/LineConnectionsSnapshotTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/segments/CommentSegmentsTest.kt",
             // The verses the Talmud quotes, the notes' marks and the sages' names as links (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseQuotesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/NoteLinksTest.kt",
@@ -857,15 +863,42 @@ abstract class LicenceAssets : DefaultTask() {
 }
 
 /**
- * Desktop's own texts and data the app reads as they are, copied into the APK's assets rather than kept twice:
- * temple_count.txt, the Temple widget's counts explained (desktop composeResources/files, since 0.6.8), and
- * comment-anchors/, where each base book's commentary anchors lead (desktop jvmMain/resources, since 0.6.12: one
- * protobuf table per book, 4 MB in all, read by CommentAnchorTargets).
+ * Desktop's own texts the app reads as they are, copied into the APK's assets rather than kept twice:
+ * temple_count.txt, the Temple widget's counts explained (desktop composeResources/files, since 0.6.8).
  */
 abstract class DesktopTextAssets : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val templeCount: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val dir = outputDir.get().asFile
+        dir.deleteRecursively()
+        dir.mkdirs()
+        templeCount.get().asFile.copyTo(dir.resolve("temple_count.txt"))
+    }
+}
+
+/**
+ * Pardes desktop's data the app reads as class-path resources, as desktop's code that reads them, compiled as it is,
+ * does: kleikodesh/, Klei Kodesh's data for the dictionary card (desktop jvmMain/resources: dictionary.tsv.gz, 690 KB,
+ * read by KleiKodeshPack, syncDesktopHome), limud/limud.pb, the daily limudim's schedules after hebcal-learning
+ * (57 KB, read by Zayit's LimudSchedules, syncDesktopHome; its BSD-2 notice is res/raw/limud_notice.txt), and
+ * comment-anchors/, where each base book's commentary anchors lead (since 0.6.12: one protobuf table per book, 4 MB
+ * in all, read by Zayit's CommentAnchorTargets, syncDesktopReader).
+ */
+abstract class DesktopJavaResources : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val kleiKodesh: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val limud: RegularFileProperty
 
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -879,36 +912,9 @@ abstract class DesktopTextAssets : DefaultTask() {
         val dir = outputDir.get().asFile
         dir.deleteRecursively()
         dir.mkdirs()
-        templeCount.get().asFile.copyTo(dir.resolve("temple_count.txt"))
-        commentAnchors.get().asFile.copyRecursively(dir.resolve("comment-anchors"))
-    }
-}
-
-/**
- * Pardes desktop's data the app reads as class-path resources, as desktop's code that reads them, compiled as it is,
- * does: kleikodesh/, Klei Kodesh's data for the dictionary card (desktop jvmMain/resources: dictionary.tsv.gz, 690 KB,
- * read by KleiKodeshPack, syncDesktopHome), and limud/limud.pb, the daily limudim's schedules after hebcal-learning
- * (57 KB, read by Zayit's LimudSchedules, syncDesktopHome; its BSD-2 notice is res/raw/limud_notice.txt).
- */
-abstract class DesktopJavaResources : DefaultTask() {
-    @get:InputDirectory
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val kleiKodesh: DirectoryProperty
-
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val limud: RegularFileProperty
-
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
-
-    @TaskAction
-    fun copy() {
-        val dir = outputDir.get().asFile
-        dir.deleteRecursively()
-        dir.mkdirs()
         kleiKodesh.get().asFile.copyRecursively(dir.resolve("kleikodesh"))
         limud.get().asFile.copyTo(dir.resolve("limud/limud.pb"))
+        commentAnchors.get().asFile.copyRecursively(dir.resolve("comment-anchors"))
     }
 }
 
@@ -1098,12 +1104,12 @@ androidComponents {
         variant.sources.assets?.addGeneratedSourceDirectory(licenceAssets, LicenceAssets::outputDir)
         val desktopTexts = tasks.register<DesktopTextAssets>("${variant.name}DesktopTextAssets") {
             templeCount.set(desktopRoot.resolve("SeforimApp/src/commonMain/composeResources/files/temple_count.txt"))
-            commentAnchors.set(desktopRoot.resolve("SeforimApp/src/jvmMain/resources/comment-anchors"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(desktopTexts, DesktopTextAssets::outputDir)
         val desktopResources = tasks.register<DesktopJavaResources>("${variant.name}DesktopJavaResources") {
             kleiKodesh.set(desktopRoot.resolve("SeforimApp/src/jvmMain/resources/kleikodesh"))
             limud.set(desktopRoot.resolve("SeforimApp/src/jvmMain/resources/limud/limud.pb"))
+            commentAnchors.set(desktopRoot.resolve("SeforimApp/src/jvmMain/resources/comment-anchors"))
         }
         variant.sources.resources?.addGeneratedSourceDirectory(desktopResources, DesktopJavaResources::outputDir)
     }

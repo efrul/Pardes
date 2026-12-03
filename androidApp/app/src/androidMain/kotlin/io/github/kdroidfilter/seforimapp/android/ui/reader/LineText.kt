@@ -62,6 +62,12 @@ import io.github.kdroidfilter.seforimapp.core.presentation.text.forEachRowSpan
 import io.github.kdroidfilter.seforimapp.core.presentation.text.highlightAnnotatedWithCurrent
 import io.github.kdroidfilter.seforimapp.core.presentation.text.noteDisplayRanges
 import io.github.kdroidfilter.seforimapp.core.presentation.text.withBackground
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.AnchorTarget
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.CommentSegment
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.SelectedPassage
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.at
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.commentSegments
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.passageOf
 
 /** Line height of the reader's text, as a multiple of the text size. */
 const val READER_LINE_HEIGHT = 1.65f

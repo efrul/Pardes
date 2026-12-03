@@ -117,7 +117,6 @@ import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.reader.Eraser
 import io.github.kdroidfilter.seforimapp.android.ui.reader.Highlighter
 import io.github.kdroidfilter.seforimapp.android.ui.reader.SelectionAction
-import io.github.kdroidfilter.seforimapp.android.ui.reader.SelectedPassage
 import io.github.kdroidfilter.seforimapp.android.ui.reader.dictionaryLit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.FontChoice
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
@@ -127,6 +126,7 @@ import io.github.kdroidfilter.seforimapp.core.annotations.HighlightColors
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
 import io.github.kdroidfilter.seforimapp.core.hasPunctuation
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.SelectedPassage
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedRange
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedSelection
 import io.github.kdroidfilter.seforimapp.features.pdf.TellPageFit

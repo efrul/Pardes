@@ -37,6 +37,9 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.pinchTextZoom
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.core.annotations.UserHighlight
 import io.github.kdroidfilter.seforimapp.core.annotations.UserNote
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.CommentAnchorIndex
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.SelectedPassage
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.commentAnchorIndex
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.shouldExtendToNext
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.shouldPlaceAltHeadingsInsideBar
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.shouldUseThickBar
@@ -101,7 +104,7 @@ fun BookText(
     val charCounts by vm.charCounts.collectAsState()
     // Where this book's commentary anchors lead, read off the main thread once per book (desktop 0.6.12)
     val anchorIndex by produceState(CommentAnchorIndex.EMPTY, bookId) {
-        value = withContext(Dispatchers.IO) { commentAnchorIndex(app.assets, bookId) }
+        value = withContext(Dispatchers.IO) { commentAnchorIndex(bookId) }
     }
 
     // The visible lines' connections (desktop prefetch of the viewport, debounced)

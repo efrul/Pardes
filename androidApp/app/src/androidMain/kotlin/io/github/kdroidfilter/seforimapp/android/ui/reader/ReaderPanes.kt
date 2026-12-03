@@ -18,6 +18,7 @@ import io.github.kdroidfilter.seforimapp.core.annotations.UserHighlight
 import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
 import io.github.kdroidfilter.seforimapp.core.presentation.text.applyUserHighlights
 import io.github.kdroidfilter.seforimapp.core.presentation.text.highlightAnnotatedWithCurrent
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.SelectedPassage
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.KeepCommentator
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaultState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaults
