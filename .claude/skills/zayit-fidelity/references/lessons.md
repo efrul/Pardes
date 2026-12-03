@@ -282,7 +282,13 @@ tools and the code did when it was written.
 - Another app's database (an installed Zayit's settings, Otzaria's history) is opened read-only (`open_mode=1`) and
   never written; what was read from it is remembered by hashes in Pardes's own database (`OtherAppLedger`).
 - **androidApp compiles some desktop files as they are** (`androidApp/app/build.gradle.kts`, its `Sync` lists). A
-  change to one of them must still compile there, with no desktop-only import.
+  change to one of them must still compile there, with no desktop-only import, and must call nothing Android 8.0 (API
+  26) lacks. Android compiles against its newest SDK, so a newer call builds and only fails when it runs, often inside a
+  `runCatching` that hides it, and Lint leaves these sources out: desktop's `PardesLexicon` called `Stream.toList` (API
+  34), and Android 13 searched without Pardes's dictionary, with nothing in the log (2026-12-03); `DafLayout` read a
+  file's head with `InputStream.readNBytes` (API 33). Write such calls with what Java 8 has (`listDirectoryEntries`,
+  `RandomAccessFile.readFully`), and run `androidApp/tools/check-shared-api.sh` after an Android release build: it
+  checks every class Android compiles from outside androidApp/ (CI runs it before every Android release).
 
 ## The change map
 
