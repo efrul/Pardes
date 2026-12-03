@@ -301,6 +301,12 @@ tools and the code did when it was written.
   - desktop's `ktlintCheck` and its detekt source sets judge the split's names: run them before the Android build;
   - `androidApp/desktop-mirrors.tsv` is in sections, each under its comment: edit its rows in place. A script that
     sorted the whole file dropped the headings.
+  - logic that reads what only desktop has (Nucleus's `PdfReaderState`) takes it as a function instead, and the call
+    stays in desktop's file: `PdfFind.run(pageCount, query, pageChars)`, which desktop's `PdfFindBar.kt` gives the
+    binding's text layout and Android its PDFium reader (2026-12-03, a PDF book's find). A data class kept in a file
+    Android cannot compile (`PdfFindListing` in `BookFindHub.kt`) goes to a file of its own with it;
+  - a body moved out of a longer one may now fit beside its signature: ktlint then wants it there (`First line of body
+    expression fits on same line as function signature`), within the 140 columns.
 
 ## The change map
 

@@ -148,9 +148,10 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 // and the lines it found (Zayit's BookFindMatches, and FoundLines, the lines of Pardes desktop's results pane; a
 // library without its full-text index is scanned: NoTextIndex, in .../android/ui/reader/SmartFind.kt), the pane's rows
 // (FindRows: the lines under the entries of the contents, each with its piece, the rows its search keeps, and a PDF
-// book's matches under its bookmarks, PdfOutlineEntry), the commentator the commentaries' pages stay on from line to
-// line (KeptCommentator), the selection's bars (SelectionBarLogic), the commentators a book's lines show and the
-// reader's default ones (CommentatorSelection, CommentatorDefaults, with Zayit's CommentatorGroup and
+// book's matches under its bookmarks, PdfOutlineEntry), the find in a PDF book's pages, its matches' boxes and their
+// marks (PdfFind, with PdfFindListing, what the pane reads of it), the commentator the commentaries' pages stay on from
+// line to line (KeptCommentator), the selection's bars (SelectionBarLogic), the commentators a book's lines show and
+// the reader's default ones (CommentatorSelection, CommentatorDefaults, with Zayit's CommentatorGroup and
 // LineConnectionsSnapshot), and the links Pardes adds to the texts (quotelinks, TextLinks): from the library's own
 // links, the verses the Talmud quotes (VerseQuotes, VerseLinks) and the marks of the notes (NoteLinks), and from
 // Sefaria's data the sages' names (SageLinks), with the catalog's category ids they read (CatalogPresets, in
@@ -177,6 +178,8 @@ val syncDesktopReader by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/find/FoundLines.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/find/FindRows.kt",
             "io/github/kdroidfilter/seforimapp/features/pdf/PdfOutlineEntry.kt",
+            "io/github/kdroidfilter/seforimapp/features/pdf/PdfFind.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/find/PdfFindListing.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentator.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/SelectionBarLogic.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorGroup.kt",
@@ -464,9 +467,9 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/KleiKodeshDictionaryTest.kt",
             // The reader's copy of the words alone, the diacritics and the finds' matching, the ranges a selection's
             // highlight covers, the history's search scopes, the contents' search, the find in a whole book and its
-            // results pane's rows and search, its commentator kept from line to line, its selection's bars and the
-            // commentators a book's lines show, with Zayit's tests of their groups and of a line's connections
-            // (syncDesktopReader)
+            // results pane's rows and search, the find in a PDF book's pages, its commentator kept from line to line,
+            // its selection's bars and the commentators a book's lines show, with Zayit's tests of their groups and of
+            // a line's connections (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/core/LettersOnlyTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/DiacriticsModeTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/HebrewSearchTest.kt",
@@ -477,6 +480,7 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/BookFindMatchesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/find/FindRowsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/find/FindResultsSearchTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/pdf/PdfFindTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentatorTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/BookContentViewLogicTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorSelectionTest.kt",

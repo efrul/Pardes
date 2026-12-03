@@ -209,7 +209,7 @@ private fun PdfBookView(
     LaunchedEffect(opened, findQuery, findOpen) {
         if (!findOpen || opened == null) return@LaunchedEffect
         delay(FIND_WAIT)
-        find.run(opened, findQuery)
+        find.run(opened.pageCount, findQuery) { opened.chars(it) }
     }
     // The title bar's magnifier and Ctrl+F open the book's find, as a book's (desktop's Ctrl+F over a PDF book)
     val session = LocalTabSession.current

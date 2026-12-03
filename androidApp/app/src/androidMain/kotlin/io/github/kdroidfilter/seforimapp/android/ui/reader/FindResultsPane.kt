@@ -54,7 +54,7 @@ import kotlinx.coroutines.withContext
 // find/FoundLines.kt and find/FindRows.kt, which the build compiles as they are); the pane is drawn for touch: a tap
 // goes to a line, as desktop's click (its keys and focus have no touch counterpart), on a tablet beside the text, on a
 // phone in the pane under it. A PDF book's find, listed there too on desktop, has its own list under its bar
-// (pdf/PdfFind's PdfFindResults).
+// (pdf/PdfFindResults.kt).
 
 /**
  * The find of the book's tab ([FindState]) as a list: under each entry of the book's table of contents its lines, each
