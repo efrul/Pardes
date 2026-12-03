@@ -59,8 +59,8 @@ import java.util.WeakHashMap
 // Port of Pardes desktop's features/home/widgets/study/StudyWidget.kt (063e0e60, fa5b187d, f269a204): the user's daily
 // study plans, each with the day's part, its pace and a box to tick once it is done; a tap opens the book on the part,
 // marked through its end. The plans are kept in the user DB (desktop's core/study/StudyPlanStore.kt, built unchanged),
-// their parts reckoned by desktop's StudyParts, StudyBooks and StudyPeriods (built unchanged) and StudyPlans.kt, and edited
-// in StudyPlanEditor.kt. Touch: the row's edit button always shows (desktop's shows under the pointer), and the editor
+// their parts reckoned by desktop's StudyParts, StudyBooks, StudyPeriods and ShownPlan (built unchanged), and edited in
+// StudyPlanEditor.kt. Touch: the row's edit button always shows (desktop's shows under the pointer), and the editor
 // opens over the Home from the card itself (desktop's widgets have a window of their own, Detached).
 
 // The plan being edited from each Home, a new one with id 0: Home's state is Zayit's, so it is kept here (as desktop)

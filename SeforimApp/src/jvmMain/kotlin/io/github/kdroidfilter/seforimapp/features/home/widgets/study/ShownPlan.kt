@@ -1,8 +1,3 @@
-// Android variant of the reckoning part of Pardes desktop's SeforimApp/src/jvmMain/.../features/home/widgets/study/
-// StudyWidget.kt and StudyPlanEditor.kt, same package and names, word for word: a plan as the card shows it on a day
-// (ShownPlan, shownPlan), its book or category in this library, the lines its part opens on, a new plan, and a book's
-// or category's path. Their card and editor are Android's (android/ui/home/widgets/StudyWidget.kt, StudyPlanEditor.kt):
-// desktop draws them with Jewel and Nucleus's windows.
 package io.github.kdroidfilter.seforimapp.features.home.widgets.study
 
 import androidx.compose.runtime.Immutable
@@ -11,6 +6,10 @@ import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.Category
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import java.time.LocalDate
+
+// Pardes (request 19 of docs/DESKTOP_STAGE2.md): a study plan as its card shows it on a day, and what reckons it
+// from the library, kept apart from the card and the editor (StudyWidget.kt, StudyPlanEditor.kt), which Pardes for
+// Android cannot compile, so that it compiles this file as it is.
 
 /**
  * A plan as the card shows it on a day: its book in this library (null: not there, or a category's plan), its units and

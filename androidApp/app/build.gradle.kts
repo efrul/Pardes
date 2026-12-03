@@ -325,18 +325,17 @@ val syncDesktopSiddur by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's Home files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the daily study plans'
-// store (core/study/StudyPlanStore) and the reckoning of their parts (features/home/widgets/study: StudyParts,
-// StudyBooks, StudyPeriods), the learning split's reckoning (features/home/widgets/library/LearningSplit), Klei
-// Kodesh's data for the dictionary card (KleiKodeshDictionary, on Android's dictionaries, which
-// src/androidMain/.../android/desktop/DictionaryNames.kt gives at desktop's names, its pack a class-path resource as on
-// desktop, DesktopJavaResources), the aliyos of Shnayim Mikra ticked in the user DB (Zayit's
-// core/shnayimmikra/ShnayimMikraStore), a widget's own settings
-// (Zayit's WidgetSettings, on desktop's typed settings, syncDesktopSettings, in AppSettings, which Android gives in
-// src/androidMain/.../android/desktop), the Home's grid (Zayit's CellLayout: its cells, a widget's limits and the
-// areas a drag or a resize finds) and its arrange action (Zayit's ArrangeLayout, with Pardes's ArrangeInGroups past
-// 20 widgets), on Android's widgets, which src/androidMain/.../android/desktop/HomeWidgetGrid.kt gives at desktop's
-// names. The widgets, their cards and the study plans' editor are drawn again in
-// src/androidMain/.../android/ui/home/widgets.
+// store (core/study/StudyPlanStore) and the reckoning of their parts and of a plan as its card shows it
+// (features/home/widgets/study: StudyParts, StudyBooks, StudyPeriods, ShownPlan), the learning split's reckoning
+// (features/home/widgets/library/LearningSplit), Klei Kodesh's data for the dictionary card (KleiKodeshDictionary, on
+// Android's dictionaries, which src/androidMain/.../android/desktop/DictionaryNames.kt gives at desktop's names, its
+// pack a class-path resource as on desktop, DesktopJavaResources), the aliyos of Shnayim Mikra ticked in the user DB
+// (Zayit's core/shnayimmikra/ShnayimMikraStore), a widget's own settings (Zayit's WidgetSettings, on desktop's typed
+// settings, syncDesktopSettings, in AppSettings, which Android gives in src/androidMain/.../android/desktop), the
+// Home's grid (Zayit's CellLayout: its cells, a widget's limits and the areas a drag or a resize finds) and its arrange
+// action (Zayit's ArrangeLayout, with Pardes's ArrangeInGroups past 20 widgets), on Android's widgets, which
+// src/androidMain/.../android/desktop/HomeWidgetGrid.kt gives at desktop's names. The widgets, their cards and the
+// study plans' editor are drawn again in src/androidMain/.../android/ui/home/widgets.
 val syncDesktopHome by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -348,6 +347,7 @@ val syncDesktopHome by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyParts.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyBooks.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPeriods.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/study/ShownPlan.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/LearningSplit.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/KleiKodeshDictionary.kt",
             "io/github/kdroidfilter/seforimapp/core/shnayimmikra/ShnayimMikraStore.kt",

@@ -85,20 +85,6 @@ import java.time.LocalDate
 // the book, the depth of its table of contents studied by, where to start, how many a day, from which date, on which
 // days, and whether to start again at its end, with the day's part beneath, as the card will show it.
 
-/** The book [title] under [categoryPath] (its categories' titles, the root first). */
-private suspend fun SeforimRepository.categoryPathOf(book: Book): List<String> = pathOf(book.categoryId)
-
-/** The titles of the category [categoryId] and those above it, the root first. */
-internal suspend fun SeforimRepository.pathOf(categoryId: Long): List<String> {
-    val path = ArrayDeque<String>()
-    var category = getCategory(categoryId)
-    while (category != null) {
-        path.addFirst(category.title)
-        category = category.parentId?.let { getCategory(it) }
-    }
-    return path
-}
-
 /** The editor of [plan] (a new one with id 0) in a window of its own: saved, cancelled or deleted, then [onClose]. */
 @Composable
 internal fun StudyPlanEditor(
