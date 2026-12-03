@@ -237,8 +237,11 @@ fun TabCounter(count: Int, onClick: () -> Unit) {
     }
 }
 
-/** What a tab reads in the strip: the Home tab is "דף הבית - פרדס" there (desktop home_tab_with_app). */
-private fun stripLabel(tab: Tab): String = if (tab.destination == Destination.Home) "דף הבית - פרדס" else tab.title
+/**
+ * What a tab reads in the strip and in Ctrl+Tab's list: the Home tab is "דף הבית - פרדס" there (desktop
+ * home_tab_with_app).
+ */
+internal fun stripLabel(tab: Tab): String = if (tab.destination == Destination.Home) "דף הבית - פרדס" else tab.title
 
 /**
  * Tablet title bar, like the desktop custom title bar (MainTitleBar + TabsView + TitleBarActionsButtonsView): the tab

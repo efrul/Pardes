@@ -19,12 +19,17 @@ import io.github.kdroidfilter.seforimapp.core.presentation.window.tabKeyAction
  * [fallback] gets the key presses no view used (MainActivity.onKeyDown), as desktop's window onKeyEvent gets what the
  * focused component leaves: the front reader tab's book shortcuts, so they work when nothing has the focus, a field
  * that has it still getting its keys first (desktop 0.6.5 f96e98f3).
+ *
+ * [switcher] gets every key before them, pressed and let go: Pardes desktop's tabs' list of Ctrl+Tab, whose tab is
+ * selected when Ctrl is let go (TabSwitcher.kt).
  */
 class KeyShortcuts {
     var handler: ((KeyEvent) -> Boolean)? = null
     var fallback: ((KeyEvent) -> Boolean)? = null
+    var switcher: ((KeyEvent) -> Boolean)? = null
 
-    fun dispatch(event: KeyEvent): Boolean = event.action == KeyEvent.ACTION_DOWN && handler?.invoke(event) == true
+    fun dispatch(event: KeyEvent): Boolean =
+        switcher?.invoke(event) == true || (event.action == KeyEvent.ACTION_DOWN && handler?.invoke(event) == true)
 
     fun dispatchUnused(event: KeyEvent): Boolean = event.action == KeyEvent.ACTION_DOWN && fallback?.invoke(event) == true
 }

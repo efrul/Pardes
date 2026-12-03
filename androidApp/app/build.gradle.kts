@@ -405,13 +405,15 @@ val syncDesktopEarth by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's window files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): what a tab shortcut
-// does (TabKeyAction, which the shell's KeyShortcuts reads), two tabs side by side (TabSplits, a workspace's pair as
-// a window's, which the shell's TabHost lays out, and TabSplitShapes, its halves' widths and its two tabs joined in the
+// does (TabKeyAction, which the shell's KeyShortcuts reads) and the keys of Ctrl+Tab's list of the tabs
+// (TabSwitcherKeys, which the shell's TabSwitcher reads), two tabs side by side (TabSplits, a workspace's pair as a
+// window's, which the shell's TabHost lays out, and TabSplitShapes, its halves' widths and its two tabs joined in the
 // strip), and the parts of a window the focus keys stop at (FocusStops, which the trees' keys read: TreeKeys).
 val syncDesktopTabs by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeyAction.kt",
+            "io/github/kdroidfilter/seforimapp/core/presentation/tabs/TabSwitcherKeys.kt",
             "io/github/kdroidfilter/seforimapp/framework/desktop/TabSplits.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/tabs/TabSplitShapes.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/window/FocusStops.kt",
@@ -505,8 +507,10 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/domain/CommonSourcesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/area/AreaSourcesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/area/SearchFacetsTest.kt",
-            // Chrome's tab shortcuts, and the parts of a window the focus keys stop at (syncDesktopTabs)
+            // Chrome's tab shortcuts, Ctrl+Tab's list of the tabs, and the parts of a window the focus keys stop at
+            // (syncDesktopTabs)
             "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeysTest.kt",
+            "io/github/kdroidfilter/seforimapp/core/presentation/tabs/TabSwitcherTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/window/FocusStopsTest.kt",
             // The daily study plans' store and parts, the learning split, Klei Kodesh's dictionaries, Shnayim Mikra's
             // ticks, and Zayit's tests of the daily limudim, their schedules and the luach's data (syncDesktopHome)

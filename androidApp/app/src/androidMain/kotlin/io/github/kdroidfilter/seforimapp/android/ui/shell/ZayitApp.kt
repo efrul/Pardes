@@ -314,9 +314,15 @@ fun ZayitApp(
             toggleFullscreen = { fullscreen = !fullscreen },
         )
     }
+    // Pardes desktop's tabs' list of Ctrl+Tab: the tab marked while Ctrl stays down, selected when it is let go
+    val tabMark = remember { mutableStateOf<Int?>(null) }
     DisposableEffect(shortcuts, appVm) {
         shortcuts?.handler = { e -> handleShellShortcut(e, appVm, app.prefs, keyActions) }
-        onDispose { shortcuts?.handler = null }
+        shortcuts?.switcher = { e -> tabSwitcherKey(e, appVm, tabMark) }
+        onDispose {
+            shortcuts?.handler = null
+            shortcuts?.switcher = null
+        }
     }
 
     // Back: an overlay first; then (after the screen's own drawers and panes) back to the tab this one was opened
@@ -376,6 +382,8 @@ fun ZayitApp(
                         onNotesPage = { notesPageVisible = true },
                     )
                 }
+                // Ctrl+Tab's list, under the tablet's title bar (on a phone, under the status bar)
+                Box { TabSwitcher(state, appVm, tabMark) }
                 // Pardes desktop's split view, on a tablet: the pair shown while one of its two tabs is selected
                 val split = if (wide) appVm.shownSplit(state) else null
                 // Tablets: keep panels and rails above the taskbar / gesture area (phones pad their own bottom bars).
