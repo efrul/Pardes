@@ -141,6 +141,8 @@ Long-press a line for the line actions (copy, link, note, "סמן" colours).
 
 All are `adb shell` commands. After a size change, Android may show "Viewing full screen", so dismiss it first. The activity is recreated; check that state (open tabs, scroll position) survives. Always reset the size at the end; the next person expects a phone.
 
+On the Android 8.0 AVD (`pardes26`) the app kept its old layout after `wm size` (2026-12-03): restart it (`am force-stop`, `am start`). Its screenshots stay the emulator's 1080×2400, with a smaller tablet drawn inside them: `wm size 1200x1920; wm density 200` (a 960dp tablet, wide layout) is drawn at 0.9 with 336 px above and below, so a point (x, y) of the screenshot, in the image's own pixels, is `input tap` (x/0.9, (y−336)/0.9).
+
 ## A full "screenshot everything" pass
 
 This is the order that worked, with the screens the user expects to see. Pair each with the desktop shot (`contact-sheet.py`).

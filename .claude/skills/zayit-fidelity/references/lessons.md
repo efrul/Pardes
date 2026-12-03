@@ -11,8 +11,13 @@ tools and the code did when it was written.
 - **Only the Change map check runs on a push to a branch.** Lint and tests run in CI on a pull request to `main`.
   So run them here before every push: `.claude/skills/pardes-desktop-run/scripts/gradle.sh --continue
   :SeforimApp:jvmTest ktlintCheck :SeforimApp:detektJvmMainSourceSet :SeforimApp:detektJvmTestSourceSet` (the wrapper
-  sets the locale and keeps Zayit's private packages out; detekt below). A cold build gets through Maven Central's 429
-  with the mirror that `pardes-desktop-run`'s `setup.sh` installs.
+  sets the locale, gives `--console=plain` itself and keeps Zayit's private packages out; detekt below). A cold build
+  gets through Maven Central's 429 with the mirror that `pardes-desktop-run`'s `setup.sh` installs.
+- **One change a commit, while another waits in the tree** (a change built but not yet seen in the app): commit the
+  finished one through an index of its own, so that nothing of the other goes in: `GIT_INDEX_FILE=<tmp> git read-tree
+  HEAD`, `git update-index --cacheinfo 100644,$(git hash-object -w <file>),<file>` for each of its files (`--remove`
+  for a deleted one), `GIT_INDEX_FILE=<tmp> git commit`, then `git reset -q` so that the real index sees the new HEAD.
+  `check_change_map.py --committed` then judges the commit alone.
 - **The check needs the base commit.** In a shallow clone it fails with `git diff … exit 128`:
   `git fetch --depth=1 origin <the base's sha>` first.
 - **ktlint:**
@@ -307,6 +312,15 @@ tools and the code did when it was written.
     Android cannot compile (`PdfFindListing` in `BookFindHub.kt`) goes to a file of its own with it;
   - a body moved out of a longer one may now fit beside its signature: ktlint then wants it there (`First line of body
     expression fits on same line as function signature`), within the 140 columns.
+  - a script that gives the new file the old file's imports whose names it finds in the moved text takes a member's
+    name for an import's: the open siddur's book (`SiddurItems.kt`, 2026-12-03) was given Compose's `size`, `key` and
+    `type` and Jewel's `Text` for `stack.size`, `section.key`, its anchor's `type` and `BookItem.Text`. Read the list
+    before writing it: an import of Jewel's in a file Android compiles fails only in Android's build.
+- **A Zayit file Android compiles as it is** needs no copy for what D8 backports: `Math.ceilDiv` (Android 15) in his
+  `LimudCycles` runs on Android 8 as D8's code, and `androidApp/tools/check-shared-api.sh` dexes the shared classes as
+  the APK does, so a backported call passes and a missing one fails. A class-path resource his file reads
+  (`getResourceAsStream`, his `limud/limud.pb`) is read from the APK as on desktop once `DesktopJavaResources` puts it
+  among the variant's Java resources, which the unit tests read too (2026-12-03).
 
 ## The change map
 
