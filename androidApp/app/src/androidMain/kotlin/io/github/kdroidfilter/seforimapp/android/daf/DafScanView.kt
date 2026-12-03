@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.pdf.PdfPages
 import io.github.kdroidfilter.seforimapp.features.pdf.Pdfium
@@ -324,11 +325,11 @@ internal fun NoScan(
 }
 
 // Desktop's strings (daf_scan_*), but the hint, which names no Otzaria's scans: a phone has none Pardes can read
-internal const val DAF_SCAN = "סריקה"
-internal const val DAF_SCAN_TOOLTIP = "המסכת כפי שהיא בדפוס, בסריקה, במקום הטקסט או צורת הדף"
-private const val DAF_SCAN_MISSING = "לא נמצאה סריקה של %1\$s."
+internal const val DAF_SCAN = DesktopStrings.dafScan
+internal const val DAF_SCAN_TOOLTIP = DesktopStrings.dafScanTooltip
+private const val DAF_SCAN_MISSING = DesktopStrings.dafScanMissing
 private const val DAF_SCAN_MISSING_HINT =
     "פרדס מחפש את הסריקה בתיקייה של גמרות סרוקות שבוחרים בהגדרות › צורת הדף. בתיקייה יש קובץ PDF לכל מסכת, בשם המסכת, " +
         "שבו כל עמוד הוא עמוד של הגמרא, מ־ב. והלאה."
-private const val DAF_SCAN_CHOOSE = "בחירת תיקייה של גמרות סרוקות…"
-private const val DAF_SCAN_FAILED = "הסריקה לא נפתחה: %1\$s"
+private const val DAF_SCAN_CHOOSE = DesktopStrings.dafScanChoose
+private const val DAF_SCAN_FAILED = DesktopStrings.dafScanFailed

@@ -40,6 +40,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidget
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidgetsState
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.PanelCard
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsState
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.settings.SefariaPackHint
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolPage
@@ -309,15 +310,15 @@ private const val MAX_PLACES = 400
 private const val TRACTATES = 12
 
 // Desktop's strings (home_widget_name_sages, sefaria_sages_*, sefaria_sage_*)
-internal const val SAGES = "חכמים"
-private const val SAGES_CREDIT = "מתוך האזכורים של ספריא"
-private const val SAGES_SEARCH_HINT = "חיפוש חכם"
-private const val SAGES_NONE_FOUND = "לא נמצא חכם בשם הזה"
-private const val SAGE_TEACHERS = "רבותיו"
-private const val SAGE_STUDENTS = "תלמידיו"
-private const val SAGE_FAMILY = "משפחה"
-private const val SAGE_GROUPS = "בקבוצה"
-private const val SAGE_MENTIONED = "נזכר ב־%1\$d שורות בספרייה"
-private const val SAGE_ALL = "הכל"
-private const val SAGE_AMBIGUOUS = "ספריא לא קבעה מי מהם נזכר כאן: %1\$d אפשרויות"
-private const val SAGE_WIKI = "בוויקיפדיה"
+internal const val SAGES = DesktopStrings.homeWidgetNameSages
+private const val SAGES_CREDIT = DesktopStrings.sefariaSagesCredit
+private const val SAGES_SEARCH_HINT = DesktopStrings.sefariaSagesSearchHint
+private const val SAGES_NONE_FOUND = DesktopStrings.sefariaSagesNoneFound
+private const val SAGE_TEACHERS = DesktopStrings.sefariaSageTeachers
+private const val SAGE_STUDENTS = DesktopStrings.sefariaSageStudents
+private const val SAGE_FAMILY = DesktopStrings.sefariaSageFamily
+private const val SAGE_GROUPS = DesktopStrings.sefariaSageGroups
+private const val SAGE_MENTIONED = DesktopStrings.sefariaSageMentioned
+private const val SAGE_ALL = DesktopStrings.sefariaSageAll
+private const val SAGE_AMBIGUOUS = DesktopStrings.sefariaSageAmbiguous
+private const val SAGE_WIKI = DesktopStrings.sefariaSageWiki

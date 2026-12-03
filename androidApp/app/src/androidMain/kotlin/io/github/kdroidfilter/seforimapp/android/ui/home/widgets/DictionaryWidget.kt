@@ -61,6 +61,7 @@ import io.github.kdroidfilter.seforimapp.android.data.Dictionary
 import io.github.kdroidfilter.seforimapp.android.data.DictionaryEntry
 import io.github.kdroidfilter.seforimapp.android.data.DictionaryIndex
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
@@ -80,17 +81,17 @@ import kotlinx.coroutines.withContext
 // book from there. The tool page shows the same card full size. With Pardes desktop's dictionaries of Klei Kodesh's data,
 // and the word's synonyms and other spellings above the results and in its entry, a tap looking one up.
 
-private const val HOME_DICTIONARY_ALL = "כל המילונים"
-private const val HOME_DICTIONARY_NOT_FOUND = "המילה לא נמצאה"
-private const val HOME_DICTIONARY_LOADING = "טוען את המילונים…"
-private const val HOME_DICTIONARY_RANDOM = "מילה אקראית"
-private const val HOME_DICTIONARY_BACK = "חזרה לחיפוש"
-private const val HOME_DICTIONARY_FAILED = "חלק מהמילונים לא נטענו"
-private const val HOME_DICTIONARY_RETRY = "לנסות שוב"
-private const val HOME_DICTIONARY_OPTIONS_TITLE = "המילונים לחיפוש"
+private const val HOME_DICTIONARY_ALL = DesktopStrings.homeDictionaryAll
+private const val HOME_DICTIONARY_NOT_FOUND = DesktopStrings.homeDictionaryNotFound
+private const val HOME_DICTIONARY_LOADING = DesktopStrings.homeDictionaryLoading
+private const val HOME_DICTIONARY_RANDOM = DesktopStrings.homeDictionaryRandom
+private const val HOME_DICTIONARY_BACK = DesktopStrings.homeDictionaryBack
+private const val HOME_DICTIONARY_FAILED = DesktopStrings.homeDictionaryFailed
+private const val HOME_DICTIONARY_RETRY = DesktopStrings.homeDictionaryRetry
+private const val HOME_DICTIONARY_OPTIONS_TITLE = DesktopStrings.homeDictionaryOptionsTitle
 private const val HOME_DICTIONARY_NONE = "אין בספרייה את %1\$s"
-private const val HOME_DICTIONARY_SYNONYMS = "נרדפות:"
-private const val HOME_DICTIONARY_SPELLINGS = "כתיב אחר:"
+private const val HOME_DICTIONARY_SYNONYMS = DesktopStrings.homeDictionarySynonyms
+private const val HOME_DICTIONARY_SPELLINGS = DesktopStrings.homeDictionarySpellings
 
 internal object DictionarySettings : WidgetSettings(DictionaryWidget.id) {
     /** The dictionaries searched, ticked in the options page. */

@@ -153,7 +153,7 @@ class LibraryMoveService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "library_move"
-        private const val CHANNEL_NAME = "העברת הספרייה"
+        private const val CHANNEL_NAME = DesktopStrings.libraryMoveTitleBar
         private const val NOTIFICATION_ID = 4111
         private const val RESULT_NOTIFICATION_ID = 4112
         private const val PROGRESS_MAX = 1000
@@ -167,10 +167,10 @@ class LibraryMoveService : Service() {
 
 /** Texts of the move's screen and notification (Android only). */
 internal object MoveUiStrings {
-    const val title = "העברת הספרייה"
+    const val title = DesktopStrings.libraryMoveTitleBar
     const val movingTo = "מעביר את הספרייה אל %1\$s"
     const val finishing = "בודק את העותק החדש ומשלים את ההעברה…"
-    const val doneTitle = "הספרייה הועברה"
+    const val doneTitle = DesktopStrings.libraryMoveDone
     const val doneText = "הספרייה נמצאת כעת ב%1\$s."
     const val failedTitle = "העברת הספרייה נכשלה"
 }

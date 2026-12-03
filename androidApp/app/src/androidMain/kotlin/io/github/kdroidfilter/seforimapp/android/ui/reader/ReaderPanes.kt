@@ -840,11 +840,11 @@ private fun CommentatorsDefaultPin(pin: DefaultPin) {
 }
 
 // Desktop's strings (commentators_default_*)
-private const val COMMENTATORS_DEFAULT_SET = "קבע כברירת מחדל"
-private const val COMMENTATORS_DEFAULT_SET_HINT = "המפרשים המסומנים יוצגו בכל פתיחה של הספר הזה, וגם בשאר הספרים של %1\$s"
-private const val COMMENTATORS_DEFAULT_REPLACE = "קבע כברירת מחדל, במקום זו שקבעת"
-private const val COMMENTATORS_DEFAULT_ON = "זו ברירת המחדל שלך"
-private const val COMMENTATORS_DEFAULT_ON_HINT = "לספר הזה ולשאר הספרים של %1\$s. לחיצה מבטלת אותה, והם ייפתחו שוב עם ברירת המחדל של הספרייה"
+private const val COMMENTATORS_DEFAULT_SET = DesktopStrings.commentatorsDefaultSet
+private const val COMMENTATORS_DEFAULT_SET_HINT = DesktopStrings.commentatorsDefaultSetHint
+private const val COMMENTATORS_DEFAULT_REPLACE = DesktopStrings.commentatorsDefaultReplace
+private const val COMMENTATORS_DEFAULT_ON = DesktopStrings.commentatorsDefaultOn
+private const val COMMENTATORS_DEFAULT_ON_HINT = DesktopStrings.commentatorsDefaultOnHint
 private const val PINNED_WASH = 0.16f
 
 /** On when all of [ids] are selected, Off when none is, Indeterminate otherwise (Pardes desktop commentatorsCheckState). */

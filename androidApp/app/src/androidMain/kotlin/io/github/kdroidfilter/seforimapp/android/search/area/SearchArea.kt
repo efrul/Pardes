@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.search.readingSecondary
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
@@ -233,8 +234,8 @@ private fun pillOf(
     }
 
 // Desktop's strings (search_area_also, search_area_kind_*, search_area_topic_sources, author_books_count)
-private const val SEARCH_AREA_ALSO = "גם:"
-private const val SEARCH_AREA_KIND_BOOK = "ספר"
-private const val SEARCH_AREA_KIND_AUTHOR = "מחבר"
-private const val SEARCH_AREA_TOPIC_SOURCES = "%1\$d מקורות"
-private const val AUTHOR_BOOKS_COUNT = "%1\$d ספרים"
+private const val SEARCH_AREA_ALSO = DesktopStrings.searchAreaAlso
+private const val SEARCH_AREA_KIND_BOOK = DesktopStrings.searchAreaKindBook
+private const val SEARCH_AREA_KIND_AUTHOR = DesktopStrings.searchAreaKindAuthor
+private const val SEARCH_AREA_TOPIC_SOURCES = DesktopStrings.searchAreaTopicSources
+private const val AUTHOR_BOOKS_COUNT = DesktopStrings.authorBooksCount

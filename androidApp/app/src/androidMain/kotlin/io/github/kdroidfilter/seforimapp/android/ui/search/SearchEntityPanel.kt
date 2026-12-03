@@ -32,20 +32,21 @@ import io.github.kdroidfilter.seforimapp.android.search.AUTHOR_ERAS
 import io.github.kdroidfilter.seforimapp.android.search.authorYears
 import io.github.kdroidfilter.seforimapp.android.search.plainPersonLinks
 import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
 import io.github.kdroidfilter.seforimapp.icons.WritingHand
 
 // Desktop 0.6.10 strings.
-private const val AUTHOR_BOOKS_COUNT = "%1\$d ספרים"
-private const val SEARCH_PANEL_AUTHOR = "מחבר"
-private const val SEARCH_PANEL_PARTS = "חלקי הספר"
-private const val SEARCH_PANEL_SOURCE = "מקור ורישיון"
-private const val SEARCH_PANEL_AUTHOR_PAGE = "לדף המחבר"
-private const val LICENSE_PUBLIC_DOMAIN = "נחלת הכלל"
-private const val LICENSE_UNKNOWN = "רישיון לא ידוע"
-private const val OTZARIA_CREDIT = "התכנים שלפניכם נאספו, מוינו, סוננו ונערכו בעמל רב ובמסירות על ידי צוות פרויקט 'אוצריא' (otzaria.org)."
+private const val AUTHOR_BOOKS_COUNT = DesktopStrings.authorBooksCount
+private const val SEARCH_PANEL_AUTHOR = DesktopStrings.searchPanelAuthor
+private const val SEARCH_PANEL_PARTS = DesktopStrings.searchPanelParts
+private const val SEARCH_PANEL_SOURCE = DesktopStrings.searchPanelSource
+private const val SEARCH_PANEL_AUTHOR_PAGE = DesktopStrings.searchPanelAuthorPage
+private const val LICENSE_PUBLIC_DOMAIN = DesktopStrings.licensePublicDomain
+private const val LICENSE_UNKNOWN = DesktopStrings.licenseUnknown
+private const val OTZARIA_CREDIT = DesktopStrings.otzariaCredit
 private const val OTZARIA_URL = "https://otzaria.org"
 
 /**

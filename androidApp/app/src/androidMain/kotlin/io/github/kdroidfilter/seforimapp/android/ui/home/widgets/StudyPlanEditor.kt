@@ -70,6 +70,7 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.JewishCalendar
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.search.BookSuggestionDto
 import io.github.kdroidfilter.seforimapp.android.ui.search.CATEGORY_BASE_BOOKS_ONLY
 import io.github.kdroidfilter.seforimapp.android.ui.search.CatBookRow
@@ -670,7 +671,7 @@ private suspend fun pickSource(
 }
 
 // Desktop's string (scope_base_books_label)
-private const val BASE_BOOKS_LABEL = "%1\$s (ספרי יסוד)"
+private const val BASE_BOOKS_LABEL = DesktopStrings.scopeBaseBooksLabel
 
 /** The day's part as the card will show it (its period's, for a part of [periodDays] days), and how it is reckoned. */
 @Composable

@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.home.widgets.COMPACT_GRID_WIDTH
@@ -99,13 +100,13 @@ private val GALLERY_PITCH = CellPitch(MAX_GRID_WIDTH)
 /** Room the gallery panel takes at most at the bottom of the Home (desktop's), for the page to scroll its last widgets above it. */
 val WIDGET_GALLERY_HEIGHT = 320.dp
 
-private const val HOME_WIDGETS_DONE = "סיום"
-private const val HOME_WIDGETS_ADD = "הוספה"
-private const val HOME_WIDGETS_GALLERY_TITLE = "ווידג'טים"
-private const val HOME_WIDGETS_ALL_PLACED = "כל הווידג'טים כבר בדף"
-private const val HOME_WIDGETS_ARRANGE = "סידור חכם"
-private const val HOME_WIDGETS_RESET = "שחזור ברירת המחדל"
-private const val HOME_WIDGETS_UNDO = "ביטול"
+private const val HOME_WIDGETS_DONE = DesktopStrings.homeWidgetsDone
+private const val HOME_WIDGETS_ADD = DesktopStrings.homeWidgetsAdd
+private const val HOME_WIDGETS_GALLERY_TITLE = DesktopStrings.homeWidgetsGalleryTitle
+private const val HOME_WIDGETS_ALL_PLACED = DesktopStrings.homeWidgetsAllPlaced
+private const val HOME_WIDGETS_ARRANGE = DesktopStrings.homeWidgetsArrange
+private const val HOME_WIDGETS_RESET = DesktopStrings.homeWidgetsReset
+private const val HOME_WIDGETS_UNDO = DesktopStrings.homeWidgetsUndo
 
 // Desktop's home_widgets_gallery_hint, told for a finger: a tap adds, a long press drags, the handles resize
 private const val GALLERY_HINT_GRID = "לחצו על ווידג'ט כדי להוסיף אותו · לחיצה ארוכה וגרירה מזיזה ווידג'ט בדף · לחצו עליו ומשכו את הידיות כדי לשנות את גודלו"

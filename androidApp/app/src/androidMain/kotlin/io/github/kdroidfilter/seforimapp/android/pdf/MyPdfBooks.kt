@@ -5,6 +5,7 @@
 // (OpenDocumentTree, its permission kept). Its strings are desktop's.
 package io.github.kdroidfilter.seforimapp.features.pdf
 
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.Category
 
@@ -36,5 +37,5 @@ internal fun myBooksRows(
 ): List<Book> = listOf(Book(id = MY_BOOKS_ADD, categoryId = MY_BOOKS_CATEGORY, sourceId = 0, title = add)) + library.books
 
 // Desktop's strings (my_pdf_books, my_pdf_books_add)
-internal const val MY_PDF_BOOKS = "הספרים שלי"
-internal const val MY_PDF_BOOKS_ADD = "הוספת תיקייה…"
+internal const val MY_PDF_BOOKS = DesktopStrings.myPdfBooks
+internal const val MY_PDF_BOOKS_ADD = DesktopStrings.myPdfBooksAdd

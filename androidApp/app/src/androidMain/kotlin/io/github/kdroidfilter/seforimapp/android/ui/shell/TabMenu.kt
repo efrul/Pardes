@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 
 /** One entry of a tab's menu. */
@@ -90,9 +91,9 @@ private fun splitMenuItem(appVm: AppViewModel, tabId: String): TabMenuItem {
 }
 
 // Desktop's strings (tab_split_beside, tab_split_new, tab_split_end)
-private const val TAB_SPLIT_BESIDE = "הצגה לצד הלשונית הנוכחית"
-private const val TAB_SPLIT_NEW = "פיצול עם לשונית חדשה"
-private const val TAB_SPLIT_END = "סיום התצוגה המפוצלת"
+private const val TAB_SPLIT_BESIDE = DesktopStrings.tabSplitBeside
+private const val TAB_SPLIT_NEW = DesktopStrings.tabSplitNew
+private const val TAB_SPLIT_END = DesktopStrings.tabSplitEnd
 
 fun copyLink(context: Context, link: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

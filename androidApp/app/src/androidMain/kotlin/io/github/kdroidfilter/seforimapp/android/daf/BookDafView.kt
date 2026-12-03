@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorSelection
 import io.github.kdroidfilter.seforimapp.android.ui.components.InfoBanner
@@ -854,4 +855,4 @@ private const val TAG = "BookDaf"
 // Desktop's strings (book_daf_no_commentators, book_daf_continued)
 private const val BOOK_DAF_NO_COMMENTATORS =
     "לא נבחרו מפרשים לעמודים של הספר הזה. פתחו את רשימת המפרשים, בכפתור שבפינת העמודים, וסמנו בה את המפרשים שיוצגו עם הטקסט."
-private const val BOOK_DAF_CONTINUED = "%1\$s · המשך המפרשים"
+private const val BOOK_DAF_CONTINUED = DesktopStrings.bookDafContinued

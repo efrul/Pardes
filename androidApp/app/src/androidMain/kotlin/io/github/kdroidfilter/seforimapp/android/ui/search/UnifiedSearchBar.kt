@@ -141,6 +141,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import io.github.kdroidfilter.seforim.tabs.SearchScope
 import io.github.kdroidfilter.seforimapp.android.R
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.findActivity
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalTabSession
@@ -169,30 +170,30 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 // Desktop 0.6.10 strings (composeResources/values/strings.xml).
-private const val SEARCH_TEXT_ROW = "חיפוש במאגר: %1\$s"
-private const val SEARCH_TEXT_ROW_IN_BOOK = "חיפוש בתוך %2\$s: %1\$s"
-private const val SEARCH_TEXT_ROW_IN_AUTHOR = "חיפוש בספרי %2\$s: %1\$s"
-private const val SEARCH_TEXT_ROW_IN_CATEGORY = "חיפוש בכל ספרי %2\$s: %1\$s"
+private const val SEARCH_TEXT_ROW = DesktopStrings.searchTextRow
+private const val SEARCH_TEXT_ROW_IN_BOOK = DesktopStrings.searchTextRowInBook
+private const val SEARCH_TEXT_ROW_IN_AUTHOR = DesktopStrings.searchTextRowInAuthor
+private const val SEARCH_TEXT_ROW_IN_CATEGORY = DesktopStrings.searchTextRowInCategory
 // Pardes desktop: books and categories picked, one at least in its base books alone (its chip says so)
-private const val SEARCH_TEXT_ROW_IN_SCOPE = "חיפוש ב%2\$s: %1\$s"
+private const val SEARCH_TEXT_ROW_IN_SCOPE = DesktopStrings.searchTextRowInScope
 // Pardes desktop: a category in its base books alone (the texts without their commentaries), its suggestion and its chip
-internal const val CATEGORY_BASE_BOOKS_ONLY = "ספרי יסוד בלבד"
-private const val SCOPE_BASE_BOOKS_LABEL = "%1\$s (ספרי יסוד)"
-private const val SEARCH_IN_BOOK_PLACEHOLDER = "מה לחפש בספר זה? פרק, סימן או כל מילה"
-private const val ROW_ACTION_OPEN = "פתיחה"
-private const val ROW_ACTION_SEARCH_INSIDE = "חיפוש בתוך"
-private const val ROW_ACTION_SEARCH_CATEGORY = "חיפוש בקטגוריה"
-private const val ROW_ACTION_ADD_TO_SEARCH = "הוספה לחיפוש"
-private const val ROW_ACTION_SEARCH = "חיפוש"
-private const val ROW_ACTION_SEARCH_BASE = "בספרי יסוד"
-private const val ROW_ACTION_SEARCH_ALL = "בכל הספרים"
-private const val AUTOCOMPLETE_NO_RESULTS = "לא נמצאו תוצאות"
-private const val AUTOCOMPLETE_LOADING = "טוען…"
-private const val AUTHOR_BOOKS_COUNT = "%1\$d ספרים"
-private const val AUTHOR_OF_BOOK = "מחבר %1\$s"
-private const val SEARCH_CLEAR = "ניקוי"
-private const val SEARCH_ICON_DESCRIPTION = "חיפוש"
-private const val REMOVE_SELECTED_BOOK = "הסר ספר שנבחר"
+internal const val CATEGORY_BASE_BOOKS_ONLY = DesktopStrings.categoryBaseBooksOnly
+private const val SCOPE_BASE_BOOKS_LABEL = DesktopStrings.scopeBaseBooksLabel
+private const val SEARCH_IN_BOOK_PLACEHOLDER = DesktopStrings.searchInBookPlaceholder
+private const val ROW_ACTION_OPEN = DesktopStrings.rowActionOpen
+private const val ROW_ACTION_SEARCH_INSIDE = DesktopStrings.rowActionSearchInside
+private const val ROW_ACTION_SEARCH_CATEGORY = DesktopStrings.rowActionSearchCategory
+private const val ROW_ACTION_ADD_TO_SEARCH = DesktopStrings.rowActionAddToSearch
+private const val ROW_ACTION_SEARCH = DesktopStrings.rowActionSearch
+private const val ROW_ACTION_SEARCH_BASE = DesktopStrings.rowActionSearchBase
+private const val ROW_ACTION_SEARCH_ALL = DesktopStrings.rowActionSearchAll
+private const val AUTOCOMPLETE_NO_RESULTS = DesktopStrings.autocompleteNoResults
+private const val AUTOCOMPLETE_LOADING = DesktopStrings.autocompleteLoading
+private const val AUTHOR_BOOKS_COUNT = DesktopStrings.authorBooksCount
+private const val AUTHOR_OF_BOOK = DesktopStrings.authorOfBook
+private const val SEARCH_CLEAR = DesktopStrings.searchClear
+private const val SEARCH_ICON_DESCRIPTION = DesktopStrings.searchIconDescription
+private const val REMOVE_SELECTED_BOOK = DesktopStrings.removeSelectedBook
 internal const val BREADCRUMB_SEPARATOR = " > "
 
 private val REFERENCE_HINTS = listOf(

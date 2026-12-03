@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafStyle
@@ -197,33 +198,33 @@ private fun nearest(
 internal fun sizeLabel(size: Float): String = if (size % 1f == 0f) size.toInt().toString() else size.toString()
 
 // Desktop's strings (settings_book_daf*, book_daf_style_*)
-private const val BOOK_DAF_SETTING = "צורת דף לכל הספרים (ניסיוני)"
+private const val BOOK_DAF_SETTING = DesktopStrings.settingsBookDaf
 private const val BOOK_DAF_SETTING_DESCRIPTION =
     "ספר שיש לו מפרשים מוצג בעמודים, כספר מודפס: הטקסט בראש העמוד, התרגום לצדו, וכל מפרש שנבחר ברשימת המפרשים של העמודים " +
         "ברצועה משלו תחתיו. הכפתור „צורת הדף” שלצד הטקסט מופיע אז בכל ספר כזה. התכונה בניסוי, ועוד תשתנה."
-private const val BOOK_DAF_STYLE_LAYOUT = "סגנון העמוד"
-private const val BOOK_DAF_STYLE_LAYOUT_BANDS = "רצועות, כמקראות גדולות"
-private const val BOOK_DAF_STYLE_LAYOUT_AROUND = "סביב הטקסט, כדף הגמרא"
-private const val BOOK_DAF_STYLE_TEXT_SIZE = "גודל האות של הטקסט"
-private const val BOOK_DAF_STYLE_COMMENTARY_SIZE = "גודל האות של המפרשים"
-private const val BOOK_DAF_STYLE_COLUMNS = "טורים לכל מפרש, בעמוד לגובה"
-private const val BOOK_DAF_STYLE_WIDE_COLUMNS = "טורים לכל מפרש, בעמוד לרוחב"
-private const val BOOK_DAF_STYLE_TOGETHER = "הטקסט ממתין למפרשים שלו"
+private const val BOOK_DAF_STYLE_LAYOUT = DesktopStrings.bookDafStyleLayout
+private const val BOOK_DAF_STYLE_LAYOUT_BANDS = DesktopStrings.bookDafStyleLayoutBands
+private const val BOOK_DAF_STYLE_LAYOUT_AROUND = DesktopStrings.bookDafStyleLayoutAround
+private const val BOOK_DAF_STYLE_TEXT_SIZE = DesktopStrings.bookDafStyleTextSize
+private const val BOOK_DAF_STYLE_COMMENTARY_SIZE = DesktopStrings.bookDafStyleCommentarySize
+private const val BOOK_DAF_STYLE_COLUMNS = DesktopStrings.bookDafStyleColumns
+private const val BOOK_DAF_STYLE_WIDE_COLUMNS = DesktopStrings.bookDafStyleWideColumns
+private const val BOOK_DAF_STYLE_TOGETHER = DesktopStrings.bookDafStyleTogether
 private const val BOOK_DAF_STYLE_TOGETHER_HINT =
     "שורה חדשה של הטקסט נכנסת לעמוד רק כשהפירושים על מה שלפניה נגמרים בו. פירוש ארוך ממשיך בעמודים משלו, ופסקה ארוכה נחתכת " +
         "בין עמודים במקום שבו הפירושים עליה נגמרים. בלי הסימון, כל עמוד מקבל שורה חדשה והפירוש הארוך מפגר אחריה."
-private const val BOOK_DAF_STYLE_SIDE = "התרגום לצד הטקסט"
-private const val BOOK_DAF_STYLE_SIDE_NONE = "בלי תרגום"
-private const val BOOK_DAF_STYLE_SIDE_NARROW = "טור צר"
-private const val BOOK_DAF_STYLE_SIDE_REGULAR = "טור רגיל"
-private const val BOOK_DAF_STYLE_SIDE_WIDE = "טור רחב"
-private const val BOOK_DAF_STYLE_ASPECT = "צורת העמוד"
-private const val BOOK_DAF_STYLE_ASPECT_WIDE = "רחב"
-private const val BOOK_DAF_STYLE_ASPECT_BOOK = "כעמוד של ספר"
-private const val BOOK_DAF_STYLE_ASPECT_TALL = "גבוה"
-private const val BOOK_DAF_STYLE_RUN_ON = "שורות הטקסט ברצף אחד"
-private const val BOOK_DAF_STYLE_RUN_ON_TANAKH = "בתנ״ך בלבד"
-private const val BOOK_DAF_STYLE_RUN_ON_ALWAYS = "בכל ספר"
-private const val BOOK_DAF_STYLE_RUN_ON_NEVER = "כל שורה בפיסקה משלה"
-private const val BOOK_DAF_STYLE_SQUARE = "המפרשים באות מרובעת, ולא בכתב רש״י"
-private const val BOOK_DAF_STYLE_RESET = "חזרה לברירת המחדל"
+private const val BOOK_DAF_STYLE_SIDE = DesktopStrings.bookDafStyleSide
+private const val BOOK_DAF_STYLE_SIDE_NONE = DesktopStrings.bookDafStyleSideNone
+private const val BOOK_DAF_STYLE_SIDE_NARROW = DesktopStrings.bookDafStyleSideNarrow
+private const val BOOK_DAF_STYLE_SIDE_REGULAR = DesktopStrings.bookDafStyleSideRegular
+private const val BOOK_DAF_STYLE_SIDE_WIDE = DesktopStrings.bookDafStyleSideWide
+private const val BOOK_DAF_STYLE_ASPECT = DesktopStrings.bookDafStyleAspect
+private const val BOOK_DAF_STYLE_ASPECT_WIDE = DesktopStrings.bookDafStyleAspectWide
+private const val BOOK_DAF_STYLE_ASPECT_BOOK = DesktopStrings.bookDafStyleAspectBook
+private const val BOOK_DAF_STYLE_ASPECT_TALL = DesktopStrings.bookDafStyleAspectTall
+private const val BOOK_DAF_STYLE_RUN_ON = DesktopStrings.bookDafStyleRunOn
+private const val BOOK_DAF_STYLE_RUN_ON_TANAKH = DesktopStrings.bookDafStyleRunOnTanakh
+private const val BOOK_DAF_STYLE_RUN_ON_ALWAYS = DesktopStrings.bookDafStyleRunOnAlways
+private const val BOOK_DAF_STYLE_RUN_ON_NEVER = DesktopStrings.bookDafStyleRunOnNever
+private const val BOOK_DAF_STYLE_SQUARE = DesktopStrings.bookDafStyleSquare
+private const val BOOK_DAF_STYLE_RESET = DesktopStrings.bookDafStyleReset

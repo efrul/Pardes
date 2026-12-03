@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.settings.BookDafStyleFields
 import io.github.kdroidfilter.seforimapp.android.ui.settings.CheckRow
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
@@ -95,5 +96,5 @@ private fun AdjustFields(book: Book) {
 }
 
 // Desktop's strings (book_daf_adjust, book_daf_own_style)
-private const val BOOK_DAF_ADJUST = "התאמת העמוד: סגנון העמוד, גודל האותיות, הטורים, התרגום וצורת העמוד, לכל הספרים או לספר הזה"
-private const val BOOK_DAF_OWN_STYLE = "סגנון משלו לספר „%1\$s”"
+private const val BOOK_DAF_ADJUST = DesktopStrings.bookDafAdjustTooltip
+private const val BOOK_DAF_OWN_STYLE = DesktopStrings.bookDafOwnStyle

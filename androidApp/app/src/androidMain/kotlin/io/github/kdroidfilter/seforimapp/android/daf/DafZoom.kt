@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafSettings
 import io.github.kdroidfilter.seforimapp.icons.PageFitTwoThirds
@@ -162,11 +163,11 @@ internal const val ZOOM_LEVEL_SLACK = 0.005f
 private const val TEXT_SIZE_STEP = 2f
 
 // Desktop's strings (page_spreads*, page_fit*)
-internal const val PAGE_SPREADS = "שני עמודים"
-internal const val PAGE_SPREADS_TOOLTIP = "שני עמודים זה לצד זה, כספר פתוח: עמוד ב מימין ועמוד א משמאל"
-private const val PAGE_FIT = "עמוד שלם"
-private const val PAGE_FIT_TOOLTIP = "עמוד שלם בגובה החלונית"
-private const val PAGE_FIT_TWO_THIRDS = "שני שלישים"
-private const val PAGE_FIT_TWO_THIRDS_TOOLTIP = "שני שלישים מהעמוד בגובה החלונית"
-private const val PAGE_FIT_WIDTH = "רוחב החלונית"
-private const val PAGE_FIT_WIDTH_TOOLTIP = "הדפים ברוחב החלונית"
+internal const val PAGE_SPREADS = DesktopStrings.pageSpreads
+internal const val PAGE_SPREADS_TOOLTIP = DesktopStrings.pageSpreadsTooltip
+private const val PAGE_FIT = DesktopStrings.pageFit
+private const val PAGE_FIT_TOOLTIP = DesktopStrings.pageFitTooltip
+private const val PAGE_FIT_TWO_THIRDS = DesktopStrings.pageFitTwoThirds
+private const val PAGE_FIT_TWO_THIRDS_TOOLTIP = DesktopStrings.pageFitTwoThirdsTooltip
+private const val PAGE_FIT_WIDTH = DesktopStrings.pageFitWidth
+private const val PAGE_FIT_WIDTH_TOOLTIP = DesktopStrings.pageFitWidthTooltip

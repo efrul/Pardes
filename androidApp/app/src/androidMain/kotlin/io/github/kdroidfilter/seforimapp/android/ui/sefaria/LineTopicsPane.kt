@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.settings.SefariaPackHint
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
@@ -147,9 +148,9 @@ private const val DESCRIPTION_LINES = 4
 
 // Desktop's strings (sefaria_topics_pane, sefaria_topics_tooltip, sefaria_topics_select_line, sefaria_topics_empty_line,
 // sefaria_topics_line_count, sefaria_topic_open)
-internal const val TOPICS_PANE = "נושאים"
-internal const val TOPICS_TOOLTIP = "הצג את הנושאים של שורה זו, מספריא"
-private const val TOPICS_SELECT_LINE = "בחר שורה כדי לראות את הנושאים שלה"
-private const val TOPICS_EMPTY_LINE = "אין נושאים לשורה זו"
-private const val TOPICS_LINE_COUNT = "%1\$s · %2\$d נושאים"
-private const val TOPIC_OPEN = "לדף הנושא · %1\$d מקורות ›"
+internal const val TOPICS_PANE = DesktopStrings.sefariaTopicsPane
+internal const val TOPICS_TOOLTIP = DesktopStrings.sefariaTopicsTooltip
+private const val TOPICS_SELECT_LINE = DesktopStrings.sefariaTopicsSelectLine
+private const val TOPICS_EMPTY_LINE = DesktopStrings.sefariaTopicsEmptyLine
+private const val TOPICS_LINE_COUNT = DesktopStrings.sefariaTopicsLineCount
+private const val TOPIC_OPEN = DesktopStrings.sefariaTopicOpen

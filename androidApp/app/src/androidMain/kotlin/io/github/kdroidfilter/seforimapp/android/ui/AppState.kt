@@ -15,6 +15,7 @@ import io.github.kdroidfilter.seforim.tabs.SearchScope
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.SavedSession
 import io.github.kdroidfilter.seforimapp.android.data.SessionStore
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.shell.WorkspaceLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.toShareLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.workspaceShareLink
@@ -196,7 +197,7 @@ data class AppUiState(
     val activeWorkspace: Workspace? get() = workspaces.firstOrNull { it.id == activeWorkspaceId }
 
     companion object {
-        const val HOME_TITLE = "דף הבית"
+        const val HOME_TITLE = DesktopStrings.home
     }
 }
 

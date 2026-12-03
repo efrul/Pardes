@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.reader.FIND_RESULTS_PANE
 import io.github.kdroidfilter.seforimapp.android.ui.reader.FindBar
 import io.github.kdroidfilter.seforimapp.android.ui.reader.FindState
@@ -581,12 +582,12 @@ private const val REVEAL_THIRD = 3
 private val SIDE_PANE_WIDTH = 300.dp
 
 // Desktop's strings (pdf_book_*); the reader's own for the contents, the find and the menu
-internal const val PDF_BOOK_PAGE_OF = "עמוד %1\$d מתוך %2\$d"
-private const val PDF_BOOK_MISSING = "הקובץ לא נמצא: %1\$s"
-private const val PDF_BOOK_FAILED = "הקובץ לא נפתח: %1\$s"
-private const val PDF_BOOK_REMOVED = "הספר הוסר מהספרים שלי."
-private const val PDF_BOOK_ZOOM_IN = "הגדלה"
-private const val PDF_BOOK_ZOOM_OUT = "הקטנה"
-private const val PDF_CONTENTS = "תוכן עניינים"
-private const val PDF_FIND = "חפש בתוך העמוד"
+internal const val PDF_BOOK_PAGE_OF = DesktopStrings.pdfBookPageOf
+private const val PDF_BOOK_MISSING = DesktopStrings.pdfBookMissing
+private const val PDF_BOOK_FAILED = DesktopStrings.pdfBookFailed
+private const val PDF_BOOK_REMOVED = DesktopStrings.pdfBookRemoved
+private const val PDF_BOOK_ZOOM_IN = DesktopStrings.pdfBookZoomIn
+private const val PDF_BOOK_ZOOM_OUT = DesktopStrings.pdfBookZoomOut
+private const val PDF_CONTENTS = DesktopStrings.tableOfContents
+private const val PDF_FIND = DesktopStrings.searchInPageTooltip
 private const val PDF_MORE = "אפשרויות נוספות"

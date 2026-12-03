@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaultState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorSelection
@@ -142,4 +143,4 @@ internal fun BookDafChooser(
 private const val TAG = "BookDaf"
 
 // Desktop's string (book_daf_chooser)
-internal const val BOOK_DAF_CHOOSER = "המפרשים בעמודים"
+internal const val BOOK_DAF_CHOOSER = DesktopStrings.bookDafChooser

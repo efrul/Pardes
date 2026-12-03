@@ -69,6 +69,7 @@ import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.JewishCalendar
 import io.github.kdroidfilter.seforimapp.android.data.hebrewDateOf
 import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HOME_GRID_COLUMNS
@@ -92,7 +93,7 @@ import kotlin.math.sqrt
 internal val PLAY_SPEEDS = listOf(0.25f, 0.5f, 1f, 2f, 6f, 15f, 30f)
 private const val PLAY_DAYS_PER_SECOND = 6f
 
-private const val HOME_SOLAR_SYSTEM_TITLE = "מעגל השנה"
+private const val HOME_SOLAR_SYSTEM_TITLE = DesktopStrings.homeSolarSystemTitle
 
 /** The solar system widget's settings, under desktop's keys (the full window's card frames have no use here). */
 internal object SolarSystemSettings : WidgetSettings(SolarSystemWidget.id) {

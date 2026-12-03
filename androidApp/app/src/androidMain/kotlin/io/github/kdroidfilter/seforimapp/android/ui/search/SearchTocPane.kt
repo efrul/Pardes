@@ -36,11 +36,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
 
 /** Desktop string table_of_contents (the pane's title). */
-internal const val TABLE_OF_CONTENTS = "תוכן עניינים"
+internal const val TABLE_OF_CONTENTS = DesktopStrings.tableOfContents
 
 private class VisibleEntry(val entry: TocEntry, val depth: Int, val hasChildren: Boolean)
 

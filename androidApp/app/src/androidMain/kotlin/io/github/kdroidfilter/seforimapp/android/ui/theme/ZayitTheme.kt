@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.R
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
 
 /** Accent colours offered by the desktop app (core/presentation/theme/AccentColor.kt). */
@@ -294,7 +295,7 @@ fun fontChoiceOf(
 ): FontChoice = if (code != null && UserFonts.isUserCode(code)) UserFontChoice(code, default) else ZayitFont.fromCode(code, default)
 
 // Desktop's string (settings_user_font_missing)
-private const val USER_FONT_MISSING = "%1\$s (חסר)"
+private const val USER_FONT_MISSING = DesktopStrings.settingsUserFontMissing
 
 private val Italic = FontStyle.Italic
 

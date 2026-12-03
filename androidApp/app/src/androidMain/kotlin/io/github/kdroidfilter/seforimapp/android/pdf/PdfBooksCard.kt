@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.settings.LinkText
 import io.github.kdroidfilter.seforimapp.android.ui.settings.SettingsCard
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
@@ -81,8 +82,8 @@ private fun FolderRow(
 private const val PDF_FOLDERS_DESCRIPTION =
     "תיקיות של קובצי PDF. פרדס קורא את הספרים מהתיקייה עצמה, בלי להעתיק אותם. כל תת־תיקייה היא קטגוריה בעץ הספרים, " +
         "תחת ״הספרים שלי״, ושם הספר הוא שם הקובץ."
-private const val PDF_FOLDERS_NONE = "עוד לא נוספו תיקיות."
-private const val PDF_FOLDERS_BOOKS = "ספרים: %1\$d"
-private const val PDF_FOLDERS_MISSING = "התיקייה לא נמצאה"
-private const val PDF_FOLDERS_REMOVE = "הסרה"
-private const val PDF_FOLDERS_RESCAN = "סריקה מחדש"
+private const val PDF_FOLDERS_NONE = DesktopStrings.pdfFoldersNone
+private const val PDF_FOLDERS_BOOKS = DesktopStrings.pdfFoldersBooks
+private const val PDF_FOLDERS_MISSING = DesktopStrings.pdfFoldersMissing
+private const val PDF_FOLDERS_REMOVE = DesktopStrings.pdfFoldersRemove
+private const val PDF_FOLDERS_RESCAN = DesktopStrings.pdfFoldersRescan

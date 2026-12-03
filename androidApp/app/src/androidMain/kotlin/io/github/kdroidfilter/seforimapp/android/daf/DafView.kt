@@ -113,6 +113,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.DictionaryLookup
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.reader.Eraser
 import io.github.kdroidfilter.seforimapp.android.ui.reader.Highlighter
 import io.github.kdroidfilter.seforimapp.android.ui.reader.SelectionAction
@@ -1231,27 +1232,27 @@ private const val PERCENT = 100
 
 // Desktop's strings (daf_view, daf_view_tooltip, daf_missing*, daf_download*, daf_import*, daf_update*, daf_amud_missing);
 // the copy's and the bar's are Android's
-internal const val DAF_VIEW = "צורת הדף"
-internal const val DAF_VIEW_TOOLTIP = "צורת הדף: הגמרא, רש״י ותוספות כפי שנדפסו בש״ס וילנא, שורה בשורה"
-private const val DAF_AMUD_MISSING = "עמוד זה עוד חסר בצורת הדף"
-private const val DAF_MISSING = "צורת הדף של מסכת %1\$s עוד לא הוכנה"
-private const val DAF_MISSING_HINT = "קובץ צורת הדף של מסכת נטען מהתיקייה %1\$s שליד הספרייה. אפשר לייבא אותו לשם מכאן."
-private const val DAF_DOWNLOAD = "הורדת צורת הדף של מסכת %1\$s (%2\$s)"
-private const val DAF_DOWNLOAD_CHECKING = "בודק אם יש קובץ להורדה…"
+internal const val DAF_VIEW = DesktopStrings.dafView
+internal const val DAF_VIEW_TOOLTIP = DesktopStrings.dafViewTooltip
+private const val DAF_AMUD_MISSING = DesktopStrings.dafAmudMissing
+private const val DAF_MISSING = DesktopStrings.dafMissing
+private const val DAF_MISSING_HINT = DesktopStrings.dafMissingHint
+private const val DAF_DOWNLOAD = DesktopStrings.dafDownload
+private const val DAF_DOWNLOAD_CHECKING = DesktopStrings.dafDownloadChecking
 private const val DAF_DOWNLOAD_PROGRESS = "מוריד את צורת הדף של מסכת %1\$s… %2\$d%%"
-private const val DAF_DOWNLOAD_NONE = "למסכת %1\$s עוד אין קובץ להורדה."
-private const val DAF_DOWNLOAD_FAILED = "ההורדה נכשלה: %1\$s"
-private const val DAF_DOWNLOAD_RETRY = "ניסיון נוסף"
+private const val DAF_DOWNLOAD_NONE = DesktopStrings.dafDownloadNone
+private const val DAF_DOWNLOAD_FAILED = DesktopStrings.dafDownloadFailed
+private const val DAF_DOWNLOAD_RETRY = DesktopStrings.dafDownloadRetry
 private const val DAF_CANCEL = "ביטול"
-private const val DAF_IMPORT = "ייבוא קובץ צורת הדף…"
-private const val DAF_IMPORT_NOT_LAYOUT = "הקובץ שנבחר אינו קובץ צורת הדף"
-private const val DAF_IMPORT_OTHER_TRACTATE = "הקובץ יובא, אבל הוא של מסכת %1\$s"
-private const val DAF_IMPORT_FAILED = "ייבוא הקובץ נכשל: %1\$s"
-private const val DAF_UPDATE_AVAILABLE = "לצורת הדף של המסכת יש גרסה %1\$d"
-private const val DAF_UPDATE_NOW = "עדכון"
+private const val DAF_IMPORT = DesktopStrings.dafImport
+private const val DAF_IMPORT_NOT_LAYOUT = DesktopStrings.dafImportNotLayout
+private const val DAF_IMPORT_OTHER_TRACTATE = DesktopStrings.dafImportOtherTractate
+private const val DAF_IMPORT_FAILED = DesktopStrings.dafImportFailed
+private const val DAF_UPDATE_AVAILABLE = DesktopStrings.dafUpdateAvailable
+private const val DAF_UPDATE_NOW = DesktopStrings.dafUpdateNow
 private const val DAF_COPY = "העתק"
 private const val DAF_SELECTION_CLOSE = "סגור"
-private const val DAF_HIGHLIGHT = "סמן"
+private const val DAF_HIGHLIGHT = DesktopStrings.contextMenuHighlight
 private const val DAF_HIGHLIGHT_CLEAR = "הסר סימון"
 
 // Desktop's strings (daf_review_*, daf_marks), but the menu's button: desktop's are items of its text menu
@@ -1278,13 +1279,13 @@ private val MAX_SWATCH = 40.dp
 
 // The narrowest view the bar shows its note's button in: its five buttons, about 250dp
 private val NOTE_IN_BAR_WIDTH = 280.dp
-private const val DAF_REVIEW_LAYOUT = "הקטע מעומד לא נכון"
-private const val DAF_REVIEW_WORDS = "יש טעות במילים"
-private const val DAF_REVIEW_RIGHT = "הקטע תקין"
-private const val DAF_REVIEW_CLEAR = "ביטול הסימון של השורה"
+private const val DAF_REVIEW_LAYOUT = DesktopStrings.dafReviewLayout
+private const val DAF_REVIEW_WORDS = DesktopStrings.dafReviewWords
+private const val DAF_REVIEW_RIGHT = DesktopStrings.dafReviewRight
+private const val DAF_REVIEW_CLEAR = DesktopStrings.dafReviewClear
 
 // The review's three reasons, in desktop's menu's order, with their labels
 private val REVIEW_REASONS =
     listOf(DafReason.LAYOUT to DAF_REVIEW_LAYOUT, DafReason.WORDS to DAF_REVIEW_WORDS, DafReason.RIGHT to DAF_REVIEW_RIGHT)
-internal const val DAF_MARKS = "סימונים"
-internal const val DAF_MARKS_TOOLTIP = "סימוני הדף: שורות שההתאמה שלהן לדפוס אינה ודאית מוצגות בהיר, והקטעים שדיווחת עליהם צבועים"
+internal const val DAF_MARKS = DesktopStrings.dafMarks
+internal const val DAF_MARKS_TOOLTIP = DesktopStrings.dafMarksTooltip

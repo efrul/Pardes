@@ -55,6 +55,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidget
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidgetsState
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.PanelCard
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsState
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.settings.SefariaPackHint
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolPage
@@ -462,17 +463,17 @@ private const val PER_BOOK = 3
 private const val INDENT = 16
 
 // Desktop's strings (home_widget_name_topics, sefaria_topics_*, sefaria_topic_*)
-internal const val TOPICS = "נושאים"
-private const val TOPICS_SEARCH_HINT = "חיפוש נושא"
-private const val TOPICS_NONE_FOUND = "לא נמצא נושא בשם הזה"
-private const val TOPICS_TREE = "עץ"
-private const val TOPICS_INDEX = "א–ת"
-private const val TOPICS_INDEX_COUNT = "%1\$d נושאים באות %2\$s"
-private const val TOPIC_SOURCES_IN_BOOKS = "%1\$d מקורות ב־%2\$d ספרים"
-private const val TOPIC_MORE = "עוד %1\$d"
-private const val TOPIC_SHOWN_UNDER = "בעץ הנושאים"
-private const val TOPIC_BROADER = "כללי יותר"
-private const val TOPIC_NARROWER = "פרטי יותר"
-private const val TOPIC_TIME = "סמוכים בזמן"
-private const val TOPIC_DEPENDENTS = "תלויים בו"
-private const val TOPIC_RELATED = "נושאים קשורים"
+internal const val TOPICS = DesktopStrings.homeWidgetNameTopics
+private const val TOPICS_SEARCH_HINT = DesktopStrings.sefariaTopicsSearchHint
+private const val TOPICS_NONE_FOUND = DesktopStrings.sefariaTopicsNoneFound
+private const val TOPICS_TREE = DesktopStrings.sefariaTopicsTree
+private const val TOPICS_INDEX = DesktopStrings.sefariaTopicsIndex
+private const val TOPICS_INDEX_COUNT = DesktopStrings.sefariaTopicsIndexCount
+private const val TOPIC_SOURCES_IN_BOOKS = DesktopStrings.sefariaTopicSourcesInBooks
+private const val TOPIC_MORE = DesktopStrings.sefariaTopicMore
+private const val TOPIC_SHOWN_UNDER = DesktopStrings.sefariaTopicShownUnder
+private const val TOPIC_BROADER = DesktopStrings.sefariaTopicBroader
+private const val TOPIC_NARROWER = DesktopStrings.sefariaTopicNarrower
+private const val TOPIC_TIME = DesktopStrings.sefariaTopicTime
+private const val TOPIC_DEPENDENTS = DesktopStrings.sefariaTopicDependents
+private const val TOPIC_RELATED = DesktopStrings.sefariaTopicRelated

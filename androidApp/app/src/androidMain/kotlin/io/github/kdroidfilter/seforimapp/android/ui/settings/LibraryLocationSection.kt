@@ -210,7 +210,7 @@ private fun OtherLibraryRow(other: OtherLibrary, enabled: Boolean, onSwitch: () 
 
 /** Texts of the library location section (Android only). */
 internal object LocationStrings {
-    const val title = "מיקום הספרייה"
+    const val title = DesktopStrings.libraryLocationTitle
     const val current = "הספרייה שמורה ב%1\$s (%2\$s)."
     const val noLibrary = "לא נמצאה ספרייה מותקנת."
     const val insertCard = "כדי לשמור את הספרייה בכרטיס זיכרון, הכניסו כרטיס SD למכשיר."
@@ -223,7 +223,7 @@ internal object LocationStrings {
     const val confirm =
         "ההעתקה עשויה להימשך זמן רב (בכרטיס איטי גם חצי שעה). אפשר להמשיך להשתמש בפרדס בינתיים; בסיום פרדס יופעל מחדש, והעותק הישן יימחק."
     const val startMove = "התחל העברה"
-    const val cancel = "ביטול"
+    const val cancel = DesktopStrings.libraryLocationCancel
     const val dismiss = "סגור"
     const val backgroundHint = "ניתן לצאת מהיישום: ההעברה תמשיך ברקע."
     const val done = "הספרייה הועברה אל %1\$s. פרדס מופעל מחדש…"

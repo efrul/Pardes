@@ -30,6 +30,7 @@ import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.ui.components.EmptyHint
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.search.FilterTabs
 import io.github.kdroidfilter.seforimapp.android.ui.search.LocalResultTextScale
 import io.github.kdroidfilter.seforimapp.android.ui.search.ResultLink
@@ -221,19 +222,19 @@ private val ReferenceKind.label: String?
 private fun String.fill(vararg args: Any): String = String.format(Locale.ROOT, this, *args)
 
 // Desktop 0.6.11 strings
-internal const val REFERENCES = "מראי מקומות"
-internal const val SHOW_REFERENCES_TOOLTIP = "הצג את הספרים שמזכירים שורה זו"
-internal const val NO_REFERENCES_FOR_LINE = "אין מראי מקומות לשורה זו"
-internal const val NO_SOURCES_FOR_LINE = "אין מקורות זמינים לשורה זו"
-private const val SELECT_LINE_FOR_REFERENCES = "בחר שורה כדי לראות אילו ספרים מזכירים אותה"
-private const val SELECT_LINE_FOR_SOURCES = "בחר שורה כדי לצפות במקורות"
-private const val REFERENCES_SUMMARY = "%1\$d ספרים · %2\$d מקומות"
-private const val REFERENCES_MORE_FROM_BOOK = "עוד %1\$d מקומות מ%2\$s"
-private const val REFERENCES_ONE_MORE_FROM_BOOK = "עוד מקום אחד מ%1\$s"
-private const val REFERENCES_EIN_MISHPAT = "עין משפט"
-private const val REFERENCES_MORE = "קישורים נוספים"
-private const val REFERENCES_MESORAT_HASHAS = "מסורת הש״ס"
-private const val SEARCH_COLLAPSE = "הסתר"
+internal const val REFERENCES = DesktopStrings.references
+internal const val SHOW_REFERENCES_TOOLTIP = DesktopStrings.showReferencesTooltip
+internal const val NO_REFERENCES_FOR_LINE = DesktopStrings.noReferencesForLine
+internal const val NO_SOURCES_FOR_LINE = DesktopStrings.noSourcesForLine
+private const val SELECT_LINE_FOR_REFERENCES = DesktopStrings.selectLineForReferences
+private const val SELECT_LINE_FOR_SOURCES = DesktopStrings.selectLineForSources
+private const val REFERENCES_SUMMARY = DesktopStrings.referencesSummary
+private const val REFERENCES_MORE_FROM_BOOK = DesktopStrings.referencesMoreFromBook
+private const val REFERENCES_ONE_MORE_FROM_BOOK = DesktopStrings.referencesOneMoreFromBook
+private const val REFERENCES_EIN_MISHPAT = DesktopStrings.referencesEinMishpat
+private const val REFERENCES_MORE = DesktopStrings.referencesMore
+private const val REFERENCES_MESORAT_HASHAS = DesktopStrings.referencesMesoratHashas
+private const val SEARCH_COLLAPSE = DesktopStrings.searchCollapse
 
 // A column of places as wide as the pane beside the text holds it; never more than four side by side
 private val COLUMN_MIN_WIDTH = 300.dp

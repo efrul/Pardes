@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.settings.CheckRow
 import io.github.kdroidfilter.seforimapp.android.ui.settings.StyleChoice
 import io.github.kdroidfilter.seforimapp.android.ui.settings.sizeLabel
@@ -195,13 +196,13 @@ private fun BandPlace(
 }
 
 // Desktop's strings (book_daf_band_*)
-private const val BOOK_DAF_BAND_SIZE = "גודל האות"
-private const val BOOK_DAF_BAND_COLUMNS = "טורים"
-private const val BOOK_DAF_BAND_SCRIPT = "הכתב"
-private const val BOOK_DAF_BAND_AS_OTHERS = "כמו שאר המפרשים"
-private const val BOOK_DAF_BAND_RASHI = "כתב רש״י"
-private const val BOOK_DAF_BAND_SQUARE = "אות מרובעת"
-private const val BOOK_DAF_BAND_BESIDE = "לצד הטקסט, במקום התרגום"
-private const val BOOK_DAF_BAND_UP = "למעלה"
-private const val BOOK_DAF_BAND_DOWN = "למטה"
-private const val BOOK_DAF_BAND_REMOVE = "הסרה מהעמודים"
+private const val BOOK_DAF_BAND_SIZE = DesktopStrings.bookDafBandSize
+private const val BOOK_DAF_BAND_COLUMNS = DesktopStrings.bookDafBandColumns
+private const val BOOK_DAF_BAND_SCRIPT = DesktopStrings.bookDafBandScript
+private const val BOOK_DAF_BAND_AS_OTHERS = DesktopStrings.bookDafBandAsOthers
+private const val BOOK_DAF_BAND_RASHI = DesktopStrings.bookDafBandRashi
+private const val BOOK_DAF_BAND_SQUARE = DesktopStrings.bookDafBandSquare
+private const val BOOK_DAF_BAND_BESIDE = DesktopStrings.bookDafBandBeside
+private const val BOOK_DAF_BAND_UP = DesktopStrings.bookDafBandUp
+private const val BOOK_DAF_BAND_DOWN = DesktopStrings.bookDafBandDown
+private const val BOOK_DAF_BAND_REMOVE = DesktopStrings.bookDafBandRemove

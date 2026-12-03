@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.firstPageKey
 import io.github.kdroidfilter.seforimapp.features.pdf.PdfBookFiles
@@ -249,22 +250,22 @@ private val PAGE_FIELD_WIDTH = 72.dp
 private const val PAGE_DIGITS = 5
 
 // Desktop's strings (daf_scans_*), the description without Otzaria's scans: a phone has none Pardes can read
-private const val DAF_SCANS_TITLE = "סריקות הגמרא"
+private const val DAF_SCANS_TITLE = DesktopStrings.dafScansTitle
 private const val DAF_SCANS_DESCRIPTION =
     "הסריקות שהכפתור ״סריקה״ מציג במקום הטקסט או צורת הדף. בתיקייה שבוחרים יש קובץ PDF לכל מסכת, בשם המסכת (למשל " +
         "ברכות.pdf), בתיקייה עצמה או בתיקיות שבתוכה, שבו כל עמוד הוא עמוד של הגמרא, מ־ב. והלאה."
-private const val DAF_SCANS_FOLDER = "התיקייה שבחרתם"
-private const val DAF_SCANS_NO_FOLDER = "לא נבחרה תיקייה"
-private const val DAF_SCANS_CHOOSE = "בחירת תיקייה…"
-private const val DAF_SCANS_REMOVE = "הסרה"
-private const val DAF_SCAN_FIRST_RESET = "חזרה לניחוש"
-private const val DAF_SCANS_FIRST_PAGES = "דף ב. בקבצים שלך"
+private const val DAF_SCANS_FOLDER = DesktopStrings.dafScansFolder
+private const val DAF_SCANS_NO_FOLDER = DesktopStrings.dafScansNoFolder
+private const val DAF_SCANS_CHOOSE = DesktopStrings.dafScansChoose
+private const val DAF_SCANS_REMOVE = DesktopStrings.dafScansRemove
+private const val DAF_SCAN_FIRST_RESET = DesktopStrings.dafScanFirstReset
+private const val DAF_SCANS_FIRST_PAGES = DesktopStrings.dafScansFirstPages
 private const val DAF_SCANS_FIRST_PAGES_DESCRIPTION =
     "לכל מסכת שבתיקייה שלך, העמוד בקובץ שבו נמצא דף ב. שלה, כמו שתוכנת PDF מונה את העמודים. פרדס מנחש אותו לפי הסימניות " +
         "של הקובץ, ובקובץ של כמה מסכתות לפי המסכתות שלפניה. אפשר לתקן: לכתוב את העמוד ליד המסכת, או לסמן כמה מסכתות " +
         "ולקבוע לכולן אותו עמוד. בקובץ של כמה מסכתות, המסכתות שאחרי מסכת שנקבעה זזות איתה."
-private const val DAF_SCANS_FIRST_PAGES_NONE = "אין מסכתות בתיקייה שלך."
-private const val DAF_SCANS_FIRST_PAGE_ROW = "%1\$s, בקובץ «%2\$s»: דף ב. בעמוד"
-private const val DAF_SCANS_FIRST_GUESSED = "לפי ניחוש"
-private const val DAF_SCANS_FIRST_PAGES_CHECKED = "למסכתות המסומנות: דף ב. בעמוד"
-private const val DAF_SCANS_FIRST_PAGES_SET = "קביעה"
+private const val DAF_SCANS_FIRST_PAGES_NONE = DesktopStrings.dafScansFirstPagesNone
+private const val DAF_SCANS_FIRST_PAGE_ROW = DesktopStrings.dafScansFirstPageRow
+private const val DAF_SCANS_FIRST_GUESSED = DesktopStrings.dafScansFirstGuessed
+private const val DAF_SCANS_FIRST_PAGES_CHECKED = DesktopStrings.dafScansFirstPagesChecked
+private const val DAF_SCANS_FIRST_PAGES_SET = DesktopStrings.dafScansFirstPagesSet

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.search.readingSecondary
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
@@ -93,4 +94,4 @@ private fun SourceRow(
 private const val SOURCE_LINES = 2
 
 // Desktop's string (search_area_sources)
-private const val SEARCH_AREA_SOURCES = "מקורות שהתוצאות מפנות אליהם"
+private const val SEARCH_AREA_SOURCES = DesktopStrings.searchAreaSources

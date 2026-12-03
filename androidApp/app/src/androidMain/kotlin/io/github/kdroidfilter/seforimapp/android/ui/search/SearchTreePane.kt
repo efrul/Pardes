@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.search.domain.searchKey
 
@@ -193,5 +194,5 @@ private fun TreeFilter(
 }
 
 // Desktop's strings (the book tree's search field, and its pane's title)
-private const val SEARCH_TREE_FILTER = "חיפוש ספר"
-internal const val SEARCH_TREE_TITLE = "רשימת הספרים"
+private const val SEARCH_TREE_FILTER = DesktopStrings.bookSearch
+internal const val SEARCH_TREE_TITLE = DesktopStrings.bookList

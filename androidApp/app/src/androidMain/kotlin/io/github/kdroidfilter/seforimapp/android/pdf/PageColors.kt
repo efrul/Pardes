@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.platform.LocalContext
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 
 /**
@@ -52,5 +53,5 @@ fun rememberPageColors(): ColorFilter? {
 }
 
 // Desktop's strings (page_colors_original, page_colors_original_tooltip)
-internal const val PAGE_COLORS_ORIGINAL = "צבעים מקוריים"
-internal const val PAGE_COLORS_ORIGINAL_TOOLTIP = "העמודים של הסריקה ושל ספרי PDF בצבעים המקוריים שלהם, במקום הצבעים של המצב הכהה"
+internal const val PAGE_COLORS_ORIGINAL = DesktopStrings.pageColorsOriginal
+internal const val PAGE_COLORS_ORIGINAL_TOOLTIP = DesktopStrings.pageColorsOriginalTooltip

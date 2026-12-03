@@ -115,9 +115,9 @@ internal object DeltaStrings {
     const val availableDetail = "עדכון מצטבר של מסד הנתונים: %1\$s להורדה, במקום הורדת המאגר המלא."
     const val resumeDetail = "עדכון קודם של מסד הנתונים לא הושלם. ניתן להמשיך מהמקום שבו נעצר."
     const val download = "הורד עכשיו" // update_download_action
-    const val resume = "המשך" // db_update_continue
+    const val resume = DesktopStrings.dbUpdateContinue // db_update_continue
     const val cancel = "ביטול"
-    const val preparing = "מתכונן להורדה..." // db_update_preparing_download
+    const val preparing = DesktopStrings.dbUpdatePreparingDownload // db_update_preparing_download
     const val downloading = "מוריד את העדכון…"
     const val extracting = "מחלץ את העדכון…"
     const val verifying = "בודק את מסד הנתונים הקיים…"

@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
 import io.github.kdroidfilter.seforimapp.features.settings.fonts.FontAddResult
@@ -114,12 +115,12 @@ private fun displayName(
     }.getOrNull()
 
 // Desktop's strings (settings_user_fonts_*); the hint names the device
-private const val USER_FONTS_TITLE = "גופנים שהוספתם"
+private const val USER_FONTS_TITLE = DesktopStrings.settingsUserFontsTitle
 private const val USER_FONTS_HINT =
     "גופן מקובץ TTF או OTF שבמכשיר. הוא מועתק לתיקיית הנתונים של פרדס, מופיע בכל רשימות הגופנים שלמעלה ונשמר בגיבוי."
-private const val USER_FONTS_NONE = "עוד לא הוספתם גופן."
-private const val USER_FONTS_ADD = "הוספת גופן…"
-private const val USER_FONTS_REMOVE = "הסרה"
-private const val USER_FONTS_ADDED = "הגופן %1\$s נוסף, ואפשר לבחור בו ברשימות שלמעלה."
-private const val USER_FONTS_NO_HEBREW = "הגופן %1\$s נוסף, אבל אין בו אותיות עבריות: טקסט עברי יוצג בו בגופן אחר."
-private const val USER_FONTS_FAILED = "הקובץ לא נטען כגופן (%1\$s)."
+private const val USER_FONTS_NONE = DesktopStrings.settingsUserFontsNone
+private const val USER_FONTS_ADD = DesktopStrings.settingsUserFontsAdd
+private const val USER_FONTS_REMOVE = DesktopStrings.settingsUserFontsRemove
+private const val USER_FONTS_ADDED = DesktopStrings.settingsUserFontsAdded
+private const val USER_FONTS_NO_HEBREW = DesktopStrings.settingsUserFontsNoHebrew
+private const val USER_FONTS_FAILED = DesktopStrings.settingsUserFontsFailed

@@ -69,6 +69,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.EmptyHint
 import io.github.kdroidfilter.seforimapp.android.ui.components.InfoBanner
 import io.github.kdroidfilter.seforimapp.android.ui.components.Island
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.reader.PlainCopySelectionContainer
 import io.github.kdroidfilter.seforimapp.android.ui.reader.rememberJustifiedText
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
@@ -85,18 +86,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // Desktop 0.6.10 strings (composeResources/values/strings.xml).
-private const val AUTHOR_BOOKS = "ספרים במאגר"
-private const val AUTHOR_INFO_ERA = "תקופה"
-private const val AUTHOR_INFO_YEARS = "שנים"
-private const val AUTHOR_INFO_ALIASES = "כינויים"
-private const val AUTHOR_SOURCES = "מקורות"
-private const val AUTHOR_BOOKS_PANE = "ספרי המחבר"
-private const val AUTHOR_INFO_PANE = "פרטי המחבר"
+private const val AUTHOR_BOOKS = DesktopStrings.authorBooks
+private const val AUTHOR_INFO_ERA = DesktopStrings.authorInfoEra
+private const val AUTHOR_INFO_YEARS = DesktopStrings.authorInfoYears
+private const val AUTHOR_INFO_ALIASES = DesktopStrings.authorInfoAliases
+private const val AUTHOR_SOURCES = DesktopStrings.authorSources
+private const val AUTHOR_BOOKS_PANE = DesktopStrings.authorBooksPane
+private const val AUTHOR_INFO_PANE = DesktopStrings.authorInfoPane
 private const val AUTHOR_BIO_AI_NOTICE =
     "שימו לב: הביוגרפיה נכתבה באופן אוטומטי בעזרת בינה מלאכותית על פי המקורות המצוינים בה, ולא עברה בדיקה אנושית. " +
         "ייתכנו טעויות בתאריכים, בשמות ובפרטים; אמתו מול מקור מהימן לפני הסתמכות."
-private const val AUTHOR_BIO_LICENSE = "הביוגרפיה מתפרסמת ברישיון CC BY-SA 4.0, על פי המקורות המצוינים בה."
-private const val AUTHOR_NOT_FOUND = "המחבר לא נמצא"
+private const val AUTHOR_BIO_LICENSE = DesktopStrings.authorBioLicense
+private const val AUTHOR_NOT_FOUND = DesktopStrings.authorNotFound
 
 /** From this width the page has both side panes, as desktop opens it (WIDE_LAYOUT). */
 private val WideLayout = 1100.dp
@@ -342,7 +343,7 @@ private data class BioText(val sections: String, val sources: String) {
     companion object {
         private const val SUMMARY = "תקציר"
         private const val BOOKS = "במאגר"
-        private const val SOURCES = "מקורות"
+        private const val SOURCES = DesktopStrings.sources
 
         fun of(markdown: String?): BioText {
             if (markdown == null) return BioText("", "")

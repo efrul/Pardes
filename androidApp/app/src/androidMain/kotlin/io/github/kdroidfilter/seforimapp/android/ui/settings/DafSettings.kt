@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafDownloads
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafLayouts
@@ -224,36 +225,36 @@ private fun megabytes(bytes: Long): String = String.format(Locale.US, "%.1f MB",
 private const val PERCENT = 100L
 
 // Desktop's strings (daf_layouts_*, daf_download_failed, daf_download_retry, daf_selection_*)
-private const val DAF_LAYOUTS_TITLE = "צורת הדף"
+private const val DAF_LAYOUTS_TITLE = DesktopStrings.dafLayoutsTitle
 private const val DAF_LAYOUTS_DESCRIPTION =
     "הקבצים של צורת הדף במסכתות הבבלי: כל שורה של הגמרא, רש״י ותוספות במקומה בדף של ש״ס וילנא. " +
         "מורידים אותם מעמוד הגרסאות של פרדס, והם נשמרים בתיקייה %1\$s שליד הספרייה."
-private const val DAF_LAYOUTS_CHECKING = "בודק בעמוד הגרסאות…"
-private const val DAF_LAYOUTS_NONE = "עוד אין קובצי צורת הדף להורדה."
-private const val DAF_LAYOUTS_STATUS = "מותקנות %1\$d מתוך %2\$d המסכתות שבגרסה %3\$d של הקבצים."
-private const val DAF_LAYOUTS_CURRENT = "כל המסכתות מעודכנות."
-private const val DAF_LAYOUTS_DOWNLOAD = "הורדת %1\$d מסכתות (%2\$s)"
+private const val DAF_LAYOUTS_CHECKING = DesktopStrings.dafLayoutsChecking
+private const val DAF_LAYOUTS_NONE = DesktopStrings.dafLayoutsNone
+private const val DAF_LAYOUTS_STATUS = DesktopStrings.dafLayoutsStatus
+private const val DAF_LAYOUTS_CURRENT = DesktopStrings.dafLayoutsCurrent
+private const val DAF_LAYOUTS_DOWNLOAD = DesktopStrings.dafLayoutsDownload
 private const val DAF_LAYOUTS_UPDATE_HINT =
     "מסכת שהקובץ שלה שונה מזה שבגרסה, מקובץ שייבאתם או מגרסה קודמת, מתעדכנת. הסימונים של בדיקת השורות נשמרים."
 private const val DAF_LAYOUTS_PROGRESS = "מוריד את מסכת %1\$s (%2\$d מתוך %3\$d)… %4\$d%%"
-private const val DAF_LAYOUTS_CANCEL = "ביטול"
-private const val DAF_LAYOUTS_VERSION = "גרסה %1\$d"
-private const val DAF_LAYOUTS_INSTALLED_VERSION = "מותקנת גרסה %1\$d"
-private const val DAF_LAYOUTS_INSTALLED_OTHER = "מותקן קובץ אחר"
-private const val DAF_LAYOUTS_NOT_INSTALLED = "לא מותקנת"
-private const val DAF_LAYOUTS_AVAILABLE_VERSION = "זמינה גרסה %1\$d"
-private const val DAF_LAYOUTS_UPDATE_ONE = "עדכון"
-private const val DAF_LAYOUTS_GET_ONE = "הורדה"
-private const val DAF_LAYOUTS_SHOW_ALL = "כל המסכתות והגרסאות שלהן"
-private const val DAF_LAYOUTS_HIDE_ALL = "הסתרת רשימת המסכתות"
-private const val DAF_DOWNLOAD_FAILED = "ההורדה נכשלה: %1\$s"
-private const val DAF_DOWNLOAD_RETRY = "ניסיון נוסף"
-private const val DAF_SELECTION_TITLE = "סימון הבחירה בדף"
+private const val DAF_LAYOUTS_CANCEL = DesktopStrings.dafLayoutsCancel
+private const val DAF_LAYOUTS_VERSION = DesktopStrings.dafLayoutsVersion
+private const val DAF_LAYOUTS_INSTALLED_VERSION = DesktopStrings.dafLayoutsInstalledVersion
+private const val DAF_LAYOUTS_INSTALLED_OTHER = DesktopStrings.dafLayoutsInstalledOther
+private const val DAF_LAYOUTS_NOT_INSTALLED = DesktopStrings.dafLayoutsNotInstalled
+private const val DAF_LAYOUTS_AVAILABLE_VERSION = DesktopStrings.dafLayoutsAvailableVersion
+private const val DAF_LAYOUTS_UPDATE_ONE = DesktopStrings.dafLayoutsUpdateOne
+private const val DAF_LAYOUTS_GET_ONE = DesktopStrings.dafLayoutsGetOne
+private const val DAF_LAYOUTS_SHOW_ALL = DesktopStrings.dafLayoutsShowAll
+private const val DAF_LAYOUTS_HIDE_ALL = DesktopStrings.dafLayoutsHideAll
+private const val DAF_DOWNLOAD_FAILED = DesktopStrings.dafDownloadFailed
+private const val DAF_DOWNLOAD_RETRY = DesktopStrings.dafDownloadRetry
+private const val DAF_SELECTION_TITLE = DesktopStrings.dafSelectionTitle
 private const val DAF_SELECTION_DESCRIPTION =
     "איך הדף מסמן את מה שנבחר, בצורת הדף של הגמרא ובעמודים של שאר הספרים: בהדגשה מאחורי המילים, " +
         "או בפס בצד השורות כמו בתצוגת הטקסט. המילים שמפרש מצטט מודגשות תמיד."
-private const val DAF_SELECTION_SELECTED = "הקטע הנבחר"
-private const val DAF_SELECTION_COMMENTS = "המפרשים על הקטע הנבחר"
-private const val DAF_SELECTION_HIGHLIGHT = "הדגשה"
-private const val DAF_SELECTION_STRIPE = "פס בצד"
-private const val DAF_SELECTION_NONE = "בלי סימון"
+private const val DAF_SELECTION_SELECTED = DesktopStrings.dafSelectionSelected
+private const val DAF_SELECTION_COMMENTS = DesktopStrings.dafSelectionComments
+private const val DAF_SELECTION_HIGHLIGHT = DesktopStrings.dafSelectionHighlight
+private const val DAF_SELECTION_STRIPE = DesktopStrings.dafSelectionStripe
+private const val DAF_SELECTION_NONE = DesktopStrings.dafSelectionNone

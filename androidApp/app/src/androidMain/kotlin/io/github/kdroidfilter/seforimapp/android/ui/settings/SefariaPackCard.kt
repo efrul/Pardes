@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaDownloads
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPackPrompt
@@ -156,23 +157,23 @@ private fun megabytes(bytes: Long): String = String.format(Locale.US, "%.1f", by
 
 // Desktop's strings (sefaria_pack_*), its "התוכן של ספריא" card and its hint
 private object SefariaPackStrings {
-    const val TITLE = "התוכן של ספריא (ניסיוני)"
+    const val TITLE = DesktopStrings.sefariaPackTitle
     const val DESCRIPTION =
         "הנושאים של כל שורה ודפי נושא, שמות החכמים במשנה ובתלמוד וכרטיסי חכם, הסוגיות ומילון קרופניק, מתוך הנתונים הפתוחים של ספריא. " +
             "נשמר בתיקייה pardes-sefaria ליד הספרייה ונקרא לפי שורה, בלי לטעון הכול לזיכרון."
-    const val INSTALLED = "מותקנת חבילה %1\$d"
-    const val MISSING = "לא הורד עדיין"
-    const val PROMPT = "להציע בכל הפעלה, עד שיותקן"
-    const val CHECKING = "בודק אם יש חבילה…"
-    const val NONE = "עוד אין חבילה להורדה"
-    const val CURRENT = "זו החבילה האחרונה"
-    const val AVAILABLE = "חבילה %1\$d להורדה, %2\$s MB"
-    const val DOWNLOAD = "הורדה והתקנה (%1\$s MB)"
-    const val UPDATE = "עדכון לחבילה %1\$d (%2\$s MB)"
-    const val CANCEL = "ביטול"
-    const val REMOVE = "הסרה"
-    const val PROGRESS = "הורדו %1\$s מתוך %2\$s MB"
-    const val PROBLEM = "ההורדה נעצרה: %1\$s"
+    const val INSTALLED = DesktopStrings.sefariaPackInstalled
+    const val MISSING = DesktopStrings.sefariaPackMissing
+    const val PROMPT = DesktopStrings.sefariaPackPrompt
+    const val CHECKING = DesktopStrings.sefariaPackChecking
+    const val NONE = DesktopStrings.sefariaPackNone
+    const val CURRENT = DesktopStrings.sefariaPackCurrent
+    const val AVAILABLE = DesktopStrings.sefariaPackAvailable
+    const val DOWNLOAD = DesktopStrings.sefariaPackDownload
+    const val UPDATE = DesktopStrings.sefariaPackUpdate
+    const val CANCEL = DesktopStrings.sefariaPackCancel
+    const val REMOVE = DesktopStrings.sefariaPackRemove
+    const val PROGRESS = DesktopStrings.sefariaPackProgress
+    const val PROBLEM = DesktopStrings.sefariaPackProblem
     const val NEEDED =
         "התוכן של ספריא לא הורד עדיין. הנושאים, החכמים והסוגיות נמצאים בקובץ נפרד, שאפשר להוריד כאן או בהגדרות › ניהול נתונים."
 }

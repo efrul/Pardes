@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchMode
 import io.github.kdroidfilter.seforimapp.features.search.domain.defaultSearchMode
@@ -102,5 +103,5 @@ fun NextSearchModeSwitch(modifier: Modifier = Modifier) {
 }
 
 // Desktop's strings (find_smart_mode, search_mode_hybrid_missing)
-private const val FIND_SMART_MODE = "חיפוש חכם לפי משמעות"
-private const val SEARCH_MODE_HYBRID_MISSING = "החיפוש לפי משמעות לא מותקן. אפשר להוריד אותו בהגדרות › ניהול נתונים"
+private const val FIND_SMART_MODE = DesktopStrings.findSmartMode
+private const val SEARCH_MODE_HYBRID_MISSING = DesktopStrings.searchModeHybridMissing

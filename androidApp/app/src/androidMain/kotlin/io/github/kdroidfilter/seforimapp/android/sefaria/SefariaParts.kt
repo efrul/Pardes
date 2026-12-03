@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 
 /** A name as a pill, with its [count] after it; lit when [lit], as the dictionary's chips. */
@@ -178,6 +179,6 @@ internal fun generationLabel(generation: String): String? {
 }
 
 // Desktop's strings (sefaria_back, sefaria_loading, sefaria_topics_credit)
-internal const val SEFARIA_BACK = "חזרה"
-internal const val SEFARIA_LOADING = "טוען…"
-internal const val SEFARIA_TOPICS_CREDIT = "מתוך הנושאים של ספריא"
+internal const val SEFARIA_BACK = DesktopStrings.sefariaBack
+internal const val SEFARIA_LOADING = DesktopStrings.sefariaLoading
+internal const val SEFARIA_TOPICS_CREDIT = DesktopStrings.sefariaTopicsCredit

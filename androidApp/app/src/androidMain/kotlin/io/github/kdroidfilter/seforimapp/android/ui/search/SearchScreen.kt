@@ -112,6 +112,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesOriginal
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
@@ -177,40 +178,40 @@ private val ShortHeight = 600.dp
 private const val ZOOM_STEP = 2f
 
 // Desktop 0.6.11 strings.
-private const val SEARCH_SEARCHING = "מחפש..."
-private const val SEARCH_NO_RESULTS = "לא נמצאו תוצאות"
-private const val SEARCH_MORE_FROM_BOOK = "עוד %1\$d תוצאות מ%2\$s"
-private const val SEARCH_STATUS_BASE = "כ־%1\$s תוצאות בספרי יסוד"
-private const val SEARCH_STATUS_ALL = "כ־%1\$s תוצאות בכל הספרים"
-private const val SEARCH_STATUS_IN = "כ־%1\$s תוצאות ב%2\$s"
-private const val SEARCH_STATUS_FALLBACK = "לא נמצא בספרי יסוד · מוצגות %1\$s תוצאות מכל הספרים"
-private const val SEARCH_SWITCH_ALL = "חיפוש בכל הספרים"
-private const val SEARCH_SWITCH_BASE = "רק ספרי יסוד"
+private const val SEARCH_SEARCHING = DesktopStrings.searchSearching
+private const val SEARCH_NO_RESULTS = DesktopStrings.searchNoResults
+private const val SEARCH_MORE_FROM_BOOK = DesktopStrings.searchMoreFromBook
+private const val SEARCH_STATUS_BASE = DesktopStrings.searchStatusBase
+private const val SEARCH_STATUS_ALL = DesktopStrings.searchStatusAll
+private const val SEARCH_STATUS_IN = DesktopStrings.searchStatusIn
+private const val SEARCH_STATUS_FALLBACK = DesktopStrings.searchStatusFallback
+private const val SEARCH_SWITCH_ALL = DesktopStrings.searchSwitchAll
+private const val SEARCH_SWITCH_BASE = DesktopStrings.searchSwitchBase
 // Pardes desktop: a category holding base books and others, in all its books (its commentaries too) or its base books alone
-private const val SEARCH_SWITCH_SCOPE_ALL = "חיפוש גם במפרשים"
-private const val SEARCH_SWITCH_SCOPE_BASE = "חיפוש בלי המפרשים"
-private const val SEARCH_TAB_ALL = "הכל"
+private const val SEARCH_SWITCH_SCOPE_ALL = DesktopStrings.searchSwitchScopeAll
+private const val SEARCH_SWITCH_SCOPE_BASE = DesktopStrings.searchSwitchScopeBase
+private const val SEARCH_TAB_ALL = DesktopStrings.searchTabAll
 
 // Pardes desktop's strings (search_sort_*, search_farther_lines)
-private const val SEARCH_SORT_CATALOG = "מיון לפי סדר הספרייה"
-private const val SEARCH_SORT_RELEVANCE = "מיון לפי רלוונטיות"
+private const val SEARCH_SORT_CATALOG = DesktopStrings.searchSortCatalog
+private const val SEARCH_SORT_RELEVANCE = DesktopStrings.searchSortRelevance
 private const val SEARCH_FARTHER_LINES = "ועוד %1${'$'}d קרובות פחות:"
-private const val SEARCH_TABS_MORE = "עוד"
-private const val SEARCH_TABS_LESS = "פחות"
-private const val SEARCH_BACK_TO_ALL = "→ חזרה לכל התוצאות (מוצגות התוצאות מ%1\$s)"
-private const val SEARCH_STOP = "בטל חיפוש"
-private const val SEARCH_IN_PAGE = "הקלד כדי לחפש בעמוד..."
-private const val FIND_PREVIOUS = "התוצאה הקודמת"
-private const val FIND_NEXT = "התוצאה הבאה"
-private const val FIND_CLOSE = "סגירת החיפוש"
-private const val ZOOM_IN = "הגדל"
-private const val ZOOM_IN_TOOLTIP = "הגדל גודל הטקסט"
-private const val ZOOM_OUT = "הקטן"
-private const val ZOOM_OUT_TOOLTIP = "הקטן גודל הטקסט"
-private const val SEARCH_BOOK_DETAILS = "פרטי הספר"
+private const val SEARCH_TABS_MORE = DesktopStrings.searchTabsMore
+private const val SEARCH_TABS_LESS = DesktopStrings.searchTabsLess
+private const val SEARCH_BACK_TO_ALL = DesktopStrings.searchBackToAll
+private const val SEARCH_STOP = DesktopStrings.searchStop
+private const val SEARCH_IN_PAGE = DesktopStrings.searchInPage
+private const val FIND_PREVIOUS = DesktopStrings.findPreviousMatch
+private const val FIND_NEXT = DesktopStrings.findNextMatch
+private const val FIND_CLOSE = DesktopStrings.findClose
+private const val ZOOM_IN = DesktopStrings.zoomIn
+private const val ZOOM_IN_TOOLTIP = DesktopStrings.zoomInTooltip
+private const val ZOOM_OUT = DesktopStrings.zoomOut
+private const val ZOOM_OUT_TOOLTIP = DesktopStrings.zoomOutTooltip
+private const val SEARCH_BOOK_DETAILS = DesktopStrings.searchBookDetails
 
 // Pardes desktop's strings (search_area_pane, search_area_pane_tooltip), but for its pane's dragging
-private const val SEARCH_AREA_PANE = "על החיפוש"
+private const val SEARCH_AREA_PANE = DesktopStrings.searchAreaPane
 private const val SEARCH_AREA_PANE_TOOLTIP = "הצג את מה שחיפשת, ספר, מחבר, חכם או נושא, ואת המקורות שהתוצאות מפנות אליהם"
 
 // Android only: the engine failed (an I/O error, or Lucene unable to run on this device).

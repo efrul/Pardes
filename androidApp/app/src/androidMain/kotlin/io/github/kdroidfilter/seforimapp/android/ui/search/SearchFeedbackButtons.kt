@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.core.feedback.FeedbackGrade
 
@@ -80,6 +81,6 @@ private fun FeedbackChip(
 }
 
 // Desktop's strings (search_feedback_*)
-private const val SEARCH_FEEDBACK_EXACT = "בדיוק זה"
-private const val SEARCH_FEEDBACK_RELEVANT = "רלוונטי"
-private const val SEARCH_FEEDBACK_NOT_RELEVANT = "לא רלוונטי"
+private const val SEARCH_FEEDBACK_EXACT = DesktopStrings.searchFeedbackExact
+private const val SEARCH_FEEDBACK_RELEVANT = DesktopStrings.searchFeedbackRelevant
+private const val SEARCH_FEEDBACK_NOT_RELEVANT = DesktopStrings.searchFeedbackNotRelevant

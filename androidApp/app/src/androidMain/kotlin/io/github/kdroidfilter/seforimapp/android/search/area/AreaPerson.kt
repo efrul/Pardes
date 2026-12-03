@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.search.readingSecondary
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
@@ -317,17 +318,17 @@ private val BAR_LABEL = 84.dp
 private val BAR_VALUE = 32.dp
 
 // Desktop's strings (search_area_*, sefaria_sage_*, sefaria_topic_*)
-internal const val SEARCH_AREA_KIND_SAGE = "חכם"
-internal const val SEARCH_AREA_KIND_TOPIC = "נושא"
-private const val SEARCH_AREA_SAGE_LINE = "בחכמים של ספריא: %1\$s"
-private const val SEARCH_AREA_SAGE_MENTIONS = "נזכר ב־%1\$s שורות בספרייה, הרבה ביותר ב:"
-private const val SEARCH_AREA_SAGE_PAGE = "לדף החכם"
-private const val SEARCH_AREA_TOPIC_LINE = "בנושאים של ספריא: %1\$d מקורות"
-internal const val SEARCH_AREA_SEFARIA_CREDIT = "מתוך החכמים והנושאים של ספריא"
-private const val SEFARIA_SAGE_TEACHERS = "רבותיו"
-private const val SEFARIA_SAGE_STUDENTS = "תלמידיו"
-private const val SEFARIA_TOPIC_CARD_KIND = "· נושא"
-private const val SEFARIA_TOPIC_OPEN_PAGE = "לדף הנושא"
-private const val SEFARIA_TOPIC_RELATED = "נושאים קשורים"
-private const val SEFARIA_TOPIC_SOURCES_IN_BOOKS = "%1\$d מקורות ב־%2\$d ספרים"
-private const val SEFARIA_TOPICS_CREDIT = "מתוך הנושאים של ספריא"
+internal const val SEARCH_AREA_KIND_SAGE = DesktopStrings.searchAreaKindSage
+internal const val SEARCH_AREA_KIND_TOPIC = DesktopStrings.searchAreaKindTopic
+private const val SEARCH_AREA_SAGE_LINE = DesktopStrings.searchAreaSageLine
+private const val SEARCH_AREA_SAGE_MENTIONS = DesktopStrings.searchAreaSageMentions
+private const val SEARCH_AREA_SAGE_PAGE = DesktopStrings.searchAreaSagePage
+private const val SEARCH_AREA_TOPIC_LINE = DesktopStrings.searchAreaTopicLine
+internal const val SEARCH_AREA_SEFARIA_CREDIT = DesktopStrings.searchAreaSefariaCredit
+private const val SEFARIA_SAGE_TEACHERS = DesktopStrings.sefariaSageTeachers
+private const val SEFARIA_SAGE_STUDENTS = DesktopStrings.sefariaSageStudents
+private const val SEFARIA_TOPIC_CARD_KIND = DesktopStrings.sefariaTopicCardKind
+private const val SEFARIA_TOPIC_OPEN_PAGE = DesktopStrings.sefariaTopicOpenPage
+private const val SEFARIA_TOPIC_RELATED = DesktopStrings.sefariaTopicRelated
+private const val SEFARIA_TOPIC_SOURCES_IN_BOOKS = DesktopStrings.sefariaTopicSourcesInBooks
+private const val SEFARIA_TOPICS_CREDIT = DesktopStrings.sefariaTopicsCredit

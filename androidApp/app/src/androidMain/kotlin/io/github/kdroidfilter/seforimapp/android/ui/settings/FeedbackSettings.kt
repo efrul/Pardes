@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackAutoSender
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackChoice
@@ -339,71 +340,71 @@ private fun dateOf(at: Long): String = SimpleDateFormat("d.M.yyyy, HH:mm", Local
 
 // Desktop's strings (feedback_send_*, feedback_consent_*, search_feedback_setting*): the device where desktop says the
 // computer, a document picked where desktop names a folder, and the daf's marks without their right-click
-private const val FEEDBACK_SEND_TITLE = "שליחת משוב"
+private const val FEEDBACK_SEND_TITLE = DesktopStrings.feedbackSendTitle
 private const val FEEDBACK_SEND_DESCRIPTION =
     "המשוב שנתתם עוזר לשפר את החיפוש לפי משמעות ואת צורת הדף. כאן רואים מה יש לשלוח, ובוחרים מה מתוכו."
-private const val FEEDBACK_SEND_READING = "בודק מה יש לשלוח…"
+private const val FEEDBACK_SEND_READING = DesktopStrings.feedbackSendReading
 private const val FEEDBACK_SEND_NOTHING =
     "עוד אין משוב לשלוח. ציונים לתוצאות החיפוש נותנים כש\"משוב על תוצאות החיפוש\" שבהמשך העמוד דלוק."
-private const val FEEDBACK_SEND_NOTHING_NEW = "אין משוב חדש מאז הפעם הקודמת, מ־%1\$s."
-private const val FEEDBACK_SEND_GRADES = "ציונים לתוצאות החיפוש: %1\$d (בחיפושים: %2\$d)"
-private const val FEEDBACK_SEND_SEARCHES = "היסטוריית החיפושים: %1\$d"
-private const val FEEDBACK_SEND_SEARCHES_HINT = "כל החיפושים שעשיתם, גם אלה שלא נתתם להם ציון: הם מראים מה מחפשים."
-private const val FEEDBACK_SEND_DAF = "סימונים של שורות בצורת הדף: %1\$d (במסכתות: %2\$d)"
-private const val FEEDBACK_SEND_REVIEW = "עיון בחיפושים שיישלחו (%1\$d מתוך %2\$d)"
-private const val FEEDBACK_SEND_REVIEW_HINT = "חיפוש שמורידים ממנו את הסימון לא יישלח, לא הציונים שלו ולא ההיסטוריה שלו."
-private const val FEEDBACK_SEND_ALL = "הכל מההתחלה, לא רק מה שחדש מאז הפעם הקודמת"
-private const val FEEDBACK_SEND_NOW = "שליחה עכשיו"
-private const val FEEDBACK_SEND_SAVE = "שמירה לקובץ…"
-private const val FEEDBACK_SEND_SAVING = "שומר…"
+private const val FEEDBACK_SEND_NOTHING_NEW = DesktopStrings.feedbackSendNothingNew
+private const val FEEDBACK_SEND_GRADES = DesktopStrings.feedbackSendGrades
+private const val FEEDBACK_SEND_SEARCHES = DesktopStrings.feedbackSendSearches
+private const val FEEDBACK_SEND_SEARCHES_HINT = DesktopStrings.feedbackSendSearchesHint
+private const val FEEDBACK_SEND_DAF = DesktopStrings.feedbackSendDaf
+private const val FEEDBACK_SEND_REVIEW = DesktopStrings.feedbackSendReview
+private const val FEEDBACK_SEND_REVIEW_HINT = DesktopStrings.feedbackSendReviewHint
+private const val FEEDBACK_SEND_ALL = DesktopStrings.feedbackSendAll
+private const val FEEDBACK_SEND_NOW = DesktopStrings.feedbackSendNow
+private const val FEEDBACK_SEND_SAVE = DesktopStrings.feedbackSendSave
+private const val FEEDBACK_SEND_SAVING = DesktopStrings.feedbackSendSaving
 private const val FEEDBACK_SEND_SAVED_DEVICE = "המשוב נשמר בקובץ שבחרתם, ואפשר לשלוח אותו. בפעם הבאה יישמר רק מה שחדש."
-private const val FEEDBACK_SEND_SENDING = "שולח… (חלק %1\$d מתוך %2\$d)"
-private const val FEEDBACK_SEND_SENT = "המשוב נשלח ב־%1\$s. תודה! בפעם הבאה יישלח רק מה שחדש."
-private const val FEEDBACK_SEND_DELETED = "מה ששלחתם נמחק מהשרת (חבילות: %1\$d)."
-private const val FEEDBACK_SEND_OFFLINE = "אין חיבור לרשת, ולכן המשוב לא נשלח. אפשר לנסות שוב, או לשמור אותו לקובץ."
-private const val FEEDBACK_SEND_OFFLINE_AUTO = "אין חיבור לרשת, ולכן המשוב לא נשלח. הוא יישלח לבד כשהרשת תחזור."
+private const val FEEDBACK_SEND_SENDING = DesktopStrings.feedbackSendSending
+private const val FEEDBACK_SEND_SENT = DesktopStrings.feedbackSendSent
+private const val FEEDBACK_SEND_DELETED = DesktopStrings.feedbackSendDeleted
+private const val FEEDBACK_SEND_OFFLINE = DesktopStrings.feedbackSendOffline
+private const val FEEDBACK_SEND_OFFLINE_AUTO = DesktopStrings.feedbackSendOfflineAuto
 private const val FEEDBACK_SEND_TOO_MANY = "מהמכשיר הזה נשלח היום יותר מדי משוב. אפשר לנסות שוב מחר."
-private const val FEEDBACK_SEND_REFUSED = "השרת לא קיבל את המשוב (%1\$s)."
-private const val FEEDBACK_SEND_FAILED = "המשוב לא נשמר (%1\$s)."
-private const val FEEDBACK_SEND_LAST = "הפעם הקודמת: %1\$s."
-private const val FEEDBACK_SEND_WHAT = "מה נשלח"
-private const val FEEDBACK_SEND_AUTO = "שליחה אוטומטית, בכל הפעלה ובכל חיבור לרשת"
-private const val FEEDBACK_SEND_AUTO_HINT = "נשלח רק מה שחדש מאז הפעם הקודמת, מהסוגים שמסומנים ב\"מה נשלח\"."
-private const val FEEDBACK_SEND_PRIVACY_TITLE = "פרטיות ומחיקה"
+private const val FEEDBACK_SEND_REFUSED = DesktopStrings.feedbackSendRefused
+private const val FEEDBACK_SEND_FAILED = DesktopStrings.feedbackSendFailed
+private const val FEEDBACK_SEND_LAST = DesktopStrings.feedbackSendLast
+private const val FEEDBACK_SEND_WHAT = DesktopStrings.feedbackSendWhat
+private const val FEEDBACK_SEND_AUTO = DesktopStrings.feedbackSendAuto
+private const val FEEDBACK_SEND_AUTO_HINT = DesktopStrings.feedbackSendAutoHint
+private const val FEEDBACK_SEND_PRIVACY_TITLE = DesktopStrings.feedbackSendPrivacyTitle
 private const val FEEDBACK_SEND_PRIVACY =
     "מה לא נשלח: ההערות, ההדגשות, המועדפים, הספרים שפתחתם, ושום דבר שמזהה אתכם או את המכשיר. מלבד המשוב נשלחות רק הגרסאות של פרדס " +
         "ושל הספרייה, ומזהה שולח: מספר אקראי שאינו קשור אליכם, שבעזרתו אפשר לבקש למחוק את מה ששלחתם."
-private const val FEEDBACK_SEND_PRIVACY_ONLINE = "המשוב נשלח לשרת של פרדס ב־Cloudflare, ונשמר שם בלי כתובת ה־IP."
-private const val FEEDBACK_SEND_SENDER = "מזהה השולח: %1\$s"
-private const val FEEDBACK_SEND_RENEW = "מזהה חדש"
-private const val FEEDBACK_SEND_DELETE = "מחיקת מה ששלחתי מהשרת"
+private const val FEEDBACK_SEND_PRIVACY_ONLINE = DesktopStrings.feedbackSendPrivacyOnline
+private const val FEEDBACK_SEND_SENDER = DesktopStrings.feedbackSendSender
+private const val FEEDBACK_SEND_RENEW = DesktopStrings.feedbackSendRenew
+private const val FEEDBACK_SEND_DELETE = DesktopStrings.feedbackSendDelete
 private const val FEEDBACK_SEND_DELETE_WARNING =
     "כל מה שנשלח עם מזהה השולח הזה יימחק מהשרת של פרדס, וגם העותקים שכבר הורדו ממנו לשיפור החיפוש יימחקו בהורדה הבאה. אי אפשר לבטל את זה."
-private const val FEEDBACK_SEND_DELETE_YES = "מחיקה"
-private const val FEEDBACK_SEND_DELETE_NO = "ביטול"
-private const val FEEDBACK_CONSENT_TITLE = "שליחת משוב לשיפור פרדס"
-private const val FEEDBACK_CONSENT_QUESTION = "לשלוח לפרדס את המשוב שלכם, כדי לשפר את החיפוש ואת צורת הדף?"
+private const val FEEDBACK_SEND_DELETE_YES = DesktopStrings.feedbackSendDeleteYes
+private const val FEEDBACK_SEND_DELETE_NO = DesktopStrings.feedbackSendDeleteNo
+private const val FEEDBACK_CONSENT_TITLE = DesktopStrings.feedbackConsentTitle
+private const val FEEDBACK_CONSENT_QUESTION = DesktopStrings.feedbackConsentQuestion
 private const val FEEDBACK_CONSENT_EXPLAIN =
     "אם תאשרו, פרדס ישלח מהסוגים שתסמנו את כל מה שנשמר עד עכשיו, ואחר כך, בכל הפעלה ובכל חיבור לרשת, את מה שחדש מאז הפעם הקודמת:"
-private const val FEEDBACK_CONSENT_GRADES = "הציונים שנתתם לתוצאות החיפוש"
-private const val FEEDBACK_CONSENT_GRADES_HINT = "שנותנים בכפתורי המשוב שמתחת לתוצאות החיפוש."
-private const val FEEDBACK_CONSENT_BUTTONS = "להציג מעכשיו מתחת לכל תוצאת חיפוש את כפתורי המשוב"
+private const val FEEDBACK_CONSENT_GRADES = DesktopStrings.feedbackConsentGrades
+private const val FEEDBACK_CONSENT_GRADES_HINT = DesktopStrings.feedbackConsentGradesHint
+private const val FEEDBACK_CONSENT_BUTTONS = DesktopStrings.feedbackConsentButtons
 private const val FEEDBACK_CONSENT_BUTTONS_HINT =
     "בדיוק זה, רלוונטי, לא רלוונטי: הציונים עוזרים יותר מכל דבר אחר לשפר את החיפוש. אפשר לכבות אותם בהגדרות › משוב."
-private const val FEEDBACK_CONSENT_SEARCHES = "היסטוריית החיפושים"
-private const val FEEDBACK_CONSENT_SEARCHES_HINT = "מה חיפשתם, באיזה היקף וכמה פעמים, גם בלי ציון: הם מראים מה מחפשים."
-private const val FEEDBACK_CONSENT_DAF = "הסימונים של שורות בצורת הדף"
+private const val FEEDBACK_CONSENT_SEARCHES = DesktopStrings.feedbackConsentSearches
+private const val FEEDBACK_CONSENT_SEARCHES_HINT = DesktopStrings.feedbackConsentSearchesHint
+private const val FEEDBACK_CONSENT_DAF = DesktopStrings.feedbackConsentDaf
 private const val FEEDBACK_CONSENT_DAF_HINT = "שנותנים על שורה בצורת הדף."
-private const val FEEDBACK_CONSENT_PUBLISH = "פרסום במאגר הפתוח"
+private const val FEEDBACK_CONSENT_PUBLISH = DesktopStrings.feedbackConsentPublish
 private const val FEEDBACK_CONSENT_PUBLISH_HINT =
     "מה שתשלחו יוצג לכולם באתר \"מאגר החיפושים הפתוח\": המילים שחיפשתם והתוצאות שדירגתם, בלי מזהה השולח ובלי שום דבר שמזהה אתכם. " +
         "בלי הסימון רואה אותם רק המתחזק של פרדס."
 private const val FEEDBACK_CONSENT_PRIVACY =
     "לא נשלחים ההערות, ההדגשות, המועדפים, הספרים שפתחתם, ושום דבר שמזהה אתכם או את המכשיר, והשרת שומר את המשוב בלי כתובת ה־IP. " +
         "בהגדרות › משוב אפשר לשנות את הבחירה, לעצור את השליחה ולמחוק את מה שנשלח."
-private const val FEEDBACK_CONSENT_AGREE = "אישור"
-private const val FEEDBACK_CONSENT_DECLINE = "לא, תודה"
-private const val SEARCH_FEEDBACK_SETTING = "משוב על תוצאות החיפוש"
+private const val FEEDBACK_CONSENT_AGREE = DesktopStrings.feedbackConsentAgree
+private const val FEEDBACK_CONSENT_DECLINE = DesktopStrings.feedbackConsentDecline
+private const val SEARCH_FEEDBACK_SETTING = DesktopStrings.searchFeedbackSetting
 private const val SEARCH_FEEDBACK_SETTING_HINT =
     "מתחת לכל תוצאת חיפוש יופיעו שלושה כפתורים: בדיוק זה, רלוונטי, לא רלוונטי. לחיצה נוספת על הכפתור שנבחר מבטלת אותו. " +
         "הציונים נשמרים במכשיר הזה, יחד עם היסטוריית החיפושים, ויוצאים ממנו רק כששולחים אותם, מהעמוד הזה."
