@@ -75,7 +75,7 @@ internal fun PdfFindResults(
             Box(Modifier.padding(16.dp)) { Text(said, color = c.textSecondary, fontSize = 13.sp) }
             return@Column
         }
-        val rows = remember(pdf.matches, outline) { pdfFindRows(pdf.matches, outline) { pageLabel(PDF_BOOK_TOC_PAGE, it) } }
+        val rows = remember(pdf.matches, outline) { pdfFindRows(pdf.matches, outline) { pageLabel(DesktopStrings.pdfBookTocPage, it) } }
         val pages = remember(pdf.matches) { pdf.matches.distinctBy { it.page }.size }
         FoundRows(
             rows = rows,

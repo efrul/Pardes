@@ -1,9 +1,9 @@
-// Android variant of Pardes desktop's SeforimApp/src/jvmMain/.../features/pdf/PdfBookToc.kt and PdfTocSearch.kt
-// (requests 49, 52 and 53 of its stage 2, 48 of its stage 3), same package and names: the bookmarks as contents
-// (PdfOutlineToc, pdfOutlineToc, pageLabel) word for word, without kotlinx's immutable list; the pane Android's
-// (PdfContents): the reader's own contents tree (TocTree) and field (PaneSearchField) where desktop's is its BookTocView
-// and pane search, the bookmarks over the pages as on desktop, their search desktop's (buildTocFilter over the bookmarks
-// and then the pages, "12" finding "עמוד 12"), the pages told by the screen where desktop's store tells them.
+// Android's drawing of Pardes desktop's SeforimApp/src/jvmMain/.../features/pdf/PdfBookToc.kt and PdfTocSearch.kt
+// (requests 49, 52 and 53 of its stage 2, 48 of its stage 3), same package: the pane (PdfContents), the reader's own
+// contents tree (TocTree) and field (PaneSearchField) where desktop's is its BookTocView and pane search, the bookmarks
+// over the pages as on desktop, their search desktop's (buildTocFilter over the bookmarks and then the pages, "12"
+// finding "עמוד 12"), the pages told by the screen where desktop's store tells them. The bookmarks as contents
+// (PdfOutlineToc, pageLabel) are desktop's PdfOutlineToc.kt, built unchanged (syncDesktopReader).
 package io.github.kdroidfilter.seforimapp.features.pdf
 
 import androidx.compose.foundation.layout.Column
@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneSearchField
 import io.github.kdroidfilter.seforimapp.android.ui.reader.TocTree
 import io.github.kdroidfilter.seforimapp.android.ui.reader.flatten
@@ -56,7 +56,8 @@ internal fun PdfContents(
             return@Column
         }
         if (outline.isNotEmpty()) {
-            val toc = remember(bookId, outline) { pdfOutlineToc(bookId, outline) { page -> pageLabel(PDF_BOOK_TOC_PAGE, page) } }
+            val toc =
+                remember(bookId, outline) { pdfOutlineToc(bookId, outline) { page -> pageLabel(DesktopStrings.pdfBookTocPage, page) } }
             PdfOutlineView(toc, page, goTo, Modifier.weight(1f))
             HorizontalDivider(color = Zayit.colors.divider, modifier = Modifier.padding(vertical = 8.dp))
         }
@@ -76,7 +77,9 @@ private fun PdfPagesView(
     val rows =
         remember(bookId, pages) {
             val entries =
-                (1..pages).map { TocEntry(id = it.toLong(), bookId = bookId, text = pageLabel(PDF_BOOK_TOC_PAGE, it - 1), level = 0) }
+                (1..pages).map { page ->
+                    TocEntry(id = page.toLong(), bookId = bookId, text = pageLabel(DesktopStrings.pdfBookTocPage, page - 1), level = 0)
+                }
             flatten(entries, emptySet(), emptyMap())
         }
     TocTree(rows, page + 1L, null, onOpen = { goTo(it.id.toInt() - 1) }, onExpand = {}, modifier = modifier)
@@ -125,8 +128,8 @@ private fun PdfTocSearch(
     var query by rememberSaveable { mutableStateOf("") }
     val toc =
         remember(bookId, outline, pages) {
-            val all = outline + List(pages) { page -> PdfOutlineEntry(pageLabel(PDF_BOOK_TOC_PAGE, page), page) }
-            pdfOutlineToc(bookId, all) { page -> pageLabel(PDF_BOOK_TOC_PAGE, page) }
+            val all = outline + List(pages) { page -> PdfOutlineEntry(pageLabel(DesktopStrings.pdfBookTocPage, page), page) }
+            pdfOutlineToc(bookId, all) { page -> pageLabel(DesktopStrings.pdfBookTocPage, page) }
         }
     val result by produceState(null as TocFilterResult?, toc, query) {
         value = if (query.isBlank()) null else withContext(Dispatchers.Default) { buildTocFilter(toc.entries, query) }
@@ -136,98 +139,21 @@ private fun PdfTocSearch(
         toc.pageOf(entry.id)?.let(goTo)
     }
     Column(modifier) {
-        PaneSearchField(query, PDF_TOC_SEARCH, { query = it }, onClose, onEnter = {
+        PaneSearchField(query, DesktopStrings.tocSearch, { query = it }, onClose, onEnter = {
             result?.bestMatchId?.let { id -> toc.entries.firstOrNull { it.id == id }?.let(pick) }
         })
         val found = result
         when {
             found == null -> Unit
             found.matchIds.isEmpty() ->
-                Text(PDF_TOC_NONE, color = Zayit.colors.textSecondary, fontSize = 14.sp, modifier = Modifier.padding(16.dp))
+                Text(
+                    DesktopStrings.tocSearchNoResults,
+                    color = Zayit.colors.textSecondary,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(16.dp),
+                )
             else ->
                 TocTree(flatten(found.roots, found.children.keys, found.children), null, found.highlights, pick, pick, Modifier.weight(1f))
         }
     }
 }
-
-/** "עמוד N" ([label], "עמוד %1$d") for the page [page] (from 0), or a dash for none. */
-internal fun pageLabel(
-    label: String,
-    page: Int?,
-): String = page?.let { label.replace("%1\$d", "${it + 1}") } ?: "—"
-
-/**
- * A PDF book's bookmarks as the contents pane draws them: the [roots], each entry's [children] by its id, every entry in
- * the book's order ([entries], as a book's whole contents are searched), and the page each one goes to; the ids count
- * the entries in the book's order, from 1.
- */
-@Immutable
-internal class PdfOutlineToc(
-    val roots: List<TocEntry>,
-    val children: Map<Long, List<TocEntry>>,
-    val entries: List<TocEntry>,
-    private val pages: Map<Long, Int>,
-    private val parents: Map<Long, Long>,
-) {
-    /** The page (from 0) the entry [id] goes to, or null when it goes to none. */
-    fun pageOf(id: Long): Int? = pages[id]
-
-    /**
-     * The entry read at [page]: the one that starts nearest before it or on it, the last of those that start together.
-     */
-    fun entryAt(page: Int): Long? =
-        pages.entries
-            .filter { it.value <= page }
-            .maxWithOrNull(compareBy({ it.value }, { it.key }))
-            ?.key
-
-    /** The entries above the entry [id], which open to show it. */
-    fun pathTo(id: Long): Set<Long> = generateSequence(parents[id]) { parents[it] }.toSet()
-
-    /** The entries under the entry [id], at every depth, which close with it. */
-    fun below(id: Long): Set<Long> = children[id].orEmpty().flatMapTo(HashSet()) { below(it.id) + it.id }
-}
-
-/**
- * The bookmarks [outline] of the book [bookId] as its contents, an untitled entry named by [untitled] from its page.
- */
-internal fun pdfOutlineToc(
-    bookId: Long,
-    outline: List<PdfOutlineEntry>,
-    untitled: (Int?) -> String,
-): PdfOutlineToc {
-    val children = HashMap<Long, List<TocEntry>>()
-    val pages = HashMap<Long, Int>()
-    val parents = HashMap<Long, Long>()
-    var last = 0L
-
-    fun add(
-        entries: List<PdfOutlineEntry>,
-        parent: Long?,
-        level: Int,
-    ): List<TocEntry> =
-        entries.mapIndexed { index, entry ->
-            val id = ++last
-            entry.page?.let { pages[id] = it }
-            parent?.let { parents[id] = it }
-            val under = add(entry.children, id, level + 1)
-            if (under.isNotEmpty()) children[id] = under
-            TocEntry(
-                id = id,
-                bookId = bookId,
-                parentId = parent,
-                text = entry.title.ifBlank { untitled(entry.page) },
-                level = level,
-                isLastChild = index == entries.lastIndex,
-                hasChildren = under.isNotEmpty(),
-            )
-        }
-    val roots = add(outline, parent = null, level = 0)
-    val entries = (roots + children.values.flatten()).sortedBy { it.id }
-    return PdfOutlineToc(roots, children, entries, pages, parents)
-}
-
-// Desktop's strings (pdf_book_toc_page; the reader's own field's "חיפוש כותרת" and its "לא נמצאו כותרות")
-internal const val PDF_BOOK_TOC_PAGE = "עמוד %1\$d"
-private const val PDF_TOC_SEARCH = "חיפוש כותרת"
-private const val PDF_TOC_NONE = "לא נמצאו כותרות"

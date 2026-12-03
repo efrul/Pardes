@@ -127,7 +127,7 @@ private val libraryCredits = listOf(
     Credit("Structured Coroutines (annotations)", "Santiago Mattiauda", listOf(Docs.apache)),
     Credit("Metro (annotations)", "Copyright (C) 2024 Zac Sweers", listOf(Docs.apache)),
     Credit(
-        "Kotlin, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime",
+        "Kotlin, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime, kotlinx.collections.immutable",
         "Copyright JetBrains s.r.o. and contributors",
         listOf(Docs.apache),
     ),
