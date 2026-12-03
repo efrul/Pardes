@@ -22,64 +22,26 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforim.htmlparser.HtmlImageContentBuilder
 import io.github.kdroidfilter.seforimapp.android.data.UserHighlight
 import io.github.kdroidfilter.seforimapp.android.data.UserNote
+import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
+import io.github.kdroidfilter.seforimapp.core.presentation.text.createOriginalToStrippedMap
+import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesOriginal
+import io.github.kdroidfilter.seforimapp.core.presentation.text.isNikudOrTeamim
+import io.github.kdroidfilter.seforimapp.core.presentation.text.mapOriginalToStripped
 import kotlin.math.max
 import kotlin.math.min
 
-// Text helpers of the reader, ported from desktop 0.6.10 core/presentation/text: DiacriticsMode.kt, HebrewSearch.kt,
-// Highlighting.kt, Notes.kt, and htmlparser's SkiaHtmlImageBuilder (here on BitmapFactory).
+// Text helpers of the reader, ported from desktop 0.6.10 core/presentation/text: Highlighting.kt, Notes.kt, and
+// htmlparser's SkiaHtmlImageBuilder (here on BitmapFactory), with what the diacritics button shows (VerticalBars.kt).
+// The diacritics modes and the Hebrew-aware matching are desktop's DiacriticsMode.kt and HebrewSearch.kt, compiled as
+// they are (syncDesktopReader).
 
-/** Which Hebrew diacritics the reader displays; the diacritics button cycles through them (desktop DiacriticsMode). */
-enum class DiacriticsMode {
-    /** Nikud and teamim. */
-    All,
-
-    /** Nikud only: teamim are hidden, and so is the meteg, which mostly marks the silluq. */
-    NikudOnly,
-
-    /** Neither nikud nor teamim. */
-    None,
-    ;
-
-    /** The mode the button moves to; [NikudOnly] is skipped when [hasTeamim] is false, as it would show no change. */
-    fun next(hasTeamim: Boolean = true): DiacriticsMode {
-        val next = entries[(ordinal + 1) % entries.size]
-        return if (next == NikudOnly && !hasTeamim) next.next() else next
+/** Diacritic layers shown, for the button's dots: nikud and teamim, nikud only, none (desktop's VerticalBars). */
+val DiacriticsMode.shownLevel: Int
+    get() = when (this) {
+        DiacriticsMode.All -> 2
+        DiacriticsMode.NikudOnly -> 1
+        DiacriticsMode.None -> 0
     }
-
-    /** True when this mode drops [c] from the displayed text. */
-    fun hides(c: Char): Boolean = when (this) {
-        All -> false
-        NikudOnly -> isTeamim(c) || c == METEG
-        None -> isNikudOrTeamim(c)
-    }
-
-    /** [text] as displayed in this mode. */
-    fun apply(text: String): String = if (this == All) text else text.filterNot(::hides)
-
-    /** As desktop's category_display_settings stores it: 0 none, 1 all, 2 nikud only. */
-    val stored: Long
-        get() = when (this) {
-            All -> 1L
-            NikudOnly -> 2L
-            None -> 0L
-        }
-
-    /** Diacritic layers shown, for the button's dots: nikud and teamim, nikud only, none. */
-    val shownLevel: Int
-        get() = when (this) {
-            All -> 2
-            NikudOnly -> 1
-            None -> 0
-        }
-
-    companion object {
-        fun fromStored(value: Long?): DiacriticsMode = when (value) {
-            0L -> None
-            2L -> NikudOnly
-            else -> All
-        }
-    }
-}
 
 /** What the diacritics button does next, as desktop's tooltip says it (DiacriticsButton). */
 fun DiacriticsMode.nextActionLabel(hasTeamim: Boolean): String = when (next(hasTeamim)) {
@@ -88,149 +50,8 @@ fun DiacriticsMode.nextActionLabel(hasTeamim: Boolean): String = when (next(hasT
     DiacriticsMode.None -> if (this == DiacriticsMode.NikudOnly) "הסתר ניקוד" else "הסתר ניקוד וטעמים"
 }
 
-private const val METEG = 'ֽ'
-
-private fun isTeamim(c: Char): Boolean = c.code in 0x0591..0x05AF
-
-/** True for nikud (vowel points, meteg included) and ta'amim (cantillation) characters. */
-internal fun isNikudOrTeamim(c: Char): Boolean =
-    isTeamim(c) || (c.code in 0x05B0..0x05BD) || c == 'ׁ' || c == 'ׂ' || c == 'ׇ'
-
 /** True when [text] carries nikud or teamim (desktop HebrewTextUtils.containsNikud/containsTeamim). */
 fun hasDiacritics(text: String): Boolean = text.any(::isNikudOrTeamim)
-
-// ---- Hebrew-aware matching (HebrewSearch.kt) ----
-
-/** [src] without nikud, teamim, geresh and gershayim, and the map from plain index to original index. */
-fun stripDiacriticsWithMap(src: String): Pair<String, IntArray> {
-    val out = StringBuilder(src.length)
-    val map = IntArray(src.length)
-    var count = 0
-    for (i in src.indices) {
-        val ch = src[i]
-        if (!isNikudOrTeamim(ch) && ch != '״' && ch != '׳') {
-            out.append(ch)
-            map[count++] = i
-        }
-    }
-    return out.toString() to (if (count == map.size) map else map.copyOf(count))
-}
-
-/** Strips what [mode] hides (keeping ׳ ״), as [DiacriticsMode.apply], with the map stripped index -> original index. */
-fun stripNikudTeamimWithMap(src: String, mode: DiacriticsMode = DiacriticsMode.None): Pair<String, IntArray> {
-    val out = StringBuilder(src.length)
-    val map = IntArray(src.length)
-    var count = 0
-    for (i in src.indices) {
-        val ch = src[i]
-        if (!mode.hides(ch)) {
-            out.append(ch)
-            map[count++] = i
-        }
-    }
-    return out.toString() to (if (count == map.size) map else map.copyOf(count))
-}
-
-internal fun replaceFinalsWithBase(text: String): String =
-    text.replace('ך', 'כ').replace('ם', 'מ').replace('ן', 'נ').replace('ף', 'פ').replace('ץ', 'צ')
-
-private val TEAMIM_REGEX = Regex("[֑-֯]")
-private val NIKUD_REGEX = Regex("[ְֱֲֳִֵֶַָׇֹֻּֽׁׂ]")
-
-internal fun normalizeQueryForHebrew(raw: String): String {
-    if (raw.isBlank()) return ""
-    var s = raw.trim()
-    s = s.replace(TEAMIM_REGEX, "")
-    s = s.replace(NIKUD_REGEX, "")
-    s = s.replace('־', ' ')
-    // Pardes desktop: a paseq parts words as a maqaf does, and a run of spaces is one, as in the text (wordBreaksAsSpaces)
-    s = s.replace(PASEQ, ' ').replace(WORD_BREAKS, " ")
-    s = s.replace("״", "").replace("׳", "")
-    s = replaceFinalsWithBase(s)
-    return s.lowercase()
-}
-
-internal fun mapToOrigIndex(mapToOrig: IntArray, plainIndex: Int): Int {
-    if (mapToOrig.isEmpty()) return plainIndex
-    return mapToOrig[plainIndex.coerceIn(0, mapToOrig.size - 1)]
-}
-
-/** Original index -> displayed index in [mode], -1 where the character is hidden. */
-fun createOriginalToStrippedMap(src: String, mode: DiacriticsMode = DiacriticsMode.None): IntArray {
-    val result = IntArray(src.length) { -1 }
-    var strippedIndex = 0
-    for (i in src.indices) {
-        if (!mode.hides(src[i])) result[i] = strippedIndex++
-    }
-    return result
-}
-
-/** Maps an offset of the text with diacritics to the displayed text (the next shown character when it is hidden). */
-fun mapOriginalToStripped(originalOffset: Int, originalToStrippedMap: IntArray): Int {
-    if (originalToStrippedMap.isEmpty()) return originalOffset
-    val strippedLength = originalToStrippedMap.count { it >= 0 }
-    if (originalOffset >= originalToStrippedMap.size) return strippedLength
-    val safe = originalOffset.coerceAtLeast(0)
-    if (originalToStrippedMap[safe] >= 0) return originalToStrippedMap[safe]
-    for (i in safe until originalToStrippedMap.size) if (originalToStrippedMap[i] >= 0) return originalToStrippedMap[i]
-    return strippedLength
-}
-
-/** Diacritic- and final-letter-insensitive matches of [query] in [text], as ranges of [text]. */
-internal fun findAllMatchesOriginal(text: String, query: String): List<IntRange> = findAllMatchesNormalized(text, normalizeQueryForHebrew(query))
-
-/** [findAllMatchesOriginal] for a query already through [normalizeQueryForHebrew]. */
-internal fun findAllMatchesNormalized(text: String, q: String): List<IntRange> {
-    if (q.length < 2) return emptyList()
-    // Pardes desktop: the text's maqaf and paseq as the query's space (request 55 of its stage 3)
-    val (plain, map) = wordBreaksAsSpaces(stripDiacriticsWithMap(text))
-    val plainSearch = replaceFinalsWithBase(plain).lowercase()
-    val out = mutableListOf<IntRange>()
-    var from = 0
-    while (from <= plainSearch.length - q.length) {
-        val idx = plainSearch.indexOf(q, startIndex = from)
-        if (idx == -1) break
-        val startOrig = mapToOrigIndex(map, idx)
-        val endOrig = mapToOrigIndex(map, idx + q.length - 1) + 1
-        if (endOrig > startOrig) out += (startOrig until endOrig)
-        from = idx + q.length
-    }
-    return out
-}
-
-// Pardes desktop (f236a01e, request 55 of its stage 3): the find missed half the "כה אמר" of Isaiah, written כֹּה־אָמַר and
-// כֹּה&thinsp;׀ אָמַר, as the query's maqaf is a space and the text's was not.
-
-/**
- * [stripped] (a text and its index map, as [stripDiacriticsWithMap] gives them) with each run of what parts two words,
- * spaces of any width, a maqaf or a paseq, as one space mapped to the run's first character: the query's are one
- * space too ([normalizeQueryForHebrew]), so כה אמר finds כֹּה־אָמַר and כֹּה ׀ אָמַר, highlighted on their own letters.
- */
-private fun wordBreaksAsSpaces(stripped: Pair<String, IntArray>): Pair<String, IntArray> {
-    val (plain, map) = stripped
-    val out = StringBuilder(plain.length)
-    val outMap = IntArray(plain.length)
-    var count = 0
-    var changed = false
-    for (i in plain.indices) {
-        val ch = plain[i]
-        val breaks = ch.isWhitespace() || ch == MAQAF || ch == PASEQ
-        if (breaks && count > 0 && out[count - 1] == ' ') {
-            changed = true
-            continue
-        }
-        if (breaks && ch != ' ') changed = true
-        out.append(if (breaks) ' ' else ch)
-        outMap[count++] = map[i]
-    }
-    return if (changed) out.toString() to outMap.copyOf(count) else stripped
-}
-
-private const val MAQAF = '\u05BE'
-private const val PASEQ = '\u05C0'
-
-// A run of spaces of any width, in a query
-private val WORD_BREAKS = Regex("\\s+")
 
 // ---- Highlighting (Highlighting.kt) ----
 

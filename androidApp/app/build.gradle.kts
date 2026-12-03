@@ -138,20 +138,27 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's reader files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): a copy of the words
-// alone (LettersOnly), the commentator the commentaries' pages stay on from line to line (KeptCommentator), the
-// selection's bars (SelectionBarLogic), the commentators a book's lines show and the reader's default ones
-// (CommentatorSelection, CommentatorDefaults, with Zayit's CommentatorGroup and LineConnectionsSnapshot), and the links
-// Pardes adds to the texts (quotelinks, TextLinks): from the library's own links, the verses the Talmud quotes
-// (VerseQuotes, VerseLinks) and the marks of the notes (NoteLinks), and from Sefaria's data the sages' names
-// (SageLinks), with the catalog's category ids they read (CatalogPresets, in SeforimApp/src/commonMain), and the
-// library's links no repository query reads (LibraryLinks), through LibraryReader. Where Android differs, its files in
-// src/androidMain/.../android/desktop declare desktop's names: the library's categories (LibraryCategories, the app's
-// own) and a commentator's name beside its book (CommentatorNames, the reader's). Sefaria's SefariaWindows has an
-// Android variant in src/androidMain/.../android/sefaria.
+// alone (LettersOnly), the diacritics modes, the Hebrew-aware matching of the finds and the diacritics of each root
+// category (Zayit's DiacriticsMode, HebrewSearch and CategoryDisplaySettingsStore), the contents' search (Zayit's
+// TocSearch, its result in src/androidMain/.../android/desktop/TocFilterResult.kt), the commentator the commentaries'
+// pages stay on from line to line (KeptCommentator), the selection's bars (SelectionBarLogic), the commentators a
+// book's lines show and the reader's default ones (CommentatorSelection, CommentatorDefaults, with Zayit's
+// CommentatorGroup and LineConnectionsSnapshot), and the links Pardes adds to the texts (quotelinks, TextLinks): from
+// the library's own links, the verses the Talmud quotes (VerseQuotes, VerseLinks) and the marks of the notes
+// (NoteLinks), and from Sefaria's data the sages' names (SageLinks), with the catalog's category ids they read
+// (CatalogPresets, in SeforimApp/src/commonMain), and the library's links no repository query reads (LibraryLinks),
+// through LibraryReader. Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's
+// names: the library's categories (LibraryCategories, the app's own) and a commentator's name beside its book
+// (CommentatorNames, the reader's). Sefaria's SefariaWindows has an Android variant in
+// src/androidMain/.../android/sefaria.
 val syncDesktopReader by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/core/LettersOnly.kt",
+            "io/github/kdroidfilter/seforimapp/core/presentation/text/DiacriticsMode.kt",
+            "io/github/kdroidfilter/seforimapp/core/presentation/text/HebrewSearch.kt",
+            "io/github/kdroidfilter/seforimapp/core/settings/CategoryDisplaySettingsStore.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/TocSearch.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentator.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/SelectionBarLogic.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorGroup.kt",
@@ -298,13 +305,14 @@ val syncDesktopSiddur by tasks.registering(Sync::class) {
 
 // Pardes desktop's Home files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the daily study plans'
 // store (core/study/StudyPlanStore) and the reckoning of their parts (features/home/widgets/study: StudyParts,
-// StudyBooks, StudyPeriods), the aliyos of Shnayim Mikra ticked in the user DB (Zayit's
-// core/shnayimmikra/ShnayimMikraStore), a widget's own settings (Zayit's WidgetSettings, on desktop's typed settings,
-// syncDesktopSettings, in AppSettings, which Android gives in src/androidMain/.../android/desktop), the Home's grid
-// (Zayit's CellLayout: its cells, a widget's limits and the areas a drag or a resize finds) and its arrange action
-// (Zayit's ArrangeLayout, with Pardes's ArrangeInGroups past 20 widgets), on Android's widgets, which
-// src/androidMain/.../android/desktop/HomeWidgetGrid.kt gives at desktop's names. The widgets, their cards and the
-// study plans' editor are drawn again in src/androidMain/.../android/ui/home/widgets.
+// StudyBooks, StudyPeriods), the learning split's reckoning (features/home/widgets/library/LearningSplit), the aliyos
+// of Shnayim Mikra ticked in the user DB (Zayit's core/shnayimmikra/ShnayimMikraStore), a widget's own settings
+// (Zayit's WidgetSettings, on desktop's typed settings, syncDesktopSettings, in AppSettings, which Android gives in
+// src/androidMain/.../android/desktop), the Home's grid (Zayit's CellLayout: its cells, a widget's limits and the
+// areas a drag or a resize finds) and its arrange action (Zayit's ArrangeLayout, with Pardes's ArrangeInGroups past
+// 20 widgets), on Android's widgets, which src/androidMain/.../android/desktop/HomeWidgetGrid.kt gives at desktop's
+// names. The widgets, their cards and the study plans' editor are drawn again in
+// src/androidMain/.../android/ui/home/widgets.
 val syncDesktopHome by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -316,6 +324,7 @@ val syncDesktopHome by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyParts.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyBooks.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPeriods.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/library/LearningSplit.kt",
             "io/github/kdroidfilter/seforimapp/core/shnayimmikra/ShnayimMikraStore.kt",
         )
     }
@@ -415,14 +424,19 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/area/SearchFacetsTest.kt",
             // Chrome's tab shortcuts (syncDesktopTabs)
             "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeysTest.kt",
-            // The daily study plans' store and parts, and Shnayim Mikra's ticks (syncDesktopHome)
+            // The daily study plans' store and parts, the learning split and Shnayim Mikra's ticks (syncDesktopHome)
             "io/github/kdroidfilter/seforimapp/core/study/StudyPlanStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/core/shnayimmikra/ShnayimMikraStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPartsTest.kt",
-            // The reader's copy of the words alone, its commentator kept from line to line, its selection's bars and
-            // the commentators a book's lines show, with Zayit's tests of their groups and of a line's connections
-            // (syncDesktopReader)
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/library/LearningSplitTest.kt",
+            // The reader's copy of the words alone, the diacritics and the finds' matching, the contents' search, its
+            // commentator kept from line to line, its selection's bars and the commentators a book's lines show, with
+            // Zayit's tests of their groups and of a line's connections (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/core/LettersOnlyTest.kt",
+            "io/github/kdroidfilter/seforimapp/core/presentation/text/DiacriticsModeTest.kt",
+            "io/github/kdroidfilter/seforimapp/core/presentation/text/HebrewSearchTest.kt",
+            "io/github/kdroidfilter/seforimapp/core/presentation/text/FindWordBreaksTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/TocSearchTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentatorTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/BookContentViewLogicTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorSelectionTest.kt",
@@ -534,7 +548,7 @@ kotlin {
             kotlin.srcDir(syncDesktopSefaria)
             // Desktop's typed settings, start offers and feedback (see syncDesktopSettings).
             kotlin.srcDir(syncDesktopSettings)
-            // Desktop's study plans' store and parts (see syncDesktopHome).
+            // Desktop's study plans' store and parts, and the learning split (see syncDesktopHome).
             kotlin.srcDir(syncDesktopHome)
             // Desktop's tab shortcuts (see syncDesktopTabs).
             kotlin.srcDir(syncDesktopTabs)

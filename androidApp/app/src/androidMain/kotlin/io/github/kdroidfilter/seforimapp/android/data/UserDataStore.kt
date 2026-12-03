@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
+import io.github.kdroidfilter.seforimapp.core.settings.CategoryDisplaySettingsStore
 import io.github.kdroidfilter.seforimapp.core.shnayimmikra.ShnayimMikraStore
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlanStore
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaults
@@ -13,11 +14,8 @@ import io.github.kdroidfilter.seforimapp.db.UserSettingsDb
 import io.github.kdroidfilter.seforimapp.db.User_notes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
@@ -89,6 +87,12 @@ class UserDataStore(context: Context) {
 
     /** Shnayim mikra ticks (Zayit's ShnayimMikraStore, as it is). */
     val shnayimMikra = ShnayimMikraStore(db)
+
+    /**
+     * The diacritics mode of each root category, and the changes another tab of the same corpus follows (Zayit's
+     * CategoryDisplaySettingsStore, as it is).
+     */
+    val categoryDisplay = CategoryDisplaySettingsStore(db)
 
     /** How long each book was read, per day (Pardes's own, for the Home's learning split). */
     val readingTime = ReadingTimeStore(db)
@@ -181,21 +185,6 @@ class UserDataStore(context: Context) {
         db.userHighlightsQueries.deleteOverlapping(bookId, lineId, endOffset.toLong(), startOffset.toLong())
         refreshHighlights(bookId)
     }
-
-    /** The stored diacritics mode of a root category (0 none, 1 all, 2 nikud only), or null when never set. */
-    suspend fun categoryDiacritics(categoryId: Long): Long? = withContext(Dispatchers.IO) {
-        db.categoryDisplaySettingsQueries.selectShowDiacritics(categoryId).executeAsOneOrNull()
-    }
-
-    suspend fun setCategoryDiacritics(categoryId: Long, stored: Long) = withContext(Dispatchers.IO) {
-        db.categoryDisplaySettingsQueries.upsertShowDiacritics(categoryId, stored)
-        _diacriticsChanges.tryEmit(categoryId)
-    }
-
-    private val _diacriticsChanges = MutableSharedFlow<Long>(extraBufferCapacity = 4)
-
-    /** Root categories whose diacritics mode changed (another tab of the same corpus follows). */
-    val diacriticsChanges: SharedFlow<Long> = _diacriticsChanges.asSharedFlow()
 
     suspend fun clearAll() = withContext(Dispatchers.IO) {
         // The generated queries delete per book, so clear the tables through the driver.

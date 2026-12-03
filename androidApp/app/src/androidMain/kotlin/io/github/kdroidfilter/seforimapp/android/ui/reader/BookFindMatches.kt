@@ -2,6 +2,8 @@ package io.github.kdroidfilter.seforimapp.android.ui.reader
 
 import android.util.Log
 import io.github.kdroidfilter.seforim.htmlparser.plainTextFromHtml
+import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesNormalized
+import io.github.kdroidfilter.seforimapp.core.presentation.text.normalizeQueryForHebrew
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import io.github.kdroidfilter.seforimlibrary.search.SearchEngine
 import kotlinx.coroutines.Dispatchers

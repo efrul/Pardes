@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesOriginal
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -183,58 +184,11 @@ internal fun AnnotatedString.withBackground(ranges: List<IntRange>, color: Color
     return builder.toAnnotatedString()
 }
 
-private fun isNikudOrTeamim(c: Char): Boolean = c.code in 0x0591..0x05AF || c.code in 0x05B0..0x05BD || c.code == 0x05C1 || c.code == 0x05C2 || c.code == 0x05C7
-
-private fun replaceFinalsWithBase(text: String): String =
-    text.replace('ך', 'כ').replace('ם', 'מ').replace('ן', 'נ').replace('ף', 'פ').replace('ץ', 'צ')
-
-/** Desktop normalizeQueryForHebrew: no teamim or nikud, maqaf as a space, no geresh or gershayim, base letters, lower case. */
-private fun normalizeQueryForHebrew(raw: String): String {
-    if (raw.isBlank()) return ""
-    var s = raw.trim()
-    s = s.replace("[֑-֯]".toRegex(), "")
-    s = s.replace("[ְֱֲֳִֵֶַָׇֹֻּֽׁׂ]".toRegex(), "")
-    s = s.replace('־', ' ').replace("״", "").replace("׳", "")
-    return replaceFinalsWithBase(s).lowercase()
-}
-
-/**
- * Every diacritic-insensitive occurrence of [query] in [text], as ranges of [text] (desktop findAllMatchesOriginal):
- * what find within the results steps through and highlights.
- */
-internal fun findAllMatches(text: String, query: String): List<IntRange> {
-    val q = normalizeQueryForHebrew(query)
-    if (q.length < 2) return emptyList()
-    val plain = StringBuilder(text.length)
-    val map = IntArray(text.length)
-    var count = 0
-    for (i in text.indices) {
-        val ch = text[i]
-        if (!isNikudOrTeamim(ch) && ch != '״' && ch != '׳') {
-            plain.append(ch)
-            map[count++] = i
-        }
-    }
-    if (count == 0) return emptyList()
-    val search = replaceFinalsWithBase(plain.toString()).lowercase()
-    val out = ArrayList<IntRange>()
-    var from = 0
-    while (from <= search.length - q.length) {
-        val idx = search.indexOf(q, startIndex = from)
-        if (idx == -1) break
-        val start = map[idx.coerceIn(0, count - 1)]
-        val end = map[(idx + q.length - 1).coerceIn(0, count - 1)] + 1
-        if (end > start) out += start until end
-        from = idx + q.length
-    }
-    return out
-}
-
 /** Desktop highlightAnnotated: [query]'s matches (from 2 letters) on a [color] background. */
 internal fun AnnotatedString.highlightMatches(query: String?, color: Color): AnnotatedString {
     val q = query?.trim().orEmpty()
     if (q.length < 2) return this
-    return withBackground(findAllMatches(text, q), color)
+    return withBackground(findAllMatchesOriginal(text, q), color)
 }
 
 /** Shown in place of the results when the library has no full-text index (Android only: it is never built here). */

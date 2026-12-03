@@ -39,6 +39,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.search.SnippetText
 import io.github.kdroidfilter.seforimapp.android.ui.search.readingSecondary
 import io.github.kdroidfilter.seforimapp.android.ui.search.resultSp
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
 import io.github.kdroidfilter.seforimlibrary.search.SearchEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

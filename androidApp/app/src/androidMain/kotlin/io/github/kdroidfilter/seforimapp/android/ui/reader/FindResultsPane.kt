@@ -33,6 +33,11 @@ import io.github.kdroidfilter.seforim.htmlparser.plainTextFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.search.SnippetText
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesNormalized
+import io.github.kdroidfilter.seforimapp.core.presentation.text.normalizeQueryForHebrew
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.TocTextMatch
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.matchTocText
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.tocQueryTokens
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import io.github.kdroidfilter.seforimlibrary.search.SearchEngine

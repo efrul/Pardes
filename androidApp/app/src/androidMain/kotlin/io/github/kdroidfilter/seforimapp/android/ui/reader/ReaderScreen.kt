@@ -166,6 +166,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.copyLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.shell.shareLink
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_MARKS
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_MARKS_TOOLTIP
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DAF_SCAN

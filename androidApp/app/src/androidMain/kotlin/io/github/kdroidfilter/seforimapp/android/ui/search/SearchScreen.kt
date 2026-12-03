@@ -112,6 +112,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
+import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesOriginal
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.components.Island
@@ -461,7 +462,7 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
             val step = if (next) 1 else -1
             repeat(size) {
                 i = (i + step + size) % size
-                if (findAllMatches(buildAnnotatedFromHtml(visible[i].hit.snippet, 13f).text, q).isNotEmpty()) {
+                if (findAllMatchesOriginal(buildAnnotatedFromHtml(visible[i].hit.snippet, 13f).text, q).isNotEmpty()) {
                     currentHit = i
                     scope.launch { listState.scrollToItem(i + header, 24) }
                     return

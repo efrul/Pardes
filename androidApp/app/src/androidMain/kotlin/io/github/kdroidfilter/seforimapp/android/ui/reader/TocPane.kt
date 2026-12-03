@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.toTocEntry
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
 
 internal data class TocRow(val entry: TocEntry, val level: Int, val expanded: Boolean)

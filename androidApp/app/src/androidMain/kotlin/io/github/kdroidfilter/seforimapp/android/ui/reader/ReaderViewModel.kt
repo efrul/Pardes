@@ -1,8 +1,11 @@
 package io.github.kdroidfilter.seforimapp.android.ui.reader
 
+import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
+import io.github.kdroidfilter.seforimapp.core.presentation.text.normalizeQueryForHebrew
 import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorSelection
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.LineConnectionsSnapshot
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.TocFilterResult
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.listedCommentators
 import android.util.Log
 import androidx.compose.runtime.mutableStateMapOf
@@ -13,6 +16,10 @@ import io.github.kdroidfilter.seforim.htmlparser.CommentAnchor
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.SqlVariableLimit
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.altTocIdOfSearchMatch
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.buildTocFilter
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.toSearchTocEntry
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.withAlt
 import io.github.kdroidfilter.seforimapp.features.search.domain.BookDetailsLoader
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
@@ -330,7 +337,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             }
         }
         viewModelScope.launch {
-            app.userData.diacriticsChanges.collect { id -> if (id == _state.value.rootCategory?.id) refreshDiacritics() }
+            app.userData.categoryDisplay.categoryChanges.collect { id -> if (id == _state.value.rootCategory?.id) refreshDiacritics() }
         }
     }
 
@@ -346,7 +353,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             chain.add(0, c)
             catId = c.parentId
         }
-        val diacritics = chain.firstOrNull()?.let { DiacriticsMode.fromStored(app.userData.categoryDiacritics(it.id)) } ?: DiacriticsMode.All
+        val diacritics = chain.firstOrNull()?.let { app.userData.categoryDisplay.getDiacritics(it.id) } ?: DiacriticsMode.All
         // The book's own, else the reader's default, set on it or on a book beside it (Pardes desktop 24f7c58e: also when it
         // shows none), else the library's
         val commentators = app.prefs.commentatorSelection(bookId)
@@ -1098,19 +1105,21 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
         return true
     }
 
-    // ---- Diacritics (desktop CategoryDisplaySettingsUseCase, per root category) ----
+    // ---- Diacritics (desktop CategoryDisplaySettingsUseCase, per root category, in its CategoryDisplaySettingsStore) ----
 
     fun cycleDiacritics() {
         val s = _state.value
         val root = s.rootCategory ?: return
-        val next = s.diacritics.next(s.book?.hasTeamim == true)
-        _state.update { it.copy(diacritics = next) }
-        launchSafely("Diacritics of ${root.id}") { app.userData.setCategoryDiacritics(root.id, next.stored) }
+        launchSafely("Diacritics of ${root.id}") {
+            val next = app.userData.categoryDisplay.cycleDiacritics(root.id, s.book?.hasTeamim == true)
+            _state.update { it.copy(diacritics = next) }
+        }
     }
 
     private suspend fun refreshDiacritics() {
         val root = _state.value.rootCategory ?: return
-        _state.update { it.copy(diacritics = DiacriticsMode.fromStored(app.userData.categoryDiacritics(root.id))) }
+        val diacritics = app.userData.categoryDisplay.getDiacritics(root.id)
+        _state.update { it.copy(diacritics = diacritics) }
     }
 
     // ---- TOC (desktop TocUseCase) ----

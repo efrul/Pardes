@@ -3,7 +3,7 @@
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import io.github.kdroidfilter.seforim.htmlparser.CommentAnchor
-import io.github.kdroidfilter.seforimapp.android.ui.reader.DiacriticsMode
+import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

@@ -30,10 +30,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ui.reader.BookFindMatches
-import io.github.kdroidfilter.seforimapp.android.ui.reader.findAllMatchesNormalized
-import io.github.kdroidfilter.seforimapp.android.ui.reader.normalizeQueryForHebrew
 import io.github.kdroidfilter.seforimapp.android.ui.reader.pieceAround
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesNormalized
+import io.github.kdroidfilter.seforimapp.core.presentation.text.normalizeQueryForHebrew
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs

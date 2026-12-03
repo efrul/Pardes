@@ -24,9 +24,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneSearchField
 import io.github.kdroidfilter.seforimapp.android.ui.reader.TocTree
-import io.github.kdroidfilter.seforimapp.android.ui.reader.buildTocFilter
 import io.github.kdroidfilter.seforimapp.android.ui.reader.flatten
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.TocFilterResult
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.buildTocFilter
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -127,7 +128,7 @@ private fun PdfTocSearch(
             val all = outline + List(pages) { page -> PdfOutlineEntry(pageLabel(PDF_BOOK_TOC_PAGE, page), page) }
             pdfOutlineToc(bookId, all) { page -> pageLabel(PDF_BOOK_TOC_PAGE, page) }
         }
-    val result by produceState(null as io.github.kdroidfilter.seforimapp.android.ui.reader.TocFilterResult?, toc, query) {
+    val result by produceState(null as TocFilterResult?, toc, query) {
         value = if (query.isBlank()) null else withContext(Dispatchers.Default) { buildTocFilter(toc.entries, query) }
     }
     val pick: (TocEntry) -> Unit = { entry ->
