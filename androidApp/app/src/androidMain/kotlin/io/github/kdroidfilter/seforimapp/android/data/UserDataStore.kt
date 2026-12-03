@@ -1,22 +1,30 @@
 package io.github.kdroidfilter.seforimapp.android.data
 
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import android.os.Build
 import android.util.Log
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.core.annotations.HighlightStore
 import io.github.kdroidfilter.seforimapp.core.annotations.NoteStore
+import io.github.kdroidfilter.seforimapp.core.favorites.FavoritesStore
+import io.github.kdroidfilter.seforimapp.core.history.HistoryStore
 import io.github.kdroidfilter.seforimapp.core.settings.CategoryDisplaySettingsStore
 import io.github.kdroidfilter.seforimapp.core.shnayimmikra.ShnayimMikraStore
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlanStore
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaults
 import io.github.kdroidfilter.seforimapp.features.search.domain.LibraryCategories
 import io.github.kdroidfilter.seforimapp.db.UserSettingsDb
+import io.requery.android.database.sqlite.RequerySQLiteOpenHelperFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import io.requery.android.database.sqlite.SQLiteDatabase as BundledDatabase
 
 /**
  * A write to the user database launched from the UI. One the database refuses (a full disk: SQLiteFullException) loses
@@ -34,16 +42,17 @@ suspend fun guardedWrite(what: String, block: suspend () -> Unit): Boolean = try
 
 /**
  * The user database, `user_settings.db`, with desktop's schema (SeforimApp/src/commonMain/sqldelight, compiled as it is:
- * syncDesktopUserSchema), and its stores on one shared connection (desktop AppCoreBindings): the highlights and notes
- * (Zayit's HighlightStore and NoteStore, as they are), the visit history in [history] and the favorites in
- * [favorites]. Constructing it opens the database: do it off the main thread (MainActivity does).
+ * syncDesktopUserSchema), and its stores on one shared connection (desktop AppCoreBindings): the highlights, notes,
+ * visit history and favorites (Zayit's HighlightStore, NoteStore, HistoryStore and FavoritesStore, as they are), and
+ * the others below. Below Android 11 it is opened with the bundled SQLite ([usesBundledSqlite]). Constructing it opens
+ * the database: do it off the main thread (MainActivity does).
  */
 class UserDataStore(context: Context) {
     init {
         adoptImportedDatabase(context)
     }
 
-    private val driver = AndroidSqliteDriver(UserSettingsDb.Schema, context, DB_NAME)
+    private val driver = AndroidSqliteDriver(UserSettingsDb.Schema, context, DB_NAME, factory = openHelperFactory())
     // The feedback's store and source read its tables too (Pardes desktop's SearchFeedbackStore, FeedbackSource)
     internal val db = UserSettingsDb(driver)
 
@@ -53,10 +62,10 @@ class UserDataStore(context: Context) {
         runCatching { UserSettingsDb.Schema.create(driver) }.onFailure { Log.w(TAG, "Schema update failed", it) }
     }
 
-    /** Visit history (desktop HistoryStore): opened books and executed searches. */
+    /** Visit history: opened books and executed searches (Pardes desktop's HistoryStore, as it is). */
     val history = HistoryStore(db)
 
-    /** Favorites and their folders (desktop FavoritesStore). */
+    /** Favorites and their folders (Zayit's FavoritesStore, as it is). */
     val favorites = FavoritesStore(db)
 
     /** Shnayim mikra ticks (Zayit's ShnayimMikraStore, as it is). */
@@ -100,6 +109,29 @@ class UserDataStore(context: Context) {
         private val SIDECARS = listOf("", "-wal", "-shm", "-journal")
 
         /**
+         * Whether the user database is opened with the bundled SQLite (requery's 3.49, the library's below Android 9:
+         * SplitDatabase) rather than Android's: below Android 11, whose SQLite (3.18 to 3.22) has neither the UPSERT that
+         * desktop's HistoryStore and FavoritesStore write with (3.24) nor the backup's VACUUM INTO (3.27). Every opener of
+         * the file asks this (the store and [openConnection]): two SQLite builds in one process must not open the same
+         * file, as each keeps its own POSIX locks and one closing the file drops the other's.
+         */
+        val usesBundledSqlite: Boolean get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+
+        // Android's own above: what AndroidSqliteDriver takes when given none
+        private fun openHelperFactory(): SupportSQLiteOpenHelper.Factory =
+            if (usesBundledSqlite) RequerySQLiteOpenHelperFactory() else FrameworkSQLiteOpenHelperFactory()
+
+        /** A connection of its own to the user database [db] (the backup's), with the store's SQLite ([usesBundledSqlite]). */
+        fun openConnection(db: File): UserDbConnection =
+            if (usesBundledSqlite) {
+                val sql = BundledDatabase.openDatabase(db.path, null, BundledDatabase.OPEN_READWRITE)
+                UserDbConnection(sql::execSQL, { sql.rawQuery(it, null) }, sql::close)
+            } else {
+                val sql = SQLiteDatabase.openDatabase(db.path, null, SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS)
+                UserDbConnection(sql::execSQL, { sql.rawQuery(it, null) }, sql::close)
+            }
+
+        /**
          * `tools/push-desktop-library.sh --with-notes` drops the desktop user_settings.db in
          * `<external files>/import/`. It replaces this app's database before the driver opens it (its history and
          * favorites come along, and tables Android does not use stay unchanged), then the import file is deleted. The
@@ -135,4 +167,20 @@ class UserDataStore(context: Context) {
             prefs.edit().apply { if (import.exists()) putString(IMPORT_STAMP, stamp) else remove(IMPORT_STAMP) }.apply()
         }
     }
+}
+
+/** A connection's statements and close, whichever SQLite opened it ([UserDataStore.openConnection]). */
+class UserDbConnection(
+    private val exec: (String) -> Unit,
+    private val rows: (String) -> Cursor,
+    private val onClose: () -> Unit,
+) : AutoCloseable {
+    fun execSQL(sql: String) = exec(sql)
+
+    /** Runs [sql], a statement that returns rows (a PRAGMA's): execSQL refuses those. */
+    fun query(sql: String) {
+        rows(sql).use { it.moveToFirst() }
+    }
+
+    override fun close() = onClose()
 }

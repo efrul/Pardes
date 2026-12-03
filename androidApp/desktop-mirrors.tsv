@@ -6,7 +6,6 @@
 
 # Copies of Zayit's own files, which Pardes does not change for Android
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/CatalogAccess.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/catalog/CatalogAccess.kt	49abac3072a3f9d1960e3ee7b898d29e6671e551
-androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/FavoritesStore.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/favorites/FavoritesStore.kt	a2c4495f16346a8378c9085595dd38f4f3949c90
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/LimudCycles.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LimudCycles.kt	4e0cd9112ca2d1fbf97c422a76ebb42505e774be
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/LimudSchedules.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LimudSchedules.kt	1d8c997749c93e939b2363e52694823a3c1850e1
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/LuachData.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LuachWidgets.kt	5f2421d3baddd4d168eb166f03ad28810ceaedef
@@ -67,7 +66,6 @@ androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/AppPrefs.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/settings/AppSettings.kt	d425d378ecc583dc6c08c88d877638a374f38a24
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/CommentatorGrouping.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/CommentariesUseCase.kt	9a04363f1614c1667cf36d271df3e0cf5ce811b2
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/DictionaryIndex.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/library/DictionaryWidget.kt	bb51d7e783b87312597e72e77686be3f0771fdf3
-androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/HistoryStore.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/history/HistoryStore.kt	0c25582fe73605910af11d1702ae1fdd1d72a176
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/LuachData.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LuachData.kt	2c68cccf951e81566858646516f5affc9f777ec3
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/UserDataBackup.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/framework/backup/PendingUserDataRestore.kt	70e680a36de4f34dcd7f74eaf3701516482df923
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/UserDataBackup.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/framework/backup/UserDataBackup.kt	d64091333abf15ceb1d19d53ba3bfdbf5a59b9f5

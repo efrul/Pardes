@@ -65,10 +65,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.FavoriteEntry
-import io.github.kdroidfilter.seforimapp.android.data.FavoriteFolder
-import io.github.kdroidfilter.seforimapp.android.data.VisitEntry
-import io.github.kdroidfilter.seforimapp.android.data.VisitKind
 import io.github.kdroidfilter.seforimapp.android.ui.AppUiState
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
@@ -76,6 +72,10 @@ import io.github.kdroidfilter.seforimapp.android.ui.Tab
 import io.github.kdroidfilter.seforimapp.android.ui.notes.rememberUserNotes
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.core.favorites.FavoriteEntry
+import io.github.kdroidfilter.seforimapp.core.favorites.FavoriteFolder
+import io.github.kdroidfilter.seforimapp.core.history.VisitEntry
+import io.github.kdroidfilter.seforimapp.core.history.VisitKind
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
 import kotlinx.coroutines.launch
 

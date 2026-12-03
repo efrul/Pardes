@@ -141,7 +141,9 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 // alone (LettersOnly), the diacritics modes, the Hebrew-aware matching of the finds and the diacritics of each root
 // category (Zayit's DiacriticsMode, HebrewSearch and CategoryDisplaySettingsStore), the user's highlights and notes in
 // their stores, the ranges a selection covers, the backgrounds of the finds and highlights and the notes' underlines
-// (Zayit's HighlightStore, NoteStore, HighlightSelectionResolver, Highlighting and Notes), the contents' search
+// (Zayit's HighlightStore, NoteStore, HighlightSelectionResolver, Highlighting and Notes), the visit history and the
+// favorites the reader records and stars (Zayit's HistoryStore, with Pardes desktop's search scopes, and
+// FavoritesStore, which below Android 11 write through the bundled SQLite: UserDataStore), the contents' search
 // (Zayit's TocSearch, its result in src/androidMain/.../android/desktop/TocFilterResult.kt), the commentator the
 // commentaries' pages stay on from line to line (KeptCommentator), the selection's bars (SelectionBarLogic), the
 // commentators a book's lines show and the reader's default ones (CommentatorSelection, CommentatorDefaults, with
@@ -165,6 +167,8 @@ val syncDesktopReader by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/core/annotations/HighlightStore.kt",
             "io/github/kdroidfilter/seforimapp/core/annotations/NoteStore.kt",
             "io/github/kdroidfilter/seforimapp/core/annotations/HighlightSelectionResolver.kt",
+            "io/github/kdroidfilter/seforimapp/core/history/HistoryStore.kt",
+            "io/github/kdroidfilter/seforimapp/core/favorites/FavoritesStore.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/TocSearch.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentator.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/SelectionBarLogic.kt",
@@ -360,7 +364,7 @@ val syncDesktopTabs by tasks.registering(Sync::class) {
 // Desktop's tables of the user database (SeforimApp/src/commonMain/sqldelight, as-is), in the same user_settings.db, so
 // that a backup moves them between the two: Zayit's notes, highlights, visit history, favorites, shnayim mikra and root
 // categories' diacritics (the same since 0.6.1, so that a desktop file imported with --with-notes is read as it is;
-// their two UPSERTs, which Android 8-10's SQLite cannot run, are sqldelight-user-legacy's there), and Pardes desktop's:
+// their two UPSERTs run below Android 11 through the bundled SQLite, UserDataStore), and Pardes desktop's:
 // the reader's default commentators, the daily study plans, the search results' grades and the user's PDF books and
 // their folders.
 val syncDesktopUserSchema by tasks.registering(Sync::class) {
@@ -452,14 +456,15 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/LearningSplitTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/KleiKodeshDictionaryTest.kt",
             // The reader's copy of the words alone, the diacritics and the finds' matching, the ranges a selection's
-            // highlight covers, the contents' search, its commentator kept from line to line, its selection's bars and
-            // the commentators a book's lines show, with Zayit's tests of their groups and of a line's connections
-            // (syncDesktopReader)
+            // highlight covers, the history's search scopes, the contents' search, its commentator kept from line to
+            // line, its selection's bars and the commentators a book's lines show, with Zayit's tests of their groups
+            // and of a line's connections (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/core/LettersOnlyTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/DiacriticsModeTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/HebrewSearchTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/FindWordBreaksTest.kt",
             "io/github/kdroidfilter/seforimapp/core/annotations/HighlightSelectionResolverTest.kt",
+            "io/github/kdroidfilter/seforimapp/core/history/HistoryStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/TocSearchTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentatorTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/BookContentViewLogicTest.kt",
@@ -1078,11 +1083,9 @@ sqldelight {
         create("UserSettingsDb") {
             packageName.set("io.github.kdroidfilter.seforimapp.db")
             dialect("app.cash.sqldelight:sqlite-3-24-dialect:${libs.versions.sqlDelight.get()}")
-            // sqldelight-user-legacy: the two UPSERTs as Android 8-10's SQLite can run them (no schema of its own).
             // sqldelight-user-pardes: Pardes's own tables, beside desktop's (the reading time, in two statements as
             // Android 8-10's SQLite has no UPSERT).
             srcDirs.setFrom(
-                file("src/androidMain/sqldelight-user-legacy"),
                 file("src/androidMain/sqldelight-user-pardes"),
                 // Desktop's tables, as they are (see syncDesktopUserSchema)
                 syncDesktopUserSchema,

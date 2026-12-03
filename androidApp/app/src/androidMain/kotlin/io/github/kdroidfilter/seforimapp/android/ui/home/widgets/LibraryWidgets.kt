@@ -39,10 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.kdroidfilter.seforimapp.android.data.FavoriteEntry
-import io.github.kdroidfilter.seforimapp.android.data.FavoriteFolder
-import io.github.kdroidfilter.seforimapp.android.data.VisitEntry
-import io.github.kdroidfilter.seforimapp.android.data.VisitKind
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.notes.NotesPage
@@ -51,6 +47,10 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.destination
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.core.annotations.BookNote
+import io.github.kdroidfilter.seforimapp.core.favorites.FavoriteEntry
+import io.github.kdroidfilter.seforimapp.core.favorites.FavoriteFolder
+import io.github.kdroidfilter.seforimapp.core.history.VisitEntry
+import io.github.kdroidfilter.seforimapp.core.history.VisitKind
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
 import kotlinx.coroutines.Dispatchers

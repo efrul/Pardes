@@ -19,7 +19,7 @@
   - `androidMain` adds the dao `androidMain` sources, SeforimLibrary `search` and `delta-updater` (minus the files that have Android variants in `search/` and `delta/`), generator-common's `PatchTables.kt` (synced into the build folder), `../icons`, `../htmlparser`, and the desktop files that compile as they are, synced into the build folder too (`syncDesktopSemantic`, `syncDesktopSearch`, `syncDesktopZmanim`).
   - SQLDelight generates two databases:
     - `SeforimDb` from `../SeforimLibrary/dao/src/commonMain/sqldelight` (the library).
-    - `UserSettingsDb` from desktop's `SeforimApp/src/commonMain/sqldelight`, compiled as it is (`syncDesktopUserSchema`, since 2026-12-03: Zayit's notes, highlights, history, favorites, shnayim mikra and categories' diacritics, the same since 0.6.1, and Pardes's default commentators, study plans, search grades and PDF books), plus `app/src/androidMain/sqldelight-user-legacy` (desktop's two UPSERTs as Android 8-10's SQLite can run them) and `sqldelight-user-pardes` (the reading time, without an UPSERT).
+    - `UserSettingsDb` from desktop's `SeforimApp/src/commonMain/sqldelight`, compiled as it is (`syncDesktopUserSchema`, since 2026-12-03: Zayit's notes, highlights, history, favorites, shnayim mikra and categories' diacritics, the same since 0.6.1, and Pardes's default commentators, study plans, search grades and PDF books), plus `app/src/androidMain/sqldelight-user-pardes` (the reading time, without an UPSERT). Below Android 11 it is opened with the bundled requery SQLite (`UserDataStore.usesBundledSqlite`), for desktop's UPSERTs (Zayit's `HistoryStore` and `FavoritesStore`, compiled as they are) and the backup's `VACUUM INTO`.
   - The release build type uses R8 (`isMinifyEnabled`, `isShrinkResources`) with `proguard-rules.pro`, signed with the debug key.
 - `lucene-android/` holds lucene-core 10.5.2 patched for API 26 (see lucene-android.md).
 - `tools/` has developer and user scripts: `make_subset_db.sh` and `push-desktop-library.sh`/`.ps1`.
@@ -90,7 +90,7 @@ Shared sources compiled through `srcDir` (not copied): `../SeforimLibrary` core,
 - **Library.** `seforim.db` is ~8 GB on a full install. Index files sit next to it: `seforim.db.lucene/`, `seforim.db.lookup.lucene/`, `lexical.db`, `catalog.pb`, plus `release_info.txt` (the version check).
 - **Where it lives.** `LibraryStore.libraryDir` is `<external files>/library` or `<internal files>/library`, whichever already holds the DB. New installs go to external storage when it is mounted.
 - **Repository.** `SeforimRepository` from the desktop dao, on an Android SQLDelight driver wrapped by `PragmaSafeDriver`. Open it off the main thread.
-- **SQLite constraints.** SQLite 3.18 on API 26 (3.19 on 27, 3.22 on 28–29, 3.28 on 30, 3.32 on 31–33): no FTS5, no `RETURNING`, no newer JSON functions, no UPSERT below 3.24, no `VACUUM INTO` below 3.27, and at most 999 bound parameters per statement below 3.32. Below Android 9 the library goes through the bundled requery SQLite 3.49 (`SplitDatabase.usesBundledSqlite`).
+- **SQLite constraints.** SQLite 3.18 on API 26 (3.19 on 27, 3.22 on 28–29, 3.28 on 30, 3.32 on 31–33): no FTS5, no `RETURNING`, no newer JSON functions, no UPSERT below 3.24, no `VACUUM INTO` below 3.27, and at most 999 bound parameters per statement below 3.32. Below Android 9 the library goes through the bundled requery SQLite 3.49 (`SplitDatabase.usesBundledSqlite`), and below Android 11 the user database (`UserDataStore.usesBundledSqlite`).
 
 ## Conventions
 
