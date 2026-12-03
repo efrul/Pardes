@@ -1,23 +1,33 @@
 // Pardes for Android: what its PDF books' screen shows of desktop's find in a PDF book (features/pdf/PdfFind.kt, which
 // the build compiles as it is), where desktop's bar is Zayit's FindInPageBar (PdfFindBar.kt) and its results go to its
 // find results pane through BookFindHub: the matches counted by the reader's own bar (FindBar) as a book's lines
-// (asLines), and listed under it by the screen (PdfFindResults). Its string is desktop's.
+// (asLines), and listed by the screen in a pane (PdfFindResults) as desktop's pane lists them (find/FindResultsPane.kt),
+// under the book's bookmarks (pdfFindRows, of find/FindRows.kt, which the build compiles as it is), with the list and
+// rows of a book's results (FoundRows, FoundRow). Its strings are desktop's.
 package io.github.kdroidfilter.seforimapp.features.pdf
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
+import io.github.kdroidfilter.seforimapp.android.ui.reader.FIND_RESULTS_NONE
+import io.github.kdroidfilter.seforimapp.android.ui.reader.FoundRow
+import io.github.kdroidfilter.seforimapp.android.ui.reader.FoundRows
+import io.github.kdroidfilter.seforimapp.android.ui.reader.TocSearchButton
+import io.github.kdroidfilter.seforimapp.android.ui.search.SnippetText
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.bookcontent.find.FindRow
+import io.github.kdroidfilter.seforimapp.features.bookcontent.find.PdfFindListing
+import io.github.kdroidfilter.seforimapp.features.bookcontent.find.pdfFindRows
 import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.BookFindMatches
 
 /**
@@ -39,33 +49,45 @@ internal fun PdfFind.asLines(): Pair<BookFindMatches, BookFindMatches.Match?>? {
 }
 
 /**
- * The matches of [find] listed under the bar, each its page and its piece of the page's text, the current one bold, a
- * tap going to it ([onPick]); the book with no text says so, as desktop's bar does.
+ * The find [pdf] of a PDF book as desktop's pane lists it: "12 תוצאות ב־5 עמודים", then each match under the book's
+ * bookmark it comes after ([outline]), or under its page when the book has none ([pdfFindRows]), with the piece of the
+ * page around it, the find's words marked; the current match marked and kept in view, a match tapped gone to on its page
+ * ([onPick], by its place in the find), and searched by the titles over them as a book's results are. A scan with no
+ * text says so, and the pane says what it will show before the find has results. Under [header], the pane's own (its
+ * title and the button that hides it), given the button of its search.
  */
 @Composable
 internal fun PdfFindResults(
-    find: PdfFind,
+    pdf: PdfFindListing?,
+    outline: List<PdfOutlineEntry>,
     onPick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    header: @Composable (searchButton: @Composable () -> Unit) -> Unit,
 ) {
     val c = Zayit.colors
+    // The search of the titles over the matches: its bar shown (not null) with what is typed in it, for the pane's life
+    var search by remember { mutableStateOf<String?>(null) }
     Column(modifier) {
-        if (find.done && find.noText) {
-            Text(DesktopStrings.pdfFindNoText, Modifier.padding(12.dp), color = c.textSecondary, fontSize = 13.sp)
+        val noText = pdf != null && pdf.done && pdf.noText
+        header { if (pdf != null && !noText) TocSearchButton(search != null) { search = if (search == null) "" else null } }
+        if (pdf == null || noText) {
+            val said = if (noText) DesktopStrings.pdfFindNoText else FIND_RESULTS_NONE
+            Box(Modifier.padding(16.dp)) { Text(said, color = c.textSecondary, fontSize = 13.sp) }
             return@Column
         }
-        LazyColumn(Modifier.fillMaxWidth()) {
-            itemsIndexed(find.matches) { index, match ->
-                Column(Modifier.fillMaxWidth().clickable { onPick(index) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Text(pageLabel(PDF_BOOK_TOC_PAGE, match.page), color = c.textSecondary, fontSize = 12.sp)
-                    Text(
-                        match.piece,
-                        color = c.text,
-                        fontSize = 14.sp,
-                        fontWeight = if (index == find.current) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 2,
-                    )
-                }
+        val rows = remember(pdf.matches, outline) { pdfFindRows(pdf.matches, outline) { pageLabel(PDF_BOOK_TOC_PAGE, it) } }
+        val pages = remember(pdf.matches) { pdf.matches.distinctBy { it.page }.size }
+        FoundRows(
+            rows = rows,
+            count = DesktopStrings.findResultsPagesCount.format(pdf.matches.size, pages),
+            current = pdf.current.takeIf { it >= 0 }?.toLong(),
+            search = search,
+            onSearch = { search = it },
+            onSelect = { onPick(it.toInt()) },
+        ) { row, selected, onClick ->
+            // A book's lines are listed by FindResultsPane
+            if (row is FindRow.InPage) {
+                FoundRow(selected, onClick) { SnippetText(row.found.piece, findQuery = pdf.query, wide = true, maxLines = 2) }
             }
         }
     }

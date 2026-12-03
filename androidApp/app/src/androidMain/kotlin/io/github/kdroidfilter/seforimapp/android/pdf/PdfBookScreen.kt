@@ -63,7 +63,9 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -73,8 +75,10 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
+import io.github.kdroidfilter.seforimapp.android.ui.reader.FIND_RESULTS_PANE
 import io.github.kdroidfilter.seforimapp.android.ui.reader.FindBar
 import io.github.kdroidfilter.seforimapp.android.ui.reader.FindState
+import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneHeader
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalTabSession
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.KeepScreenOn
@@ -202,6 +206,8 @@ private fun PdfBookView(
     var findQuery by rememberSaveable { mutableStateOf("") }
     var findFocus by remember { mutableIntStateOf(0) }
     var resultsShown by rememberSaveable { mutableStateOf(false) }
+    // The find bar's height with its margins, under which a phone's pane starts
+    var findBarHeight by remember { mutableIntStateOf(0) }
     val find = remember(opened) { PdfFind() }
     val outline by produceState(emptyList<PdfOutlineEntry>(), opened) { value = opened?.outline().orEmpty() }
     val scope = rememberCoroutineScope()
@@ -266,7 +272,14 @@ private fun PdfBookView(
                     val side: (@Composable (Modifier) -> Unit)? =
                         when {
                             findOpen && resultsShown -> { mod ->
-                                PdfFindResults(find, { i -> find.select(i)?.let { scope.launch { reveal(it) } } }, mod)
+                                // A match tapped is gone to; on a phone the pane over the pages hides then, as the contents do
+                                val pick: (Int) -> Unit = { i ->
+                                    find.select(i)?.let { scope.launch { reveal(it) } }
+                                    if (!wide) resultsShown = false
+                                }
+                                PdfFindResults(find.listing(findQuery), outline, pick, mod) { search ->
+                                    PaneHeader(FIND_RESULTS_PANE, { resultsShown = false }) { search() }
+                                }
                             }
                             contentsShown -> { mod ->
                                 PdfContents(bookId, outline, pages, top.page, goTo, contentsSearch, { contentsSearch = false }, mod)
@@ -279,7 +292,9 @@ private fun PdfBookView(
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         PdfPages(opened, listState, spreads, tabId, colors, if (findOpen) find.marks else emptyMap(), prefs)
-                        if (!wide && side != null) side(Modifier.fillMaxSize().background(Zayit.colors.panel))
+                        // On a phone the pane starts under the find bar, which is drawn over the pages
+                        val underBar = if (findOpen) with(LocalDensity.current) { findBarHeight.toDp() } else 0.dp
+                        if (!wide && side != null) side(Modifier.fillMaxSize().background(Zayit.colors.panel).padding(top = underBar))
                         if (findOpen) {
                             val (lines, at) = find.asLines() ?: (null to null)
                             FindBar(
@@ -300,7 +315,7 @@ private fun PdfBookView(
                                     resultsShown = false
                                 },
                                 compact = !wide,
-                                modifier = Modifier.align(Alignment.TopCenter).padding(8.dp),
+                                modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { findBarHeight = it.height }.padding(8.dp),
                                 resultsShown = resultsShown,
                                 onToggleResults = { resultsShown = !resultsShown },
                             )

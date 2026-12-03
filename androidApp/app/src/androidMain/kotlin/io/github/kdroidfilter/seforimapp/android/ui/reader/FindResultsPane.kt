@@ -5,7 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,6 +43,7 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.find.filterFindRow
 import io.github.kdroidfilter.seforimapp.features.bookcontent.find.findRows
 import io.github.kdroidfilter.seforimapp.features.bookcontent.find.findSnippet
 import io.github.kdroidfilter.seforimapp.features.bookcontent.find.foundLines
+import io.github.kdroidfilter.seforimapp.features.bookcontent.find.matchId
 import io.github.kdroidfilter.seforimapp.features.bookcontent.find.meaningSnippet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -53,8 +56,8 @@ import kotlinx.coroutines.withContext
 // keeps are desktop's (foundLines, findRows, findSnippet, meaningSnippet, entryTitles and filterFindRows, of
 // find/FoundLines.kt and find/FindRows.kt, which the build compiles as they are); the pane is drawn for touch: a tap
 // goes to a line, as desktop's click (its keys and focus have no touch counterpart), on a tablet beside the text, on a
-// phone in the pane under it. A PDF book's find, listed there too on desktop, has its own list under its bar
-// (pdf/PdfFindResults.kt).
+// phone in the pane under it. A PDF book's find, listed there too on desktop, is listed in its screen's pane
+// (pdf/PdfFindResults.kt) by the same list (FoundRows) and rows (FoundRow).
 
 /**
  * The find of the book's tab ([FindState]) as a list: under each entry of the book's table of contents its lines, each
@@ -98,69 +101,90 @@ internal fun FindResultsPane(
         }
         val rows = remember(lines, titles) { findRows(lines, titles) }
         val current = find.current?.takeIf { it in matches }?.lineIndex
-        val list = rememberLazyListState()
-        // The current match's line kept in view by the least scroll, as the text goes from match to match
-        LaunchedEffect(current, rows) {
-            val index = rows.indexOfFirst { it is FindRow.Found && it.line.lineIndex == current }
-            if (index < 0) return@LaunchedEffect
-            val shown = list.layoutInfo.visibleItemsInfo
-            val inView = shown.any { it.index == index } && shown.firstOrNull()?.index != index && shown.lastOrNull()?.index != index
-            if (!inView) list.animateScrollToItem((index - 2).coerceAtLeast(0))
-        }
-        val typed = search
-        val filtered = remember(rows, typed) { typed?.let { filterFindRows(rows, it) } }
-        // A line chosen in the search: gone to, and the bar hidden, as the contents' search opens its entry and hides
-        val select: (Int) -> Unit = { lineIndex ->
-            vm.goToFindLine(lineIndex)
-            search = null
-        }
-        if (typed != null) {
-            PaneSearchField(
-                typed,
-                DesktopStrings.tocSearch,
-                onQuery = { search = it },
-                onClose = { search = null },
-                onEnter = { filtered?.bestMatchId?.let { select(it.toInt()) } },
-            )
-        }
-        // As desktop's PaneSearchLayout: the pane's list while no title is typed, "לא נמצאו כותרות" when none matches
-        if (filtered != null && !typed.isNullOrBlank()) {
-            if (filtered.matchIds.isEmpty()) {
-                Text(DesktopStrings.tocSearchNoResults, color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
-            } else {
-                LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp)) {
-                    itemsIndexed(filtered.rows) { index, row ->
-                        when (row) {
-                            is FindRow.Entry -> EntryTitle(row.title, filtered.highlights[index].orEmpty())
-                            is FindRow.Found ->
-                                FoundLineRow(row.line, find.query, smart, vm.bookId, selected = row.line.lineIndex == current) {
-                                    select(row.line.lineIndex)
-                                }
-                            // A PDF book's matches, which have their own list (PdfFindResults)
-                            is FindRow.InPage -> Unit
-                        }
-                    }
-                }
-            }
-            return@Column
-        }
         val count =
             if (smart) {
                 DesktopStrings.findResultsByMeaning.format(lines.size)
             } else {
                 DesktopStrings.findResultsCount.format(matches.occurrences, lines.size)
             }
-        Text(count, color = c.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp), state = list) {
-            itemsIndexed(rows) { _, row ->
-                when (row) {
-                    is FindRow.Entry -> EntryTitle(row.title)
-                    is FindRow.Found ->
-                        FoundLineRow(row.line, find.query, smart, vm.bookId, selected = row.line.lineIndex == current) {
-                            vm.goToFindLine(row.line.lineIndex)
-                        }
-                    is FindRow.InPage -> Unit
+        FoundRows(
+            rows = rows,
+            count = count,
+            current = current?.toLong(),
+            search = search,
+            onSearch = { search = it },
+            onSelect = { vm.goToFindLine(it.toInt()) },
+        ) { row, selected, onClick ->
+            // A PDF book's matches are listed by PdfFindResults
+            if (row is FindRow.Found) FoundLineRow(row.line, find.query, smart, vm.bookId, selected, onClick)
+        }
+    }
+}
+
+/**
+ * The pane's [rows], as desktop's FoundList and FindRowsSearchLayout lay a book's and a PDF book's: the results' [count]
+ * over them, the current match's row ([current], by its matchId) marked and kept in view, a row tapped gone to
+ * ([onSelect], by its matchId). While the bar of its search is shown ([search], what is typed in it; [onSearch] with
+ * null hides it), the rows under the entries whose title matches (filterFindRows), as the contents' search matches
+ * theirs, and one chosen gone to and the bar hidden. Each match's row is drawn by [row].
+ */
+@Composable
+internal fun ColumnScope.FoundRows(
+    rows: List<FindRow>,
+    count: String,
+    current: Long?,
+    search: String?,
+    onSearch: (String?) -> Unit,
+    onSelect: (Long) -> Unit,
+    row: @Composable (row: FindRow, selected: Boolean, onClick: () -> Unit) -> Unit,
+) {
+    val c = Zayit.colors
+    val list = rememberLazyListState()
+    // The current match's row kept in view by the least scroll, as the text goes from match to match
+    LaunchedEffect(current, rows) {
+        val index = rows.indexOfFirst { current != null && it.matchId == current }
+        if (index < 0) return@LaunchedEffect
+        val shown = list.layoutInfo.visibleItemsInfo
+        val inView = shown.any { it.index == index } && shown.firstOrNull()?.index != index && shown.lastOrNull()?.index != index
+        if (!inView) list.animateScrollToItem((index - 2).coerceAtLeast(0))
+    }
+    val filtered = remember(rows, search) { search?.let { filterFindRows(rows, it) } }
+    // A row chosen in the search: gone to, and the bar hidden, as the contents' search opens its entry and hides
+    val select: (Long) -> Unit = { id ->
+        onSelect(id)
+        onSearch(null)
+    }
+    if (search != null) {
+        PaneSearchField(
+            search,
+            DesktopStrings.tocSearch,
+            onQuery = onSearch,
+            onClose = { onSearch(null) },
+            onEnter = { filtered?.bestMatchId?.let(select) },
+        )
+    }
+    // As desktop's PaneSearchLayout: the pane's list while no title is typed, "לא נמצאו כותרות" when none matches
+    if (filtered != null && !search.isNullOrBlank()) {
+        if (filtered.matchIds.isEmpty()) {
+            Text(DesktopStrings.tocSearchNoResults, color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+        } else {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp)) {
+                itemsIndexed(filtered.rows) { index, found ->
+                    when (found) {
+                        is FindRow.Entry -> EntryTitle(found.title, filtered.highlights[index].orEmpty())
+                        else -> row(found, found.matchId == current) { found.matchId?.let(select) }
+                    }
                 }
+            }
+        }
+        return
+    }
+    Text(count, color = c.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+    LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp), state = list) {
+        itemsIndexed(rows) { _, found ->
+            when (found) {
+                is FindRow.Entry -> EntryTitle(found.title)
+                else -> row(found, found.matchId == current) { found.matchId?.let(onSelect) }
             }
         }
     }
@@ -207,6 +231,23 @@ private fun FoundLineRow(
             }
     }
     val (snippet, source) = shown
+    FoundRow(selected, onClick) {
+        Column(Modifier.weight(1f)) {
+            if (source != null) Text(source, color = c.textSecondary, fontSize = 11.sp)
+            SnippetText(snippet, findQuery = if (smart) "" else query, wide = true, maxLines = 2)
+        }
+        if (line.count > 1) Text("(${line.count})", color = c.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+// A match's row, as desktop's ResultRow: marked when it is the current one, tapped to go to it
+@Composable
+internal fun FoundRow(
+    selected: Boolean,
+    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val c = Zayit.colors
     Row(
         Modifier
             .fillMaxWidth()
@@ -216,17 +257,12 @@ private fun FoundLineRow(
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            if (source != null) Text(source, color = c.textSecondary, fontSize = 11.sp)
-            SnippetText(snippet, findQuery = if (smart) "" else query, wide = true, maxLines = 2)
-        }
-        if (line.count > 1) Text("(${line.count})", color = c.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-    }
+        content = content,
+    )
 }
 
 // The pane's title and the find bar's button that shows it, desktop's (the reader's screen, model and find bar name
-// them so), and desktop's find_results_none without its "(Ctrl+F)", a key a phone has not
+// them so), and desktop's find_results_none without its "(Ctrl+F)", a key a phone has not (a PDF book's pane says it too)
 internal const val FIND_RESULTS_PANE = DesktopStrings.findResultsPane
 internal const val FIND_RESULTS_TOGGLE = DesktopStrings.findResultsToggle
-private const val FIND_RESULTS_NONE = "חיפוש בספר יציג כאן את כל התוצאות, לפי תוכן העניינים."
+internal const val FIND_RESULTS_NONE = "חיפוש בספר יציג כאן את כל התוצאות, לפי תוכן העניינים."
