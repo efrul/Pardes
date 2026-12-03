@@ -56,6 +56,9 @@ import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.CityPicker
 import io.github.kdroidfilter.seforimapp.android.ui.tools.isPhoneWindow
+import io.github.kdroidfilter.seforimapp.earthwidget.DEG_TO_RAD
+import io.github.kdroidfilter.seforimapp.earthwidget.ORBIT_DAY_LABEL_START_DEGREES
+import io.github.kdroidfilter.seforimapp.earthwidget.computeSunLightDirectionForEarth
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import java.util.Date
 import kotlin.math.PI
@@ -424,8 +427,11 @@ private fun renderGlobe(
     time: Date,
     size: Int,
 ): ImageBitmap {
-    val (sunDec, sunLon) = subsolarPoint(time)
-    val sd = sunDec * DEG_TO_RAD
+    // Where the Sun is overhead: its light on desktop's globe, neither turned nor tilted, is in the map's frame
+    // (latLonToUnitVector), so its angle is that point's longitude and its elevation the point's latitude
+    val sunLight = computeSunLightDirectionForEarth(time, latitude, longitude, earthRotationDegrees = 0f, earthTiltDegrees = 0f)
+    val sunLon = sunLight.lightDegrees
+    val sd = sunLight.sunElevationDegrees * DEG_TO_RAD
     val sinSd = sin(sd)
     val cosSd = cos(sd)
     val phi0 = ((latitude - if (latitude >= 0) VIEW_TIP else -VIEW_TIP).coerceIn(-80.0, 80.0)) * DEG_TO_RAD

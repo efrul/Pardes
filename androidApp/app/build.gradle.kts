@@ -376,6 +376,25 @@ val syncDesktopHome by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/desktopHome"))
 }
 
+// Zayit's earth widget's plain math (earthwidget/src/commonMain, as-is): the Sun's place and its light on the globe
+// (SolarPositionCalculator), the Moon's and the Sun's ephemeris (EarthEphemeris), and the rendering's constants, math,
+// types and geometry they use. Desktop draws the Earth, sky and solar-system widgets with Filament (3D); Android draws
+// them again in 2D in src/androidMain/.../android/ui/home/widgets, with the rest of their astronomy, which desktop
+// keeps in its views and scenes (Ephemeris.kt).
+val syncDesktopEarth by tasks.registering(Sync::class) {
+    from(desktopRoot.resolve("earthwidget/src/commonMain/kotlin")) {
+        include(
+            "io/github/kdroidfilter/seforimapp/earthwidget/EarthRenderingConstants.kt",
+            "io/github/kdroidfilter/seforimapp/earthwidget/EarthRenderingMath.kt",
+            "io/github/kdroidfilter/seforimapp/earthwidget/EarthRenderingTypes.kt",
+            "io/github/kdroidfilter/seforimapp/earthwidget/EarthRenderingGeometry.kt",
+            "io/github/kdroidfilter/seforimapp/earthwidget/EarthEphemeris.kt",
+            "io/github/kdroidfilter/seforimapp/earthwidget/SolarPositionCalculator.kt",
+        )
+    }
+    into(layout.buildDirectory.dir("generated/desktopEarth"))
+}
+
 // Pardes desktop's window files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): what a tab shortcut
 // does (TabKeyAction, which the shell's KeyShortcuts reads), and two tabs side by side (TabSplits, a workspace's pair as
 // a window's, which the shell's TabHost lays out, and TabSplitShapes, its halves' widths and its two tabs joined in the
@@ -542,6 +561,10 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
     from(rootDir.resolve("../SeforimApp/addons/siddur/open-test/kotlin")) {
         include("io/github/kdroidfilter/seforimapp/features/siddur/SiddurScrollTest.kt")
     }
+    // Zayit's test of the Sun's light on the globe, minute by minute (syncDesktopEarth)
+    from(desktopRoot.resolve("earthwidget/src/jvmTest/kotlin")) {
+        include("io/github/kdroidfilter/seforimapp/earthwidget/SolarPositionCalculatorTest.kt")
+    }
     into(layout.buildDirectory.dir("generated/desktopSemanticTests"))
 }
 
@@ -625,6 +648,8 @@ kotlin {
             kotlin.srcDir(syncDesktopSettings)
             // Desktop's study plans' store and parts, the learning split and Klei Kodesh's data (see syncDesktopHome).
             kotlin.srcDir(syncDesktopHome)
+            // Zayit's earth widget's math: the Sun, the Moon and the rendering's (see syncDesktopEarth).
+            kotlin.srcDir(syncDesktopEarth)
             // Desktop's tab shortcuts (see syncDesktopTabs).
             kotlin.srcDir(syncDesktopTabs)
             kotlin.srcDir(syncDesktopDaf)

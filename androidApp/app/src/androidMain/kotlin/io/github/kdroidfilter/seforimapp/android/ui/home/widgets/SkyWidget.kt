@@ -25,6 +25,11 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.R
+import io.github.kdroidfilter.seforimapp.earthwidget.DEG_TO_RAD
+import io.github.kdroidfilter.seforimapp.earthwidget.computeJulianDayUtc
+import io.github.kdroidfilter.seforimapp.earthwidget.computeMoonHorizontalPosition
+import io.github.kdroidfilter.seforimapp.earthwidget.computeSolarPositionNoaaUtc
+import io.github.kdroidfilter.seforimapp.earthwidget.localSiderealTimeRad
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HOME_GRID_COLUMNS
 import java.text.SimpleDateFormat
