@@ -1,9 +1,11 @@
 package io.github.kdroidfilter.seforimapp.features.search.semantic
 
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlCursor
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlPreparedStatement
 import java.nio.file.Files
 import java.nio.file.Path
-import java.sql.Connection
-import java.sql.DriverManager
 
 /**
  * The level of a book of the library, for the precedence among the lines that hold the query as a sentence
@@ -63,19 +65,15 @@ internal object BookLevels {
         }
     }
 
-    /** {bookId: level} of every book of the library at [connection]. */
-    fun read(connection: Connection): Map<Long, Int> {
+    /** {bookId: level} of every book of the library [driver] reads. */
+    fun read(driver: SqlDriver): Map<Long, Int> {
         val parent = HashMap<Long, Long>()
         val name = HashMap<Long, String>()
-        connection.createStatement().use { st ->
-            st.executeQuery("SELECT id, parentId, title FROM category").use { rs ->
-                while (rs.next()) {
-                    val id = rs.getLong(1)
-                    val parentId = rs.getLong(2)
-                    if (!rs.wasNull() && parentId != 0L) parent[id] = parentId
-                    name[id] = rs.getString(3)
-                }
-            }
+        driver.forEachRow("SELECT id, parentId, title FROM category") { row ->
+            val id = row.getLong(0)!!
+            val parentId = row.getLong(1)
+            if (parentId != null && parentId != 0L) parent[id] = parentId
+            name[id] = row.getString(2).orEmpty()
         }
 
         fun path(category: Long): List<String> {
@@ -90,22 +88,14 @@ internal object BookLevels {
         }
 
         val eras = HashMap<Long, MutableSet<String>>()
-        connection.createStatement().use { st ->
-            st.executeQuery("SELECT ba.bookId, a.era FROM book_author ba JOIN author a ON a.id = ba.authorId").use { rs ->
-                while (rs.next()) {
-                    val book = rs.getLong(1)
-                    rs.getString(2)?.let { eras.getOrPut(book) { HashSet() } += it }
-                }
-            }
+        driver.forEachRow("SELECT ba.bookId, a.era FROM book_author ba JOIN author a ON a.id = ba.authorId") { row ->
+            val book = row.getLong(0)!!
+            row.getString(1)?.let { eras.getOrPut(book) { HashSet() } += it }
         }
         val levels = HashMap<Long, Int>()
-        connection.createStatement().use { st ->
-            st.executeQuery("SELECT id, categoryId, title FROM book").use { rs ->
-                while (rs.next()) {
-                    val book = rs.getLong(1)
-                    levels[book] = levelOf(rs.getString(3).orEmpty(), path(rs.getLong(2)), eras[book].orEmpty())
-                }
-            }
+        driver.forEachRow("SELECT id, categoryId, title FROM book") { row ->
+            val book = row.getLong(0)!!
+            levels[book] = levelOf(row.getString(2).orEmpty(), path(row.getLong(1) ?: 0L), eras[book].orEmpty())
         }
         return levels
     }
@@ -118,22 +108,20 @@ internal class LineText(
 )
 
 /**
- * The library's book levels ([BookLevels]) and lines, read from its database at [db] for the precedence
- * ([LevelPrecedence]), on a read-only connection of its own that it opens when first asked; the levels are read once.
+ * The library's book levels ([BookLevels]) and lines, read from its database for the precedence ([LevelPrecedence])
+ * through [driver], asked for each read (a library replaced since is the one read); the levels are read once. Closing
+ * it runs [onClose]: the connection [beside] opened for it, never the app's own (Pardes for Android reads its library
+ * through the app's connection).
  */
 internal class LibraryLines(
-    private val db: Path,
+    private val driver: () -> SqlDriver,
+    private val onClose: () -> Unit = {},
 ) : AutoCloseable {
     private val lock = Any()
-    private var connection: Connection? = null
     private var levels: Map<Long, Int>? = null
 
-    // Read-only, as VectorIndexBuilder reads it: the app's own connection is the one that writes (the delta updates)
-    private fun connection(): Connection =
-        connection ?: DriverManager.getConnection("jdbc:sqlite:file:$db?mode=ro").also { connection = it }
-
     /** {bookId: level} of every book. */
-    fun levels(): Map<Long, Int> = synchronized(lock) { levels ?: BookLevels.read(connection()).also { levels = it } }
+    fun levels(): Map<Long, Int> = synchronized(lock) { levels ?: BookLevels.read(driver()).also { levels = it } }
 
     /** {lineId: its book and text} of [ids] (those the library has). */
     fun lines(ids: Collection<Long>): Map<Long, LineText> =
@@ -141,21 +129,16 @@ internal class LibraryLines(
             val out = HashMap<Long, LineText>(ids.size * 2)
             ids.distinct().chunked(MAX_PARAMETERS).forEach { chunk ->
                 val marks = chunk.joinToString(",") { "?" }
-                connection().prepareStatement("SELECT id, bookId, content FROM line WHERE id IN ($marks)").use { ps ->
-                    chunk.forEachIndexed { i, id -> ps.setLong(i + 1, id) }
-                    ps.executeQuery().use { rs ->
-                        while (rs.next()) out[rs.getLong(1)] = LineText(rs.getLong(2), rs.getString(3).orEmpty())
-                    }
+                val sql = "SELECT id, bookId, content FROM line WHERE id IN ($marks)"
+                driver().forEachRow(sql, chunk.size, { chunk.forEachIndexed { i, id -> bindLong(i, id) } }) { row ->
+                    out[row.getLong(0)!!] = LineText(row.getLong(1)!!, row.getString(2).orEmpty())
                 }
             }
             out
         }
 
     override fun close() {
-        synchronized(lock) {
-            runCatching { connection?.close() }
-            connection = null
-        }
+        synchronized(lock) { runCatching { onClose() } }
     }
 
     companion object {
@@ -164,9 +147,10 @@ internal class LibraryLines(
 
         /**
          * The library's database beside the text index [indexDir], as the app names them (`seforim.db` and
-         * `seforim.db.lucene`, or `<db>.luceneindex`); null when it isn't there.
+         * `seforim.db.lucene`, or `<db>.luceneindex`); null when it isn't there. Each app opens it its own way
+         * ([beside]).
          */
-        fun beside(indexDir: Path): LibraryLines? {
+        fun databaseBeside(indexDir: Path): Path? {
             val name = indexDir.fileName?.toString() ?: return null
             val db =
                 when {
@@ -174,7 +158,26 @@ internal class LibraryLines(
                     name.endsWith(".luceneindex") -> indexDir.resolveSibling(name.removeSuffix(".luceneindex"))
                     else -> return null
                 }
-            return if (Files.isRegularFile(db)) LibraryLines(db) else null
+            return db.takeIf { Files.isRegularFile(it) }
         }
     }
+}
+
+/** Each row of [sql] ([parameters] of them bound by [bind]), as SQLDelight's queries read them. */
+private fun SqlDriver.forEachRow(
+    sql: String,
+    parameters: Int = 0,
+    bind: (SqlPreparedStatement.() -> Unit)? = null,
+    row: (SqlCursor) -> Unit,
+) {
+    executeQuery(
+        null,
+        sql,
+        { cursor ->
+            while (cursor.next().value) row(cursor)
+            QueryResult.Unit
+        },
+        parameters,
+        bind,
+    )
 }

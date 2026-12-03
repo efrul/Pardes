@@ -34,9 +34,13 @@ val syncPatchTables by tasks.registering(Sync::class) {
 // HfTokenizer, OnnxEmbeddingProvider, with the legacy model's WordPieceTokenizer and HebrewNormalizer), the pack's names
 // and manifest fields, the pack in use, waiting and released (InstalledPack, PendingSemanticPack, SemanticPackReleases),
 // the release lists as read lately (ReleaseLists), and the helpers they use (runSuspendCatching, the bundle's part
-// names and manifest). What desktop has without a context, Android gives in src/androidMain/.../android/desktop (the
-// pending pack's folder, the connections, the user agent). The Android variants still left (same packages and class
-// names) are in src/androidMain/.../android/search/semantic, each with a header naming its changes.
+// names and manifest), and the search itself: the books' levels and the lines beside the index (BookLevels), the
+// search by meaning (IndependentSemanticSearch) fused with the words' (HybridSearchEngine), and the vector index's
+// commit (VectorIndexBuilder's readInfo; its build is desktop tooling, never run here). What desktop has without a
+// context, Android gives in src/androidMain/.../android/desktop: the pending pack's folder, the connections, the user
+// agent, the library read through the app's connection (LibraryLinesBeside) and the indexes opened without mapping
+// (IndexDirectory: java.lang.foreign is not on Android). The pack's installer has an Android variant in
+// src/androidMain/.../android/search/semantic/pack, with a header naming its changes.
 val desktopApp = rootDir.resolve("../SeforimApp/src/jvmMain/kotlin")
 val syncDesktopSemantic by tasks.registering(Sync::class) {
     from(desktopApp) {
@@ -56,6 +60,10 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/semantic/OnnxEmbeddingProvider.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/WordPieceTokenizer.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/HebrewNormalizer.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/BookLevels.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/IndependentSemanticSearch.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/HybridSearchEngine.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/semantic/VectorIndexBuilder.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPack.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/InstalledPack.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/PendingSemanticPack.kt",

@@ -5,7 +5,6 @@ import android.util.Log
 import io.github.kdroidfilter.seforimapp.android.data.LibraryStore
 import io.github.kdroidfilter.seforimapp.features.search.semantic.HybridSearchEngine
 import io.github.kdroidfilter.seforimapp.features.search.semantic.IndependentSemanticSearch
-import io.github.kdroidfilter.seforimapp.features.search.semantic.LibraryLines
 import io.github.kdroidfilter.seforimapp.features.search.semantic.WordsEngine
 import io.github.kdroidfilter.seforimapp.features.search.semantic.VectorIndexBuilder
 import io.github.kdroidfilter.seforimapp.framework.search.AcronymFrequencyCache
@@ -129,12 +128,13 @@ class SearchService(private val store: LibraryStore) {
     /**
      * Desktop's withSemanticSearch: [lexical] fused with Pardes's semantic search, which loads its model when the first
      * search asks for it and searches by the words alone without its pack ([HybridSearchEngine]); [lexical] itself on a
-     * device that cannot run the model. A line only the meaning finds is read from the library as desktop reads it.
+     * device that cannot run the model. A line only the meaning finds is read from the library as desktop reads it; the
+     * books' levels and the lines' texts through the app's connection (android/desktop/LibraryLinesBeside.kt).
      */
     private fun withSemanticSearch(lexical: LuceneSearchEngine, indexDir: File): SearchEngine {
         if (!SemanticSearchSupport.supported) return lexical
         val titles = HashMap<Long, String>()
-        return HybridSearchEngine(lexical, indexDir.toPath(), LibraryLines { store.driver() }) { lineId, query ->
+        return HybridSearchEngine(lexical, indexDir.toPath()) { lineId, query ->
             val repository = store.repository()
             repository.getLine(lineId)?.let { line ->
                 // Desktop reads getBook(id).title for each line found: its row and four more tables. The row alone, once a book
