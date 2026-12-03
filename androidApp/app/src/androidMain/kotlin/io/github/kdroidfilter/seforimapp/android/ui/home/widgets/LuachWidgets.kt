@@ -45,8 +45,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.kdroidfilter.seforimapp.android.data.Limud
-import io.github.kdroidfilter.seforimapp.android.data.LimudGroup
 import io.github.kdroidfilter.seforimapp.android.data.LimudItem
 import io.github.kdroidfilter.seforimapp.android.data.LibraryPlace
 import io.github.kdroidfilter.seforimapp.android.data.LuachEvent
@@ -69,6 +67,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.tools.rememberSiddurInLibrar
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetSettings
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.Limud
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.LimudGroup
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.time.LocalDate

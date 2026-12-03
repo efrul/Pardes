@@ -18,7 +18,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.City
 import io.github.kdroidfilter.seforimapp.android.data.EarthWidgetLocation
-import io.github.kdroidfilter.seforimapp.android.data.LimudResources
 import io.github.kdroidfilter.seforimapp.android.data.kiddushLevanaEarliestFor
 import io.github.kdroidfilter.seforimapp.android.data.kiddushLevanaLatestFor
 import io.github.kdroidfilter.seforimapp.android.data.zmanimOpinionFor
@@ -366,7 +365,6 @@ fun rememberToolsState(): HomeWidgetsState {
 }
 
 private fun newState(app: ZayitApplication): HomeWidgetsState {
-    LimudResources.install(app)
     PlatformInfo.install(app)
     return HomeWidgetsState(app, HomeWidgetsLayout(app.appSettings))
 }

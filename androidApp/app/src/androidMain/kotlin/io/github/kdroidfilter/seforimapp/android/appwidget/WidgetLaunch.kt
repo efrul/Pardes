@@ -6,8 +6,6 @@ import android.content.Intent
 import android.widget.Toast
 import io.github.kdroidfilter.seforimapp.android.MainActivity
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.Limud
-import io.github.kdroidfilter.seforimapp.android.data.LimudResources
 import io.github.kdroidfilter.seforimapp.android.data.limudOfDay
 import io.github.kdroidfilter.seforimapp.android.data.resolvePlace
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
@@ -15,6 +13,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.Overlay
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.resetToolsStateToUser
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.Limud
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -116,7 +115,6 @@ private suspend fun openPassage(context: Context, app: ZayitApplication, appVm: 
     val opened =
         withContext(Dispatchers.IO) {
             runCatching {
-                LimudResources.install(app)
                 limudOfDay(passage.date, passage.inIsrael, setOf(passage.limud)).firstOrNull()?.place?.let { app.libraryStore.repository().resolvePlace(it) }
             }.getOrNull()
         }

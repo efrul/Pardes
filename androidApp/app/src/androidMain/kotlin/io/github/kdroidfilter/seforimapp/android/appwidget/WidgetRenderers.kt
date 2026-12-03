@@ -16,12 +16,12 @@ import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.compositeOver
 import io.github.kdroidfilter.seforimapp.android.R
 import io.github.kdroidfilter.seforimapp.android.data.JewishDay
-import io.github.kdroidfilter.seforimapp.android.data.Limud
 import io.github.kdroidfilter.seforimapp.android.data.LimudItem
 import io.github.kdroidfilter.seforimapp.android.data.LuachEvent
 import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
 import io.github.kdroidfilter.seforimapp.android.data.hebrewWeekday
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.Limud
 import java.time.DayOfWeek
 import java.util.Date
 import kotlin.math.roundToInt

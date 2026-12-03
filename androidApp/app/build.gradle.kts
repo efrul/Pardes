@@ -332,8 +332,11 @@ val syncDesktopSiddur by tasks.registering(Sync::class) {
 // split's reckoning (features/home/widgets/library/LearningSplit), Klei Kodesh's data for the dictionary card
 // (KleiKodeshDictionary, on Android's dictionaries, which src/androidMain/.../android/desktop/DictionaryNames.kt gives
 // at desktop's names, its pack a class-path resource as on desktop, DesktopJavaResources), the aliyos of Shnayim Mikra
-// ticked in the user DB (Zayit's core/shnayimmikra/ShnayimMikraStore), a widget's own settings (Zayit's WidgetSettings,
-// on desktop's typed settings, syncDesktopSettings, in AppSettings, which Android gives in
+// ticked in the user DB (Zayit's core/shnayimmikra/ShnayimMikraStore), the daily limudim (Zayit's
+// features/home/widgets/luach/LimudCycles, their schedules in LimudSchedules, a class-path resource as on desktop,
+// DesktopJavaResources, on Android's places and limudim, which src/androidMain/.../android/desktop/LuachNames.kt gives
+// at desktop's names), a widget's own settings (Zayit's WidgetSettings, on desktop's typed settings,
+// syncDesktopSettings, in AppSettings, which Android gives in
 // src/androidMain/.../android/desktop), the Home's grid (Zayit's CellLayout: its cells, a widget's limits and the areas
 // a drag or a resize finds) and its arrange action (Zayit's ArrangeLayout, with Pardes's ArrangeInGroups past 20
 // widgets), on Android's widgets, which src/androidMain/.../android/desktop/HomeWidgetGrid.kt gives at desktop's names.
@@ -354,6 +357,8 @@ val syncDesktopHome by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/LearningSplit.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/KleiKodeshDictionary.kt",
             "io/github/kdroidfilter/seforimapp/core/shnayimmikra/ShnayimMikraStore.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LimudCycles.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LimudSchedules.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopHome"))
@@ -461,13 +466,15 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/area/SearchFacetsTest.kt",
             // Chrome's tab shortcuts (syncDesktopTabs)
             "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeysTest.kt",
-            // The daily study plans' store and parts, the learning split, Klei Kodesh's dictionaries and Shnayim
-            // Mikra's ticks (syncDesktopHome)
+            // The daily study plans' store and parts, the learning split, Klei Kodesh's dictionaries, Shnayim Mikra's
+            // ticks, and Zayit's tests of the daily limudim and their schedules (syncDesktopHome)
             "io/github/kdroidfilter/seforimapp/core/study/StudyPlanStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/core/shnayimmikra/ShnayimMikraStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPartsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/LearningSplitTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/KleiKodeshDictionaryTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LimudCyclesTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LimudSchedulesTest.kt",
             // The reader's copy of the words alone, the diacritics and the finds' matching, the ranges a selection's
             // highlight covers, the history's search scopes, the contents' search, the find in a whole book and its
             // results pane's rows and search, a PDF book's bookmarks as its contents and the find in its pages, the
@@ -871,12 +878,17 @@ abstract class DesktopTextAssets : DefaultTask() {
 /**
  * Pardes desktop's data the app reads as class-path resources, as desktop's code that reads them, compiled as it is,
  * does: kleikodesh/, Klei Kodesh's data for the dictionary card (desktop jvmMain/resources: dictionary.tsv.gz, 690 KB,
- * read by KleiKodeshPack, syncDesktopHome).
+ * read by KleiKodeshPack, syncDesktopHome), and limud/limud.pb, the daily limudim's schedules after hebcal-learning
+ * (57 KB, read by Zayit's LimudSchedules, syncDesktopHome; its BSD-2 notice is res/raw/limud_notice.txt).
  */
 abstract class DesktopJavaResources : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val kleiKodesh: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val limud: RegularFileProperty
 
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
@@ -887,6 +899,7 @@ abstract class DesktopJavaResources : DefaultTask() {
         dir.deleteRecursively()
         dir.mkdirs()
         kleiKodesh.get().asFile.copyRecursively(dir.resolve("kleikodesh"))
+        limud.get().asFile.copyTo(dir.resolve("limud/limud.pb"))
     }
 }
 
@@ -1081,6 +1094,7 @@ androidComponents {
         variant.sources.assets?.addGeneratedSourceDirectory(desktopTexts, DesktopTextAssets::outputDir)
         val desktopResources = tasks.register<DesktopJavaResources>("${variant.name}DesktopJavaResources") {
             kleiKodesh.set(desktopRoot.resolve("SeforimApp/src/jvmMain/resources/kleikodesh"))
+            limud.set(desktopRoot.resolve("SeforimApp/src/jvmMain/resources/limud/limud.pb"))
         }
         variant.sources.resources?.addGeneratedSourceDirectory(desktopResources, DesktopJavaResources::outputDir)
     }

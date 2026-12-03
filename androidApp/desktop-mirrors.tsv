@@ -6,8 +6,6 @@
 
 # Copies of Zayit's own files, which Pardes does not change for Android
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/CatalogAccess.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/catalog/CatalogAccess.kt	49abac3072a3f9d1960e3ee7b898d29e6671e551
-androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/LimudCycles.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LimudCycles.kt	4e0cd9112ca2d1fbf97c422a76ebb42505e774be
-androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/LimudSchedules.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LimudSchedules.kt	1d8c997749c93e939b2363e52694823a3c1850e1
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/LuachData.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LuachWidgets.kt	5f2421d3baddd4d168eb166f03ad28810ceaedef
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/Measures.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/measures/MeasuresWidget.kt	c437cc21d28ee9a794df56294193aa6bffdf1da9
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/ShnayimMikra.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/luach/ShnayimMikraWidget.kt	89a91f2fa52713750a6b1b6f0fdfbdf18876cbae

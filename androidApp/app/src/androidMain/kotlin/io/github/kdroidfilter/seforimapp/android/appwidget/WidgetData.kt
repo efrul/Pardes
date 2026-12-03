@@ -15,9 +15,7 @@ import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.data.City
 import io.github.kdroidfilter.seforimapp.android.data.DEFAULT_TEMPLE_COUNT
 import io.github.kdroidfilter.seforimapp.android.data.JewishDay
-import io.github.kdroidfilter.seforimapp.android.data.Limud
 import io.github.kdroidfilter.seforimapp.android.data.LimudItem
-import io.github.kdroidfilter.seforimapp.android.data.LimudResources
 import io.github.kdroidfilter.seforimapp.android.data.LuachEvent
 import io.github.kdroidfilter.seforimapp.android.data.NextZman
 import io.github.kdroidfilter.seforimapp.android.data.ShabbatTimes
@@ -37,6 +35,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.AccentColor
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ThemeMode
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitColors
 import io.github.kdroidfilter.seforimapp.android.ui.theme.zayitColors
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.Limud
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -87,8 +86,6 @@ internal class WidgetDay(val city: City, val opinion: ZmanimOpinion, val today: 
     /** The day's limudim among [shown], each with its own [Limud] (two kinds share a tag: רמב״ם, תהילים). */
     fun limudim(app: ZayitApplication, shown: Set<Limud>): List<Pair<Limud, LimudItem>> {
         if (limudimShown != shown) {
-            // Before any schedule is read: limud.pb's schedules are read once per process, empty without the app's resources
-            LimudResources.install(app)
             limudimOfDay = Limud.entries.filter { it in shown }.mapNotNull { limud -> limudOfDay(today, inIsrael, setOf(limud)).firstOrNull()?.let { limud to it } }
             limudimShown = shown
         }
