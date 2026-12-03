@@ -3658,13 +3658,15 @@ library). The hooks in Zayit's files are in `BookContentView.kt`, `BookContentPa
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLayout.kt`
 
 - **Feature:** Daf view.
-- **Size:** 266 lines.
+- **Size:** 271 lines.
 - **What:** the layout file's model and folder. `DafLayoutFile` (a tractate's amudim, made by pardes-rashi-ocr's
   `export_layout.py`), `DafLibrary` (the library release a format-2 file's line ids are of), `DafAmud` (page and block
   size, lines), `DafLine` (column, box, words, sureness, dibbur words, each word's library line `u`), and `DafLayouts`:
   a folder's files found by the tractate their header names (English or Hebrew), watched for files put in or taken out,
   the last few read kept, and an import; `hasAny`, whether the folder has a layout file at all. A file's `version` is its tractate's own among the released layouts (one more
-  in each release its layout changed in), read with the file or from its head alone (`versionOf`); a file of before
+  in each release its layout changed in), read with the file or from its head alone (`versionOf`, the head read as the tail is, with
+  `RandomAccessFile`: not `InputStream.readNBytes`, which Pardes for Android, compiling this file as it is, has from
+  Android 13 only); a file of before
   the releases gave each tractate one has none. `tractateOf(bookId)`: the tractate's book (its `DafLibrary.books`' Gemara)
   whose daf prints a book in a column of its comments, Rashi's or Tosafot's and those printed in their place (the
   Rashbam in Bava Batra, the Ran in Nedarim), read from the end of each file, where its library is (`booksOf`,
