@@ -1,8 +1,9 @@
 import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 
 // lucene-core rebuilt so that it links and runs on Android 8.0 (API 26) and later. The app depends on this project instead
-// of org.apache.lucene:lucene-core. Same version as upstream SeforimLibrary/Zayit (10.5.2): the indexes of the
-// current data release are written by 10.5.2, which 10.4 cannot read (doc values meta version 2).
+// of org.apache.lucene:lucene-core. Same version as desktop Pardes (10.6.0). It reads the indexes of the current data
+// release, written by 10.5.2 as upstream SeforimLibrary/Zayit write them, and 10.4 cannot (doc values meta version 2).
+// What 10.6.0 writes (a delta update's commit, an index built with it) 10.5.2 cannot read (segments format 11).
 // The jar is the original one except for:
 //  - classes rebuilt from src/main/java: original sources edited at "// Android:" comments, plus the small
 //    compat classes the rewriter points to (AndroidCompat, AndroidCompatApi33, CompatClassValue, CompatHexFormat,
@@ -10,8 +11,8 @@ import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 //  - JDK calls and types that Android lacks, redirected by rewriter/ (ASM): those of API 34/35 always run the compat
 //    code, those of API 33 run the JDK method on Android 13+ and the compat code on Android 8.0 to 12;
 //  - Panama/MMap/Module-only classes that can never load on ART, stripped.
-// LICENSE.txt and NOTICE.txt next to this file are Lucene's own (META-INF of lucene-core-10.5.2.jar, the same in
-// lucene-analysis-common); the app bundles them for Settings › רישיונות.
+// LICENSE.txt and NOTICE.txt next to this file are Lucene's own (META-INF of lucene-core-10.6.0.jar, the same as
+// 10.5.2's and lucene-analysis-common's); the app bundles them for Settings › רישיונות.
 // Upgrading Lucene: copy the edited files again from the new sources jar, re-apply the "// Android:" edits, copy
 // LICENSE.txt and NOTICE.txt again from the new jar, then run the gate: ./check-min-api.sh (the jar dexed by AGP's D8
 // for minSdk 26: nothing above API 26, nothing missing on the API 26 and 33 android.jar).
@@ -23,7 +24,7 @@ plugins {
     `java-library`
 }
 
-val luceneVersion = "10.5.2"
+val luceneVersion = "10.6.0"
 
 group = "io.github.kdroidfilter.seforimapp.android"
 version = "$luceneVersion-android"

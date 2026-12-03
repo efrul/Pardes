@@ -37,7 +37,7 @@ every file Pardes adds.
   - **Reached from:** the hook in Zayit's code.
   - **Follows:** the Zayit code it copies or extends.
   - **Tests**, and **Notes** where something needs saying.
-- **Section 3, Pardes's own trees** (812 files: androidApp/, semantic-model/, branding/, siddur-open/, docs/,
+- **Section 3, Pardes's own trees** (818 files: androidApp/, semantic-model/, branding/, siddur-open/, docs/,
   workflows, skills, …): a row each, what the file is and where it comes from.
 - **Section 4** lists the departures from Zayit's style still to fix. **Section 5** is Zayit after the base,
   **section 6** why GitHub does not show Pardes as a fork.
@@ -366,24 +366,29 @@ The entries of this section by kind:
 
 #### `gradle/libs.versions.toml`
 
-- **Change:** modified, +6 −2 lines. Features: Commentators in their own panes; Default zmanim.
+- **Change:** modified, +7 −3 lines. Features: Commentators in their own panes; Default zmanim; the Lucene 10.6.0 trial.
 - **What:**
   - A version `nucleusTao = "3.0.0-dev-202610272317-2-tearoff"`, with a three-line comment.
   - `nucleus-decorated-window-tao` takes `nucleusTao` instead of `nucleus`.
   - `kosherkotlin = "4.0.1"` in place of 0.6.12's `"3.0.5"`.
+  - `lucene = "10.6.0"` in place of 0.6.12's `"10.5.2"`, on the trial's branch only.
 - **Why:**
   - The tear-off: the commentator's pane torn off the reader needs `Modifier.satelliteTearOffHandle`, and a pane dropped
     at the window's edge the docks' outer bands, which only Pardes's fork of Nucleus (efrul/Nucleus) has; that one
     module comes from `nucleus-fork/maven` until Nucleus releases them (`831ad272`, `0447981b`, `nucleus-fork/README.md`).
   - KosherKotlin: 4.0.1 drops only the luach's calculator, its atmosphere and refraction model and its ten zmanim (the
     rest of the public API is the same as 3.0.5's); see `EarthWidgetZmanimView.kt`. Why: the owners of the luach that Zayit 0.6.12's opinion for everyone but עדות המזרח followed asked Pardes to remove its name, its method and its candle-lighting table, which were used without their permission, and to move to KosherKotlin 4.0.1 or later; Zayit's author asked the same in efrul/pardes#50 (2026-11-23), having removed them from Zayit and KosherKotlin 4.0.0, whose 3.0.3 to 3.0.5 Maven Central no longer serves (2026-11-24).
-- **Kind:** Pardes feature hook; licence removal.
+  - Lucene: a trial of 10.6.0 (2026-10-29), not merged; `docs/lucene-10.6/README.md` has what it changes, the
+    tests and the measurements. It reads the data release's indexes, which SeforimLibrary writes with 10.5.2, but
+    what it writes into them (a delta update's commit) 10.5.2 can no longer read.
+- **Kind:** Pardes feature hook; licence removal; build or CI.
 - **Merge risk:** Zayit bumps `nucleus` often (0.6.13 does): `nucleusTao` must then be rebuilt for the new release or
   dropped once Nucleus has the tear-off. Zayit's master has `kosherkotlin = "4.0.1"` too (`3f1901c`), so a merge meets
-  the same line.
+  the same line. A Zayit release that moves Lucene meets the trial's line.
 - **Smaller:** already minimal.
 - **Tests:** the build; `CommentatorPaneIdTest` (the panes' ids; the tear-off itself is drawn by Nucleus); the zmanim's
-  tests (`ZmanimTimesTest`, `LuachDataTest`).
+  tests (`ZmanimTimesTest`, `LuachDataTest`); Lucene: every JVM test, and those that read the whole library
+  (`docs/lucene-10.6/README.md`).
 
 #### `settings.gradle.kts`
 
@@ -10952,7 +10957,7 @@ dealt into groups the search holds. Hook: `ArrangeLayout.kt`.
 
 ## 3. Pardes's own trees
 
-Every other file Pardes adds (812 files): Pardes for Android (`androidApp/`), branding, documents,
+Every other file Pardes adds (818 files): Pardes for Android (`androidApp/`), branding, documents,
 workflows, skills, the feedback service and the rest, a row each: what the file is, and where it comes from
 (Pardes's own, a port or a copy of a named Zayit or Pardes for desktop file, or a third party's). A note follows
 the description where something needs saying.
@@ -11270,6 +11275,17 @@ the description where something needs saying.
 | `docs/fusion-compare/tools/source_eval.py` | Where every ordering puts each quote's source: strict and lenient, first, in three and in ten, MRR@10, by group, and the searches the lexical side misses. | Pardes's own |
 | `docs/fusion-compare/tools/source_searches.py` | The source test's searches from its queries, for the harness and fuse_all.py. | Pardes's own |
 | `docs/fusion-compare/tools/swap_lexical.py` | A harness run with another lexical side (one of OtzariaLexical.kt's modes) in place of Pardes's. | Pardes's own |
+
+#### The Lucene 10.6.0 trial (docs/lucene-10.6/)
+
+| File | What it is | Where it comes from |
+|---|---|---|
+| `docs/lucene-10.6/README.md` | Hebrew report (2026-12-03) of the trial of Lucene 10.6.0 on a branch, not merged: what changed (the catalog's version, lucene-android's edited sources taken again from 10.6.0, the Android licences screen); the indexes' one-way compatibility (10.6.0 reads what 10.5.2 wrote, 10.5.2 nothing 10.6.0 wrote: a delta update, a Zayit library used in place, the phone transfer); the tests (desktop's 2,133, and 70 on the whole library with the same result on both versions; the API 26 gate, the smoke tests, the release APK and its R8 gate, Android's unit tests); the search measured on the whole library, still running; what is not checked (GraalVM's native image) and what a merge needs. | Pardes's own |
+| `docs/lucene-10.6/tools/Compat.java` | Writes, appends to or reads a small index with the kinds of fields Pardes's indexes hold, to see which Lucene reads what another wrote (one-file program). | Pardes's own |
+| `docs/lucene-10.6/tools/LuceneAB.kt` | The harness: the same searches through the app's own engines (LongQuerySearchEngine with PardesLexicon, HybridSearchEngine, IndependentSemanticSearch), each stage timed, the whole list run twice; the lists with their scores and the timings as JSON lines. | Pardes's own; follows `docs/catalog-order/tools/Meant.kt` |
+| `docs/lucene-10.6/tools/build.sh` | Builds the harness with a standalone Kotlin compiler, outside Gradle, against this checkout's search code and the Lucene version given, with fusion-compare's `CategoryStub.kt` and `LoggerStub.kt` and catalog-order's `DebugStub.kt`. | Pardes's own; follows `docs/catalog-order/tools/build.sh` |
+| `docs/lucene-10.6/tools/compare.py` | Two harness runs side by side: how many lists are the same, ids and scores, the searches that differ, then each stage's timings and each kind of search's. | Pardes's own |
+| `docs/lucene-10.6/tools/make_searches.py` | The trial's 830 searches, from evaluation sets already public (pardes-semantic's eval-100, eval-v1 and eval-real, fusion-compare's source test), in the app's scope and some again over all books, a category or a book; queries and ids only. | Pardes's own |
 
 #### The feedback service
 
@@ -11896,28 +11912,28 @@ build leaves out for it.
 
 | File | What it is | Where it comes from |
 |---|---|---|
-| `androidApp/lucene-android/LICENSE.txt` | Lucene's licence (the Apache License 2.0 with its third-party sections), which the APK carries for Settings › רישיונות (`LicenceAssets`). | Lucene's own, from lucene-core-10.5.2.jar's META-INF; the same file as desktop's branding/.../licenses/Lucene-LICENSE.txt |
-| `androidApp/lucene-android/NOTICE.txt` | Lucene's NOTICE, which the APK carries for Settings › רישיונות (`LicenceAssets`). | Lucene's own, from lucene-core-10.5.2.jar's META-INF; the same file as desktop's branding/.../licenses/Lucene-NOTICE.txt |
-| `androidApp/lucene-android/build.gradle.kts` | Build of lucene-core 10.5.2 that links and runs on Android 8.0 (API 26): the original jar with the classes rebuilt from src/main/java, the JDK calls Android lacks redirected by the rewriter (always for API 34/35 calls, below Android 13 for API 33 ones), the Panama, MMap and Module classes stripped, and three lucene-analysis-common classes (the generator's 4-gram analyzer, for the delta updater); compiled for Java 11, reproducible. *Note:* Lucene's version must stay the one that writes the data release's indexes (10.5.2, as SeforimLibrary). | Pardes's own |
+| `androidApp/lucene-android/LICENSE.txt` | Lucene's licence (the Apache License 2.0 with its third-party sections), which the APK carries for Settings › רישיונות (`LicenceAssets`). | Lucene's own, from lucene-core-10.6.0.jar's META-INF (the same as 10.5.2's); the same file as desktop's branding/.../licenses/Lucene-LICENSE.txt |
+| `androidApp/lucene-android/NOTICE.txt` | Lucene's NOTICE, which the APK carries for Settings › רישיונות (`LicenceAssets`). | Lucene's own, from lucene-core-10.6.0.jar's META-INF (the same as 10.5.2's); the same file as desktop's branding/.../licenses/Lucene-NOTICE.txt |
+| `androidApp/lucene-android/build.gradle.kts` | Build of lucene-core 10.6.0 that links and runs on Android 8.0 (API 26): the original jar with the classes rebuilt from src/main/java, the JDK calls Android lacks redirected by the rewriter (always for API 34/35 calls, below Android 13 for API 33 ones), the Panama, MMap and Module classes stripped, and three lucene-analysis-common classes (the generator's 4-gram analyzer, for the delta updater); compiled for Java 11, reproducible. *Note:* Lucene's version must read the data release's indexes, which SeforimLibrary writes with 10.5.2 (10.4 cannot); 10.6.0 is desktop's trial (docs/lucene-10.6/), and what it writes 10.5.2 cannot read. | Pardes's own |
 | `androidApp/lucene-android/check-min-api.sh` | The jar's gate: dexes it with AGP's own D8 for minSdk 26 and fails on any reference to the platform Android 8.0 lacks (API levels from api-versions.xml, then TraceReferences against the API 33 and the min API's android.jar); `AndroidCompatApi33` is checked on its own against API 33; CI runs it. | Pardes's own |
 | `androidApp/lucene-android/check-release-dex.sh` | The second gate, on the R8-built APK: fails unless every signature-polymorphic VarHandle call is in `AndroidCompatApi33`, the one class only Android 13+ loads (R8 once moved them into `GroupVIntUtil` and Android 11 rejected it); CI runs it. | Pardes's own |
 | `androidApp/lucene-android/gate/DexApiLevels.java` | check-min-api.sh's helper (one-file Java program): `split` puts the classes of a prefix in a jar of their own, `levels` lists every platform type, field and method the dex takes with its API level and reports those above the limit. | Pardes's own |
 | `androidApp/lucene-android/rewriter/LuceneAndroidRewriter.java` | The ASM rewriter that turns lucene-core's jar into one that links on Android 8.0: classes rebuilt from src/main/java replaced, the classes that can never load on ART stripped (`STRIPPED`: Panama, MemorySegment, MMapDirectory...), and the call sites of missing JDK methods retargeted to the compat classes. | Pardes's own |
 | `androidApp/lucene-android/smoke/CompatFallbacks.java` | JVM test of the jar's Android 8.0-12 code (one-file program): every API 33 stand-in of `AndroidCompat` and `CompatVarHandle` against the JDK method with random and edge-case inputs, then CheckIndex on a small index; without the fallback property, the API 33+ path. | Pardes's own |
 | `androidApp/lucene-android/smoke/LuceneSmoke.java` | JVM smoke test of the jar (one-file program): reads a copy of a desktop index through NIOFSDirectory with term, phrase and prefix queries and a doc-values sort, then writes, deletes and merges a small index; the same with the Android 8.0-12 fallbacks forced. | Pardes's own |
-| `androidApp/lucene-android/src/main/java/org/apache/lucene/analysis/AnalysisSPILoader.java` | Lucene's analysis SPI loader, reading the provider names from META-INF/services and loading the classes without instantiating them, because `ServiceLoader.stream()` exists only from API 35. | Apache Lucene 10.5.2's AnalysisSPILoader.java (Apache-2.0), edited at its "// Android:" comments |
-| `androidApp/lucene-android/src/main/java/org/apache/lucene/internal/tests/TestSecrets.java` | Lucene's TestSecrets without `MethodHandles.Lookup.ensureInitialized` (`Class.forName` instead) and without the StackWalker caller check (API 34), keeping the set-once rule. | Apache Lucene 10.5.2's TestSecrets.java (Apache-2.0), edited at its "// Android:" comments |
-| `androidApp/lucene-android/src/main/java/org/apache/lucene/internal/vectorization/VectorizationProvider.java` | Lucene's VectorizationProvider returning the scalar provider alone (ART has no Hotspot, jdk.incubator.vector or Module), without the StackWalker caller check. | Apache Lucene 10.5.2's VectorizationProvider.java (Apache-2.0), edited at its "// Android:" comments |
-| `androidApp/lucene-android/src/main/java/org/apache/lucene/store/FSDirectory.java` | Lucene's FSDirectory whose `open` always returns NIOFSDirectory (MMapDirectory needs java.lang.foreign and is stripped), and `listAll` without `List.toArray(IntFunction)` (API 33). | Apache Lucene 10.5.2's FSDirectory.java (Apache-2.0), edited at its "// Android:" comments |
-| `androidApp/lucene-android/src/main/java/org/apache/lucene/util/AndroidCompat.java` | Static stand-ins for the JDK methods lucene-core 10.5 calls and Android lacks (or has only from API 33), which the rewriter points the call sites to; on Android 13+ the API 33 ones call the JDK. | Pardes's own (Apache-2.0, as the Lucene jar it is built into) |
+| `androidApp/lucene-android/src/main/java/org/apache/lucene/analysis/AnalysisSPILoader.java` | Lucene's analysis SPI loader, reading the provider names from META-INF/services and loading the classes without instantiating them, because `ServiceLoader.stream()` exists only from API 35. | Apache Lucene 10.6.0's AnalysisSPILoader.java (Apache-2.0), edited at its "// Android:" comments |
+| `androidApp/lucene-android/src/main/java/org/apache/lucene/internal/tests/TestSecrets.java` | Lucene's TestSecrets without `MethodHandles.Lookup.ensureInitialized` (`Class.forName` instead) and without the StackWalker caller check (API 34), keeping the set-once rule. | Apache Lucene 10.6.0's TestSecrets.java (Apache-2.0), edited at its "// Android:" comments |
+| `androidApp/lucene-android/src/main/java/org/apache/lucene/internal/vectorization/VectorizationProvider.java` | Lucene's VectorizationProvider returning the scalar provider alone (ART has no Hotspot, jdk.incubator.vector or Module), without the StackWalker caller check. | Apache Lucene 10.6.0's VectorizationProvider.java (Apache-2.0), edited at its "// Android:" comments |
+| `androidApp/lucene-android/src/main/java/org/apache/lucene/store/FSDirectory.java` | Lucene's FSDirectory whose `open` always returns NIOFSDirectory (MMapDirectory needs java.lang.foreign and is stripped), and `listAll` without `List.toArray(IntFunction)` (API 33). | Apache Lucene 10.6.0's FSDirectory.java (Apache-2.0), edited at its "// Android:" comments |
+| `androidApp/lucene-android/src/main/java/org/apache/lucene/util/AndroidCompat.java` | Static stand-ins for the JDK methods lucene-core 10.6 calls and Android lacks (or has only from API 33), which the rewriter points the call sites to; on Android 13+ the API 33 ones call the JDK. | Pardes's own (Apache-2.0, as the Lucene jar it is built into) |
 | `androidApp/lucene-android/src/main/java/org/apache/lucene/util/AndroidCompatApi33.java` | The JDK methods lucene-core calls that ART has only from API 33, one static method each, in a class only Android 13+ loads (R8 keeps it whole: proguard-rules.pro). | Pardes's own (Apache-2.0, as the Lucene jar it is built into) |
-| `androidApp/lucene-android/src/main/java/org/apache/lucene/util/AttributeFactory.java` | Lucene's AttributeFactory creating attributes from their reflected no-arg constructor below API 30, because the ART of Android 8 and 9 builds a constructor handle's instance from the handle's type. | Apache Lucene 10.5.2's AttributeFactory.java (Apache-2.0), edited at its "// Android:" comments |
+| `androidApp/lucene-android/src/main/java/org/apache/lucene/util/AttributeFactory.java` | Lucene's AttributeFactory creating attributes from their reflected no-arg constructor below API 30, because the ART of Android 8 and 9 builds a constructor handle's instance from the handle's type. | Apache Lucene 10.6.0's AttributeFactory.java (Apache-2.0), edited at its "// Android:" comments |
 | `androidApp/lucene-android/src/main/java/org/apache/lucene/util/CompatClassValue.java` | A stand-in for `java.lang.ClassValue` (API 34), which the rewriter retargets to. | Pardes's own (Apache-2.0, as the Lucene jar it is built into) |
 | `androidApp/lucene-android/src/main/java/org/apache/lucene/util/CompatHexFormat.java` | A stand-in for `java.util.HexFormat` (API 34), which the rewriter retargets to. | Pardes's own (Apache-2.0, as the Lucene jar it is built into) |
 | `androidApp/lucene-android/src/main/java/org/apache/lucene/util/CompatRuntimeVersion.java` | A stand-in for `Runtime.Version`, which ART does not have, for the rewriter. | Pardes's own (Apache-2.0, as the Lucene jar it is built into) |
 | `androidApp/lucene-android/src/main/java/org/apache/lucene/util/CompatVarHandle.java` | A stand-in for `java.lang.invoke.VarHandle`, public on ART only from API 33, for lucene-core's byte-array views. | Pardes's own (Apache-2.0, as the Lucene jar it is built into) |
-| `androidApp/lucene-android/src/main/java/org/apache/lucene/util/HotspotVMOptions.java` | Lucene's HotspotVMOptions logging only the generic warning, as ART has no `java.lang.Module` (`Class.getModule` threw outside the try). | Apache Lucene 10.5.2's HotspotVMOptions.java (Apache-2.0), edited at its "// Android:" comments |
-| `androidApp/lucene-android/src/main/java/org/apache/lucene/util/Version.java` | Lucene's Version without the named module's manifest fallback (no `java.lang.Module` on ART). | Apache Lucene 10.5.2's Version.java (Apache-2.0), edited at its "// Android:" comments |
+| `androidApp/lucene-android/src/main/java/org/apache/lucene/util/HotspotVMOptions.java` | Lucene's HotspotVMOptions logging only the generic warning, as ART has no `java.lang.Module` (`Class.getModule` threw outside the try). | Apache Lucene 10.6.0's HotspotVMOptions.java (Apache-2.0), edited at its "// Android:" comments |
+| `androidApp/lucene-android/src/main/java/org/apache/lucene/util/Version.java` | Lucene's Version without the named module's manifest fallback (no `java.lang.Module` on ART). | Apache Lucene 10.6.0's Version.java (Apache-2.0), edited at its "// Android:" comments |
 
 #### The site (GitHub Pages)
 

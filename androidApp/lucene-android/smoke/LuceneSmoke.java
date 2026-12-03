@@ -38,7 +38,7 @@ import org.apache.lucene.util.VectorUtil;
 
 /**
  * JVM smoke test of the :lucene-android jar (single-file program, no build needed):
- * java -cp build/libs/lucene-android-10.5.2-android.jar smoke/LuceneSmoke.java <index dir> [text field] [stored field]
+ * java -cp build/libs/lucene-android-10.6.0-android.jar smoke/LuceneSmoke.java <index dir> [text field] [stored field]
  *
  * <p>Reads a copy of a desktop index (default fields: those of seforim.db.lookup.lucene; the stored text is re-analyzed into the query terms) through
  * NIOFSDirectory with Term/Phrase/Prefix queries and a doc-values sort, then writes, deletes and

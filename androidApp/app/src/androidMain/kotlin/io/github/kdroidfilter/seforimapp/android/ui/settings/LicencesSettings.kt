@@ -80,7 +80,7 @@ private class Credit(val name: String, val holder: String, val docs: List<Licenc
 
 private val libraryCredits = listOf(
     Credit(
-        "Apache Lucene 10.5.2",
+        "Apache Lucene 10.6.0",
         "Copyright 2001-2025 The Apache Software Foundation",
         listOf(bundled("Apache License 2.0 (Lucene)", "Lucene-LICENSE.txt"), bundled("NOTICE (Lucene)", "Lucene-NOTICE.txt")),
         "מנוע החיפוש: lucene-core ושלוש מחלקות של lucene-analysis-common, ששונו כדי לפעול מאנדרואיד 8.",

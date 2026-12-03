@@ -51,7 +51,7 @@ import org.apache.lucene.util.CompatVarHandle;
 /**
  * JVM test of the Android 8.0-12 (API 26-32) code of the :lucene-android jar against the JDK
  * methods it stands in for (single-file program, no build needed):
- * java -XX:-OmitStackTraceInFastThrow -Dlucene.android.forceFallbacks=true -cp build/libs/lucene-android-10.5.2-android.jar smoke/CompatFallbacks.java [rounds] [seed]
+ * java -XX:-OmitStackTraceInFastThrow -Dlucene.android.forceFallbacks=true -cp build/libs/lucene-android-10.6.0-android.jar smoke/CompatFallbacks.java [rounds] [seed]
  *
  * <p>Calls every API 33 stand-in of AndroidCompat and CompatVarHandle with random and edge-case
  * inputs and compares each outcome with the JDK method's: the result (for set, the bytes written),

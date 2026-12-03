@@ -25,10 +25,10 @@ fetch() {  # group artifact version dir: from Maven Central, retried (it answers
     done
     echo "could not fetch $f" >&2; exit 1
 }
-fetch org.apache.lucene lucene-core 10.5.2 "$out/jars"
-fetch org.apache.lucene lucene-analysis-common 10.5.2 "$out/jars"
-fetch org.apache.lucene lucene-queryparser 10.5.2 "$out/jars"
-fetch org.apache.lucene lucene-queries 10.5.2 "$out/jars"
+fetch org.apache.lucene lucene-core 10.6.0 "$out/jars"
+fetch org.apache.lucene lucene-analysis-common 10.6.0 "$out/jars"
+fetch org.apache.lucene lucene-queryparser 10.6.0 "$out/jars"
+fetch org.apache.lucene lucene-queries 10.6.0 "$out/jars"
 fetch co.touchlab kermit-jvm 2.1.0 "$out/jars"
 fetch co.touchlab kermit-core-jvm 2.1.0 "$out/jars"
 fetch org.jsoup jsoup 1.22.1 "$out/jars"
