@@ -350,12 +350,21 @@ val syncDesktopTabs by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/desktopTabs"))
 }
 
-// Pardes desktop's tables of the user database that Android's SQLite 3.18 runs as they are (SeforimApp/src/commonMain
-// /sqldelight, as-is): the reader's default commentators, the daily study plans, the search results' grades and the
-// user's PDF books and their folders, in the same user_settings.db, so that a backup moves them between the two.
+// Desktop's tables of the user database (SeforimApp/src/commonMain/sqldelight, as-is), in the same user_settings.db, so
+// that a backup moves them between the two: Zayit's notes, highlights, visit history, favorites, shnayim mikra and root
+// categories' diacritics (the same since 0.6.1, so that a desktop file imported with --with-notes is read as it is;
+// their two UPSERTs, which Android 8-10's SQLite cannot run, are sqldelight-user-legacy's there), and Pardes desktop's:
+// the reader's default commentators, the daily study plans, the search results' grades and the user's PDF books and
+// their folders.
 val syncDesktopUserSchema by tasks.registering(Sync::class) {
     from(rootDir.resolve("../SeforimApp/src/commonMain/sqldelight")) {
         include(
+            "io/github/kdroidfilter/seforimapp/db/UserNotes.sq",
+            "io/github/kdroidfilter/seforimapp/db/UserHighlights.sq",
+            "io/github/kdroidfilter/seforimapp/db/VisitHistory.sq",
+            "io/github/kdroidfilter/seforimapp/db/Favorites.sq",
+            "io/github/kdroidfilter/seforimapp/db/ShnayimMikra.sq",
+            "io/github/kdroidfilter/seforimapp/db/CategoryDisplaySettings.sq",
             "io/github/kdroidfilter/seforimapp/db/CommentatorDefaults.sq",
             "io/github/kdroidfilter/seforimapp/db/StudyPlans.sq",
             // The grades given to search results, and the other apps' rows (Pardes desktop's feedback)
@@ -1060,17 +1069,13 @@ sqldelight {
         create("UserSettingsDb") {
             packageName.set("io.github.kdroidfilter.seforimapp.db")
             dialect("app.cash.sqldelight:sqlite-3-24-dialect:${libs.versions.sqlDelight.get()}")
-            // Desktop 0.6.10's user_settings.db schema (SeforimApp/src/commonMain/sqldelight at v0.6.10, the same since
-            // v0.6.1), vendored: notes, highlights, visit history, favorites and shnayim mikra, so a desktop file
-            // imported with --with-notes is read as is.
             // sqldelight-user-legacy: the two UPSERTs as Android 8-10's SQLite can run them (no schema of its own).
             // sqldelight-user-pardes: Pardes's own tables, beside desktop's (the reading time, in two statements as
             // Android 8-10's SQLite has no UPSERT).
             srcDirs.setFrom(
-                file("src/androidMain/sqldelight-user"),
                 file("src/androidMain/sqldelight-user-legacy"),
                 file("src/androidMain/sqldelight-user-pardes"),
-                // Pardes desktop's own tables, as they are (see syncDesktopUserSchema)
+                // Desktop's tables, as they are (see syncDesktopUserSchema)
                 syncDesktopUserSchema,
             )
         }

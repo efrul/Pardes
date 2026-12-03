@@ -19,7 +19,7 @@
   - `androidMain` adds the dao `androidMain` sources, SeforimLibrary `search` and `delta-updater` (minus the files that have Android variants in `search/` and `delta/`), generator-common's `PatchTables.kt` (synced into the build folder), `../icons`, `../htmlparser`, and the desktop files that compile as they are, synced into the build folder too (`syncDesktopSemantic`, `syncDesktopSearch`, `syncDesktopZmanim`).
   - SQLDelight generates two databases:
     - `SeforimDb` from `../SeforimLibrary/dao/src/commonMain/sqldelight` (the library).
-    - `UserSettingsDb` from `app/src/androidMain/sqldelight-user` (desktop's `SeforimApp/src/commonMain/sqldelight`, vendored: notes, highlights, history, favorites and shnayim mikra; the same in 0.6.1, 0.6.7, 0.6.10, 0.6.11 and 0.6.12), plus `app/src/androidMain/sqldelight-user-legacy` (desktop's two UPSERTs as Android 8-10's SQLite can run them).
+    - `UserSettingsDb` from desktop's `SeforimApp/src/commonMain/sqldelight`, compiled as it is (`syncDesktopUserSchema`, since 2026-12-03: Zayit's notes, highlights, history, favorites, shnayim mikra and categories' diacritics, the same since 0.6.1, and Pardes's default commentators, study plans, search grades and PDF books), plus `app/src/androidMain/sqldelight-user-legacy` (desktop's two UPSERTs as Android 8-10's SQLite can run them) and `sqldelight-user-pardes` (the reading time, without an UPSERT).
   - The release build type uses R8 (`isMinifyEnabled`, `isShrinkResources`) with `proguard-rules.pro`, signed with the debug key.
 - `lucene-android/` holds lucene-core 10.5.2 patched for API 26 (see lucene-android.md).
 - `tools/` has developer and user scripts: `make_subset_db.sh` and `push-desktop-library.sh`/`.ps1`.
