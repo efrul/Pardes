@@ -675,8 +675,8 @@ android {
         // java.nio.file, java.time and MethodHandle.invoke.
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.10.0"
+        versionCode = 14
+        versionName = "0.10.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Pardes desktop's feedback service (feedback-service/), from the PARDES_FEEDBACK_URL variable or the feedback.url
         // property as desktop's build reads it; without it, feedback is only saved to files
