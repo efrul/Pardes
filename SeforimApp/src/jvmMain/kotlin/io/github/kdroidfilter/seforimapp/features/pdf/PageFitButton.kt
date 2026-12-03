@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.kdroidfilter.seforimapp.core.presentation.components.SelectableIconButtonWithToolip
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafSettings
-import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.showsBookDaf
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.BookContentState
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimapp.icons.PageFit

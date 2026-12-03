@@ -4,7 +4,7 @@
 // list is the reader's (CommentatorChecklist, with its pin), its "כל המפרשים" and a group's checkbox checking or
 // unchecking theirs on the pages; it stands beside the pages on a tablet, and is a sheet over them on a phone
 // (BookDafView), where desktop's stands beside them as the pane's beside its texts (CommentatorsListAndTexts); the
-// book's commentators saved on AppPrefs (bookDafCommentators).
+// book's commentators saved in desktop's BookDafSettings ([setBookDafCommentators] word for word).
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import android.util.Log
@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
+import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaultState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorSelection
 import io.github.kdroidfilter.seforimapp.android.ui.reader.CommentatorChecklist
@@ -39,6 +40,14 @@ import kotlinx.coroutines.launch
 // Pardes (request 92 of docs/DESKTOP_STAGE3_PLAN.md: "המפרשים שיוצגו לא יקבעו לפי המפרשים שנבחרו במפרשים אלא יהיה
 // בדומה למה שיש במפרשים שאפשר לפתוח חלונית צד לבחירה - יהיה גם בתצוגת ספר. בהתאם לסגנון ושפת העיצוב של זית"): a book's
 // pages have commentators of their own, checked in the commentaries pane's own list.
+
+/** [commentators] are the book [bookId]'s on its pages from now on. */
+internal fun AppSettings.setBookDafCommentators(
+    bookId: Long,
+    commentators: BookDafCommentators,
+) {
+    this[BookDafSettings.commentators] = this[BookDafSettings.commentators] + (bookId to commentators)
+}
 
 /**
  * [book]'s commentators on its pages, as the reader chose them there. The first time the book's pages are shown they
@@ -53,7 +62,7 @@ internal fun rememberBookDafCommentators(
     lineId: Long?,
 ): BookDafCommentators? {
     val app = LocalContext.current.applicationContext as ZayitApplication
-    val all by app.prefs.bookDafCommentators.collectAsState()
+    val all by app.appSettings.flow(BookDafSettings.commentators).collectAsState()
     val own = all[book.id]
     val isChosen = own?.shown != null
     LaunchedEffect(book.id, isChosen, units) {
@@ -70,7 +79,7 @@ internal fun rememberBookDafCommentators(
             runSuspendCatching { paneCommentators(repository, book.id, unit, commentators.selection, commentators.connections) }
                 .onFailure { Log.w(TAG, "the commentaries pane's commentators could not be read", it) }
                 .getOrDefault(emptyList())
-        app.prefs.setBookDafCommentators(book.id, (own ?: BookDafCommentators()).copy(shown = first))
+        app.appSettings.setBookDafCommentators(book.id, (own ?: BookDafCommentators()).copy(shown = first))
     }
     return own?.takeIf { isChosen }
 }
@@ -89,7 +98,7 @@ internal fun BookDafChooser(
     modifier: Modifier = Modifier,
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
-    val prefs = app.prefs
+    val settings = app.appSettings
     val groups = groupsOf(laid.entries.sortedBy { it.key }.map { it.value.groups })
     val shown = own.shown.orEmpty()
     // The pane's own pin: what is checked here kept as the reader's default for the book and the books beside it
@@ -106,7 +115,7 @@ internal fun BookDafChooser(
             onSet = { scope.launch { runSuspendCatching { defaults.set(book.id, selection) } } },
             onClear = { scope.launch { runSuspendCatching { defaults.clear(book.id) } } },
         )
-    val check: (Collection<Long>, Boolean) -> Unit = { ids, checked -> prefs.setBookDafCommentators(book.id, own.checked(ids, checked)) }
+    val check: (Collection<Long>, Boolean) -> Unit = { ids, checked -> settings.setBookDafCommentators(book.id, own.checked(ids, checked)) }
     Column(modifier.fillMaxSize()) {
         Text(
             BOOK_DAF_CHOOSER,

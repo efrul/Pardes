@@ -238,17 +238,16 @@ val syncDesktopSettings by tasks.registering(Sync::class) {
 // the amudim two a row (DafSpreads), an amud's setting into its runs of lines (DafSetting) and its drawing (DafPage, a
 // finger's gestures in TouchGesture), how it marks the tab's selection (DafSelectionMarks), its links, its marks' colors
 // and what a click selects (DafAmudMarks, apart from its drawing), the scans' files (ScanNames, ScanSource), a book's
-// own pages: their text (BookDafSource), their setting in bands (BookDafBands,
+// own pages: their text (BookDafSource), their style and settings (BookDafStyle), their setting in bands (BookDafBands,
 // BookDafBandsPage, BookDafMeasures) or around the text (DafAroundSetter), their pieces, columns and places
 // (BookDafPieces, BookDafLayout, BookDafPlaces) and the find in their commentators (BookDafFind), the find in a
 // tractate's comments on the daf (DafFindComments), a commentary's tab opening its tractate's daf at its comment
 // (DafCommentary), and the pages' fits in their view, of the daf, a book's pages and a PDF book (PageFit, of desktop's
-// features/pdf). Where Android differs,
-// its files in src/androidMain/.../android/desktop declare desktop's names: the text's motion (DafTextMotion, animated
-// for the zoom), a scan's file (ScanFile, a document's uri), the downloads (HttpFileDownloader), the zoom's ends and the
-// pages' widths (AppSettings), what DafCommentary reads of desktop's graph (AppGraph, LocalAppGraph: the app's own),
-// and the notes', the highlights' and the find's types Android has its own of. The views are Android's own drawing,
-// in .../android/daf.
+// features/pdf). Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's names: the
+// text's motion (DafTextMotion, animated for the zoom), a scan's file (ScanFile, a document's uri), the downloads
+// (HttpFileDownloader), the zoom's ends, the pages' widths and the typed settings (AppSettings), what DafCommentary and
+// BookDafStyle read of desktop's graph (AppGraph, LocalAppGraph: the app's own), and the notes', the highlights' and
+// the find's types Android has its own of. The views are Android's own drawing, in .../android/daf.
 val syncDesktopDaf by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -269,6 +268,7 @@ val syncDesktopDaf by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/ScanNames.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/ScanSource.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafSource.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafStyle.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafBands.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafBandsPage.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafLayout.kt",

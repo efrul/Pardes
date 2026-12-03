@@ -1,8 +1,8 @@
 // Port of Pardes desktop's SeforimApp/src/jvmMain/.../features/settings/daf/BookDafCard.kt (32144939, adae9083, 0d6b5d0c):
 // Settings › צורת הדף's card of a book's own pages, an experiment the reader turns on here, with the pages' style, the
 // numbers of the user's rules (docs/BOOK_DAF_RULES.md), each to be changed: its choices, values and words, desktop's.
-// Android: the settings are AppPrefs' (bookDafEnabled, bookDafStyle), a choice its label over its list where the card
-// is narrower than the two side by side (a phone).
+// Android: the settings are desktop's BookDafSettings, in the app's AppSettings; a choice its label over its list where
+// the card is narrower than the two side by side (a phone).
 package io.github.kdroidfilter.seforimapp.android.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafStyle
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafStyle
 import kotlin.math.abs
@@ -44,13 +45,13 @@ private val RUN_ON = listOf(null, true, false)
  */
 @Composable
 internal fun BookDafCard() {
-    val prefs = (LocalContext.current.applicationContext as ZayitApplication).prefs
-    val enabled by prefs.bookDafEnabled.collectAsState()
-    val style by prefs.bookDafStyle.collectAsState()
+    val settings = (LocalContext.current.applicationContext as ZayitApplication).appSettings
+    val enabled by settings.flow(BookDafSettings.enabled).collectAsState()
+    val style by settings.flow(BookDafSettings.style).collectAsState()
     SettingsCard {
-        CheckRow(BOOK_DAF_SETTING, enabled, prefs::setBookDafEnabled)
+        CheckRow(BOOK_DAF_SETTING, enabled) { settings[BookDafSettings.enabled] = it }
         Text(BOOK_DAF_SETTING_DESCRIPTION, fontSize = 13.sp, lineHeight = 19.sp, color = Zayit.colors.textSecondary)
-        if (enabled) BookDafStyleFields(style, onStyleChange = prefs::setBookDafStyle)
+        if (enabled) BookDafStyleFields(style, onStyleChange = { settings[BookDafSettings.style] = it })
     }
 }
 

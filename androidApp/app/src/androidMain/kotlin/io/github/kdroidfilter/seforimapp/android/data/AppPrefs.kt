@@ -1,8 +1,6 @@
 package io.github.kdroidfilter.seforimapp.android.data
 
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchMode
-import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafCommentators
-import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafStyle
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafSelectionMarks
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorSelection
 import android.content.Context
@@ -16,7 +14,6 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.fontChoiceOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -211,27 +208,6 @@ class AppPrefs(context: Context) {
     /** Pardes desktop's DafSelectionSettings.marks: how the daf marks the selection and the comments on it. */
     private val _dafSelectionMarks = MutableStateFlow(dafSelectionMarksOf(sp.getString(KEY_DAF_SELECTION_MARKS, null)))
     val dafSelectionMarks: StateFlow<DafSelectionMarks> = _dafSelectionMarks.asStateFlow()
-
-    /**
-     * Pardes desktop's book daf (BookDafSettings, under its keys book_daf.*; not in a backup, as on desktop): whether a book
-     * that is no tractate is offered pages of its own, an experiment off until turned on; every book's style and a book's
-     * own; a book's commentators on its pages; whether the pages follow the view's width; and whether the list of a
-     * book's commentators is open beside its pages.
-     */
-    private val _bookDafEnabled = MutableStateFlow(sp.getBoolean(KEY_BOOK_DAF_ENABLED, false))
-    val bookDafEnabled: StateFlow<Boolean> = _bookDafEnabled.asStateFlow()
-    private val _bookDafStyle =
-        MutableStateFlow(jsonOf(sp.getString(KEY_BOOK_DAF_STYLE, null), BookDafStyle.serializer()) ?: BookDafStyle())
-    val bookDafStyle: StateFlow<BookDafStyle> = _bookDafStyle.asStateFlow()
-    private val _bookDafBooks = MutableStateFlow(jsonOf(sp.getString(KEY_BOOK_DAF_BOOKS, null), BOOK_DAF_BOOKS).orEmpty())
-    val bookDafBooks: StateFlow<Map<Long, BookDafStyle>> = _bookDafBooks.asStateFlow()
-    private val _bookDafCommentators =
-        MutableStateFlow(jsonOf(sp.getString(KEY_BOOK_DAF_COMMENTATORS, null), BOOK_DAF_COMMENTATORS).orEmpty())
-    val bookDafCommentators: StateFlow<Map<Long, BookDafCommentators>> = _bookDafCommentators.asStateFlow()
-    private val _bookDafWide = MutableStateFlow(sp.getBoolean(KEY_BOOK_DAF_WIDE, false))
-    val bookDafWide: StateFlow<Boolean> = _bookDafWide.asStateFlow()
-    private val _bookDafChooser = MutableStateFlow(sp.getBoolean(KEY_BOOK_DAF_CHOOSER, false))
-    val bookDafChooser: StateFlow<Boolean> = _bookDafChooser.asStateFlow()
 
     private val _onboardingFinished = MutableStateFlow(sp.getBoolean(KEY_ONBOARDING, false))
     val onboardingFinished: StateFlow<Boolean> = _onboardingFinished.asStateFlow()
@@ -570,41 +546,6 @@ class AppPrefs(context: Context) {
         sp.edit().putString(KEY_DAF_SELECTION_MARKS, json.encodeToString(DafSelectionMarks.serializer(), marks)).apply()
     }
 
-    fun setBookDafEnabled(on: Boolean) {
-        _bookDafEnabled.value = on
-        sp.edit().putBoolean(KEY_BOOK_DAF_ENABLED, on).apply()
-    }
-
-    fun setBookDafStyle(style: BookDafStyle) {
-        _bookDafStyle.value = style
-        sp.edit().putString(KEY_BOOK_DAF_STYLE, json.encodeToString(BookDafStyle.serializer(), style)).apply()
-    }
-
-    fun setBookDafBooks(books: Map<Long, BookDafStyle>) {
-        _bookDafBooks.value = books
-        sp.edit().putString(KEY_BOOK_DAF_BOOKS, json.encodeToString(BOOK_DAF_BOOKS, books)).apply()
-    }
-
-    /** [commentators] are the book [bookId]'s on its pages from now on (desktop's AppSettings.setBookDafCommentators). */
-    fun setBookDafCommentators(
-        bookId: Long,
-        commentators: BookDafCommentators,
-    ) {
-        val all = _bookDafCommentators.value + (bookId to commentators)
-        _bookDafCommentators.value = all
-        sp.edit().putString(KEY_BOOK_DAF_COMMENTATORS, json.encodeToString(BOOK_DAF_COMMENTATORS, all)).apply()
-    }
-
-    fun setBookDafWide(on: Boolean) {
-        _bookDafWide.value = on
-        sp.edit().putBoolean(KEY_BOOK_DAF_WIDE, on).apply()
-    }
-
-    fun setBookDafChooser(on: Boolean) {
-        _bookDafChooser.value = on
-        sp.edit().putBoolean(KEY_BOOK_DAF_CHOOSER, on).apply()
-    }
-
     /** "איפוס לברירת מחדל" on the fonts page (desktop FontsSettingsEvents.ResetToDefaults writes the default codes). */
     fun resetFonts() {
         setBookFont(ZayitFont.DefaultBook)
@@ -680,12 +621,6 @@ class AppPrefs(context: Context) {
         _dafZoomWide.value = false
         _pageSpreads.value = false
         _dafSelectionMarks.value = DafSelectionMarks()
-        _bookDafEnabled.value = false
-        _bookDafStyle.value = BookDafStyle()
-        _bookDafBooks.value = emptyMap()
-        _bookDafCommentators.value = emptyMap()
-        _bookDafWide.value = false
-        _bookDafChooser.value = false
         _searchFeedback.value = false
         _feedbackAutoSend.value = false
         _country.value = ""
@@ -765,14 +700,6 @@ class AppPrefs(context: Context) {
         // Desktop's DafSelectionSettings.marks; not in a backup, as on desktop
         private const val KEY_DAF_SELECTION_MARKS = "daf_selection.marks"
 
-        // Pardes desktop's book daf's keys (BookDafSettings); not in a backup, as on desktop
-        private const val KEY_BOOK_DAF_ENABLED = "book_daf.enabled"
-        private const val KEY_BOOK_DAF_STYLE = "book_daf.style"
-        private const val KEY_BOOK_DAF_BOOKS = "book_daf.books"
-        private const val KEY_BOOK_DAF_COMMENTATORS = "book_daf.commentators"
-        private const val KEY_BOOK_DAF_WIDE = "book_daf.wide"
-        private const val KEY_BOOK_DAF_CHOOSER = "book_daf.chooser"
-
         // Desktop's feedback keys (Settings › משוב); not in a backup, as on desktop
         private const val KEY_SEARCH_FEEDBACK = "search_feedback"
         private const val KEY_FEEDBACK_SENDER = "feedback_sender"
@@ -798,14 +725,6 @@ class AppPrefs(context: Context) {
         private fun dafSelectionMarksOf(text: String?): DafSelectionMarks =
             text?.let { runCatching { json.decodeFromString(DafSelectionMarks.serializer(), it) }.getOrNull() } ?: DafSelectionMarks()
 
-        private val BOOK_DAF_BOOKS = MapSerializer(Long.serializer(), BookDafStyle.serializer())
-        private val BOOK_DAF_COMMENTATORS = MapSerializer(Long.serializer(), BookDafCommentators.serializer())
-
-        // A value kept as JSON, or null when there is none or it cannot be read
-        private fun <T> jsonOf(
-            text: String?,
-            serializer: KSerializer<T>,
-        ): T? = text?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }
         private const val KEY_ONBOARDING = "onboarding_finished"
         private const val KEY_FIRST_NAME = "user_first_name"
         private const val KEY_LAST_NAME = "user_last_name"

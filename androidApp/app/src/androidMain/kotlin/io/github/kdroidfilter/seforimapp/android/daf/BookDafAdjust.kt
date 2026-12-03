@@ -2,7 +2,7 @@
 // 17bbccad), same package and names: a book's daf's style changed where it is read, for every book or for the one
 // shown, its fields the settings' own (BookDafCard). Android: its button, and the list's beside it, always shown, as
 // desktop's are in touch mode (desktop's only while the pointer is at the pages' head); the fields over the pages, as
-// wide as the view lets them be, and scrolled within it; the style AppPrefs' (bookDafStyle, bookDafBooks).
+// wide as the view lets them be, and scrolled within it; the style desktop's BookDafSettings (style, books).
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import androidx.compose.foundation.background
@@ -65,9 +65,9 @@ internal fun BookDafAdjust(
 /** The style [book]'s pages are set in, to be changed: a checkbox that gives the book its own, then the style's fields. */
 @Composable
 private fun AdjustFields(book: Book) {
-    val prefs = (LocalContext.current.applicationContext as ZayitApplication).prefs
-    val all by prefs.bookDafStyle.collectAsState()
-    val books by prefs.bookDafBooks.collectAsState()
+    val settings = (LocalContext.current.applicationContext as ZayitApplication).appSettings
+    val all by settings.flow(BookDafSettings.style).collectAsState()
+    val books by settings.flow(BookDafSettings.books).collectAsState()
     val own = books[book.id]
     val shape = RoundedCornerShape(8.dp)
     Column(
@@ -83,12 +83,12 @@ private fun AdjustFields(book: Book) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         CheckRow(BOOK_DAF_OWN_STYLE.format(book.title), own != null) {
-            prefs.setBookDafBooks(if (it) books + (book.id to all) else books - book.id)
+            settings[BookDafSettings.books] = if (it) books + (book.id to all) else books - book.id
         }
         BookDafStyleFields(
             style = own ?: all,
             onStyleChange = { style ->
-                if (own != null) prefs.setBookDafBooks(books + (book.id to style)) else prefs.setBookDafStyle(style)
+                if (own != null) settings[BookDafSettings.books] = books + (book.id to style) else settings[BookDafSettings.style] = style
             },
         )
     }

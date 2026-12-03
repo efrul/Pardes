@@ -1,10 +1,10 @@
 // Android variant of Pardes desktop's SeforimApp/src/jvmMain/.../features/bookcontent/daf/BookDafSetup.kt (32144939,
 // 0d6b5d0c, 17bbccad), same package and names for what it ports, word for word: a book's pages' letters, what lays
 // their units out, the page's own size where the pages follow the view's width, and the pages' scale. Android: the
-// daf's fonts, the pages' two a row and their width's fit are AppPrefs' (dafGemaraFont, dafCommentaryFont,
-// pageSpreads, bookDafWide); their fit is told for the tab ([tabId]) by TellPageFit, Android's own (DafZoom.kt). No
-// pointer at the pages' head (desktop's pointerAtHead): their buttons always show on Android, as desktop's do in touch
-// mode.
+// daf's fonts and the pages' two a row are AppPrefs' (dafGemaraFont, dafCommentaryFont, pageSpreads), their width's
+// fit desktop's BookDafSettings.wide; their fit is told for the tab ([tabId]) by TellPageFit, Android's own
+// (DafZoom.kt). No pointer at the pages' head (desktop's pointerAtHead): their buttons always show on Android, as
+// desktop's do in touch mode.
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import androidx.compose.runtime.Composable
@@ -113,7 +113,7 @@ internal fun rememberUnitSetter(
 }
 
 /**
- * The page's size where the pages follow the view's width (the fit at the view's width, AppPrefs' bookDafWide): as
+ * The page's size where the pages follow the view's width (the fit at the view's width, BookDafSettings.wide): as
  * wide as the [view] (half of it with two pages side by side, where two have the room: [wideFit]) and as tall, in
  * points at the [zoom]'s letters, which are a page's of [BOOK_DAF_WIDTH] at that zoom. So the fit sets the pages again
  * for the view, more words in a line and the wide page's columns, where it only made a page of the rules' size larger.
@@ -126,9 +126,9 @@ internal fun rememberWidePage(
     zoom: Float,
     style: BookDafStyle,
 ): DafPageSize? {
-    val prefs = (LocalContext.current.applicationContext as ZayitApplication).prefs
-    val wide by prefs.bookDafWide.collectAsState()
-    val spreads by prefs.pageSpreads.collectAsState()
+    val app = LocalContext.current.applicationContext as ZayitApplication
+    val wide by app.appSettings.flow(BookDafSettings.wide).collectAsState()
+    val spreads by app.prefs.pageSpreads.collectAsState()
     val density = LocalDensity.current
     if (!wide || style.layout != DafStyle.Bands) return null
     val around = with(density) { Size(2 * BookDafPadding.toPx(), (BookDafHead + BookDafGap).toPx()) }

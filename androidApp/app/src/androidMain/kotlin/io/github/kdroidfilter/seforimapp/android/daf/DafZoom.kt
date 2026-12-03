@@ -3,7 +3,7 @@
 // PageSpreadsButton), on desktop's PageFit.kt, which Android compiles as it is (syncDesktopDaf): [TellPageFit] as
 // desktop's, in ZayitApplication's [PageFits] and AppSettings; [rememberDafZoom], for the reader's rail and its phone's
 // size menu to draw, the zoom the pages are shown at and what its buttons do ([DafZoom]), a book's own pages' fits with
-// them (their width sets them again for the view, BookDafSettings' wide, AppPrefs' bookDafWide).
+// them (their width sets them again for the view, BookDafSettings' wide).
 package io.github.kdroidfilter.seforimapp.features.pdf
 
 import androidx.compose.runtime.Composable
@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafSettings
 import io.github.kdroidfilter.seforimapp.icons.PageFitTwoThirds
 import io.github.kdroidfilter.seforimapp.icons.PageFitWidth
 import io.github.kdroidfilter.seforimapp.icons.PageFit as PageFitIcon
@@ -62,11 +63,12 @@ internal fun rememberDafZoom(
     val zoom by prefs.dafZoom.collectAsState()
     val wide by prefs.dafZoomWide.collectAsState()
     val spreads by prefs.pageSpreads.collectAsState()
-    val bookWide by prefs.bookDafWide.collectAsState()
+    val bookWide by app.appSettings.flow(BookDafSettings.wide).collectAsState()
     val fits by app.pageFits.fits.collectAsState()
     val widths by app.appSettings.pageWidthsFlow.collectAsState()
     val width = widths[tabId]
-    return DafZoom(prefs, fits[tabId], AppSettings.shownDafZoom(zoom, wide, width), spreads, width, bookWide.takeIf { book })
+    val shownZoom = AppSettings.shownDafZoom(zoom, wide, width)
+    return DafZoom(prefs, app.appSettings, fits[tabId], shownZoom, spreads, width, bookWide.takeIf { book })
 }
 
 /**
@@ -79,6 +81,7 @@ internal fun rememberDafZoom(
  */
 internal class DafZoom(
     private val prefs: AppPrefs,
+    private val settings: AppSettings,
     private val fit: PageFit?,
     private val zoom: Float,
     val spreads: Boolean,
@@ -122,7 +125,7 @@ internal class DafZoom(
     val nextFitIcon: ImageVector get() = next.icon
 
     fun nextFit() {
-        if (bookWide != null) prefs.setBookDafWide(next == PageFitMode.WIDTH)
+        if (bookWide != null) settings[BookDafSettings.wide] = next == PageFitMode.WIDTH
         if (bookWide == null || next != PageFitMode.WIDTH) fit?.let { prefs.setDafZoom(it.zoomOf(next)) }
     }
 }

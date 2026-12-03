@@ -5,8 +5,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import io.github.kdroidfilter.seforimapp.core.presentation.components.SelectableIconButtonWithToolip
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.hasBookDaf
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.isBavli
-import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.showsBookDaf
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.BookContentState
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimapp.icons.PageSpread
@@ -53,4 +53,11 @@ fun showsPrintedPages(uiState: BookContentState): Boolean {
     val book = uiState.navigation.selectedBook ?: return false
     val tractatePages = book.isBavli && (uiState.content.dafView || uiState.content.scanView)
     return tractatePages || pdfIdOf(book.id) != null
+}
+
+/** Whether the tab of [uiState] shows a book's own pages. */
+@Composable
+internal fun showsBookDaf(uiState: BookContentState): Boolean {
+    val book = uiState.navigation.selectedBook ?: return false
+    return uiState.content.dafView && hasBookDaf(book)
 }

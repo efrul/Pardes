@@ -169,7 +169,7 @@ internal fun BookDafView(
     val letters = rememberDafLetters(style)
     // The book's commentators on its pages: the reader's own, the commentaries pane's the first time (request 92)
     val own = rememberBookDafCommentators(book, commentators, units, tab.openAt ?: tab.lineId)
-    val chooser by app.prefs.bookDafChooser.collectAsState()
+    val chooser by app.appSettings.flow(BookDafSettings.chooser).collectAsState()
     // The units laid out, by their place in the list: those in view, and one on each side of them
     val laid = remember(book.id) { mutableStateMapOf<Int, LaidUnit>() }
     val listState = rememberLazyListState()
@@ -217,13 +217,13 @@ internal fun BookDafView(
             ZIconButton(
                 Icons.AutoMirrored.Outlined.ViewList,
                 BOOK_DAF_CHOOSER,
-                { app.prefs.setBookDafChooser(!chooser) },
+                { app.appSettings[BookDafSettings.chooser] = !chooser },
                 selected = chooser,
             )
         }
         if (chooser && !beside) {
             ModalBottomSheet(
-                onDismissRequest = { app.prefs.setBookDafChooser(false) },
+                onDismissRequest = { app.appSettings[BookDafSettings.chooser] = false },
                 sheetState = rememberModalBottomSheetState(),
                 containerColor = Zayit.colors.panel,
             ) {
@@ -385,7 +385,7 @@ private fun BookDafPages(
  */
 @Composable
 private fun rememberHeads(shown: BookDafShown): BookDafHeadsState {
-    val prefs = (LocalContext.current.applicationContext as ZayitApplication).prefs
+    val settings = (LocalContext.current.applicationContext as ZayitApplication).appSettings
     // The name whose letters are being set: kept over the pages, which every change sets again
     var setting by remember(shown.book.id) { mutableStateOf<Pair<Long, String>?>(null) }
     val bookId = shown.book.id
@@ -395,7 +395,7 @@ private fun rememberHeads(shown: BookDafShown): BookDafHeadsState {
         settings = setting,
         onSettings = { setting = it },
         onOpen = { id, page -> shown.commentators.onOpen(id, page.lines) },
-        onChange = { prefs.setBookDafCommentators(bookId, it) },
+        onChange = { settings.setBookDafCommentators(bookId, it) },
     )
 }
 
