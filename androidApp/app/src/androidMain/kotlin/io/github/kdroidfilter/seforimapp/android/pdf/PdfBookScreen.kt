@@ -79,6 +79,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.reader.FIND_RESULTS_PANE
 import io.github.kdroidfilter.seforimapp.android.ui.reader.FindBar
 import io.github.kdroidfilter.seforimapp.android.ui.reader.FindState
 import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneHeader
+import io.github.kdroidfilter.seforimapp.android.ui.reader.TocSearchButton
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalTabSession
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.KeepScreenOn
@@ -282,7 +283,22 @@ private fun PdfBookView(
                                 }
                             }
                             contentsShown -> { mod ->
-                                PdfContents(bookId, outline, pages, top.page, goTo, contentsSearch, { contentsSearch = false }, mod)
+                                // Under the header of the reader's contents pane: its title, its search's button and its close
+                                Column(mod) {
+                                    PaneHeader(PDF_CONTENTS, { contentsShown = false }) {
+                                        TocSearchButton(contentsSearch) { contentsSearch = !contentsSearch }
+                                    }
+                                    PdfContents(
+                                        bookId = bookId,
+                                        outline = outline,
+                                        pages = pages,
+                                        page = top.page,
+                                        goTo = goTo,
+                                        searching = contentsSearch,
+                                        onCloseSearch = { contentsSearch = false },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
                             }
                             else -> null
                         }
