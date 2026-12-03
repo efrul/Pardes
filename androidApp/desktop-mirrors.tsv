@@ -24,3 +24,4 @@ androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/
 
 # Android's own drawing of a desktop screen, beside the desktop code it shares
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/daf/DafZoom.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/pdf/PageFitButton.kt	9863ef1c58159fed755700a1f3d229c135295c53
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/sefaria/SefariaParts.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SefariaParts.kt	fa3e88ba672b187e37fad0d15174014a4b06584b

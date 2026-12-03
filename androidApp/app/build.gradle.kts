@@ -157,17 +157,18 @@ val syncDesktopReader by tasks.registering(Sync::class) {
 
 // Pardes desktop's Sefaria data that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): its file beside the
 // library (SefariaDb), its topics, sages and sugyot, and a line's (SefariaData), the library's folder given by
-// ZayitApplication, the library's lines it names (SefariaLines), and its pack: the release chosen, downloaded beside the
-// library and offered at start (SefariaPack). Where Android differs, its files in src/androidMain/.../android/desktop
-// declare desktop's names: the file's connection (SefariaConnection, Android's own SQLite), the library's (LibraryReader,
-// the app's connection) and the downloads (HttpFileDownloader). Its other files have Android variants in
-// src/androidMain/.../android/sefaria.
+// ZayitApplication, the library's lines it names (SefariaLines), its pack: the release chosen, downloaded beside the
+// library and offered at start (SefariaPack), and what its windows read of a line and of the data (SefariaReading).
+// Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's names: the file's
+// connection (SefariaConnection, Android's own SQLite), the library's (LibraryReader, the app's connection) and the
+// downloads (HttpFileDownloader). Its other files have Android variants in src/androidMain/.../android/sefaria.
 val syncDesktopSefaria by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/features/sefaria/SefariaData.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/SefariaDb.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/SefariaLines.kt",
+            "io/github/kdroidfilter/seforimapp/features/sefaria/SefariaReading.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/pack/SefariaPack.kt",
         )
     }
