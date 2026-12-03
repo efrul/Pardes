@@ -2,12 +2,6 @@ package io.github.kdroidfilter.seforimapp.features.sefaria
 
 import io.github.kdroidfilter.seforimapp.logger.warnln
 import java.io.File
-import java.sql.Connection
-import java.sql.DriverManager
-import java.sql.PreparedStatement
-import java.sql.ResultSet
-import java.sql.SQLException
-import java.util.Properties
 
 // Pardes: Sefaria's topics, the persons its texts mention, its passages and Krupnik's dictionary, in a file of their own
 // beside the library (pardes-sefaria/sefaria.db, SefariaPack) rather than in the app, the user's word of 2026-11-27:
@@ -17,13 +11,13 @@ import java.util.Properties
 /**
  * Sefaria's data file, opened read-only: its tables are [SCHEMA]'s, a line's topics and mentions read by its heRef, and
  * the small tables (the topics, the persons, their relations) read whole by the classes that hold them (SefariaData.kt).
- * One connection, its statements prepared once; a query at a time. Once closed, or when the file can't be read, a query
- * gives no rows: a screen still showing the data while its file is replaced or taken out shows none rather than failing.
+ * One connection ([SefariaConnection]), its statements prepared once; a query at a time. Once closed, or when the file
+ * can't be read, a query gives no rows: a screen still showing the data while its file is replaced or taken out shows
+ * none rather than failing.
  */
 class SefariaDb private constructor(
-    private val connection: Connection,
+    private val connection: SefariaConnection,
 ) : AutoCloseable {
-    private val statements = HashMap<String, PreparedStatement>()
     private var closed = false
 
     /** The pack the file is ([META_PACK]), 0 when it doesn't say. */
@@ -36,31 +30,13 @@ class SefariaDb private constructor(
     fun <T> rows(
         sql: String,
         vararg args: Any,
-        read: (ResultSet) -> T,
-    ): List<T> {
-        if (closed) return emptyList()
-        return try {
-            val statement = statements.getOrPut(sql) { connection.prepareStatement(sql) }
-            args.forEachIndexed { index, arg ->
-                when (arg) {
-                    is Int -> statement.setInt(index + 1, arg)
-                    is Long -> statement.setLong(index + 1, arg)
-                    else -> statement.setString(index + 1, arg.toString())
-                }
-            }
-            statement.executeQuery().use { result -> buildList { while (result.next()) add(read(result)) } }
-        } catch (e: SQLException) {
-            warnln { "[SefariaDb] Not read: ${e.message}" }
-            emptyList()
-        }
-    }
+        read: (SefariaRow) -> T,
+    ): List<T> = if (closed) emptyList() else connection.rows(sql, args, read)
 
     @Synchronized
     override fun close() {
         closed = true
-        statements.values.forEach { runCatching { it.close() } }
-        statements.clear()
-        runCatching { connection.close() }
+        connection.close()
     }
 
     companion object {
@@ -103,13 +79,7 @@ class SefariaDb private constructor(
         fun open(file: File): SefariaDb? {
             if (!file.isFile) return null
             return runCatching {
-                // SQLite's SQLITE_OPEN_READONLY, as the library's lines are read (SefariaLines)
-                val connection =
-                    DriverManager.getConnection(
-                        "jdbc:sqlite:${file.absolutePath}",
-                        Properties().apply { setProperty("open_mode", "1") },
-                    )
-                val db = SefariaDb(connection)
+                val db = SefariaDb(SefariaConnection.open(file))
                 if (db.meta(META_FORMAT)?.toIntOrNull() == FORMAT) {
                     db
                 } else {

@@ -90,9 +90,10 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
 // (SearchFacets), the grades given to results (SearchFeedbackStore), the modes a search reads its text in (SearchModes:
 // the home page's choice for the next one is kept in Android's preferences, by android/desktop/SearchModeSettings.kt),
 // and where a search runs: desktop's SearchScope, of its
-// navigation module (Android's own until 2026-12-02: SessionStore reads a session saved with it). The bar's picked books
-// and categories (ScopeItems) have an Android variant in src/androidMain/.../android/search; so does the area's reading
-// of the links (CommonSourcesQueries), which reads the library through the app's connection.
+// navigation module (Android's own until 2026-12-02: SessionStore reads a session saved with it), and the area's reading
+// of the links (CommonSourcesQueries), through desktop's LibraryReader, which Android gives in
+// src/androidMain/.../android/desktop (the app's connection). The bar's picked books and categories (ScopeItems) have an
+// Android variant in src/androidMain/.../android/search.
 val syncDesktopSearch by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -115,6 +116,7 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/framework/search/RepositorySnippetSourceProvider.kt",
             "io/github/kdroidfilter/seforimapp/core/feedback/SearchFeedbackStore.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/SearchModes.kt",
+            "io/github/kdroidfilter/seforimapp/framework/search/CommonSourcesQueries.kt",
         )
     }
     from(rootDir.resolve("../navigation/src/commonMain/kotlin")) {
@@ -127,8 +129,9 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 // alone (LettersOnly), the commentator the commentaries' pages stay on from line to line (KeptCommentator), and the
 // links Pardes adds to the texts (quotelinks, TextLinks): from the library's own links, the verses the Talmud quotes
 // (VerseQuotes, VerseLinks) and the marks of the notes (NoteLinks), and from Sefaria's data the sages' names (SageLinks),
-// with the catalog's category ids they read (CatalogPresets, in SeforimApp/src/commonMain). Their LibraryLinks has an
-// Android variant in src/androidMain/.../android/ui/reader, and Sefaria's SefariaWindows in .../android/sefaria.
+// with the catalog's category ids they read (CatalogPresets, in SeforimApp/src/commonMain), and the library's links no
+// repository query reads (LibraryLinks), through LibraryReader. Sefaria's SefariaWindows has an Android variant in
+// src/androidMain/.../android/sefaria.
 val syncDesktopReader by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -140,6 +143,7 @@ val syncDesktopReader by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/NoteLinks.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/SageLinks.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/TextLinks.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/references/LibraryLinks.kt",
         )
     }
     from(rootDir.resolve("../SeforimApp/src/commonMain/kotlin")) {
@@ -149,11 +153,18 @@ val syncDesktopReader by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's Sefaria data that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): its file beside the
-// library, its topics, sages and sugyot, and a line's (SefariaData), the library's folder given by ZayitApplication. Its
-// other files have Android variants in src/androidMain/.../android/sefaria.
+// library (SefariaDb), its topics, sages and sugyot, and a line's (SefariaData), the library's folder given by
+// ZayitApplication, and the library's lines it names (SefariaLines). Where Android differs, its files in
+// src/androidMain/.../android/desktop declare desktop's names: the file's connection (SefariaConnection, Android's own
+// SQLite) and the library's (LibraryReader, the app's connection). Its other files have Android variants in
+// src/androidMain/.../android/sefaria.
 val syncDesktopSefaria by tasks.registering(Sync::class) {
     from(desktopApp) {
-        include("io/github/kdroidfilter/seforimapp/features/sefaria/SefariaData.kt")
+        include(
+            "io/github/kdroidfilter/seforimapp/features/sefaria/SefariaData.kt",
+            "io/github/kdroidfilter/seforimapp/features/sefaria/SefariaDb.kt",
+            "io/github/kdroidfilter/seforimapp/features/sefaria/SefariaLines.kt",
+        )
     }
     into(layout.buildDirectory.dir("generated/desktopSefaria"))
 }
@@ -456,6 +467,9 @@ kotlin {
                 implementation(libs.hebrew.numerals)
                 // The annotation desktop's files put on their scopes (@StructuredScope), for those Android compiles as they are
                 implementation(libs.structured.coroutines.annotations)
+                // The annotations desktop's files put on their classes (Metro's @Inject, @SingleIn), for those Android compiles
+                // as they are
+                implementation(libs.metro.runtime)
                 // Onboarding: unpacking the desktop library bundle (.tar.zst). The AAR carries the Android .so files;
                 // the default jar of zstd-jni only has desktop natives.
                 implementation("com.github.luben:zstd-jni:${libs.versions.zstd.jni.get()}@aar")

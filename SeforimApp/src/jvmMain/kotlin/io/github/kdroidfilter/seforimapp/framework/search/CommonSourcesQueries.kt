@@ -1,15 +1,15 @@
 package io.github.kdroidfilter.seforimapp.framework.search
 
 import androidx.compose.runtime.Immutable
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlDriver
 import io.github.kdroidfilter.seforimapp.features.search.domain.CommonSourcePick
 import io.github.kdroidfilter.seforimapp.features.search.domain.CommonSources
 import io.github.kdroidfilter.seforimapp.features.search.domain.LinkEnd
+import io.github.kdroidfilter.seforimapp.framework.database.LibraryReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
-import java.sql.Connection
-import java.sql.DriverManager
-import java.util.Properties
 
 /**
  * A source the first results link to, as the area beside them shows it: its place, its [books] and its [text], where it
@@ -29,12 +29,11 @@ data class CommonSource(
 
 /**
  * Pardes: the sources the first results link to, read from the library for the area beside them (docs/COMMON_SOURCES_PLAN.md):
- * the page's links from the `link` table alone, both directions, on a read-only connection of its own, opened for each
- * read and closed after it.
+ * the page's links from the `link` table alone, both directions, read by [library] on a connection of its own.
  * Not through SeforimRepository: its queries keep a part of the links only.
  */
 class CommonSourcesQueries(
-    private val path: () -> String,
+    private val library: LibraryReader,
     private val catalogBaseBooks: () -> Set<Long>?,
 ) {
     @Volatile
@@ -44,60 +43,66 @@ class CommonSourcesQueries(
     suspend fun line(page: List<Pair<Long, Long>>): List<CommonSource> =
         withContext(Dispatchers.IO) {
             if (page.isEmpty()) return@withContext emptyList()
-            open(path()).use { connection ->
+            library.read { connection ->
                 val picks = CommonSources.pick(page, links(connection, page.map { it.first }), baseBooks(connection))
                 labels(connection, picks)
             }
         }
 
-    // SQLITE_OPEN_READONLY, and the path as a plain file name: a "?mode=ro" is read as part of it
-    internal fun open(path: String): Connection =
-        DriverManager.getConnection("jdbc:sqlite:$path", Properties().apply { setProperty("open_mode", "1") })
-
     private fun links(
-        connection: Connection,
+        connection: SqlDriver,
         lines: List<Long>,
     ): List<LinkEnd> {
         val marks = lines.joinToString(",") { "?" }
         val ends = ArrayList<LinkEnd>()
         for (sql in listOf(FROM_SOURCE_SQL, FROM_TARGET_SQL)) {
-            connection.prepareStatement(sql.replace("?", marks)).use { statement ->
-                lines.forEachIndexed { i, id -> statement.setLong(i + 1, id) }
-                statement.executeQuery().use { rows ->
-                    while (rows.next()) ends += LinkEnd(rows.getLong(1), rows.getLong(2), rows.getLong(3))
-                }
-            }
+            connection.executeQuery(
+                null,
+                sql.replace("?", marks),
+                { rows ->
+                    while (rows.next().value) ends += LinkEnd(rows.getLong(0) ?: 0L, rows.getLong(1) ?: 0L, rows.getLong(2) ?: 0L)
+                    QueryResult.Unit
+                },
+                lines.size,
+            ) { lines.forEachIndexed { i, id -> bindLong(i, id) } }
         }
         return ends
     }
 
-    private fun baseBooks(connection: Connection): Set<Long> =
+    private fun baseBooks(connection: SqlDriver): Set<Long> =
         baseBooks ?: (
-            catalogBaseBooks() ?: connection.createStatement().use { statement ->
-                statement.executeQuery(BASE_BOOKS_SQL).use { rows -> buildSet { while (rows.next()) add(rows.getLong(1)) } }
-            }
+            catalogBaseBooks() ?: connection
+                .executeQuery(
+                    null,
+                    BASE_BOOKS_SQL,
+                    { rows -> QueryResult.Value(buildSet { while (rows.next().value) rows.getLong(0)?.let(::add) }) },
+                    0,
+                ).value
         ).also { baseBooks = it }
 
     // Each pick with its place as the library names it (heRef, the book's title when it has none), its text and where it
     // is, in the picks' order
     private fun labels(
-        connection: Connection,
+        connection: SqlDriver,
         picks: List<CommonSourcePick>,
     ): List<CommonSource> {
         if (picks.isEmpty()) return emptyList()
         val found = HashMap<Long, CommonSource>()
-        connection.prepareStatement(LABELS_SQL.replace("?", picks.joinToString(",") { "?" })).use { statement ->
-            picks.forEachIndexed { i, pick -> statement.setLong(i + 1, pick.lineId) }
-            statement.executeQuery().use { rows ->
-                while (rows.next()) {
-                    val heRef = rows.getString(2)
-                    val title = rows.getString(3).orEmpty()
+        connection.executeQuery(
+            null,
+            LABELS_SQL.replace("?", picks.joinToString(",") { "?" }),
+            { rows ->
+                while (rows.next().value) {
+                    val id = rows.getLong(0) ?: continue
+                    val heRef = rows.getString(1)
+                    val title = rows.getString(2).orEmpty()
                     val label = if (heRef.isNullOrBlank()) title else heRef.replace(SPACES, " ").trim()
-                    found[rows.getLong(1)] =
-                        CommonSource(rows.getLong(1), 0, label, 0, plain(rows.getString(4).orEmpty()), title, rows.getInt(5))
+                    found[id] = CommonSource(id, 0, label, 0, plain(rows.getString(3).orEmpty()), title, (rows.getLong(4) ?: 0L).toInt())
                 }
-            }
-        }
+                QueryResult.Unit
+            },
+            picks.size,
+        ) { picks.forEachIndexed { i, pick -> bindLong(i, pick.lineId) } }
         return picks.mapNotNull { pick -> found[pick.lineId]?.copy(bookId = pick.bookId, books = pick.books, from = pick.from) }
     }
 

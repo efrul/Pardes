@@ -27,6 +27,7 @@ import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLines
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackAutoSender
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackSender
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackService
+import io.github.kdroidfilter.seforimapp.framework.database.LibraryReader
 import io.github.kdroidfilter.seforimapp.framework.search.CommonSourcesQueries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,17 +59,20 @@ class ZayitApplication : Application() {
     /** The desktop Lucene search on the library's prebuilt indexes; opened on first use, off the main thread. */
     val search: SearchService by lazy { SearchService(libraryStore) }
 
+    /** The library read for what the repository has no query for (Pardes desktop's LibraryReader), on its own connection. */
+    private val libraryReader: LibraryReader by lazy { LibraryReader { libraryStore.driver() } }
+
     /**
      * The library's links that no repository query reads (Pardes desktop's LibraryLinks): the verses the Talmud quotes,
      * the notes' marks, the references pane's other links, a book's links where its flags say none.
      */
-    val libraryLinks: LibraryLinks by lazy { LibraryLinks { libraryStore.driver() } }
+    val libraryLinks: LibraryLinks by lazy { LibraryLinks(libraryReader) }
 
     /** The library's lines by their heRef, as Sefaria's data names them (Pardes desktop's SefariaLines). */
-    val sefariaLines: SefariaLines by lazy { SefariaLines { libraryStore.driver() } }
+    val sefariaLines: SefariaLines by lazy { SefariaLines(libraryReader) }
 
     /** The sources the first results of a search link to, for the area beside them (Pardes desktop's CommonSourcesReader). */
-    val commonSources: CommonSourcesQueries by lazy { CommonSourcesQueries({ libraryStore.driver() }) { null } }
+    val commonSources: CommonSourcesQueries by lazy { CommonSourcesQueries(libraryReader) { null } }
 
     /** Pardes desktop's feedback: the grades given to results, their sending to the build's service, and by itself. */
     val feedbackStore: SearchFeedbackStore by lazy { SearchFeedbackStore(userData.db) }

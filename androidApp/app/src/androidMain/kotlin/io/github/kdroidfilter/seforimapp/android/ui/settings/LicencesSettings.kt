@@ -125,6 +125,7 @@ private val libraryCredits = listOf(
     Credit("KosherKotlin", "kdroidFilter, Sternbach-Software, after KosherJava by Eliyahu Hershfeld", listOf(Docs.lgpl)),
     Credit("HebrewNumerals", "kdroidFilter", listOf(Docs.apache)),
     Credit("Structured Coroutines (annotations)", "Santiago Mattiauda", listOf(Docs.apache)),
+    Credit("Metro (annotations)", "Copyright (C) 2024 Zac Sweers", listOf(Docs.apache)),
     Credit(
         "Kotlin, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime",
         "Copyright JetBrains s.r.o. and contributors",
