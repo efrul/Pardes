@@ -1,7 +1,11 @@
 package io.github.kdroidfilter.seforimapp.android.data
 
-import android.content.res.AssetManager
 import android.util.Log
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.DictionarySource
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.KleiKodeshPack
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.indexedEntries
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.linesToRead
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.textEntries
 import io.github.kdroidfilter.seforimapp.features.sefaria.KrupnikDictionary
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
@@ -17,7 +21,8 @@ import java.util.concurrent.ConcurrentHashMap
 // Port of the data part of desktop 0.6.10 features/home/widgets/library/DictionaryWidget.kt: the library's dictionaries,
 // each parsed with its own rule, normalised and looked up as desktop does. Android adds a disk cache of the parsed
 // entries (v3), so a phone reads each dictionary book once per library, not once per launch. With Pardes desktop's
-// dictionaries from Klei Kodesh's data (KleiKodeshDictionary.kt), and Krupnik's from Sefaria's (features/sefaria).
+// dictionaries from Klei Kodesh's data (desktop's KleiKodeshDictionary.kt, compiled as it is, syncDesktopHome), and
+// Krupnik's from Sefaria's (features/sefaria).
 
 /**
  * A dictionary: a book of the library, [bookTitle], each one marking its words in its own way (see [parse]); or, from
@@ -222,7 +227,6 @@ internal object DictionaryIndex {
     /** [dictionaries]' entries, each read once; one that fails to read is left out of the map, to be tried again. */
     suspend fun read(
         repository: SeforimRepository,
-        assets: AssetManager,
         cacheDir: File,
         dbFile: File,
         dictionaries: List<Dictionary>,
@@ -245,7 +249,7 @@ internal object DictionaryIndex {
                             }
                         }
                         DictionarySource.INDEX ->
-                            readCache(file, stamp, dictionary) ?: readIndexed(repository, KleiKodeshPack.shipped(assets), dictionary).also { writeCache(file, stamp, it) }
+                            readCache(file, stamp, dictionary) ?: readIndexed(repository, KleiKodeshPack.shipped, dictionary).also { writeCache(file, stamp, it) }
                         DictionarySource.TEXT ->
                             dictionary.textEntries(
                                 // Pardes: Krupnik's is Sefaria's text, the others Klei Kodesh's data
@@ -253,7 +257,7 @@ internal object DictionaryIndex {
                                     krupnikRevision = SefariaData.revision.value
                                     KrupnikDictionary.entries()
                                 } else {
-                                    KleiKodeshPack.shipped(assets).texts[dictionary].orEmpty()
+                                    KleiKodeshPack.shipped.texts[dictionary].orEmpty()
                                 },
                                 idBase = -1L - dictionary.ordinal * TEXT_ID_SPAN,
                             )

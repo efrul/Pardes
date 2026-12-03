@@ -92,7 +92,7 @@ internal object DictionaryLookup {
         if (known?.first == dictionaries) return
         val read =
             withContext(Dispatchers.IO) {
-                DictionaryIndex.read(app.libraryStore.repository(), app.assets, app.cacheDir, app.libraryStore.databaseFile, dictionaries)
+                DictionaryIndex.read(app.libraryStore.repository(), app.cacheDir, app.libraryStore.databaseFile, dictionaries)
             }
         // One that failed to read is left out of the map: asked again at the next selection
         if (read.keys.containsAll(dictionaries)) known = dictionaries to dictionaries.flatMap { read.getValue(it) }

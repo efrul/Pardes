@@ -305,8 +305,11 @@ val syncDesktopSiddur by tasks.registering(Sync::class) {
 
 // Pardes desktop's Home files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the daily study plans'
 // store (core/study/StudyPlanStore) and the reckoning of their parts (features/home/widgets/study: StudyParts,
-// StudyBooks, StudyPeriods), the learning split's reckoning (features/home/widgets/library/LearningSplit), the aliyos
-// of Shnayim Mikra ticked in the user DB (Zayit's core/shnayimmikra/ShnayimMikraStore), a widget's own settings
+// StudyBooks, StudyPeriods), the learning split's reckoning (features/home/widgets/library/LearningSplit), Klei
+// Kodesh's data for the dictionary card (KleiKodeshDictionary, on Android's dictionaries, which
+// src/androidMain/.../android/desktop/DictionaryNames.kt gives at desktop's names, its pack a class-path resource as on
+// desktop, DesktopJavaResources), the aliyos of Shnayim Mikra ticked in the user DB (Zayit's
+// core/shnayimmikra/ShnayimMikraStore), a widget's own settings
 // (Zayit's WidgetSettings, on desktop's typed settings, syncDesktopSettings, in AppSettings, which Android gives in
 // src/androidMain/.../android/desktop), the Home's grid (Zayit's CellLayout: its cells, a widget's limits and the
 // areas a drag or a resize finds) and its arrange action (Zayit's ArrangeLayout, with Pardes's ArrangeInGroups past
@@ -325,6 +328,7 @@ val syncDesktopHome by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyBooks.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPeriods.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/LearningSplit.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/library/KleiKodeshDictionary.kt",
             "io/github/kdroidfilter/seforimapp/core/shnayimmikra/ShnayimMikraStore.kt",
         )
     }
@@ -424,11 +428,13 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/area/SearchFacetsTest.kt",
             // Chrome's tab shortcuts (syncDesktopTabs)
             "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeysTest.kt",
-            // The daily study plans' store and parts, the learning split and Shnayim Mikra's ticks (syncDesktopHome)
+            // The daily study plans' store and parts, the learning split, Klei Kodesh's dictionaries and Shnayim
+            // Mikra's ticks (syncDesktopHome)
             "io/github/kdroidfilter/seforimapp/core/study/StudyPlanStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/core/shnayimmikra/ShnayimMikraStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPartsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/LearningSplitTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/home/widgets/library/KleiKodeshDictionaryTest.kt",
             // The reader's copy of the words alone, the diacritics and the finds' matching, the contents' search, its
             // commentator kept from line to line, its selection's bars and the commentators a book's lines show, with
             // Zayit's tests of their groups and of a line's connections (syncDesktopReader)
@@ -548,7 +554,7 @@ kotlin {
             kotlin.srcDir(syncDesktopSefaria)
             // Desktop's typed settings, start offers and feedback (see syncDesktopSettings).
             kotlin.srcDir(syncDesktopSettings)
-            // Desktop's study plans' store and parts, and the learning split (see syncDesktopHome).
+            // Desktop's study plans' store and parts, the learning split and Klei Kodesh's data (see syncDesktopHome).
             kotlin.srcDir(syncDesktopHome)
             // Desktop's tab shortcuts (see syncDesktopTabs).
             kotlin.srcDir(syncDesktopTabs)
@@ -791,8 +797,7 @@ abstract class LicenceAssets : DefaultTask() {
  * Desktop's own texts and data the app reads as they are, copied into the APK's assets rather than kept twice:
  * temple_count.txt, the Temple widget's counts explained (desktop composeResources/files, since 0.6.8), and
  * comment-anchors/, where each base book's commentary anchors lead (desktop jvmMain/resources, since 0.6.12: one
- * protobuf table per book, 4 MB in all, read by CommentAnchorTargets), and kleikodesh/, Klei Kodesh's data for the
- * dictionary card (Pardes desktop jvmMain/resources: dictionary.tsv.gz, 690 KB, read by KleiKodeshPack).
+ * protobuf table per book, 4 MB in all, read by CommentAnchorTargets).
  */
 abstract class DesktopTextAssets : DefaultTask() {
     @get:InputFile
@@ -803,6 +808,25 @@ abstract class DesktopTextAssets : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val commentAnchors: DirectoryProperty
 
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val dir = outputDir.get().asFile
+        dir.deleteRecursively()
+        dir.mkdirs()
+        templeCount.get().asFile.copyTo(dir.resolve("temple_count.txt"))
+        commentAnchors.get().asFile.copyRecursively(dir.resolve("comment-anchors"))
+    }
+}
+
+/**
+ * Pardes desktop's data the app reads as class-path resources, as desktop's code that reads them, compiled as it is,
+ * does: kleikodesh/, Klei Kodesh's data for the dictionary card (desktop jvmMain/resources: dictionary.tsv.gz, 690 KB,
+ * read by KleiKodeshPack, syncDesktopHome).
+ */
+abstract class DesktopJavaResources : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val kleiKodesh: DirectoryProperty
@@ -815,8 +839,6 @@ abstract class DesktopTextAssets : DefaultTask() {
         val dir = outputDir.get().asFile
         dir.deleteRecursively()
         dir.mkdirs()
-        templeCount.get().asFile.copyTo(dir.resolve("temple_count.txt"))
-        commentAnchors.get().asFile.copyRecursively(dir.resolve("comment-anchors"))
         kleiKodesh.get().asFile.copyRecursively(dir.resolve("kleikodesh"))
     }
 }
@@ -1008,9 +1030,12 @@ androidComponents {
         val desktopTexts = tasks.register<DesktopTextAssets>("${variant.name}DesktopTextAssets") {
             templeCount.set(desktopRoot.resolve("SeforimApp/src/commonMain/composeResources/files/temple_count.txt"))
             commentAnchors.set(desktopRoot.resolve("SeforimApp/src/jvmMain/resources/comment-anchors"))
-            kleiKodesh.set(desktopRoot.resolve("SeforimApp/src/jvmMain/resources/kleikodesh"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(desktopTexts, DesktopTextAssets::outputDir)
+        val desktopResources = tasks.register<DesktopJavaResources>("${variant.name}DesktopJavaResources") {
+            kleiKodesh.set(desktopRoot.resolve("SeforimApp/src/jvmMain/resources/kleikodesh"))
+        }
+        variant.sources.resources?.addGeneratedSourceDirectory(desktopResources, DesktopJavaResources::outputDir)
     }
 }
 

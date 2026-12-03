@@ -60,15 +60,15 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.data.Dictionary
 import io.github.kdroidfilter.seforimapp.android.data.DictionaryEntry
 import io.github.kdroidfilter.seforimapp.android.data.DictionaryIndex
-import io.github.kdroidfilter.seforimapp.android.data.DictionarySource
-import io.github.kdroidfilter.seforimapp.android.data.KleiKodeshPack
-import io.github.kdroidfilter.seforimapp.android.data.RelatedWord
-import io.github.kdroidfilter.seforimapp.android.data.RelationKind
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetSettings
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.DictionarySource
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.KleiKodeshPack
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.RelatedWord
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.RelationKind
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import kotlinx.coroutines.Dispatchers
@@ -162,7 +162,7 @@ internal fun DictionaryCard(
         value = DictionaryIndex.cached(needed)
         if (wanted || value != null) {
             // The library folder and the database's stamp are file system calls: not on the UI thread
-            value = withContext(Dispatchers.IO) { DictionaryIndex.read(app.libraryStore.repository(), app.assets, app.cacheDir, app.libraryStore.databaseFile, needed) }
+            value = withContext(Dispatchers.IO) { DictionaryIndex.read(app.libraryStore.repository(), app.cacheDir, app.libraryStore.databaseFile, needed) }
         }
     }
     val failed = needed.filter { read != null && it !in read.orEmpty() }
@@ -173,7 +173,7 @@ internal fun DictionaryCard(
     var opened by remember { mutableStateOf<DictionaryEntry?>(null) }
     // Klei Kodesh's synonyms and spellings, read with the first dictionary
     val pack by produceState<KleiKodeshPack?>(null, read != null) {
-        if (read != null) value = withContext(Dispatchers.IO) { KleiKodeshPack.shipped(app.assets) }
+        if (read != null) value = withContext(Dispatchers.IO) { KleiKodeshPack.shipped }
     }
     val related = remember(pack, query) { pack?.related(query).orEmpty() }
     val pickWord: (String) -> Unit = { word ->
