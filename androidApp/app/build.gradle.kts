@@ -158,10 +158,13 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 // DesktopJavaResources), and the links Pardes adds to the texts (quotelinks, TextLinks): from the library's own
 // links, the verses the Talmud quotes (VerseQuotes, VerseLinks) and the marks of the notes (NoteLinks), and from
 // Sefaria's data the sages' names (SageLinks), with the catalog's category ids they read (CatalogPresets, in
-// SeforimApp/src/commonMain), and the library's links no repository query reads (LibraryLinks), through LibraryReader.
+// SeforimApp/src/commonMain), and the library's links no repository query reads (LibraryLinks), through LibraryReader;
+// the keys of the book tree and of the contents (TreeKeys, on the window's FocusStops, syncDesktopTabs).
 // Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's names: the library's
-// categories (LibraryCategories, the app's own) and a commentator's name beside its book (CommentatorNames, the
-// reader's). Sefaria's SefariaWindows has an Android variant in src/androidMain/.../android/sefaria.
+// categories (LibraryCategories, the app's own), a commentator's name beside its book (CommentatorNames, the
+// reader's), a tree in a pane (TreePaneFocus, Android's window has no focus keys between its panes) and a list's row
+// brought into view (RevealItem, a copy of Zayit's PaneSearch.kt's). Sefaria's SefariaWindows has an Android variant
+// in src/androidMain/.../android/sefaria.
 val syncDesktopReader by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -199,6 +202,7 @@ val syncDesktopReader by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/SageLinks.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/TextLinks.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/references/LibraryLinks.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/components/TreeKeys.kt",
         )
     }
     from(rootDir.resolve("../SeforimApp/src/commonMain/kotlin")) {
@@ -401,15 +405,16 @@ val syncDesktopEarth by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's window files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): what a tab shortcut
-// does (TabKeyAction, which the shell's KeyShortcuts reads), and two tabs side by side (TabSplits, a workspace's pair as
+// does (TabKeyAction, which the shell's KeyShortcuts reads), two tabs side by side (TabSplits, a workspace's pair as
 // a window's, which the shell's TabHost lays out, and TabSplitShapes, its halves' widths and its two tabs joined in the
-// strip).
+// strip), and the parts of a window the focus keys stop at (FocusStops, which the trees' keys read: TreeKeys).
 val syncDesktopTabs by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeyAction.kt",
             "io/github/kdroidfilter/seforimapp/framework/desktop/TabSplits.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/tabs/TabSplitShapes.kt",
+            "io/github/kdroidfilter/seforimapp/core/presentation/window/FocusStops.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopTabs"))
@@ -500,8 +505,9 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/domain/CommonSourcesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/area/AreaSourcesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/area/SearchFacetsTest.kt",
-            // Chrome's tab shortcuts (syncDesktopTabs)
+            // Chrome's tab shortcuts, and the parts of a window the focus keys stop at (syncDesktopTabs)
             "io/github/kdroidfilter/seforimapp/core/presentation/window/TabKeysTest.kt",
+            "io/github/kdroidfilter/seforimapp/core/presentation/window/FocusStopsTest.kt",
             // The daily study plans' store and parts, the learning split, Klei Kodesh's dictionaries, Shnayim Mikra's
             // ticks, and Zayit's tests of the daily limudim, their schedules and the luach's data (syncDesktopHome)
             "io/github/kdroidfilter/seforimapp/core/study/StudyPlanStoreTest.kt",
@@ -516,8 +522,8 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             // highlight covers, the history's search scopes, the contents' search, the find in a whole book and its
             // results pane's rows and search, a PDF book's bookmarks as its contents and the find in its pages, the
             // reader's commentator kept from line to line, its selection's bars and the commentators a book's lines
-            // show, with Zayit's tests of their groups, of a line's connections and of its commentary passages
-            // (syncDesktopReader)
+            // show, with Zayit's tests of their groups, of a line's connections and of its commentary passages, and the
+            // keys of the book tree and of the contents (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/core/LettersOnlyTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/DiacriticsModeTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/HebrewSearchTest.kt",
@@ -536,6 +542,7 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorGroupTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/LineConnectionsSnapshotTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/segments/CommentSegmentsTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/components/TreeKeysTest.kt",
             // The verses the Talmud quotes, the notes' marks and the sages' names as links (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseQuotesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/NoteLinksTest.kt",

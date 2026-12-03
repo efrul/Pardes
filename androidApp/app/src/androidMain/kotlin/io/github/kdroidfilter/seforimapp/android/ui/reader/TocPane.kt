@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,8 +51,12 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.TreeKeyRow
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.rememberTreeKeys
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.treeKeys
 import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.toTocEntry
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.TreeNode as TreeKeyNode
 
 internal data class TocRow(val entry: TocEntry, val level: Int, val expanded: Boolean)
 
@@ -81,6 +84,8 @@ fun TocPane(vm: ReaderViewModel, state: ReaderUiState, onPicked: () -> Unit, mod
     val search = state.tocSearch
     val searching = search != null && search.isNotBlank()
     val showAlt = state.book?.hasAltStructures == true && state.altToc.structures.isNotEmpty() && !searching
+    // Escape, and Enter on an entry that opens its line, give the keys back to the text (desktop's FocusText)
+    val toText = LocalSelectionFocus.current?.let { focus -> { focus.takeFocus() } }
     Column(modifier) {
         if (search != null) TocSearchField(search, onQuery = vm::searchToc, onClose = vm::closeTocSearch, onEnter = { state.tocSearchResult?.bestMatchId?.let { vm.openTocSearchMatch(it); onPicked() } })
         if (searching) {
@@ -90,14 +95,28 @@ fun TocPane(vm: ReaderViewModel, state: ReaderUiState, onPicked: () -> Unit, mod
                 result.matchIds.isEmpty() -> Text("לא נמצאו כותרות", color = Zayit.colors.textSecondary, fontSize = 14.sp, modifier = Modifier.padding(16.dp))
                 else -> {
                     val pick: (TocEntry) -> Unit = { vm.openTocSearchMatch(it.id); onPicked() }
-                    if (result.roots.isNotEmpty()) TocTree(flatten(result.roots, result.children.keys, result.children), null, result.highlights, pick, pick, Modifier.weight(1f))
+                    if (result.roots.isNotEmpty()) {
+                        val found = flatten(result.roots, result.children.keys, result.children)
+                        TocTree(found, null, result.highlights, pick, pick, Modifier.weight(1f), onLeave = toText)
+                    }
                     if (result.roots.isNotEmpty() && result.altRoots.isNotEmpty()) HorizontalDivider(color = Zayit.colors.divider, modifier = Modifier.padding(vertical = 6.dp))
-                    if (result.altRoots.isNotEmpty()) TocTree(flatten(result.altRoots, result.children.keys, result.children), null, result.highlights, pick, pick, Modifier.weight(1f))
+                    if (result.altRoots.isNotEmpty()) {
+                        val found = flatten(result.altRoots, result.children.keys, result.children)
+                        TocTree(found, null, result.highlights, pick, pick, Modifier.weight(1f), onLeave = toText)
+                    }
                 }
             }
         } else {
             val rows = remember(state.tocDisplayRoots, state.tocExpanded, state.tocChildren) { flatten(state.tocDisplayRoots, state.tocExpanded, state.tocChildren) }
-            TocTree(rows, state.selectedTocId, null, onOpen = { vm.openTocEntry(it); onPicked() }, onExpand = { vm.toggleTocEntry(it) }, modifier = Modifier.weight(1f))
+            TocTree(
+                rows,
+                state.selectedTocId,
+                null,
+                onOpen = { vm.openTocEntry(it); onPicked() },
+                onExpand = { vm.toggleTocEntry(it) },
+                modifier = Modifier.weight(1f),
+                onLeave = toText,
+            )
             if (showAlt) {
                 HorizontalDivider(color = Zayit.colors.divider, modifier = Modifier.padding(vertical = 6.dp))
                 val alt = state.altToc
@@ -112,14 +131,28 @@ fun TocPane(vm: ReaderViewModel, state: ReaderUiState, onPicked: () -> Unit, mod
                     onOpen = { e -> alt.entriesById[e.id]?.let { vm.selectAltEntry(it) }; onPicked() },
                     onExpand = { e -> alt.entriesById[e.id]?.let { vm.toggleAltEntry(it) } },
                     modifier = Modifier.weight(1f),
+                    onLeave = toText,
                 )
             }
         }
     }
 }
 
+/**
+ * The contents' [rows], [selectedId]'s in bold, [highlights] a search's; Pardes desktop's keys of the contents (TreeKeys,
+ * request 47 of its stage 3), as the book tree's, their row shown in place of the selection while the contents has the
+ * keyboard's focus, and [onLeave] for Escape and after Enter opened an entry's line.
+ */
 @Composable
-internal fun TocTree(rows: List<TocRow>, selectedId: Long?, highlights: Map<Long, List<IntRange>>?, onOpen: (TocEntry) -> Unit, onExpand: (TocEntry) -> Unit, modifier: Modifier = Modifier) {
+internal fun TocTree(
+    rows: List<TocRow>,
+    selectedId: Long?,
+    highlights: Map<Long, List<IntRange>>?,
+    onOpen: (TocEntry) -> Unit,
+    onExpand: (TocEntry) -> Unit,
+    modifier: Modifier = Modifier,
+    onLeave: (() -> Unit)? = null,
+) {
     val c = Zayit.colors
     val list = rememberLazyListState()
     // The selected entry comes into view once per selection (desktop BookTocView auto-center)
@@ -133,10 +166,19 @@ internal fun TocTree(rows: List<TocRow>, selectedId: Long?, highlights: Map<Long
             centeredFor = selectedId
         }
     }
-    LazyColumn(modifier.fillMaxWidth(), state = list, contentPadding = PaddingValues(vertical = 4.dp)) {
+    val keys = rememberTreeKeys(selectedId)
+    val keyRows = rows.map { row ->
+        TreeKeyRow(row.entry.id, TreeKeyNode(row.level, row.entry.hasChildren, row.expanded)) {
+            if (row.entry.hasChildren) onExpand(row.entry) else onOpen(row.entry)
+        }
+    }
+    val shownId = (keys.shown as? Long) ?: selectedId
+    // The padding outside the list, not in its content: the keys find the row pressed from the items' offsets, which
+    // start after a content padding
+    LazyColumn(modifier.fillMaxWidth().padding(vertical = 4.dp).treeKeys(keys, list, keyRows, onLeave), state = list) {
         items(rows, key = { it.entry.id }) { row ->
             val e = row.entry
-            val selected = e.id == selectedId
+            val selected = e.id == shownId
             Row(
                 Modifier
                     .fillMaxWidth()

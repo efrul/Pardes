@@ -3,7 +3,6 @@ package io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -13,8 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -38,19 +35,9 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
 import io.github.kdroidfilter.seforimapp.core.presentation.window.FocusStop
-import io.github.kdroidfilter.seforimapp.core.presentation.window.focusStops
-import io.github.kdroidfilter.seforimapp.features.bookcontent.state.NavigationState
-import io.github.kdroidfilter.seforimapp.framework.desktop.LocalOpenWindow
-import io.github.kdroidfilter.seforimapp.framework.di.AppScope
-import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.santimattius.structured.annotations.StructuredScope
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 // Pardes (request 47 of docs/DESKTOP_STAGE3_PLAN.md: "מקשים בעץ הספרים, איך מקובל בעורכי קוד"): the keys of the book
@@ -213,17 +200,6 @@ internal fun listMove(
 private val PAGE_KEYS = setOf(Key.MoveHome, Key.MoveEnd, Key.PageUp, Key.PageDown)
 
 /**
- * The book tree's key of its row selected: the book's ([bookOverride], else the selected book's), else the category's
- * ([categoryOverride], else the selected category's); null with neither.
- */
-fun NavigationState.treeSelectedKey(
-    bookOverride: Long? = null,
-    categoryOverride: Long? = null,
-): String? =
-    (bookOverride ?: selectedBook?.id)?.let { "book_$it" }
-        ?: (categoryOverride ?: selectedCategory?.id)?.let { "category_$it" }
-
-/**
  * The rows a page of [this] list moves: those in view but some kept in it, as IntelliJ's trees page (the view's height
  * less four rows, TreeAction.pageDown), at least one.
  */
@@ -328,8 +304,9 @@ class TreeKeys internal constructor(
 }
 
 /**
- * A tree's keys, on the row [selected] (its key in the list) whenever that changes; the tree takes the keyboard's
- * focus once drawn when its pane was just opened ([PaneFocusRequests], by [LocalPaneFocusKey]).
+ * A tree's keys, on the row [selected] (its key in the list) whenever that changes; in a reader's pane, a part its
+ * window's focus keys stop at, which takes the keyboard's focus once drawn when the pane was just opened
+ * ([TreePaneFocus]).
  */
 @Composable
 fun rememberTreeKeys(selected: Any?): TreeKeys {
@@ -338,48 +315,8 @@ fun rememberTreeKeys(selected: Any?): TreeKeys {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     SideEffect { keys.rtl = rtl }
     LaunchedEffect(keys, selected) { if (selected != null) keys.focused = selected }
-    // Only in a reader's pane, which has the graph (a test of the tree alone has neither)
-    val focusKey = LocalPaneFocusKey.current
-    if (focusKey != null) {
-        val stops = LocalOpenWindow.current.focusStops
-        DisposableEffect(keys, stops) {
-            stops.add(keys.stop)
-            onDispose { stops.remove(keys.stop) }
-        }
-        val requests = LocalAppGraph.current.paneFocusRequests
-        LaunchedEffect(keys, focusKey) {
-            requests.await(focusKey)
-            // Once the tree is laid out, its focus requester attached
-            withFrameNanos { }
-            runCatching { keys.focusRequester.requestFocus() }
-        }
-    }
+    TreePaneFocus(keys)
     return keys
-}
-
-/** The pane a tree is drawn in, by its window and its own id ("<window>:<pane>"), for [PaneFocusRequests]; none outside one. */
-val LocalPaneFocusKey = staticCompositionLocalOf<String?> { null }
-
-/**
- * The panes asked to give their tree the keyboard's focus once drawn: a window's book tree or contents just opened by
- * the user (its button, Ctrl/Cmd+B), as a code editor's tree takes the focus as it opens; by "<window>:<pane>", each
- * request once.
- */
-@Inject
-@SingleIn(AppScope::class)
-class PaneFocusRequests {
-    private val pending = MutableStateFlow<Set<String>>(emptySet())
-
-    /** The panes of these [keys] were just opened. */
-    fun opened(keys: Collection<String>) {
-        if (keys.isNotEmpty()) pending.update { it + keys }
-    }
-
-    // Waits for a request for [key], and takes it
-    internal suspend fun await(key: String) {
-        pending.first { key in it }
-        pending.update { it - key }
-    }
 }
 
 /**

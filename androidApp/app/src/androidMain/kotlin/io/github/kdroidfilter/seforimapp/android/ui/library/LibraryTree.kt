@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +55,9 @@ import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneSearchField
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.TreeKeyRow
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.rememberTreeKeys
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.treeKeys
 import io.github.kdroidfilter.seforimapp.features.pdf.MY_BOOKS_ADD
 import io.github.kdroidfilter.seforimapp.features.pdf.MY_BOOKS_CATEGORY
 import io.github.kdroidfilter.seforimapp.features.pdf.MY_PDF_BOOKS
@@ -79,6 +81,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.TreeNode as TreeKeyNode
 
 /** Desktop NavigationUseCase.BOOK_SEARCH_LIMIT. */
 private const val BOOK_SEARCH_LIMIT = 120
@@ -422,7 +425,21 @@ private fun TreeList(
         if (!shown) list.scrollToItem((idx - 3).coerceAtLeast(0))
         revealed = reveal
     }
-    LazyColumn(modifier.fillMaxWidth(), state = list, contentPadding = PaddingValues(vertical = 4.dp)) {
+    // Pardes desktop's keys of the book tree (TreeKeys, request 47 of its stage 3): the arrows, Enter, Home and End, the
+    // pages, the keypad's plus and minus, their row shown in place of the selection while the tree has the keyboard's focus
+    val keys = rememberTreeKeys(selectedBookId?.let { "b$it" } ?: selectedCategoryId?.let { "c$it" })
+    val keyRows = nodes.map { node ->
+        when (node) {
+            is TreeNode.CategoryNode -> TreeKeyRow(node.key, TreeKeyNode(node.depth, folder = true, open = node.expanded)) {
+                onCategory(node.category)
+            }
+            is TreeNode.BookNode -> TreeKeyRow(node.key, TreeKeyNode(node.depth)) { onOpenBook(node.book) }
+        }
+    }
+    val shown = keys.shown
+    // The padding outside the list, not in its content: the keys find the row pressed from the items' offsets, which
+    // start after a content padding
+    LazyColumn(modifier.fillMaxWidth().padding(vertical = 4.dp).treeKeys(keys, list, keyRows), state = list) {
         items(nodes, key = { it.key }) { node ->
             when (node) {
                 is TreeNode.CategoryNode -> TreeRow(
@@ -430,7 +447,7 @@ private fun TreeList(
                     text = node.category.title,
                     folder = true,
                     expanded = node.expanded,
-                    selected = node.category.id == selectedCategoryId,
+                    selected = if (shown != null) shown == node.key else node.category.id == selectedCategoryId,
                     onClick = { onCategory(node.category) },
                     onLongClick = { onCategory(node.category) },
                 )
@@ -439,7 +456,7 @@ private fun TreeList(
                     text = node.book.title,
                     folder = false,
                     expanded = false,
-                    selected = node.book.id == selectedBookId,
+                    selected = if (shown != null) shown == node.key else node.book.id == selectedBookId,
                     onClick = { onOpenBook(node.book) },
                     onLongClick = { onOpenBookInNewTab(node.book) },
                 )
