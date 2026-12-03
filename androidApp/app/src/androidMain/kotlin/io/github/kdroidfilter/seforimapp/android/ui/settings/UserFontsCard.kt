@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
+import io.github.kdroidfilter.seforimapp.features.settings.fonts.FontAddResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,19 +33,8 @@ import java.io.File
 // Port of Pardes desktop's features/settings/fonts/UserFontsCard.kt (ea59ce34, d94a5bd7): the fonts the user added in
 // Settings › גופנים, each with its removal, and the way to add one from a TTF or OTF file, picked with Android's
 // document picker (desktop's FileKit) and copied through a file of the cache, as the picker gives a URI. Its texts are
-// desktop's, but the hint, which says the device where desktop says the computer.
-
-/** What adding a font came to: added (and whether it has Hebrew letters), or why not. */
-private sealed interface FontAddResult {
-    data class Added(
-        val name: String,
-        val hebrew: Boolean,
-    ) : FontAddResult
-
-    data class Failed(
-        val reason: String,
-    ) : FontAddResult
-}
+// desktop's, but the hint, which says the device where desktop says the computer. What adding a font came to is
+// desktop's FontAddResult, which the build compiles as it is (syncDesktopSettings).
 
 /**
  * Settings › גופנים: the fonts the user added ([UserFonts]), each with a link that takes it out, and a button that adds

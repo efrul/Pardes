@@ -187,7 +187,7 @@ val syncDesktopSefaria by tasks.registering(Sync::class) {
 // Pardes desktop's settings files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the typed settings
 // (core/settings/Setting.kt, Zayit's), what a start offers for download, the settings opened on it (StartOffers,
 // SemanticPackPrompt), which MainActivity runs once the start is Ready, with one window and the session in, the fonts
-// the user added (UserFonts, Settings › גופנים) and the feedback (features/settings/feedback: the package, its sending,
+// the user added (UserFonts, Settings › גופנים, and what adding one came to, FontAddResult) and the feedback (features/settings/feedback: the package, its sending,
 // the service, the automatic sending, and the other apps' searches, which a phone never finds; Zayit's AppScope for
 // their Metro annotations). Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's
 // names: the settings they read (AppSettings, on Android's preferences), the settings' pages (SettingsDestination,
@@ -199,6 +199,7 @@ val syncDesktopSettings by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/core/presentation/typography/UserFonts.kt",
+            "io/github/kdroidfilter/seforimapp/features/settings/fonts/FontAddResult.kt",
             "io/github/kdroidfilter/seforimapp/core/settings/Setting.kt",
             "io/github/kdroidfilter/seforimapp/features/settings/downloads/StartOffers.kt",
             "io/github/kdroidfilter/seforimapp/features/settings/semantic/SemanticPackPrompt.kt",
