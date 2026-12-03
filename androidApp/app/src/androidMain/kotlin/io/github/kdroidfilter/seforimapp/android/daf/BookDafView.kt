@@ -92,11 +92,10 @@ import io.github.kdroidfilter.seforimapp.android.ui.reader.LineConnectionsSnapsh
 import io.github.kdroidfilter.seforimapp.android.ui.reader.SelectionAction
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
+import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedRange
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedSelection
-import io.github.kdroidfilter.seforimapp.features.pdf.PageFits
 import io.github.kdroidfilter.seforimapp.features.pdf.ZOOM_LEVEL_SLACK
-import io.github.kdroidfilter.seforimapp.features.pdf.shownDafZoom
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -195,8 +194,8 @@ internal fun BookDafView(
                     // The daf's zoom, within the view's width unless it was set wider (desktop's shownPageZoom)
                     val zoom by app.prefs.dafZoom.collectAsState()
                     val zoomWide by app.prefs.dafZoomWide.collectAsState()
-                    val widths by PageFits.widths.collectAsState()
-                    val shownZoom = shownDafZoom(zoom, zoomWide, widths[tabId])
+                    val widths by app.appSettings.pageWidthsFlow.collectAsState()
+                    val shownZoom = AppSettings.shownDafZoom(zoom, zoomWide, widths[tabId])
                     // Where the pages follow the view's width, its size is theirs, and they are set again for it
                     val look = BookDafLook(style, rememberWidePage(view, shownZoom, style), own)
                     val setter = rememberUnitSetter(book, commentators, diacritics, letters, look)
@@ -438,7 +437,7 @@ private fun UnitsList(
     var pinch by remember { mutableFloatStateOf(1f) }
     var pinchAt by remember { mutableStateOf(Offset.Zero) }
     val currentZoom by rememberUpdatedState(zoom)
-    val fits by PageFits.fits.collectAsState()
+    val fits by (LocalContext.current.applicationContext as ZayitApplication).pageFits.fits.collectAsState()
     val currentFitWidth by rememberUpdatedState(fits[tabId]?.width ?: zoom)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val viewport = constraints.maxWidth.toFloat()

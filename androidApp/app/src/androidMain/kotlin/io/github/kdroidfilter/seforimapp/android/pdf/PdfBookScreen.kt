@@ -78,6 +78,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.reader.FindState
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalTabSession
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.KeepScreenOn
+import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.icons.ColorMode
 import io.github.kdroidfilter.seforimapp.icons.PageSpread
 import io.github.kdroidfilter.seforimapp.icons.TableOfContents
@@ -418,10 +419,8 @@ internal fun PdfPages(
         val columns = if (spreads) 2 else 1
         val titled = if (title != null) PAGE_TITLE_HEIGHT else 0.dp
         val fit = pageFit(share.value, maxHeight.value, aspect, columns, around = (titled + PAGE_GAP * 2).value)
-        SideEffect { PageFits.show(tabId, fit) }
-        DisposableEffect(tabId) { onDispose { PageFits.show(tabId, null) } }
-        LaunchedEffect(Unit) { if (!prefs.hasDafZoom()) prefs.setDafZoom(fit.width) }
-        val shownZoom = shownDafZoom(zoom, wideZoom, fit.width)
+        TellPageFit(tabId, fit)
+        val shownZoom = AppSettings.shownDafZoom(zoom, wideZoom, fit.width)
         val pageWidth = pageWidthAt(shownZoom, columns).dp
         val rowWidth = if (spreads) pageWidth * 2 + PAGE_GAP else pageWidth
         val listWidth = max(maxWidth, rowWidth)

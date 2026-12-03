@@ -2,15 +2,13 @@
 // 0d6b5d0c, 17bbccad), same package and names for what it ports, word for word: a book's pages' letters, what lays
 // their units out, the page's own size where the pages follow the view's width, and the pages' scale. Android: the
 // daf's fonts, the pages' two a row and their width's fit are AppPrefs' (dafGemaraFont, dafCommentaryFont,
-// pageSpreads, bookDafWide); their fit is told for the tab ([tabId]) to Android's PageFits (desktop's TellPageFit). No
+// pageSpreads, bookDafWide); their fit is told for the tab ([tabId]) by TellPageFit, Android's own (DafZoom.kt). No
 // pointer at the pages' head (desktop's pointerAtHead): their buttons always show on Android, as desktop's do in touch
 // mode.
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +23,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.reader.DiacriticsMode
-import io.github.kdroidfilter.seforimapp.features.pdf.PageFits
+import io.github.kdroidfilter.seforimapp.features.pdf.TellPageFit
 import io.github.kdroidfilter.seforimapp.features.pdf.ZOOM_ONE_WIDTH
 import io.github.kdroidfilter.seforimapp.features.pdf.pageFit
 import io.github.kdroidfilter.seforimapp.features.pdf.pageWidthAt
@@ -179,10 +177,7 @@ internal fun pagesScale(
     val columns = wide?.columns ?: if (spreads) 2 else 1
     val frame = PageFrame(with(density) { BookDafHead.toPx() }, with(density) { BookDafGap.toPx() }, columns)
     val fit = pageFit(view.width / columns - 2 * padding, view.height, setter.tallAspect, columns, frame.head + frame.gap, one)
-    // Desktop's TellPageFit: the fits told for the tab, the zoom kept within the view but where it is the letters' size
-    SideEffect { PageFits.show(tabId, fit, capped = !setter.followsView) }
-    DisposableEffect(tabId) { onDispose { PageFits.show(tabId, null) } }
-    LaunchedEffect(Unit) { if (!prefs.hasDafZoom()) prefs.setDafZoom(fit.width) }
+    TellPageFit(tabId, fit, capped = !setter.followsView)
     val perPoint = wide?.perPoint ?: (pageWidthAt(zoom, columns, one).coerceAtLeast(1f) / BOOK_DAF_WIDTH)
     return PagesScale(perPoint, columns, maxOf(view.width, (setter.width * perPoint + 2 * padding) * columns), frame)
 }

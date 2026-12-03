@@ -23,3 +23,4 @@ androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/MagicDictionaryIndex.kt	SeforimLibrary/search/src/jvmMain/kotlin/io/github/kdroidfilter/seforimlibrary/search/MagicDictionaryIndex.kt	c39f5a9969c3adaba3ee7047ef6db528be3b7efc
 
 # Android's own drawing of a desktop screen, beside the desktop code it shares
+androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/daf/DafZoom.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/pdf/PageFitButton.kt	9863ef1c58159fed755700a1f3d229c135295c53

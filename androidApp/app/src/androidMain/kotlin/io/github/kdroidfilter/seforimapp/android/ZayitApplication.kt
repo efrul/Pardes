@@ -21,6 +21,7 @@ import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafScans
 import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
+import io.github.kdroidfilter.seforimapp.features.pdf.PageFits
 import io.github.kdroidfilter.seforimapp.features.pdf.PdfBookStore
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.InstalledPack
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
@@ -51,6 +52,9 @@ class ZayitApplication : Application() {
 
     /** The settings Pardes desktop's shared files read (its AppSettings), in the same preferences. */
     val appSettings: AppSettings by lazy { AppSettings(this, prefs) }
+
+    /** The fit of each tab's pages in their view (desktop's PageFits, in its graph there). */
+    val pageFits = PageFits()
 
     /** Work that must outlive a screen (saving the session, writing history), never the main thread. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

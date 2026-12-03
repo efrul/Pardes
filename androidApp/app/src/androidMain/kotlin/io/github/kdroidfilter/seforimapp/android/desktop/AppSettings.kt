@@ -1,8 +1,9 @@
 // Android's side of desktop's core/settings/AppSettings.kt (Zayit's: every setting of the app, in the computer's
 // preferences), for the desktop files that Android compiles as they are (StartOffers, SemanticPackPrompt, SefariaPack,
-// the Home widgets' WidgetSettings, the feedback's FeedbackSender and FeedbackAutoSender): the same class, in the same
-// package, with the settings they read, Android's own (AppPrefs), and in the same preferences, under desktop's keys, the
-// Home's layout and the typed settings (desktop's Setting.kt), as the strings desktop stores.
+// the Home widgets' WidgetSettings, the feedback's FeedbackSender and FeedbackAutoSender, the pages' fits' PageFit.kt):
+// the same class, in the same package, with the settings they read, Android's own (AppPrefs), and in the same
+// preferences, under desktop's keys, the Home's layout and the typed settings (desktop's Setting.kt), as the strings
+// desktop stores; the widths the pages' zoom is kept within (pageWidthsFlow), held as desktop holds them.
 package io.github.kdroidfilter.seforimapp.core.settings
 
 import android.content.Context
@@ -11,6 +12,7 @@ import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * The settings desktop's shared files read, in Android's preferences ([AppPrefs]). The Home's layout and the typed
@@ -25,6 +27,9 @@ class AppSettings(
     private val typedSettings = HashMap<String, TypedSettingState<*>>()
 
     private val _homeWidgetsLayoutFlow = MutableStateFlow(read(KEY_HOME_WIDGETS_LAYOUT))
+
+    private val _pageWidthsFlow = MutableStateFlow(emptyMap<String, Float>())
+    val pageWidthsFlow: StateFlow<Map<String, Float>> = _pageWidthsFlow.asStateFlow()
 
     /** The Home's widgets and their areas, "zmanim@0,0,13,4;earth@13,0,7,4"; null for the default layout. */
     val homeWidgetsLayoutFlow: StateFlow<String?> = _homeWidgetsLayoutFlow.asStateFlow()
@@ -85,6 +90,20 @@ class AppSettings(
         at: Long,
     ) = prefs.setFeedbackSentAt(kind, at)
 
+    /** The pages of [tabId] are shown in a view as wide as the zoom [width] makes them, or no longer shown ([width] null). */
+    fun showPageWidth(
+        tabId: String,
+        width: Float?,
+    ) {
+        _pageWidthsFlow.update { widths ->
+            when {
+                width == null -> widths - tabId
+                widths[tabId] == width -> widths
+                else -> widths + (tabId to width)
+            }
+        }
+    }
+
     /** Desktop writes its preferences to the disk now; Android's are written by themselves, each change as it is made. */
     fun flush() = Unit
 
@@ -139,5 +158,19 @@ class AppSettings(
 
         /** A Home widget's own settings are saved under `home_widget.<widgetId>.<name>` (WidgetSettings). */
         const val HOME_WIDGET_SETTINGS_PREFIX = "home_widget."
+
+        // The daf's zoom's ends, Android's (AppPrefs), the same as desktop's
+        const val MIN_DAF_ZOOM = AppPrefs.MIN_DAF_ZOOM
+        const val MAX_DAF_ZOOM = AppPrefs.MAX_DAF_ZOOM
+
+        /**
+         * The zoom pages are shown at in a view as wide as the zoom [width] makes them (null: not known): the daf's [zoom],
+         * no wider than the view unless it was set wider ([wide]). Desktop's, word for word.
+         */
+        fun shownDafZoom(
+            zoom: Float,
+            wide: Boolean,
+            width: Float?,
+        ): Float = if (wide || width == null) zoom else minOf(zoom, width.coerceAtLeast(MIN_DAF_ZOOM))
     }
 }

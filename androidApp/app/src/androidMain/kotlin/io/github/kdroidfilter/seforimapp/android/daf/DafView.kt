@@ -125,14 +125,14 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFont
 import io.github.kdroidfilter.seforimapp.catalog.CatalogPresets
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
 import io.github.kdroidfilter.seforimapp.core.hasPunctuation
+import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedRange
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedSelection
-import io.github.kdroidfilter.seforimapp.features.pdf.PageFits
+import io.github.kdroidfilter.seforimapp.features.pdf.TellPageFit
 import io.github.kdroidfilter.seforimapp.features.pdf.ZOOM_LEVEL_SLACK
 import io.github.kdroidfilter.seforimapp.features.pdf.ZOOM_ONE_WIDTH
 import io.github.kdroidfilter.seforimapp.features.pdf.pageFit
 import io.github.kdroidfilter.seforimapp.features.pdf.pageWidthAt
-import io.github.kdroidfilter.seforimapp.features.pdf.shownDafZoom
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.Amud
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.ReferenceParser
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.TocNumber
@@ -421,10 +421,8 @@ private fun DafPages(
         // Pardes: the zoom a size, which no pane opened beside the daf changes, and the zooms that fit the view (request 73)
         val one = with(density) { ZOOM_ONE_WIDTH.toPx() }
         val fit = pageFit(viewport / columns - 2 * padding, viewportHeight, blockAspect, columns, titleHeight + padding, one)
-        SideEffect { PageFits.show(tabId, fit) }
-        DisposableEffect(tabId) { onDispose { PageFits.show(tabId, null) } }
-        LaunchedEffect(Unit) { if (!prefs.hasDafZoom()) prefs.setDafZoom(fit.width) }
-        val shownZoom = shownDafZoom(zoom, wide, fit.width)
+        TellPageFit(tabId, fit)
+        val shownZoom = AppSettings.shownDafZoom(zoom, wide, fit.width)
         val pageWidth = pageWidthAt(shownZoom, columns, one).coerceAtLeast(1f)
         val perPoint = pageWidth / blockWidth
         // As wide as the view, or as the page once the zoom makes it wider
