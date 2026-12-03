@@ -66,6 +66,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZCheckRow
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.rememberSiddurInLibrary
+import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
+import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetSettings
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.time.LocalDate
@@ -106,8 +108,8 @@ internal object LimudWidget : HomeWidget {
     // The limudim shown, as saved: read by the grid for the card's height as well as by the card
     private var shown by mutableStateOf(LimudSettings.shown.default)
 
-    override fun applySettings(store: HomeWidgetStore) {
-        shown = store[LimudSettings.shown]
+    override fun applySettings(appSettings: AppSettings) {
+        shown = appSettings[LimudSettings.shown]
     }
 
     /** Tall enough for every limud picked, never one hidden for want of room. */

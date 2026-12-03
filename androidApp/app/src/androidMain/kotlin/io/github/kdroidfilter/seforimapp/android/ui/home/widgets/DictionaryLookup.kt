@@ -100,7 +100,7 @@ internal object DictionaryLookup {
 
     // The dictionaries ticked in the card's options, as the card takes them: every one when none is
     private fun searched(app: ZayitApplication): List<Dictionary> {
-        val ticked = HomeWidgetStore.get(app)[DictionarySettings.shown]
+        val ticked = app.appSettings[DictionarySettings.shown]
         return Dictionary.entries.filter { it in ticked }.ifEmpty { Dictionary.entries }
     }
 }

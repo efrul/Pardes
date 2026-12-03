@@ -141,7 +141,7 @@ fun HomeScreen(
     // On a tablet the small tools open over the Home as a panel at their desktop window's size
     var panel by rememberSaveable { mutableStateOf<ToolKind?>(null) }
     val state = rememberHomeWidgetsState(openTool = { tool -> opensAsPanel(tool, wide).also { if (it) panel = tool } })
-    val layoutRaw by state.layout.store.homeWidgetsLayoutFlow.collectAsState()
+    val layoutRaw by state.layout.appSettings.homeWidgetsLayoutFlow.collectAsState()
     val widgets = remember(layoutRaw) { decodeLayout(layoutRaw) }
     val scrollState = rememberScrollState()
     // Where the search bar stands on the page, however far it is scrolled (its place in the window plus the scroll):

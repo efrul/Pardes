@@ -65,6 +65,8 @@ import io.github.kdroidfilter.seforimapp.android.data.quantity
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
+import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetSettings
 import kotlinx.coroutines.launch
 
 // Port of the widget part of desktop 0.6.10 features/home/widgets/measures/MeasuresWidget.kt: a length in one of the
@@ -98,8 +100,8 @@ internal object MeasuresWidget : HomeWidget {
     // The opinions shown, as saved: read by the grid for the card's height as well as by the card
     private var shown by mutableStateOf(MeasuresSettings.shown.default)
 
-    override fun applySettings(store: HomeWidgetStore) {
-        shown = store[MeasuresSettings.shown]
+    override fun applySettings(appSettings: AppSettings) {
+        shown = appSettings[MeasuresSettings.shown]
     }
 
     /** Tall enough for every opinion picked, never one hidden for want of room. */

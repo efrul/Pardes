@@ -47,6 +47,7 @@ import io.github.kdroidfilter.seforimapp.android.data.VisitKind
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZChip
 import io.github.kdroidfilter.seforimapp.android.ui.settings.ZDropdown
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetSettings
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import java.time.LocalDate
 
@@ -97,8 +98,9 @@ internal enum class LearningPeriod(
 }
 
 internal object LearningSplitSettings : WidgetSettings(LearningSplitWidget.id) {
-    val measure by enum(LearningMeasure.OPENS)
-    val period by enum(LearningPeriod.MONTH)
+    // Null until chosen: the openings, over a month
+    val measure by enumOrNull<LearningMeasure>()
+    val period by enumOrNull<LearningPeriod>()
 
     /** "unit=PART" for each unit the user moved ([LearningPart.name], or [NOT_COUNTED]); the others keep their default. */
     val parts by stringSet(emptySet())
@@ -304,8 +306,8 @@ internal object LearningSplitWidget : HomeWidget {
         val app = state.app
         val historyRevision by app.userData.history.revision.collectAsState()
         val timeRevision by app.userData.readingTime.revision.collectAsState()
-        val measure = state[LearningSplitSettings.measure]
-        val period = state[LearningSplitSettings.period]
+        val measure = state[LearningSplitSettings.measure] ?: LearningMeasure.OPENS
+        val period = state[LearningSplitSettings.period] ?: LearningPeriod.MONTH
         val overrides = state[LearningSplitSettings.parts].toOverrides()
         val split by produceState<LearningSplit?>(null, historyRevision, timeRevision, measure, period, overrides) {
             // No library yet (being installed or replaced): nothing to split
@@ -574,8 +576,8 @@ private fun LearningSplitOptions(state: HomeWidgetsState) {
                 }
             }.getOrDefault(DEFAULT_PARTS.keys.toList())
     }
-    val measure = state[LearningSplitSettings.measure]
-    val period = state[LearningSplitSettings.period]
+    val measure = state[LearningSplitSettings.measure] ?: LearningMeasure.OPENS
+    val period = state[LearningSplitSettings.period] ?: LearningPeriod.MONTH
     val saved = state[LearningSplitSettings.parts]
     val overrides = saved.toOverrides()
     val choices: List<LearningPart?> = LearningPart.entries + null

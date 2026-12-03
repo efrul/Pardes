@@ -1,7 +1,8 @@
 // Android's side of desktop's core/settings/AppSettings.kt (Zayit's: every setting of the app, in the computer's
-// preferences), for Pardes desktop's files that Android compiles as they are (StartOffers, SemanticPackPrompt,
-// SefariaPack): the same class, in the same package, with the settings they read, Android's own (AppPrefs), and the
-// typed settings (desktop's Setting.kt) in the same preferences, as the strings desktop stores, under desktop's keys.
+// preferences), for the desktop files that Android compiles as they are (StartOffers, SemanticPackPrompt, SefariaPack,
+// the Home widgets' WidgetSettings): the same class, in the same package, with the settings they read, Android's own
+// (AppPrefs), and in the same preferences, under desktop's keys, the Home's layout and the typed settings (desktop's
+// Setting.kt), as the strings desktop stores.
 package io.github.kdroidfilter.seforimapp.core.settings
 
 import android.content.Context
@@ -12,8 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The settings desktop's shared files read, in Android's preferences ([AppPrefs]). Its typed settings follow a change
- * made behind their back (a backup restored) through a preference listener.
+ * The settings desktop's shared files read, in Android's preferences ([AppPrefs]). The Home's layout and the typed
+ * settings follow a change made behind their back (a backup restored) through a preference listener.
  */
 class AppSettings(
     context: Context,
@@ -23,9 +24,15 @@ class AppSettings(
 
     private val typedSettings = HashMap<String, TypedSettingState<*>>()
 
+    private val _homeWidgetsLayoutFlow = MutableStateFlow(read(KEY_HOME_WIDGETS_LAYOUT))
+
+    /** The Home's widgets and their areas, "zmanim@0,0,13,4;earth@13,0,7,4"; null for the default layout. */
+    val homeWidgetsLayoutFlow: StateFlow<String?> = _homeWidgetsLayoutFlow.asStateFlow()
+
     // Held here: SharedPreferences keeps its listeners weakly
     private val listener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key == KEY_HOME_WIDGETS_LAYOUT) _homeWidgetsLayoutFlow.value = read(KEY_HOME_WIDGETS_LAYOUT)
             synchronized(typedSettings) {
                 typedSettings.values.filter { key == null || it.setting.key == key }.forEach { it.reload(read(it.setting.key)) }
             }
@@ -46,6 +53,12 @@ class AppSettings(
     fun setOfferedDafRelease(release: Int) = prefs.setOfferedDafRelease(release)
 
     fun isAutoUpdateCheckEnabled(): Boolean = prefs.appUpdateCheck.value
+
+    /** Null goes back to the default layout. */
+    fun setHomeWidgetsLayout(layout: String?) {
+        sp.edit().apply { if (layout == null) remove(KEY_HOME_WIDGETS_LAYOUT) else putString(KEY_HOME_WIDGETS_LAYOUT, layout) }.apply()
+        _homeWidgetsLayoutFlow.value = layout
+    }
 
     operator fun <T> get(setting: Setting<T>): T = stateOf(setting).flow.value
 
@@ -85,5 +98,12 @@ class AppSettings(
         fun reload(raw: String?) {
             flow.value = raw?.let(setting.codec.decode) ?: setting.default
         }
+    }
+
+    companion object {
+        private const val KEY_HOME_WIDGETS_LAYOUT = "home_widgets_layout"
+
+        /** A Home widget's own settings are saved under `home_widget.<widgetId>.<name>` (WidgetSettings). */
+        const val HOME_WIDGET_SETTINGS_PREFIX = "home_widget."
     }
 }

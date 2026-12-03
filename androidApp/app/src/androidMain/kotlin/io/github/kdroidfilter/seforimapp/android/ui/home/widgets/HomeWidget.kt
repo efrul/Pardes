@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.SagesTool
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TopicsTool
+import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
+import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetSettings
 
 /**
  * A Home widget, placed by [HomeWidgetsGrid] on an area of a grid of [HOME_GRID_COLUMNS] columns, as on Android's home
@@ -39,7 +41,7 @@ interface HomeWidget {
     val settings: WidgetSettings? get() = null
 
     /** Its settings as saved, given at the start and on each change, for a widget whose size follows them (its [heightAt]). */
-    fun applySettings(store: HomeWidgetStore) {}
+    fun applySettings(appSettings: AppSettings) {}
 
     val isSupported: Boolean get() = true
 

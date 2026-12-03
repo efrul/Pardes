@@ -70,6 +70,7 @@ import io.github.kdroidfilter.seforimapp.android.data.hebrewDateOf
 import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetSettings
 import kotlinx.coroutines.delay
 import kotlinx.datetime.toKotlinLocalDate
 import kotlin.math.abs

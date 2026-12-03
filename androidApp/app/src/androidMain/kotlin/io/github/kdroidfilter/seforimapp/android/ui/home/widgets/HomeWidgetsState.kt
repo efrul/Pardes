@@ -28,6 +28,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.Overlay
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
+import io.github.kdroidfilter.seforimapp.core.settings.Setting
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -195,7 +196,7 @@ class HomeWidgetsState internal constructor(
     operator fun <T> get(setting: Setting<T>): T = layout.flow(setting).collectAsState().value
 
     /** The value now, outside composition. */
-    fun <T> peek(setting: Setting<T>): T = layout.store[setting]
+    fun <T> peek(setting: Setting<T>): T = layout.appSettings[setting]
 
     /** Saved at once; the widget it belongs to resized if its content asks. */
     operator fun <T> set(
@@ -367,7 +368,7 @@ fun rememberToolsState(): HomeWidgetsState {
 private fun newState(app: ZayitApplication): HomeWidgetsState {
     LimudResources.install(app)
     PlatformInfo.install(app)
-    return HomeWidgetsState(app, HomeWidgetsLayout(HomeWidgetStore.get(app)))
+    return HomeWidgetsState(app, HomeWidgetsLayout(app.appSettings))
 }
 
 @Composable
