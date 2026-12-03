@@ -116,7 +116,7 @@ The whole app runs with `LayoutDirection.Rtl`.
 - **Approximations get caught.** The user compares Android with desktop screenshots. Port the logic instead of guessing:
   - **Commentator grouping:** `data/CommentatorGrouping.kt` is a port of desktop `resolveGroupLabel`, `groupRank`, `canonicalRank` and `extractEarliestYear`. Alphabetical lists under a single "תורה" header were wrong. The "תרגומים" group is filtered out of commentators because targumim have their own pane. Use `shortTitle` for column titles.
   - **Logo:** desktop `LogoImage` tints its lettering with a ColorFilter (a plain image came out white). Pardes's Home draws the word פרדס as text in that tint (HomeScreen.kt `LogoImage`).
-  - **Strings:** copy them from `SeforimApp/src/commonMain/composeResources/values/strings.xml` (Hebrew), except the authorship texts (SKILL.md › Authorship and name). Onboarding keeps them in `ui/onboarding/DesktopStrings.kt`; the welcome subtitle is in `AndroidStrings`.
+  - **Strings:** desktop's texts are read by their keys, never copied: `DesktopStrings.<key in camelCase>`, which the build writes from `SeforimApp/src/commonMain/composeResources/values/strings.xml` (Hebrew) with the Pardes brand's own (`branding/pardes/`), `generateDesktopStrings` in `app/build.gradle.kts`. A text changed on desktop reaches Android at its next build. Only Android's own texts are written in Android's code, and never the authorship texts as desktop's base has them (SKILL.md › Authorship and name): the welcome subtitle is in `AndroidStrings`.
   - **Commentators per page:** follows the desktop setting `maxCommentatorsPerPage`.
 - **Translations.** The Android UI is Hebrew-only. Don't introduce English UI strings.
 

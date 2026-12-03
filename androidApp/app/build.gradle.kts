@@ -462,6 +462,13 @@ val syncParityFixtures by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/parityFixtures"))
 }
 
+// Pardes desktop's texts, desktop's strings.xml with the Pardes brand's own, as Kotlin constants (see DesktopStringConstants)
+val generateDesktopStrings by tasks.registering(DesktopStringConstants::class) {
+    strings.set(desktopRoot.resolve("SeforimApp/src/commonMain/composeResources/values/strings.xml"))
+    brandStrings.set(desktopRoot.resolve("branding/pardes/composeResources/values/strings.xml"))
+    outputDir.set(layout.buildDirectory.dir("generated/desktopStrings"))
+}
+
 kotlin {
     androidTarget {
         compilerOptions {
@@ -528,6 +535,8 @@ kotlin {
             kotlin.srcDir(syncDesktopSiddur)
             // Desktop icons (the search telescope).
             kotlin.srcDir(desktopRoot.resolve("icons/src/commonMain/kotlin"))
+            // Desktop's texts, read by their keys (see generateDesktopStrings)
+            kotlin.srcDir(generateDesktopStrings)
             dependencies {
                 implementation(project.dependencies.platform(libs.compose.bom))
                 implementation(libs.compose.runtime)
@@ -788,6 +797,91 @@ abstract class DesktopTextAssets : DefaultTask() {
         commentAnchors.get().asFile.copyRecursively(dir.resolve("comment-anchors"))
         kleiKodesh.get().asFile.copyRecursively(dir.resolve("kleikodesh"))
     }
+}
+
+/**
+ * Pardes desktop's texts, for Android's screens that show desktop's: desktop's strings.xml (SeforimApp's
+ * composeResources, in Hebrew) with the Pardes brand's own (branding/pardes, each in place of desktop's of its name),
+ * written as the constants of DesktopStrings, each named by its key in camelCase, rather than copied by hand: a text
+ * changed on desktop reaches Android at its next build. The escapes are read as desktop's resources read them (`\n`,
+ * `\t`, `\uXXXX`, `\\`), and the `%1$s` are left for String.format.
+ */
+abstract class DesktopStringConstants : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val strings: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val brandStrings: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val texts = linkedMapOf<String, String>()
+        for (file in listOf(strings, brandStrings)) {
+            val nodes =
+                javax.xml.parsers.DocumentBuilderFactory
+                    .newInstance()
+                    .newDocumentBuilder()
+                    .parse(file.get().asFile)
+                    .getElementsByTagName("string")
+            for (i in 0 until nodes.length) {
+                val node = nodes.item(i) as org.w3c.dom.Element
+                texts[node.getAttribute("name")] = resourceText(node.textContent)
+            }
+        }
+        val dir = outputDir.get().asFile
+        dir.deleteRecursively()
+        val out = dir.resolve("io/github/kdroidfilter/seforimapp/android/ui/onboarding/DesktopStrings.kt")
+        out.parentFile.mkdirs()
+        out.writeText(
+            buildString {
+                appendLine("// Written by the build from Pardes desktop's strings.xml (app/build.gradle.kts, DesktopStringConstants).")
+                appendLine("package io.github.kdroidfilter.seforimapp.android.ui.onboarding")
+                appendLine()
+                appendLine("/** Pardes desktop's texts, by their keys in camelCase; `%1\$s` placeholders are filled with String.format. */")
+                appendLine("internal object DesktopStrings {")
+                for ((key, text) in texts) appendLine("    const val ${constantName(key)} = \"${kotlinText(text)}\"")
+                appendLine("}")
+            },
+        )
+    }
+
+    // A resource's escapes as Compose's resources read them
+    private fun resourceText(raw: String): String =
+        Regex("""\\\\|\\u[0-9a-fA-F]{4}|\\n|\\t""").replace(raw) {
+            when (it.value) {
+                "\\\\" -> "\\"
+                "\\n" -> "\n"
+                "\\t" -> "\t"
+                else -> it.value.substring(2).toInt(16).toChar().toString()
+            }
+        }
+
+    private fun constantName(key: String): String {
+        val parts = key.split('_')
+        return parts.first() + parts.drop(1).joinToString("") { it.replaceFirstChar(Char::uppercaseChar) }
+    }
+
+    // A Kotlin string's text: its quotes, backslashes and dollars escaped, invisible characters by their codes
+    private fun kotlinText(text: String): String =
+        buildString {
+            for (c in text) {
+                when {
+                    c == '\\' -> append("\\\\")
+                    c == '"' -> append("\\\"")
+                    c == '$' -> append("\\$")
+                    c == '\n' -> append("\\n")
+                    c == '\t' -> append("\\t")
+                    Character.getType(c).let { it == Character.CONTROL.toInt() || it == Character.FORMAT.toInt() } || c == '\u00A0' ->
+                        append("\\u%04X".format(c.code))
+                    else -> append(c)
+                }
+            }
+        }
 }
 
 /**
