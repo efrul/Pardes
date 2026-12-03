@@ -2,7 +2,7 @@ package io.github.kdroidfilter.seforimapp.android.search
 
 import android.util.Log
 import app.cash.sqldelight.db.QueryResult
-import io.github.kdroidfilter.seforimapp.android.data.CatalogAccess
+import io.github.kdroidfilter.seforimapp.android.data.LibraryCatalog
 import io.github.kdroidfilter.seforimapp.android.data.LibraryStore
 import io.github.kdroidfilter.seforimapp.features.search.domain.BaseBooks
 import io.github.kdroidfilter.seforimapp.features.search.domain.CategoryHit
@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
  * texts without their commentaries: תלמוד's tractates, the מהר״ל's books without the notes on them; desktop's
  * BaseBooks, compiled unchanged, tells them apart).
  *
- * Read once for the app, every tab, from the library's catalog ([CatalogAccess.readCatalog]: catalog.pb, or the
+ * Read once for the app, every tab, from the library's catalog ([LibraryCatalog.readCatalog]: catalog.pb, or the
  * database's tree without it) and its commentary links (one query), and again when the library changes: a category's
  * books cost no query.
  *
@@ -115,9 +115,9 @@ class LibraryCategories private constructor(
 
         /** The installed library's categories, read once: off the main thread. */
         suspend fun load(store: LibraryStore): LibraryCategories = mutex.withLock {
-            val stamp = CatalogAccess.catalogStamp(store)
+            val stamp = LibraryCatalog.catalogStamp(store)
             cached?.takeIf { it.first == stamp }?.let { return@withLock it.second }
-            val catalog = CatalogAccess.readCatalog(store)
+            val catalog = LibraryCatalog.readCatalog(store)
             val links = withContext(Dispatchers.IO) { commentaries(store) }
             val built = withContext(Dispatchers.Default) { of(catalog, links.mapValues { (_, commented) -> commented.keys.toLongArray() }, links) }
             if (built.entries.isNotEmpty()) cached = stamp to built

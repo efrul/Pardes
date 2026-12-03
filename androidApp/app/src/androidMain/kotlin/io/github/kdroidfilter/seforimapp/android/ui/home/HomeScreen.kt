@@ -88,7 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.R
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.CatalogAccess
+import io.github.kdroidfilter.seforimapp.android.data.LibraryCatalog
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.components.Island
@@ -109,6 +109,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.AccentColor
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolPanelHost
 import io.github.kdroidfilter.seforimapp.android.ui.tools.opensAsPanel
+import io.github.kdroidfilter.seforimapp.core.catalog.CatalogAccess
 import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
@@ -415,7 +416,7 @@ private data class CatalogItem(val label: String, val bookId: Long? = null, val 
 
 private data class CatalogMenu(val label: String, val items: List<CatalogItem>)
 
-/** The catalog row's dropdowns as last built, for the catalog they were built from ([CatalogAccess.load] keeps it). */
+/** The catalog row's dropdowns as last built, for the catalog they were built from ([LibraryCatalog.load] keeps it). */
 private class BuiltCatalog(val access: CatalogAccess, val menus: List<CatalogMenu>)
 
 @Volatile
@@ -438,7 +439,7 @@ private fun CatalogRow(
                 // The library folder and the catalog's stamp are file system calls, and the dropdowns' few hundred
                 // entries are built with them: none of it on the UI thread, busy with the Home's first frames
                 withContext(Dispatchers.IO) {
-                    val access = CatalogAccess.load(app.libraryStore)
+                    val access = LibraryCatalog.load(app.libraryStore)
                     builtCatalog?.takeIf { it.access === access }?.menus
                         ?: catalogs.mapNotNull { catalogMenu(access, it) }.also { builtCatalog = BuiltCatalog(access, it) }
                 }

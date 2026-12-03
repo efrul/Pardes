@@ -5,7 +5,6 @@
 # -Pmirrors=<Android file>` records the blob it has now. Paths are the repository's.
 
 # Copies of Zayit's own files, which Pardes does not change for Android
-androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/CatalogAccess.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/catalog/CatalogAccess.kt	49abac3072a3f9d1960e3ee7b898d29e6671e551
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/LuachData.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/luach/LuachWidgets.kt	5f2421d3baddd4d168eb166f03ad28810ceaedef
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/Measures.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/measures/MeasuresWidget.kt	c437cc21d28ee9a794df56294193aa6bffdf1da9
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/data/ShnayimMikra.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/luach/ShnayimMikraWidget.kt	89a91f2fa52713750a6b1b6f0fdfbdf18876cbae

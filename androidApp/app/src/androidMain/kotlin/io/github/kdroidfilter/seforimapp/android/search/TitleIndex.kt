@@ -1,7 +1,7 @@
 package io.github.kdroidfilter.seforimapp.android.search
 
 import android.util.Log
-import io.github.kdroidfilter.seforimapp.android.data.CatalogAccess
+import io.github.kdroidfilter.seforimapp.android.data.LibraryCatalog
 import io.github.kdroidfilter.seforimapp.android.data.LibraryStore
 import io.github.kdroidfilter.seforimapp.android.data.SplitDatabase
 import io.github.kdroidfilter.seforimapp.framework.search.titles.BookTitleIndex
@@ -11,7 +11,7 @@ import kotlinx.coroutines.runBlocking
 
 /**
  * Pardes desktop's title index (framework/search/titles, compiled as-is) on the installed library, as desktop's
- * AppCoreBindings builds it: the catalog as [CatalogAccess.readCatalog] reads it (catalog.pb, or the database's tree
+ * AppCoreBindings builds it: the catalog as [LibraryCatalog.readCatalog] reads it (catalog.pb, or the database's tree
  * without it), and the authors, their other names and the books' acronyms read through [SplitDatabase], read only, as
  * [io.github.kdroidfilter.seforimapp.framework.search.AcronymFrequencyCache] reads the library.
  */
@@ -23,7 +23,7 @@ internal object TitleIndex {
     private fun load(store: LibraryStore): BookTitleIndex? {
         if (!store.databaseFile.isFile) return null
         // On the holder's own thread, or a suggestion's (never the main one)
-        val catalog = runBlocking { CatalogAccess.readCatalog(store) }
+        val catalog = runBlocking { LibraryCatalog.readCatalog(store) }
         if (catalog.rootCategories.isEmpty()) return null
         return SplitDatabase.openReader(store.databaseFile).use { db ->
             BookTitleIndexLoader.build(catalog) { sql, each ->
