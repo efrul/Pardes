@@ -468,7 +468,7 @@ private fun UnitsList(
                             val x = if (rtl) viewport - pinchAt.x else pinchAt.x
                             val sideways = ((hScroll.value + x) * pinch - x).toInt()
                             pinch = 1f
-                            prefs.zoomDaf(to, wide = to > currentFitWidth + ZOOM_LEVEL_SLACK)
+                            prefs.setDafZoom(to, wide = to > currentFitWidth + ZOOM_LEVEL_SLACK)
                             scope.launch { hScroll.scrollTo(sideways.coerceAtLeast(0)) }
                         }
                     }

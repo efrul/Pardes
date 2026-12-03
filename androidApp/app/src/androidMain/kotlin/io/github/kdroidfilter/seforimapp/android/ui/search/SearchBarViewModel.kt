@@ -522,7 +522,9 @@ class SearchBarViewModel(
             val initial = if (typed.length < minTocPrefixLen) tocEntries.take(maxTocPredictive) else tocMatching(tocEntries, typed)
             if (_uiState.value.selectedScopeBook?.id != book.id) return@launch
             _uiState.value = _uiState.value.copy(
-                tocSuggestions = initial,
+                // A book the bar was put in (a results tab's, a book checked in a search's tree) lists none of its entries
+                // until typed in: its field holds the search's text (Pardes desktop 42f16a3f)
+                tocSuggestions = if (showSuggestions) initial else emptyList(),
                 tocSuggestionsVisible = showSuggestions && initial.isNotEmpty(),
                 isTocLoading = false,
             )

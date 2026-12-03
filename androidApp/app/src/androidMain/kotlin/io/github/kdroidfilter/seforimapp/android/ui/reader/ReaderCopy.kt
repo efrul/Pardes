@@ -50,7 +50,15 @@ fun formatHebrewSourceReference(book: Book, rootTitle: String?, firstLine: Line,
     fun fullRefFor(heRef: String?): String? {
         if (heRef.isNullOrBlank()) return null
         val base = if (prefixes.any { heRef.startsWith(it) }) heRef else "$bookRef $heRef"
-        val trimmed = if (isTalmud) base.substringBeforeLast(',').trim() else base.trim()
+        // A ref whose first segment is a daf is cited by its daf alone, a commentary's too, whose marker has two segments
+        // ("רש"י על בבא בתרא ב., א, א": the Gemara's segment, the comment; Pardes desktop 14973fee)
+        val trimmed =
+            if (isTalmud) {
+                base.substringBefore(',').trim().takeIf { it.endsWith('.') || it.endsWith(':') }
+                    ?: base.substringBeforeLast(',').trim()
+            } else {
+                base.trim()
+            }
         return trimmed.replace(WHITESPACE_REGEX, " ").ifEmpty { null }
     }
 

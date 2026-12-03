@@ -123,8 +123,12 @@ class SemanticPackManager private constructor(private val app: ZayitApplication)
                         Available.Unreachable
                     }
             _state.update { it.copy(available = available) }
-            // An earlier pack of the same model and index: the newest comes as a small update of it, when it has one
+            // A pack installed with no number, from folders that held no manifest: not offered again when it is the newest
             val newest = (available as? Available.Pack)?.pack
+            if (newest != null && installed is InstalledPack.InUse && installed.pack == null) {
+                releases.infoOf(newest)?.let { info -> _state.update { it.copy(installed = InstalledPack.named(dir, installed, info)) } }
+            }
+            // An earlier pack of the same model and index: the newest comes as a small update of it, when it has one
             newest?.let { updateOf(it, installed) }?.let { update ->
                 _state.update { if (it.available == available) it.copy(available = Available.Pack(newest, update)) else it }
             }

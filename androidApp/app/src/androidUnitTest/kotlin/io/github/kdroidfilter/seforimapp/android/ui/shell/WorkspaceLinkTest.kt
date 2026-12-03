@@ -1,6 +1,7 @@
 package io.github.kdroidfilter.seforimapp.android.ui.shell
 
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
+import io.github.kdroidfilter.seforimapp.features.pdf.myBookId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -55,6 +56,13 @@ class WorkspaceLinkTest {
         // The Home shown: the link opens on its first tab
         assertEquals("zayit://desktop/D?t=book/3&t=book/5/line/9", workspaceShareLink("D", tabs, selected = 0))
         assertNull(workspaceShareLink("D", listOf(Destination.Home.toShareLink(), book(-1))))
+    }
+
+    // Android's own case: a PDF book's tab is a book's, by an id of its own, and has no link (Pardes desktop a57b46c3)
+    @Test
+    fun `a PDF book's tab has no link, its file being on this device`() {
+        assertNull(book(myBookId(1)))
+        assertEquals("zayit://desktop/D?t=book/3", workspaceShareLink("D", listOf(book(myBookId(1), 5), book(3))))
     }
 
     @Test

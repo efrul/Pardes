@@ -431,7 +431,8 @@ fun UnifiedSearchBar(
         if (seededQuery == initialText && !restoredBook) return@LaunchedEffect
         seededQuery = initialText
         if (inBook) {
-            if (toc.text != initialText) editToc(textValue(initialText))
+            // The search's text names none of the book's pages: its TOC shows once typed in (Pardes desktop 42f16a3f)
+            if (toc.text != initialText) editToc(textValue(initialText), notify = false)
         } else if (reference.text != initialText) {
             editReference(textValue(initialText))
         }

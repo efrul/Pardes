@@ -515,28 +515,6 @@ class AppPrefs(context: Context) {
         sp.edit().putFloat(KEY_DAF_ZOOM, value).putBoolean(KEY_DAF_ZOOM_WIDE, wide).apply()
     }
 
-    // The text's size as the daf's own zoom last left it, before the size's limits: zoomed out and back, the text is as it was
-    private var dafText: Pair<Float, Float>? = null
-
-    /**
-     * Pardes desktop's zoomDaf (105b4c5b): zooms the daf to [zoom] ([wide] as [setDafZoom]), as a pinch over it does, and
-     * the text with it by the same ratio: the panes beside a daf (the commentaries, the references) are drawn in the
-     * text's size, and the same gesture over the text zooms them too.
-     */
-    fun zoomDaf(
-        zoom: Float,
-        wide: Boolean = false,
-    ) {
-        val before = _dafZoom.value
-        setDafZoom(zoom, wide)
-        val after = _dafZoom.value
-        if (after == before) return
-        val kept = dafText?.takeIf { (at, size) -> at == before && size.coerceIn(MIN_TEXT_SIZE, MAX_TEXT_SIZE) == _textSize.value }
-        val text = (kept?.second ?: _textSize.value) * after / before
-        dafText = after to text
-        setTextSize(text)
-    }
-
     fun setPageSpreads(spreads: Boolean) {
         _pageSpreads.value = spreads
         sp.edit().putBoolean(KEY_PAGE_SPREADS, spreads).apply()
@@ -763,8 +741,9 @@ class AppPrefs(context: Context) {
         private const val KEY_PAGE_COLORS_ORIGINAL = "page_colors.original"
         private const val KEY_SEARCH_AREA = "search_panels.area"
         private const val KEY_TOPICS_PANE = "sefaria.topicsPane"
-        // Desktop's keys (AppSettings' daf_marks, DafScanSettings); not in a backup, as on desktop
+        // Desktop's key (AppSettings' daf_marks), in a backup as on desktop
         private const val KEY_DAF_MARKS = "daf_marks"
+        // Desktop's keys (DafScanSettings); not in a backup, as on desktop
         private const val KEY_DAF_SCANS_FOLDER = "daf_scans.folder"
         private const val KEY_DAF_SCANS_FIRST_PAGES = "daf_scans.firstPages"
         private const val KEY_CLOSE_TREE = "close_tree_on_new_book"
@@ -872,7 +851,7 @@ class AppPrefs(context: Context) {
         private val PORTABLE_KEYS = setOf(
             KEY_TEXT_SIZE, KEY_LINE_HEIGHT, KEY_MAX_COMMENTATORS, KEY_CLOSE_TREE, KEY_PERSIST_SESSION, KEY_SCREEN_ON,
             KEY_FONT_BOOK, KEY_FONT_COMMENTARY, KEY_FONT_TARGUM, KEY_FONT_SOURCE, KEY_FONT_DAF_GEMARA, KEY_FONT_DAF_COMMENTARY,
-            KEY_DAF_ZOOM, KEY_DAF_ZOOM_WIDE, KEY_PAGE_SPREADS, KEY_COUNTRY, KEY_CITY, KEY_FIRST_NAME,
+            KEY_DAF_ZOOM, KEY_DAF_ZOOM_WIDE, KEY_PAGE_SPREADS, KEY_DAF_MARKS, KEY_COUNTRY, KEY_CITY, KEY_FIRST_NAME,
             KEY_LAST_NAME, KEY_SIDDUR_NUSACH, KEY_SIDDUR_MINYAN, KEY_SIDDUR_BEIT_AVEL, KEY_SIDDUR_ISRAELI_PRAYER_CUSTOM,
             KEY_OPEN_SIDDUR, KEY_COMMUNITY, KEY_THEME, KEY_ACCENT, KEY_HOME_WIDGETS_LAYOUT, KEY_WALLPAPER, KEY_HOME_LOGO,
             KEY_COMPACT_RAILS,
@@ -891,7 +870,7 @@ class AppPrefs(context: Context) {
         private val INT_KEYS = setOf(KEY_MAX_COMMENTATORS)
         private val BOOLEAN_KEYS = setOf(
             KEY_CLOSE_TREE, KEY_PERSIST_SESSION, KEY_SCREEN_ON, KEY_SIDDUR_MINYAN, KEY_SIDDUR_BEIT_AVEL, KEY_WALLPAPER, KEY_HOME_LOGO,
-            KEY_COMPACT_RAILS, KEY_DAF_ZOOM_WIDE, KEY_PAGE_SPREADS, KEY_OPEN_SIDDUR,
+            KEY_COMPACT_RAILS, KEY_DAF_ZOOM_WIDE, KEY_PAGE_SPREADS, KEY_OPEN_SIDDUR, KEY_DAF_MARKS,
         )
 
         private fun isPortableKey(key: String): Boolean = key in PORTABLE_KEYS || key.startsWith(HOME_WIDGET_SETTINGS_PREFIX)
