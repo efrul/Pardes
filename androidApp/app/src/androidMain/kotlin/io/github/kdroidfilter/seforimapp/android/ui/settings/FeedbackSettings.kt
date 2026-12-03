@@ -142,7 +142,7 @@ internal fun FeedbackSettings(wide: Boolean) {
                 work =
                     runCatching {
                         val out = checkNotNull(app.contentResolver.openOutputStream(uri)) { uri.toString() }
-                        sender.save(shown, choice, out)
+                        sender.save(shown, choice) { json, _ -> out.use { it.write(json.toByteArray(Charsets.UTF_8)) } }
                         Work.Saved
                     }.getOrElse { if (it is CancellationException) throw it else Work.Failed(it) }
                 all = false

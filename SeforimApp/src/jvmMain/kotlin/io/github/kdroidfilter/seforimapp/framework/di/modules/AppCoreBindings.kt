@@ -34,6 +34,7 @@ import io.github.kdroidfilter.seforimapp.core.study.StudyPlanStore
 import io.github.kdroidfilter.seforimapp.db.UserSettingsDb
 import io.github.kdroidfilter.seforimapp.features.search.SearchHomeViewModel
 import io.github.kdroidfilter.seforimapp.features.search.domain.LibraryCategories
+import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackHttp
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackService
 import io.github.kdroidfilter.seforimapp.framework.backup.UserDataBackup
 import io.github.kdroidfilter.seforimapp.framework.database.CatalogCache
@@ -182,7 +183,7 @@ object AppCoreBindings {
     /** Pardes's feedback service, at the build's FEEDBACK_URL (none without it: feedback is then only saved to files). */
     @Provides
     @SingleIn(AppScope::class)
-    fun provideFeedbackService(client: HttpClient): FeedbackService = FeedbackService(client, BuildConfig.FEEDBACK_URL)
+    fun provideFeedbackService(client: HttpClient): FeedbackService = FeedbackService(FeedbackHttp(client), BuildConfig.FEEDBACK_URL)
 
     @Provides
     @SingleIn(AppScope::class)

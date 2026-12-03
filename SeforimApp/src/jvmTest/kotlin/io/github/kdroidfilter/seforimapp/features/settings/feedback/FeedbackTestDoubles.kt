@@ -57,7 +57,7 @@ internal class ServiceDouble(
             },
         )
 
-    val service = FeedbackService(client, url)
+    val service = FeedbackService(FeedbackHttp(client), url)
 }
 
 internal fun feedbackDatabase() = UserSettingsDb(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also(UserSettingsDb.Schema::create))

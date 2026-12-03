@@ -156,14 +156,20 @@ class FeedbackSender(
         contents: FeedbackContents,
         choice: FeedbackChoice,
         folder: File,
-    ): File =
+    ): File = save(contents, choice) { json, now -> File(folder, fileName(sender(), now)).also { write(it, json) } }
+
+    /** Saves [contents] as [choice] keeps them by [into], given the package's JSON and its time; the kinds as sent. */
+    suspend fun <T> save(
+        contents: FeedbackContents,
+        choice: FeedbackChoice,
+        into: (json: String, now: Instant) -> T,
+    ): T =
         mutex.withLock {
             withContext(Dispatchers.IO) {
                 val now = Instant.now()
-                val file = File(folder, fileName(sender(), now))
-                write(file, made(contents, choice, now).toJson())
+                val saved = into(made(contents, choice, now).toJson(), now)
                 markSent(contents, choice, now.toEpochMilli())
-                file
+                saved
             }
         }
 

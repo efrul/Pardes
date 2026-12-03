@@ -1,8 +1,8 @@
 // Android's side of desktop's core/settings/AppSettings.kt (Zayit's: every setting of the app, in the computer's
 // preferences), for the desktop files that Android compiles as they are (StartOffers, SemanticPackPrompt, SefariaPack,
-// the Home widgets' WidgetSettings): the same class, in the same package, with the settings they read, Android's own
-// (AppPrefs), and in the same preferences, under desktop's keys, the Home's layout and the typed settings (desktop's
-// Setting.kt), as the strings desktop stores.
+// the Home widgets' WidgetSettings, the feedback's FeedbackSender and FeedbackAutoSender): the same class, in the same
+// package, with the settings they read, Android's own (AppPrefs), and in the same preferences, under desktop's keys, the
+// Home's layout and the typed settings (desktop's Setting.kt), as the strings desktop stores.
 package io.github.kdroidfilter.seforimapp.core.settings
 
 import android.content.Context
@@ -53,6 +53,40 @@ class AppSettings(
     fun setOfferedDafRelease(release: Int) = prefs.setOfferedDafRelease(release)
 
     fun isAutoUpdateCheckEnabled(): Boolean = prefs.appUpdateCheck.value
+
+    fun isSearchFeedbackEnabled(): Boolean = prefs.searchFeedback.value
+
+    fun setSearchFeedbackEnabled(enabled: Boolean) = prefs.setSearchFeedback(enabled)
+
+    fun getFeedbackSender(): String = prefs.getFeedbackSender()
+
+    fun isFeedbackAsked(): Boolean = prefs.isFeedbackAsked()
+
+    fun setFeedbackAsked(asked: Boolean) = prefs.setFeedbackAsked(asked)
+
+    fun isFeedbackAutoSend(): Boolean = prefs.isFeedbackAutoSend()
+
+    fun setFeedbackAutoSend(enabled: Boolean) = prefs.setFeedbackAutoSend(enabled)
+
+    fun isFeedbackKindSent(
+        kind: String,
+        default: Boolean,
+    ): Boolean = prefs.isFeedbackKindSent(kind, default)
+
+    fun setFeedbackKindSent(
+        kind: String,
+        sent: Boolean,
+    ) = prefs.setFeedbackKindSent(kind, sent)
+
+    fun getFeedbackSentAt(kind: String): Long = prefs.getFeedbackSentAt(kind)
+
+    fun setFeedbackSentAt(
+        kind: String,
+        at: Long,
+    ) = prefs.setFeedbackSentAt(kind, at)
+
+    /** Desktop writes its preferences to the disk now; Android's are written by themselves, each change as it is made. */
+    fun flush() = Unit
 
     /** Null goes back to the default layout. */
     fun setHomeWidgetsLayout(layout: String?) {

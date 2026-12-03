@@ -172,17 +172,28 @@ val syncDesktopSefaria by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's settings files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the typed settings
-// (core/settings/Setting.kt, Zayit's), and what a start offers for download, the settings opened on it (StartOffers,
-// SemanticPackPrompt), which MainActivity runs once the start is Ready, with one window and the session in. Where Android
-// differs, its files in src/androidMain/.../android/desktop declare desktop's names: the settings they read (AppSettings,
-// on Android's preferences), the settings' pages (SettingsDestination, Android's SettingsPage), the library's folder
-// (LibraryLocation, LibraryStore's) and whether the device runs the semantic search (SemanticSearchDevice).
+// (core/settings/Setting.kt, Zayit's), what a start offers for download, the settings opened on it (StartOffers,
+// SemanticPackPrompt), which MainActivity runs once the start is Ready, with one window and the session in, and the
+// feedback (features/settings/feedback: the package, its sending, the service, the automatic sending, and the other apps'
+// searches, which a phone never finds; Zayit's AppScope for their Metro annotations). Where Android differs, its files in
+// src/androidMain/.../android/desktop declare desktop's names: the settings they read (AppSettings, on Android's
+// preferences), the settings' pages (SettingsDestination, Android's SettingsPage), the library's folder (LibraryLocation,
+// LibraryStore's), whether the device runs the semantic search (SemanticSearchDevice), the feedback service's calls
+// (FeedbackHttp, on HttpURLConnection), the network coming back (NetworkWatch, told by the system), the app's version
+// (Nucleus's UpdaterConfig, the package's) and another app's files (BrandLibraries, none).
 val syncDesktopSettings by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/core/settings/Setting.kt",
             "io/github/kdroidfilter/seforimapp/features/settings/downloads/StartOffers.kt",
             "io/github/kdroidfilter/seforimapp/features/settings/semantic/SemanticPackPrompt.kt",
+            "io/github/kdroidfilter/seforimapp/features/settings/feedback/FeedbackAutoSender.kt",
+            "io/github/kdroidfilter/seforimapp/features/settings/feedback/FeedbackPackage.kt",
+            "io/github/kdroidfilter/seforimapp/features/settings/feedback/FeedbackSender.kt",
+            "io/github/kdroidfilter/seforimapp/features/settings/feedback/FeedbackService.kt",
+            "io/github/kdroidfilter/seforimapp/features/settings/feedback/OtherAppLedger.kt",
+            "io/github/kdroidfilter/seforimapp/features/settings/feedback/OtherAppSearches.kt",
+            "io/github/kdroidfilter/seforimapp/framework/di/AppScope.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopSettings"))
@@ -460,7 +471,7 @@ kotlin {
             // Desktop's copy of the words alone and the commentator kept from line to line (see syncDesktopReader).
             kotlin.srcDir(syncDesktopReader)
             kotlin.srcDir(syncDesktopSefaria)
-            // Desktop's typed settings and start offers (see syncDesktopSettings).
+            // Desktop's typed settings, start offers and feedback (see syncDesktopSettings).
             kotlin.srcDir(syncDesktopSettings)
             // Desktop's study plans' store and parts (see syncDesktopHome).
             kotlin.srcDir(syncDesktopHome)

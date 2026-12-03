@@ -26,6 +26,7 @@ import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.Installed
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLines
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackAutoSender
+import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackHttp
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackSender
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackService
 import io.github.kdroidfilter.seforimapp.framework.database.LibraryReader
@@ -80,8 +81,10 @@ class ZayitApplication : Application() {
 
     /** Pardes desktop's feedback: the grades given to results, their sending to the build's service, and by itself. */
     val feedbackStore: SearchFeedbackStore by lazy { SearchFeedbackStore(userData.db) }
-    val feedbackSender: FeedbackSender by lazy { FeedbackSender(this, userData.db, FeedbackService(BuildConfig.FEEDBACK_URL)) }
-    val feedbackAutoSender: FeedbackAutoSender by lazy { FeedbackAutoSender(this, feedbackSender) }
+    val feedbackSender: FeedbackSender by lazy {
+        FeedbackSender(appSettings, userData.db, FeedbackService(FeedbackHttp(), BuildConfig.FEEDBACK_URL))
+    }
+    val feedbackAutoSender: FeedbackAutoSender by lazy { FeedbackAutoSender(appSettings, feedbackSender) }
 
     /** Where a search's grades go: the store, the history's key of a search, the semantic model beside the library. */
     val searchFeedbackSink: SearchFeedbackSink by lazy {
