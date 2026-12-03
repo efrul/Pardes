@@ -277,6 +277,8 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
     val session = LocalTabSession.current
     val currentSession by rememberUpdatedState(session)
     LaunchedEffect(vm) { vm.executed.collect { currentSession?.reportSearchQuery(it.query, it.scope, it.globalExtended) } }
+    // The list of results, which takes the keys (below)
+    val listFocus = remember { FocusRequester() }
 
     // Find within the results: the title bar's magnifier and Ctrl+F (desktop findBarOpen per tab)
     var findOpen by rememberSaveable { mutableStateOf(false) }
@@ -348,7 +350,8 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
             },
             textSearch = { query, barScope, extended ->
                 keyboard?.hide()
-                focusManager.clearFocus()
+                // To the list, as the screen opens: a focus cleared would go to the title bar's button
+                if (runCatching { listFocus.requestFocus() }.isFailure) focusManager.clearFocus()
                 vm.searchFromBar(query, barScope, widen = extended)
             },
             openDestination = { d ->
@@ -402,7 +405,10 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
         // A new search or filter, the way back from a book, or nothing to scroll: the header shows again
         LaunchedEffect(state.scrollTarget.stamp, listItems.isEmpty()) { collapse.offset = 0f }
         val listState = rememberLazyListState(vm.scrollIndex, vm.scrollOffset)
-        val listFocus = remember { FocusRequester() }
+        // The list takes the keys as the screen comes to the front, as the reader's text does: the field that ran the
+        // search let them go, and Android gives a focus let go, with a hardware keyboard, to the title bar's first
+        // button. Here, where the list is composed: an effect above would run before it is
+        LaunchedEffect(session?.isFront) { if (session?.isFront != false) runCatching { listFocus.requestFocus() } }
 
         // Where the list stands, kept as the user scrolls (not while a search loads)
         LaunchedEffect(listState, listItems, header) {
