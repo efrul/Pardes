@@ -174,7 +174,7 @@ object PendingUserDataRestore {
             if (!tmp.renameTo(dbFile)) error("Cannot replace ${dbFile.name}")
             AppPrefs.importPortablePreferences(context.getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE), manifest.preferences)
             // Pardes desktop: and the fonts the user added (UserFonts)
-            UserFonts.shared(context).restoreFrom(pending.readBytes())
+            UserFonts.shared.restoreFrom(pending.readBytes())
             pending.delete()
             Log.i(TAG, "Restored the backup of ${manifest.createdAtEpochMs}")
         }.onFailure {

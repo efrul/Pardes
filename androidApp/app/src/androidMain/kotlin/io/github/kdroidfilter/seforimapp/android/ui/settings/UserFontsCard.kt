@@ -53,7 +53,7 @@ private sealed interface FontAddResult {
 @Composable
 internal fun UserFontsCard() {
     val context = LocalContext.current
-    val userFonts = remember(context) { UserFonts.shared(context) }
+    val userFonts = UserFonts.shared
     val fonts by userFonts.fonts.collectAsState()
     val scope = rememberCoroutineScope()
     var result by remember { mutableStateOf<FontAddResult?>(null) }

@@ -5,14 +5,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
-/** A font's family's name and its letters, read from its own name and cmap tables (UserFonts, on Android). */
+/** A font's family's name and its letters, read from its own name and cmap tables (UserFontFiles, on Android). */
 class FontTablesTest {
     // A font the app ships, as a user font's file would be
     private val noto = File("src/androidMain/res/font/notoserifhebrew.ttf")
 
     @Test
     fun `a font's family is the name its name table gives it`() {
-        assertEquals("Noto Serif Hebrew", familyNameOf(noto))
+        assertEquals("Noto Serif Hebrew", fontFamilyName(noto))
     }
 
     @Test

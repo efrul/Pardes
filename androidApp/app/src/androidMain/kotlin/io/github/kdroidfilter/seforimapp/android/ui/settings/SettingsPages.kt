@@ -401,8 +401,7 @@ internal fun FontsSettings(wide: Boolean) {
 @Composable
 private fun FontCard(label: String, font: FontChoice, onChange: (FontChoice) -> Unit) {
     // The catalog's, then the user's (Pardes desktop's UserFonts), and the one the setting names when its file is gone
-    val context = LocalContext.current
-    val added by remember(context) { UserFonts.shared(context) }.fonts.collectAsState()
+    val added by UserFonts.shared.fonts.collectAsState()
     val fonts: List<FontChoice> =
         (ZayitFont.entries + added.map { UserFontChoice(it.code, ZayitFont.DefaultBook) })
             .let { list -> if (list.any { it.code == font.code }) list else list + font }
