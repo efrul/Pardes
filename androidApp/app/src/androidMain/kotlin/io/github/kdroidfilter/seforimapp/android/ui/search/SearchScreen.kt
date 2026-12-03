@@ -126,7 +126,6 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalTabSession
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
-import io.github.kdroidfilter.seforimapp.features.search.SearchTrees
 import io.github.kdroidfilter.seforimapp.features.search.area.SearchArea
 import io.github.kdroidfilter.seforimapp.features.search.area.asResult
 import io.github.kdroidfilter.seforimapp.features.search.area.rememberSearchAreaShown
@@ -365,7 +364,7 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
         val showToc = wide && state.tocTree != null
         val showDetails = wide && bookDetailsPref
         // Pardes desktop's tree of books, a tab's own, opened by the rail's "ספרים" (SearchTrees)
-        val treeShown = wide && SearchTrees.isShown(tabId)
+        val treeShown = wide && app.searchTrees.isShown(tabId)
         // Tablets: the end rail at the far side, as desktop's window bar beside its search tab
         val railWidth = if (!wide) 0.dp else if (compactRails) 48.dp + 8.dp else 64.dp + 8.dp
         val room = maxWidth - railWidth
@@ -498,7 +497,7 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                 Island(
                     Modifier.width(TocPaneWidth * fit).fillMaxHeight().padding(vertical = 6.dp, horizontal = 4.dp),
                     title = SEARCH_TREE_TITLE,
-                    titleActions = { ZIconButton(Icons.Outlined.Close, "הסתר", { SearchTrees.toggle(tabId) }, tint = c.textSecondary) },
+                    titleActions = { ZIconButton(Icons.Outlined.Close, "הסתר", { app.searchTrees.toggle(tabId) }, tint = c.textSecondary) },
                 ) {
                     val libraryTree by vm.libraryTree.collectAsState()
                     val tree = libraryTree
@@ -718,8 +717,8 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
             }
             if (wide) {
                 SearchRail(
-                    textSize, app.prefs::setTextSize, bookDetailsPref, readerPrefs::setBookDetails, SearchTrees.isShown(tabId),
-                    onTree = { SearchTrees.toggle(tabId) },
+                    textSize, app.prefs::setTextSize, bookDetailsPref, readerPrefs::setBookDetails, app.searchTrees.isShown(tabId),
+                    onTree = { app.searchTrees.toggle(tabId) },
                     area = areaAsked,
                     onArea = app.prefs::setSearchAreaShown,
                 )

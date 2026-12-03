@@ -21,6 +21,7 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafScans
 import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
 import io.github.kdroidfilter.seforimapp.features.pdf.PageFits
+import io.github.kdroidfilter.seforimapp.features.search.SearchTrees
 import io.github.kdroidfilter.seforimapp.features.pdf.PdfBookStore
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.InstalledPack
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
@@ -54,6 +55,9 @@ class ZayitApplication : Application() {
 
     /** The fit of each tab's pages in their view (desktop's PageFits, in its graph there). */
     val pageFits = PageFits()
+
+    /** Which search tabs show their tree of books (desktop's SearchTrees, in its graph there). */
+    val searchTrees = SearchTrees()
 
     /** Work that must outlive a screen (saving the session, writing history), never the main thread. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

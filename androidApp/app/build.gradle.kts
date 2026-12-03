@@ -90,7 +90,9 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
 // ReferenceResolver), the results' snippets (RepositorySnippetSourceProvider), and the area beside the results: the
 // sources its first results link to (CommonSources) and the things its query names, one person's faces together
 // (SearchFacets), with Sefaria's person and topic it names and a source as a result (SefariaNamed, apart from the
-// area's drawing), the grades given to results (SearchFeedbackStore), the modes a search reads its text in (SearchModes:
+// area's drawing), a search's marks, the library's shape they follow and the tabs that show their tree of books
+// (SearchMarks, apart from the tree's drawing), the grades given to results (SearchFeedbackStore), the modes a search
+// reads its text in (SearchModes:
 // the home page's choice for the next one is kept in Android's preferences, by android/desktop/SearchModeSettings.kt),
 // and where a search runs: desktop's SearchScope, of its
 // navigation module (Android's own until 2026-12-02: SessionStore reads a session saved with it), and the area's reading
@@ -118,6 +120,7 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/domain/CommonSources.kt",
             "io/github/kdroidfilter/seforimapp/features/search/area/SearchFacets.kt",
             "io/github/kdroidfilter/seforimapp/features/search/area/SefariaNamed.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/SearchMarks.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/reference/ReferenceParser.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/reference/ReferenceResolver.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/RepositorySnippetSourceProvider.kt",
