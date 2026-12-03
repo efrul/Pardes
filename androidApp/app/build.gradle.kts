@@ -139,13 +139,15 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 
 // Pardes desktop's reader files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): a copy of the words
 // alone (LettersOnly), the diacritics modes, the Hebrew-aware matching of the finds and the diacritics of each root
-// category (Zayit's DiacriticsMode, HebrewSearch and CategoryDisplaySettingsStore), the contents' search (Zayit's
-// TocSearch, its result in src/androidMain/.../android/desktop/TocFilterResult.kt), the commentator the commentaries'
-// pages stay on from line to line (KeptCommentator), the selection's bars (SelectionBarLogic), the commentators a
-// book's lines show and the reader's default ones (CommentatorSelection, CommentatorDefaults, with Zayit's
-// CommentatorGroup and LineConnectionsSnapshot), and the links Pardes adds to the texts (quotelinks, TextLinks): from
-// the library's own links, the verses the Talmud quotes (VerseQuotes, VerseLinks) and the marks of the notes
-// (NoteLinks), and from Sefaria's data the sages' names (SageLinks), with the catalog's category ids they read
+// category (Zayit's DiacriticsMode, HebrewSearch and CategoryDisplaySettingsStore), the user's highlights and notes in
+// their stores, the ranges a selection covers, the backgrounds of the finds and highlights and the notes' underlines
+// (Zayit's HighlightStore, NoteStore, HighlightSelectionResolver, Highlighting and Notes), the contents' search
+// (Zayit's TocSearch, its result in src/androidMain/.../android/desktop/TocFilterResult.kt), the commentator the
+// commentaries' pages stay on from line to line (KeptCommentator), the selection's bars (SelectionBarLogic), the
+// commentators a book's lines show and the reader's default ones (CommentatorSelection, CommentatorDefaults, with
+// Zayit's CommentatorGroup and LineConnectionsSnapshot), and the links Pardes adds to the texts (quotelinks,
+// TextLinks): from the library's own links, the verses the Talmud quotes (VerseQuotes, VerseLinks) and the marks of the
+// notes (NoteLinks), and from Sefaria's data the sages' names (SageLinks), with the catalog's category ids they read
 // (CatalogPresets, in SeforimApp/src/commonMain), and the library's links no repository query reads (LibraryLinks),
 // through LibraryReader. Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's
 // names: the library's categories (LibraryCategories, the app's own) and a commentator's name beside its book
@@ -157,7 +159,12 @@ val syncDesktopReader by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/core/LettersOnly.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/DiacriticsMode.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/HebrewSearch.kt",
+            "io/github/kdroidfilter/seforimapp/core/presentation/text/Highlighting.kt",
+            "io/github/kdroidfilter/seforimapp/core/presentation/text/Notes.kt",
             "io/github/kdroidfilter/seforimapp/core/settings/CategoryDisplaySettingsStore.kt",
+            "io/github/kdroidfilter/seforimapp/core/annotations/HighlightStore.kt",
+            "io/github/kdroidfilter/seforimapp/core/annotations/NoteStore.kt",
+            "io/github/kdroidfilter/seforimapp/core/annotations/HighlightSelectionResolver.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/TocSearch.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentator.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/SelectionBarLogic.kt",
@@ -444,13 +451,15 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPartsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/LearningSplitTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/KleiKodeshDictionaryTest.kt",
-            // The reader's copy of the words alone, the diacritics and the finds' matching, the contents' search, its
-            // commentator kept from line to line, its selection's bars and the commentators a book's lines show, with
-            // Zayit's tests of their groups and of a line's connections (syncDesktopReader)
+            // The reader's copy of the words alone, the diacritics and the finds' matching, the ranges a selection's
+            // highlight covers, the contents' search, its commentator kept from line to line, its selection's bars and
+            // the commentators a book's lines show, with Zayit's tests of their groups and of a line's connections
+            // (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/core/LettersOnlyTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/DiacriticsModeTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/HebrewSearchTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/FindWordBreaksTest.kt",
+            "io/github/kdroidfilter/seforimapp/core/annotations/HighlightSelectionResolverTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/TocSearchTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentatorTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/BookContentViewLogicTest.kt",

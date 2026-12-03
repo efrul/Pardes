@@ -31,9 +31,6 @@ androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/reader/CommentSegments.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/segments/CommentSegments.kt	c347063a0091f5dfb3000f1523e3bc6300e47113
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/reader/HighlightIcons.kt	SeforimApp/src/jvmMain/resources/icons/eraser.svg	6159591cb88bc88c68a9383e476154f51432081b
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/reader/HighlightIcons.kt	SeforimApp/src/jvmMain/resources/icons/highlighter.svg	aa5bac3820c2e354e6b680a1706c986f3ca56df8
-androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/reader/ReaderCopy.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/annotations/HighlightSelectionResolver.kt	09bf25d4e6b14c2e5f0c6b885288b685444e44f6
-androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/reader/ReaderText.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/presentation/text/Highlighting.kt	bf14e11645c9f0f5ae1fbf1a464d6f575322481d
-androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/reader/ReaderText.kt	SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/presentation/text/Notes.kt	8f1ea06ce28f784c9fc1f0234b49d61853a17a76
 androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/reader/ReaderText.kt	htmlparser/src/jvmMain/kotlin/io/github/kdroidfilter/seforim/htmlparser/SkiaHtmlImageBuilder.kt	7a87b80285b42fb4e1157b734b5a8a53d22da451
 
 # Copies of SeforimLibrary's files, Zayit's submodule at its pinned commit

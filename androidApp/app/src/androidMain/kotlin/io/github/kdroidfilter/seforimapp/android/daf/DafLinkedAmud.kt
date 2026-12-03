@@ -162,7 +162,8 @@ private fun linkedWords(
     color: Color,
 ): LinkedWords {
     val app = LocalContext.current.applicationContext as ZayitApplication
-    val userData = app.userData
+    val highlightStore = app.userData.highlights
+    val noteStore = app.userData.notes
     val anchorBooks =
         remember(links) {
             links
@@ -171,10 +172,10 @@ private fun linkedWords(
                 ?.mapTo(HashSet()) { it.bookId }
                 .orEmpty()
         }
-    LaunchedEffect(anchorBooks) { anchorBooks.forEach { runSuspendCatching { userData.loadHighlights(it) } } }
-    LaunchedEffect(bookId) { runSuspendCatching { userData.loadNotes(bookId) } }
-    val highlightsByBook by userData.highlightsByBook.collectAsState()
-    val notesByBook by userData.notesByBook.collectAsState()
+    LaunchedEffect(anchorBooks) { anchorBooks.forEach { runSuspendCatching { highlightStore.loadBook(it) } } }
+    LaunchedEffect(bookId) { runSuspendCatching { noteStore.loadBook(bookId) } }
+    val highlightsByBook by highlightStore.highlightsByBook.collectAsState()
+    val notesByBook by noteStore.notesByBook.collectAsState()
     val userColors =
         remember(links, highlightsByBook) { links?.let { highlightedWords(it.anchors, highlightsByBook, USER_HIGHLIGHT_ALPHA) }.orEmpty() }
     val noted =

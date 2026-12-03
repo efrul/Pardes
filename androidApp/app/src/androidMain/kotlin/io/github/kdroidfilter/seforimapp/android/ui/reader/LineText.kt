@@ -50,11 +50,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforim.htmlparser.CommentAnchor
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
-import io.github.kdroidfilter.seforimapp.android.data.UserHighlight
-import io.github.kdroidfilter.seforimapp.android.data.UserNote
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.annotations.UserHighlight
+import io.github.kdroidfilter.seforimapp.core.annotations.UserNote
+import io.github.kdroidfilter.seforimapp.core.presentation.text.CurrentFindMatchColor
 import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
+import io.github.kdroidfilter.seforimapp.core.presentation.text.applyUserHighlights
+import io.github.kdroidfilter.seforimapp.core.presentation.text.drawNoteUnderlines
 import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesOriginal
+import io.github.kdroidfilter.seforimapp.core.presentation.text.forEachRowSpan
+import io.github.kdroidfilter.seforimapp.core.presentation.text.highlightAnnotatedWithCurrent
+import io.github.kdroidfilter.seforimapp.core.presentation.text.noteDisplayRanges
+import io.github.kdroidfilter.seforimapp.core.presentation.text.withBackground
 
 /** Line height of the reader's text, as a multiple of the text size. */
 const val READER_LINE_HEIGHT = 1.65f

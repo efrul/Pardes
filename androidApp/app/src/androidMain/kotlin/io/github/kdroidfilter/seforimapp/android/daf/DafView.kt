@@ -114,7 +114,6 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.DictionaryLookup
 import io.github.kdroidfilter.seforimapp.android.ui.reader.Eraser
-import io.github.kdroidfilter.seforimapp.android.ui.reader.HighlightPalette
 import io.github.kdroidfilter.seforimapp.android.ui.reader.Highlighter
 import io.github.kdroidfilter.seforimapp.android.ui.reader.SelectionAction
 import io.github.kdroidfilter.seforimapp.android.ui.reader.SelectedPassage
@@ -123,6 +122,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.FontChoice
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFont
 import io.github.kdroidfilter.seforimapp.catalog.CatalogPresets
+import io.github.kdroidfilter.seforimapp.core.annotations.HighlightColors
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
 import io.github.kdroidfilter.seforimapp.core.hasPunctuation
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
@@ -961,8 +961,8 @@ internal fun SelectionBar(
     ) {
         if (palette && onHighlight != null) {
             // Its six swatches narrow to fit a Jelly Star's view (about 240dp) rather than losing the last ones
-            val swatch = ((width - BAR_ROOM) / (HighlightPalette.size + 1)).coerceIn(MIN_SWATCH, MAX_SWATCH)
-            (HighlightPalette + Color.Transparent).forEach { color ->
+            val swatch = ((width - BAR_ROOM) / HighlightColors.allWithClear.size).coerceIn(MIN_SWATCH, MAX_SWATCH)
+            HighlightColors.allWithClear.forEach { color ->
                 Box(
                     Modifier.size(swatch, MAX_SWATCH).clickable(role = Role.Button) { onHighlight(color) },
                     contentAlignment = Alignment.Center,

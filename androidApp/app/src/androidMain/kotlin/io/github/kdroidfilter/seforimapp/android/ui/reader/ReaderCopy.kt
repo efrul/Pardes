@@ -1,7 +1,5 @@
 package io.github.kdroidfilter.seforimapp.android.ui.reader
 
-import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
-import io.github.kdroidfilter.seforimapp.core.presentation.text.stripNikudTeamimWithMap
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedRange
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
@@ -10,7 +8,8 @@ import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import org.jsoup.Jsoup
 import java.net.URLEncoder
 
-// Ports of desktop 0.6.10 core/CopyWithSource.kt, core/BookErrorReport.kt and core/annotations/HighlightSelectionResolver.kt.
+// Ports of desktop 0.6.10 core/CopyWithSource.kt and core/BookErrorReport.kt. The highlights' ranges of a selection are
+// desktop's core/annotations/HighlightSelectionResolver.kt, compiled as it is (syncDesktopReader).
 
 private val WHITESPACE_REGEX = Regex("\\s+")
 private const val MIN_EDGE_OVERLAP = 8
@@ -222,59 +221,4 @@ internal fun sefariaReportBody(reference: String, versions: List<String>, quoted
 private fun mailto(email: String, subject: String, body: String?): String {
     val query = listOfNotNull("subject" to subject, body?.let { "body" to it })
     return "mailto:$email?" + query.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8").replace("+", "%20")}" }
-}
-
-// ---- Highlight ranges from a selection (HighlightSelectionResolver.kt) ----
-
-/** A resolved highlight range for one line, in original (with-diacritics) coordinates. */
-data class LineHighlightRange(val lineId: Long, val range: IntRange)
-
-/** Where [selectedText] lies in [linePlainText] (with diacritics), in its coordinates; null when not found. */
-fun resolveHighlightRange(linePlainText: String, selectedText: String, diacritics: DiacriticsMode): IntRange? {
-    val needle = selectedText.trim()
-    if (needle.isEmpty() || linePlainText.isEmpty()) return null
-    if (diacritics == DiacriticsMode.All) {
-        val start = linePlainText.indexOf(needle)
-        if (start < 0) return null
-        return start until (start + needle.length)
-    }
-    val (stripped, strippedToOriginal) = stripNikudTeamimWithMap(linePlainText, diacritics)
-    val start = stripped.indexOf(needle)
-    if (start < 0) return null
-    val end = start + needle.length
-    val originalStart = if (start < strippedToOriginal.size) strippedToOriginal[start] else linePlainText.length
-    val originalEnd = if (end < strippedToOriginal.size) strippedToOriginal[end] else linePlainText.length
-    if (originalEnd <= originalStart) return null
-    return originalStart until originalEnd
-}
-
-/**
- * The ranges a (possibly multi-line) selection covers in [sortedVisibleLines] — (lineId, plain text with diacritics)
- * in reading order: the first segment anchored on the line ending with it, the next ones on the following lines.
- */
-fun resolveHighlightRangesForSelection(sortedVisibleLines: List<Pair<Long, String>>, selectedText: String, diacritics: DiacriticsMode): List<LineHighlightRange> {
-    if (sortedVisibleLines.isEmpty()) return emptyList()
-    val segments = selectedText.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-    if (segments.isEmpty()) return emptyList()
-
-    fun displayed(plain: String): String = diacritics.apply(plain)
-
-    if (segments.size == 1) {
-        val seg = segments.first()
-        val line = sortedVisibleLines.firstOrNull { displayed(it.second).contains(seg) } ?: return emptyList()
-        val range = resolveHighlightRange(line.second, seg, diacritics) ?: return emptyList()
-        return listOf(LineHighlightRange(line.first, range))
-    }
-    val firstSeg = segments.first()
-    var startIndex = sortedVisibleLines.indexOfFirst { displayed(it.second).trimEnd().endsWith(firstSeg) }
-    if (startIndex < 0) startIndex = sortedVisibleLines.indexOfFirst { displayed(it.second).contains(firstSeg) }
-    if (startIndex < 0) return emptyList()
-    val result = mutableListOf<LineHighlightRange>()
-    for (offset in segments.indices) {
-        val lineIndex = startIndex + offset
-        if (lineIndex > sortedVisibleLines.lastIndex) break
-        val (lineId, plain) = sortedVisibleLines[lineIndex]
-        result += LineHighlightRange(lineId, resolveHighlightRange(plain, segments[offset], diacritics) ?: (0 until plain.length))
-    }
-    return result
 }

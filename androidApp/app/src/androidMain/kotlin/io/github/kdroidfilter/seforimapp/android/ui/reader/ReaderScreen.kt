@@ -106,7 +106,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -152,6 +151,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.library.LibraryViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.notes.NotesPage
 import io.github.kdroidfilter.seforimapp.android.ui.Overlay
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
+import io.github.kdroidfilter.seforimapp.core.annotations.resolveHighlightRangesForSelection
 import io.github.kdroidfilter.seforimapp.core.lettersOnly
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.DictionaryLookup
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.lookupWord
@@ -452,9 +452,10 @@ fun ReaderScreen(
                         // Off the main thread: a selection the edge scroll drew out may span thousands of lines
                         val ranges = withContext(Dispatchers.Default) { resolveHighlightRangesForSelection(lines.map { it.id to vm.plainText(it) }, text, diacritics) }
                         guardedWrite("Highlight") {
+                            val highlights = app.userData.highlights
                             ranges.forEach { (lineId, r) ->
-                                if (color == Color.Transparent) app.userData.removeOverlappingHighlights(book.id, lineId, r.first, r.last + 1)
-                                else app.userData.addHighlight(book.id, lineId, r.first, r.last + 1, color.toArgbLong())
+                                if (color == Color.Transparent) highlights.removeOverlapping(book.id, lineId, r.first, r.last + 1)
+                                else highlights.addHighlight(book.id, lineId, r.first, r.last + 1, color, System.currentTimeMillis())
                             }
                         }
                     }
@@ -565,11 +566,12 @@ fun ReaderScreen(
                 val onDafHighlight: (Color, List<LocatedRange>) -> Unit = { color, ranges ->
                     scope.launch {
                         guardedWrite("Highlight") {
+                            val highlights = app.userData.highlights
                             ranges.forEach { r ->
                                 if (color == Color.Transparent) {
-                                    app.userData.removeOverlappingHighlights(r.bookId, r.lineId, r.start, r.end)
+                                    highlights.removeOverlapping(r.bookId, r.lineId, r.start, r.end)
                                 } else {
-                                    app.userData.addHighlight(r.bookId, r.lineId, r.start, r.end, color.toArgbLong())
+                                    highlights.addHighlight(r.bookId, r.lineId, r.start, r.end, color, System.currentTimeMillis())
                                 }
                             }
                         }
@@ -764,9 +766,6 @@ private fun selectionQuery(text: String): String? {
 
 private const val MAX_SELECTION_QUERY_CHARS = 300
 
-/** As desktop HighlightStore stores it: `color.toArgb().toLong()` (rounded channels, sign-extended). */
-private fun Color.toArgbLong(): Long = toArgb().toLong()
-
 /** The main text's menu actions (desktop BookTextMenus items). */
 private fun mainAction(
     action: SelectionAction,
@@ -920,8 +919,8 @@ private fun paneSpec(
                 guardedWrite("Highlight") {
                     ranges.forEach { (lineId, r) ->
                         val bookId = bookOf[lineId] ?: return@forEach
-                        if (color == Color.Transparent) app.userData.removeOverlappingHighlights(bookId, lineId, r.first, r.last + 1)
-                        else app.userData.addHighlight(bookId, lineId, r.first, r.last + 1, color.toArgbLong())
+                        if (color == Color.Transparent) app.userData.highlights.removeOverlapping(bookId, lineId, r.first, r.last + 1)
+                        else app.userData.highlights.addHighlight(bookId, lineId, r.first, r.last + 1, color, System.currentTimeMillis())
                     }
                 }
             }

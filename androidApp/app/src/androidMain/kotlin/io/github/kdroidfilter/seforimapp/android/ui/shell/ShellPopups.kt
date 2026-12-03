@@ -305,9 +305,9 @@ fun ColumnScope.NotesMenuContent(appVm: AppViewModel, tablet: Boolean, onShowAll
         byBook.forEach { (bookId, notes) ->
             val title = userNotes?.bookTitles?.get(bookId).orEmpty()
             item(key = "book-$bookId") { PopupSectionHeader(title) }
-            items(notes, key = { "note-${it.bookId}-${it.id}" }) { note ->
-                PopupRow(note.note, NotebookPen, onClick = {
-                    appVm.openInNewTab(Destination.Book(note.bookId, note.lineId, title, openNotes = true), title)
+            items(notes, key = { "note-" + it.note.id }) { bookNote ->
+                PopupRow(bookNote.note.note, NotebookPen, onClick = {
+                    appVm.openInNewTab(Destination.Book(bookNote.bookId, bookNote.note.lineId, title, openNotes = true), title)
                     onDismiss()
                 })
             }

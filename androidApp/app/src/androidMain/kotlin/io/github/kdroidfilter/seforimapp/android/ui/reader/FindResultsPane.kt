@@ -35,6 +35,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.search.SnippetText
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesNormalized
 import io.github.kdroidfilter.seforimapp.core.presentation.text.normalizeQueryForHebrew
+import io.github.kdroidfilter.seforimapp.core.presentation.text.withBackground
 import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.TocTextMatch
 import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.matchTocText
 import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.tocQueryTokens

@@ -167,8 +167,9 @@ private fun ResetCard(resetDone: Boolean, enabled: Boolean, onReset: () -> Unit)
 /** Desktop exportToFile: the backup archive, written to the picked document. */
 private suspend fun exportUserData(context: Context, app: ZayitApplication, uri: Uri): Boolean = withContext(Dispatchers.IO) {
     runCatching {
-        // The user database is created on first use; a backup made before any note still carries the preferences.
-        if (!context.getDatabasePath(UserDataBackup.USER_DB).isFile) app.userData.notesForBook(-1L)
+        // The user database is created on first use, which a query is; a backup made before any note still carries the
+        // preferences.
+        if (!context.getDatabasePath(UserDataBackup.USER_DB).isFile) app.userData.notes.recent(limit = 0)
         val archive = UserDataBackup.capture(context)
         // "wt" truncates a file being overwritten; some providers (cloud drives) accept only "w".
         val out = runCatching { context.contentResolver.openOutputStream(uri, "wt") }.getOrNull()

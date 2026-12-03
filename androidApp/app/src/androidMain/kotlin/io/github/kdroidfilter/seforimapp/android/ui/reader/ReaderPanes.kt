@@ -13,7 +13,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.interaction.DragInteraction
+import io.github.kdroidfilter.seforimapp.core.annotations.UserHighlight
 import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
+import io.github.kdroidfilter.seforimapp.core.presentation.text.applyUserHighlights
+import io.github.kdroidfilter.seforimapp.core.presentation.text.highlightAnnotatedWithCurrent
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.KeepCommentator
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaultState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaults
@@ -110,7 +113,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.UserHighlight
 import io.github.kdroidfilter.seforimapp.android.ui.components.EmptyHint
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZCheckRow
@@ -378,8 +380,8 @@ fun CommentatorHeader(
 private fun rememberLinkHighlights(items: List<CommentaryWithText>): Map<Long, Map<Long, List<UserHighlight>>> {
     val app = LocalContext.current.applicationContext as ZayitApplication
     val books = remember(items.size) { items.map { it.link.targetBookId }.toSet() }
-    LaunchedEffect(books) { books.forEach { app.userData.loadHighlights(it) } }
-    val byBook by app.userData.highlightsByBook.collectAsState()
+    LaunchedEffect(books) { books.forEach { app.userData.highlights.loadBook(it) } }
+    val byBook by app.userData.highlights.highlightsByBook.collectAsState()
     return remember(byBook) { byBook.mapValues { (_, list) -> list.groupBy { it.lineId } } }
 }
 

@@ -108,6 +108,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.WindowBackScope
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.core.annotations.HighlightColors
 import io.github.kdroidfilter.seforimapp.core.hasPunctuation
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
 import kotlinx.coroutines.CoroutineScope
@@ -715,7 +716,7 @@ private fun BoxScope.SelectionBar(
             .padding(horizontal = 2.dp),
     ) {
         if (palette) {
-            (HighlightPalette + Color.Transparent).forEach { color ->
+            HighlightColors.allWithClear.forEach { color ->
                 Box(
                     Modifier.size(swatch, 44.dp).clickable(role = Role.Button) { act { spec.onHighlight(color, it) } },
                     contentAlignment = androidx.compose.ui.Alignment.Center,
@@ -817,7 +818,7 @@ private fun SelectionSheet(text: String, spec: SelectionMenuSpec, onDismiss: () 
                     val stacked = maxWidth < 320.dp
                     val dot = if (stacked) ((maxWidth - 8.dp * 5) / 6).coerceIn(24.dp, 34.dp) else 34.dp
                     val swatches: @Composable () -> Unit = {
-                        (HighlightPalette + Color.Transparent).forEach { col ->
+                        HighlightColors.allWithClear.forEach { col ->
                             val clear = col == Color.Transparent
                             Box(
                                 Modifier.size(dot).clip(CircleShape).background(if (clear) c.selectedRow else col).clickable(role = Role.Button) {

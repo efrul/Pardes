@@ -5,40 +5,18 @@ import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
+import io.github.kdroidfilter.seforimapp.core.annotations.HighlightStore
+import io.github.kdroidfilter.seforimapp.core.annotations.NoteStore
 import io.github.kdroidfilter.seforimapp.core.settings.CategoryDisplaySettingsStore
 import io.github.kdroidfilter.seforimapp.core.shnayimmikra.ShnayimMikraStore
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlanStore
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaults
 import io.github.kdroidfilter.seforimapp.features.search.domain.LibraryCategories
 import io.github.kdroidfilter.seforimapp.db.UserSettingsDb
-import io.github.kdroidfilter.seforimapp.db.User_notes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.File
-
-/**
- * A note anchored to [startOffset, endOffset) of a line's plain text WITH diacritics (desktop NoteStore.UserNote), so
- * it stays valid whatever diacritics are shown. [quote] is the anchored passage.
- */
-data class UserNote(
-    val id: Long,
-    val bookId: Long,
-    val lineId: Long,
-    val note: String,
-    val quote: String,
-    val updatedAt: Long,
-    val startOffset: Int = 0,
-    val endOffset: Int = 0,
-    val createdAt: Long = 0L,
-)
-
-/** A highlight of [start, end) of a line's plain text WITH diacritics, in [colorArgb] (desktop HighlightStore.UserHighlight). */
-data class UserHighlight(val id: Long, val bookId: Long, val lineId: Long, val start: Int, val end: Int, val colorArgb: Long)
 
 /**
  * A write to the user database launched from the UI. One the database refuses (a full disk: SQLiteFullException) loses
@@ -56,13 +34,9 @@ suspend fun guardedWrite(what: String, block: suspend () -> Unit): Boolean = try
 
 /**
  * The user database, `user_settings.db`, with desktop's schema (SeforimApp/src/commonMain/sqldelight, compiled as it is:
- * syncDesktopUserSchema): notes and highlights here, the visit history in [history] and the favorites in
- * [favorites] (desktop AppCoreBindings: one shared connection for every user store). Constructing it opens the
- * database: do it off the main thread (MainActivity does).
- *
- * Notes and highlights follow desktop core/annotations NoteStore and HighlightStore: per-book caches ([notesByBook],
- * [highlightsByBook]) read by the reader on its render path, refreshed after each write. The diacritics mode of each
- * root category is desktop core/settings/CategoryDisplaySettingsStore's (stored 0 none, 1 all, 2 nikud only).
+ * syncDesktopUserSchema), and its stores on one shared connection (desktop AppCoreBindings): the highlights and notes
+ * (Zayit's HighlightStore and NoteStore, as they are), the visit history in [history] and the favorites in
+ * [favorites]. Constructing it opens the database: do it off the main thread (MainActivity does).
  */
 class UserDataStore(context: Context) {
     init {
@@ -104,114 +78,20 @@ class UserDataStore(context: Context) {
     val commentatorDefaults =
         CommentatorDefaults(db, LibraryCategories { (context.applicationContext as ZayitApplication).search.categories() })
 
-    /** The latest notes, newest first (the Home notes widget; desktop NoteStore.recent). */
-    suspend fun recentNotes(limit: Int): List<UserNote> = withContext(Dispatchers.IO) {
-        db.userNotesQueries.selectRecent(limit.toLong()).executeAsList().map { it.toNote() }
-    }
+    /** The user's highlights, read once per book into the reader's cache (Zayit's HighlightStore, as it is). */
+    val highlights = HighlightStore(db)
 
-    /** Every note of every book, the most recently written first (desktop NoteStore.all: a negative LIMIT is none). */
-    suspend fun allNotes(): List<UserNote> = recentNotes(-1)
+    /** The user's notes, read once per book into the reader's cache (Zayit's NoteStore, as it is). */
+    val notes = NoteStore(db)
 
-    private val _revision = MutableStateFlow(0)
-
-    /** Bumped on every change to notes or highlights so screens can reload. */
-    val revision: StateFlow<Int> = _revision.asStateFlow()
-
-    private val _notesByBook = MutableStateFlow<Map<Long, List<UserNote>>>(emptyMap())
-
-    /** Notes of the books loaded with [loadNotes], by book. */
-    val notesByBook: StateFlow<Map<Long, List<UserNote>>> = _notesByBook.asStateFlow()
-
-    private val _highlightsByBook = MutableStateFlow<Map<Long, List<UserHighlight>>>(emptyMap())
-
-    /** Highlights of the books loaded with [loadHighlights], by book. */
-    val highlightsByBook: StateFlow<Map<Long, List<UserHighlight>>> = _highlightsByBook.asStateFlow()
-
-    suspend fun notesForBook(bookId: Long): List<UserNote> = withContext(Dispatchers.IO) {
-        db.userNotesQueries.selectAllForBook(bookId).executeAsList().map { it.toNote() }
-    }
-
-    /** Reads [bookId]'s notes into [notesByBook] (again: an import may have changed them meanwhile). */
-    suspend fun loadNotes(bookId: Long) = withContext(Dispatchers.IO) { refreshNotes(bookId) }
-
-    /**
-     * Adds a note anchored to [startOffset, endOffset) and returns its id, or null for an empty range or a blank body
-     * (desktop NoteStore.addNote).
-     */
-    suspend fun addNote(bookId: Long, lineId: Long, startOffset: Int, endOffset: Int, note: String, quote: String): Long? =
-        withContext(Dispatchers.IO) {
-            if (startOffset >= endOffset || note.isBlank()) return@withContext null
-            val now = System.currentTimeMillis()
-            val id = db.userNotesQueries.transactionWithResult {
-                db.userNotesQueries.insert(bookId, lineId, startOffset.toLong(), endOffset.toLong(), note, quote, now, now)
-                db.userNotesQueries.lastInsertRowId().executeAsOne()
-            }
-            refreshNotes(bookId)
-            id
-        }
-
-    /** Updates a note's text; a blank text deletes it instead (desktop NoteStore.updateNote). */
-    suspend fun updateNote(bookId: Long, noteId: Long, note: String) = withContext(Dispatchers.IO) {
-        if (note.isBlank()) db.userNotesQueries.deleteById(noteId) else db.userNotesQueries.updateNote(note, System.currentTimeMillis(), noteId)
-        refreshNotes(bookId)
-    }
-
-    suspend fun removeNote(bookId: Long, noteId: Long) = withContext(Dispatchers.IO) {
-        db.userNotesQueries.deleteById(noteId)
-        refreshNotes(bookId)
-    }
-
-    suspend fun highlightsForBook(bookId: Long): List<UserHighlight> = withContext(Dispatchers.IO) {
-        db.userHighlightsQueries.selectAllForBook(bookId).executeAsList().map {
-            UserHighlight(it.id, it.bookId, it.lineId, it.startOffset.toInt(), it.endOffset.toInt(), it.colorArgb)
-        }
-    }
-
-    /** Reads [bookId]'s highlights into [highlightsByBook]. */
-    suspend fun loadHighlights(bookId: Long) = withContext(Dispatchers.IO) { refreshHighlights(bookId) }
-
-    /** Adds a highlight, replacing those overlapping it on the line (desktop HighlightStore.addHighlight). */
-    suspend fun addHighlight(bookId: Long, lineId: Long, startOffset: Int, endOffset: Int, colorArgb: Long) = withContext(Dispatchers.IO) {
-        if (startOffset >= endOffset) return@withContext
-        db.userHighlightsQueries.transaction {
-            db.userHighlightsQueries.deleteOverlapping(bookId, lineId, endOffset.toLong(), startOffset.toLong())
-            db.userHighlightsQueries.insert(bookId, lineId, startOffset.toLong(), endOffset.toLong(), colorArgb, System.currentTimeMillis())
-        }
-        refreshHighlights(bookId)
-    }
-
-    /** Removes the highlights overlapping [startOffset, endOffset) of the line: the palette's "clear". */
-    suspend fun removeOverlappingHighlights(bookId: Long, lineId: Long, startOffset: Int, endOffset: Int) = withContext(Dispatchers.IO) {
-        db.userHighlightsQueries.deleteOverlapping(bookId, lineId, endOffset.toLong(), startOffset.toLong())
-        refreshHighlights(bookId)
-    }
-
+    /** Deletes every note and highlight, for the app's reset: the app then starts again, and the stores' caches with it. */
     suspend fun clearAll() = withContext(Dispatchers.IO) {
         // The generated queries delete per book, so clear the tables through the driver.
         db.userNotesQueries.transaction {
             driver.execute(null, "DELETE FROM user_notes", 0)
             driver.execute(null, "DELETE FROM user_highlights", 0)
         }
-        _notesByBook.value = emptyMap()
-        _highlightsByBook.value = emptyMap()
-        _revision.value++
     }
-
-    private fun refreshNotes(bookId: Long) {
-        val list = db.userNotesQueries.selectAllForBook(bookId).executeAsList().map { it.toNote() }
-        _notesByBook.update { it + (bookId to list) }
-        _revision.value++
-    }
-
-    private fun refreshHighlights(bookId: Long) {
-        val list = db.userHighlightsQueries.selectAllForBook(bookId).executeAsList().map {
-            UserHighlight(it.id, it.bookId, it.lineId, it.startOffset.toInt(), it.endOffset.toInt(), it.colorArgb)
-        }
-        _highlightsByBook.update { it + (bookId to list) }
-        _revision.value++
-    }
-
-    private fun User_notes.toNote() = UserNote(id, bookId, lineId, note, quote, updatedAt, startOffset.toInt(), endOffset.toInt(), createdAt)
 
     companion object {
         private const val TAG = "UserDataStore"

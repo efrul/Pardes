@@ -65,9 +65,9 @@ Paths below are relative to `app/src/androidMain/kotlin/io/github/kdroidfilter/s
 | `search/` | Android variants of the search module (SeforimLibrary `4f07145`, desktop 0.6.11: `LuceneSearchEngine`, `MagicDictionaryIndex`, `LuceneLookupSearchService`, `AcronymFrequencyCache`), `SearchService` (lazy open, cooperative `countFacets`), the authors' eras and years (`AuthorYears`; what a search names is desktop's `SearchEntityFinder` and `BookDetailsLoader`, through `syncDesktopSearch`), `reference/` (`RepositoryReferenceSource`; the typed references' parser and resolver and the snippets' provider are desktop's, through `syncDesktopSearch`) | SeforimLibrary search, framework/search, features/search/domain |
 | `delta/` | Android variants of SeforimLibrary `delta-updater` (patch download, in-transaction apply, Lucene/catalog update) + `LibraryDeltaService` | delta-updater, features/settings/dbupdate |
 | `update/` | `AppUpdater` (check at start and on request, APK download into the cache, sha256 + package/version/certificate checks, PackageInstaller session, waiting confirmation, "פרדס עודכן"), `AppReleases` (API list / releases.json / changelog.md), `AppPackages`, `AppUpdateService` (dataSync FGS, notifications 4121/4122, `AppUpdateInstallReceiver`, `AppUpdatedReceiver` for MY_PACKAGE_REPLACED); UI in `ui/settings/AppUpdateSection.kt` (banner, dialog) and the title bars' badge | framework/update (`AppUpdateService`), features/update |
-| `data/` | `LibraryStore`, `LibraryInstaller` + `LibraryInstallService`, `AppPrefs` (desktop keys), `UserDataStore` (desktop user_settings.db schema: notes, highlights, diacritics), `HistoryStore`, `FavoritesStore`, `SessionStore`, `ReadingHistory` (facade), `ZmanimEngine` + `Cities` (desktop's), tool data | various |
+| `data/` | `LibraryStore`, `LibraryInstaller` + `LibraryInstallService`, `AppPrefs` (desktop keys), `UserDataStore` (desktop user_settings.db schema and its stores: Zayit's `HighlightStore`, `NoteStore` and `CategoryDisplaySettingsStore`, as they are), `HistoryStore`, `FavoritesStore`, `SessionStore`, `ReadingHistory` (facade), `ZmanimEngine` + `Cities` (desktop's), tool data | various |
 
-Shared sources compiled through `srcDir` (not copied): `../SeforimLibrary` core, dao, search and delta-updater (with excludes for the Android variants), generator-common's `PatchTables.kt`, `../icons`, `../htmlparser` (vendored until 2026-11-09, the same files), and the desktop files of the Sync tasks (`syncDesktopSemantic`, `syncDesktopSearch`, `syncDesktopZmanim`). Vendored: the user-settings schema (`app/src/androidMain/sqldelight-user`, the same in 0.6.1 and 0.6.10). The Temple widget's `temple_count.txt` is copied from desktop's `files/` into the assets at build time (`DesktopTextAssets`).
+Shared sources compiled through `srcDir` (not copied): `../SeforimLibrary` core, dao, search and delta-updater (with excludes for the Android variants), generator-common's `PatchTables.kt`, `../icons`, `../htmlparser` (vendored until 2026-11-09, the same files), and the desktop files of the Sync tasks (`syncDesktopSemantic`, `syncDesktopSearch`, `syncDesktopReader` and the others), the user-settings schema among them (`syncDesktopUserSchema`; vendored in `app/src/androidMain/sqldelight-user` until 2026-12-03). The Temple widget's `temple_count.txt` is copied from desktop's `files/` into the assets at build time (`DesktopTextAssets`).
 
 ## State and navigation
 
@@ -80,7 +80,7 @@ Shared sources compiled through `srcDir` (not copied): `../SeforimLibrary` core,
 - **Persisted state:**
   - Preferences live in `AppPrefs` (`zayit_settings`).
   - History and bookmarks live in `ReadingHistory` (`zayit_history`, JSON).
-  - Notes and highlights live in `UserDataStore` (SQLite, desktop schema), so they can be exchanged with desktop.
+  - Notes and highlights live in `UserDataStore`'s `notes` and `highlights`, Zayit's `NoteStore` and `HighlightStore` as they are (SQLite, desktop schema), so they can be exchanged with desktop.
 - **Deep links:**
   - `zayit://book/{bookId}/line/{lineId}` is desktop's "copy link" format.
   - `zayit://search?q=`.

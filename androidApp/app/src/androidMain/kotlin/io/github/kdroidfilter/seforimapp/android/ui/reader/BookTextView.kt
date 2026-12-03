@@ -32,11 +32,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.UserHighlight
-import io.github.kdroidfilter.seforimapp.android.data.UserNote
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox
 import io.github.kdroidfilter.seforimapp.android.ui.components.pinchTextZoom
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.annotations.UserHighlight
+import io.github.kdroidfilter.seforimapp.core.annotations.UserNote
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.shouldExtendToNext
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.shouldPlaceAltHeadingsInsideBar
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.shouldUseThickBar
@@ -82,17 +82,18 @@ fun BookText(
     val c = Zayit.colors
     val bookId = state.book.id
     LaunchedEffect(bookId) {
-        app.userData.loadHighlights(bookId)
-        app.userData.loadNotes(bookId)
+        app.userData.highlights.loadBook(bookId)
+        app.userData.notes.loadBook(bookId)
     }
-    val highlightsByBook by app.userData.highlightsByBook.collectAsState()
-    val notesByBook by app.userData.notesByBook.collectAsState()
+    val highlightsByBook by app.userData.highlights.highlightsByBook.collectAsState()
+    val notesByBook by app.userData.notes.notesByBook.collectAsState()
     val highlightsByLine = remember(highlightsByBook, bookId) { highlightsByBook[bookId].orEmpty().groupBy { it.lineId } }
     val notesByLine = remember(notesByBook, bookId, state.noteDraft) {
         val saved = notesByBook[bookId].orEmpty().groupBy { it.lineId }
         // The draft's range is underlined at once, before it is saved (desktop)
         val d = state.noteDraft ?: return@remember saved
-        saved + (d.lineId to (saved[d.lineId].orEmpty() + UserNote(DRAFT_NOTE_ID, bookId, d.lineId, "", "", 0L, d.startOffset, d.endOffset)))
+        val transient = UserNote(id = DRAFT_NOTE_ID, lineId = d.lineId, startOffset = d.startOffset, endOffset = d.endOffset, note = "")
+        saved + (d.lineId to (saved[d.lineId].orEmpty() + transient))
     }
     val targum by produceState(emptyMap<String, String>(), bookId, state.shnayimMikra) {
         value = if (state.shnayimMikra) loadShnayimMikraTargum(app, bookId) else emptyMap()

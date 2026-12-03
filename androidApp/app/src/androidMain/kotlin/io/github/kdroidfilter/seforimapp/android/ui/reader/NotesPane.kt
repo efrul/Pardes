@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.UserNote
 import io.github.kdroidfilter.seforimapp.android.data.guardedWrite
 import io.github.kdroidfilter.seforimapp.android.ui.components.InfoBanner
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
@@ -91,8 +90,8 @@ fun NotesPane(vm: ReaderViewModel, state: ReaderUiState, modifier: Modifier = Mo
     fun write(block: suspend () -> Unit) {
         app.appScope.launch { writes.withLock { guardedWrite("Note write") { block() } } }
     }
-    LaunchedEffect(bookId) { app.userData.loadNotes(bookId) }
-    val notesByBook by app.userData.notesByBook.collectAsState()
+    LaunchedEffect(bookId) { app.userData.notes.loadBook(bookId) }
+    val notesByBook by app.userData.notes.notesByBook.collectAsState()
     val selected = state.selectedLineIds
     val allNotes = remember(notesByBook, bookId, selected) { notesByBook[bookId].orEmpty().filter { it.lineId in selected }.sortedBy { it.id } }
     val primary = state.primaryLineId?.let { vm.lineById(it) }
@@ -125,8 +124,10 @@ fun NotesPane(vm: ReaderViewModel, state: ReaderUiState, modifier: Modifier = Mo
                                 initialText = note.note,
                                 timestamp = note.updatedAt,
                                 clearOnDelete = false,
-                                onPersist = { text -> write { app.userData.updateNote(bookId, note.id, text) } },
-                                onDelete = { write { app.userData.removeNote(bookId, note.id) } },
+                                onPersist = { text ->
+                                    write { app.userData.notes.updateNote(bookId, note.id, text, System.currentTimeMillis()) }
+                                },
+                                onDelete = { write { app.userData.notes.removeNote(bookId, note.id) } },
                                 flushOnDispose = true,
                             )
                         }
@@ -144,20 +145,29 @@ fun NotesPane(vm: ReaderViewModel, state: ReaderUiState, modifier: Modifier = Mo
                                     onPersist = { text ->
                                         write {
                                             val id = draftCreatedId
+                                            val now = System.currentTimeMillis()
                                             when {
                                                 text.isBlank() && id != null -> {
-                                                    app.userData.removeNote(bookId, id)
+                                                    app.userData.notes.removeNote(bookId, id)
                                                     draftCreatedId = null
                                                 }
                                                 text.isNotBlank() && id == null ->
-                                                    draftCreatedId = app.userData.addNote(bookId, effective.lineId, effective.startOffset, effective.endOffset, text, effective.quote)
-                                                text.isNotBlank() && id != null -> app.userData.updateNote(bookId, id, text)
+                                                    draftCreatedId = app.userData.notes.addNote(
+                                                        bookId,
+                                                        effective.lineId,
+                                                        effective.startOffset,
+                                                        effective.endOffset,
+                                                        text,
+                                                        now,
+                                                        effective.quote,
+                                                    )
+                                                text.isNotBlank() && id != null -> app.userData.notes.updateNote(bookId, id, text, now)
                                             }
                                         }
                                     },
                                     onDelete = {
                                         write {
-                                            draftCreatedId?.let { app.userData.removeNote(bookId, it) }
+                                            draftCreatedId?.let { app.userData.notes.removeNote(bookId, it) }
                                             draftCreatedId = null
                                         }
                                         if (draft != null) vm.consumeNoteDraft()
@@ -268,6 +278,3 @@ private fun NoteEditor(
         }
     }
 }
-
-/** For the all-notes screen: the note's line, as [UserNote] carries it. */
-internal fun UserNote.openTarget(): Pair<Long, Long> = bookId to lineId

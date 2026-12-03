@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kdroidfilter.seforimapp.android.data.FavoriteEntry
 import io.github.kdroidfilter.seforimapp.android.data.FavoriteFolder
-import io.github.kdroidfilter.seforimapp.android.data.UserNote
 import io.github.kdroidfilter.seforimapp.android.data.VisitEntry
 import io.github.kdroidfilter.seforimapp.android.data.VisitKind
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
@@ -51,6 +50,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.destination
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.annotations.BookNote
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
 import kotlinx.coroutines.Dispatchers
@@ -199,13 +199,14 @@ internal object NotesWidget : HomeWidget {
         modifier: Modifier,
     ) {
         val c = Zayit.colors
-        val written by state.app.userData.revision.collectAsState()
+        // Its per-book cache changes on every write: the cue to read the latest again
+        val written by state.app.userData.notes.notesByBook.collectAsState()
         // null until read, as the history's
-        val read by produceState<List<Pair<UserNote, String>>?>(null, written) {
+        val read by produceState<List<Pair<BookNote, String>>?>(null, written) {
             // One hop off the UI thread for the notes and all their books, not one per book
             value =
                 withContext(Dispatchers.IO) {
-                    val recent = runCatching { state.app.userData.recentNotes(LIST_LIMIT) }.getOrDefault(emptyList())
+                    val recent = runCatching { state.app.userData.notes.recent(LIST_LIMIT) }.getOrDefault(emptyList())
                     // The book's name is a nicety: a note still shows, and opens, without the books DB
                     val titles =
                         recent.map { it.bookId }.distinct().associateWith { id ->
@@ -221,8 +222,9 @@ internal object NotesWidget : HomeWidget {
         if (showAll && isTabInFront()) NotesPage(onOpen = open, onDismiss = { showAll = false })
         val notes = read ?: return WidgetCardLoading(modifier)
         ListCard(title = "ההערות שלי", onShowAll = { showAll = true }, showAllLabel = "הצג את כל ההערות", empty = "אין הערות".takeIf { notes.isEmpty() }, modifier = modifier) {
-            notes.forEach { (note, bookTitle) ->
-                HoverBox(onClick = { open(note.bookId, note.lineId, bookTitle) }, modifier = Modifier.fillMaxWidth()) {
+            notes.forEach { (bookNote, bookTitle) ->
+                val note = bookNote.note
+                HoverBox(onClick = { open(bookNote.bookId, note.lineId, bookTitle) }, modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(NotebookPen, null, tint = c.accent, modifier = Modifier.padding(top = 1.dp).size(16.dp))
                         Column(Modifier.weight(1f)) {
