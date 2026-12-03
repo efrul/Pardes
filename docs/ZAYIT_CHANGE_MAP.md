@@ -10111,10 +10111,10 @@ reads `installedSiddur`, as it does for its own.
     each of the engine's four customs. The user asked on 2026-11-11 for an ordinary weekday as the default: the
     engine's copy has a fifth custom for it (`siddur-open/README.md`), which this screen lists first, falls back to,
     and under which it names no day.
-  - The keyboard scrolling is Zayit's `21659516` ("fix(siddur): scroll with the arrow keys and PageUp/PageDown",
+  - The keyboard scrolling is Zayit's `a9bd2955` ("fix(siddur): scroll with the arrow keys and PageUp/PageDown",
     2026-11-01, 44 lines), which the author's file holds. It is after 0.6.12, the one piece of Zayit's later code in
     Pardes: first left out, as Pardes stays on 0.6.12, then taken at the user's word on 2026-11-11. The commit is
-    still AGPL v3 with the §7b term: it is an ancestor of the licence change (`1b9f1f21`), nine hours before it.
+    still AGPL v3 with the §7b term: it is an ancestor of the licence change (`7c8fcef0`), nine hours before it.
   - The file was then formatted by ktlint, which his fork does not run on it.
   - It is a second copy of a 1,449-line screen of Zayit's: a change Zayit makes to its own must be made here by hand.
 
@@ -12084,14 +12084,20 @@ are a script's, not detekt's.
 
 ## 5. Zayit after the base
 
-Zayit has one release that Pardes has not merged: **v0.6.13** (`e999a27c`, 2026-11-03). It has 26 commits and 38
-files (+1,127 −238). On 2026-11-09 Zayit's `master` was one pull request past it (`677d8cb0`, 2026-11-06), which
-bumps filament-kmp to 0.7.12 in `gradle/libs.versions.toml`.
+Zayit has two releases that Pardes has not merged. On 2026-12-02 its `master` was two commits past the second
+(`3f1901c2`, 2026-11-23), with nothing since:
+- **v0.6.13** (`d2379f1e`, 2026-11-03): 26 commits and 38 files (+1,127 −238);
+- **v0.6.14** (`37325144`, 2026-11-22): 7 commits and 14 files (+148 −33) after 0.6.13;
+- **`master`:** KosherKotlin 4.0.1 (`3f1901c2`) and the website (`73d16ed3`), 3 files.
 
-- **The licence changes.** On 2026-11-01 (`1b9f1f21`, "chore(license): move to the Zayit Public License, drop the
+The commits are named as Zayit's history has them since its author rewrote it (the header's Base). The shas this
+section gave before 2026-12-02 (v0.6.13 at `e999a27c`, the licence at `1b9f1f21`, …) are gone from it.
+
+- **The licence changes.** On 2026-11-01 (`7c8fcef0`, "chore(license): move to the Zayit Public License, drop the
   CLA") Zayit left the AGPL v3 with the §7b term for the **Zayit Public License 1.0** (`LICENSE`, SPDX
   `LicenseRef-Zayit-PL-1.0`). Its submodules SeforimLibrary and SeforimAcronymizer moved to commits under it
-  (`58cffe4a`). Its own text says it is not the AGPL and not an OSI licence. Its terms:
+  (`46cc10c4`); on 2026-12-02 SeforimLibrary's `master` was still that commit (`18735a0`). Its own text says it is
+  not the AGPL and not an OSI licence. Its terms:
   - **Base:** the AGPL v3's text, unmodified, with no "or any later version".
   - **Section 3, grant back:** whoever conveys a modified version, offers it over a network, or submits a change
     gives the licensor (Elie Gambache) a perpetual, irrevocable licence on those modifications, "under any terms,
@@ -12103,35 +12109,53 @@ bumps filament-kmp to 0.7.12 in `gradle/libs.versions.toml`.
     saying where the software comes from. A modified version must not be presented as an official build.
 - **For Pardes:**
   - Everything Pardes has is Zayit 0.6.12 or earlier, released under the AGPL v3 with §7b, and stays under it. The
-    one exception is the siddur's keyboard scrolling (`21659516`), which is later than 0.6.12 but was committed
-    under the same licence, before `1b9f1f21`.
+    one exception is the siddur's keyboard scrolling (`a9bd2955`), which is later than 0.6.12 but was committed
+    under the same licence, before `7c8fcef0`.
   - Merging 0.6.13 or a later release brings code under the new licence, and with it Section 3's grant back on
-    Pardes's own modifications of that code.
+    Pardes's own modifications of that code. v0.6.14 is under it, as is all of `master` after 0.6.13.
   - That is the user's decision, not part of a routine merge (the `zayit-fidelity` skill › Merging a Zayit release).
   - **Decided on 2026-11-09:** Pardes stays on 0.6.12 for now. Each later release is asked about again, its licence
     first.
 - **The rest of 0.6.13:**
-  - the Microsoft Store install updates from the Store (`be6eae68`; `framework/update/StoreUpdates.kt`,
+  - the Microsoft Store install updates from the Store (`c2ad9d22`; `framework/update/StoreUpdates.kt`,
     `AppUpdateService.kt`);
-  - Ctrl+Tab follows the tab strip's right-to-left order (`f1f41116`; `MainAppWindow.kt`, `CycledTabIndexTest.kt`);
-  - a heart in the Windows title bar opens a dialog that supports the author's work (`b121a5b3`;
+  - Ctrl+Tab follows the tab strip's right-to-left order (`8885b833`; `MainAppWindow.kt`, `CycledTabIndexTest.kt`);
+  - a heart in the Windows title bar opens a dialog that supports the author's work (`8c5be408`;
     `features/support/SupportDialog.kt`, `TitleBarActionsButtonsView.kt`, three `support_app_*.png`);
-  - the private siddur scrolls with the keyboard (`21659516`, 2026-11-01, before the licence change and under the
+  - the private siddur scrolls with the keyboard (`a9bd2955`, 2026-11-01, before the licence change and under the
     AGPL v3): Pardes's open siddur's screen has these 44 lines since 2026-11-11, at the user's word;
-  - Nucleus 3.0.0-dev-202611011507 (`df678943`; `gradle/libs.versions.toml`);
+  - Nucleus 3.0.0-dev-202611011507 (`35c396de`; `gradle/libs.versions.toml`);
   - the website, release CI and the Microsoft Store package.
-- **After 0.6.13, the zmanim (2026-11-22 and 23):** Zayit's master moved to KosherKotlin 4.0.0 and the default zmanim
-  (`3732514`, "refactor(zmanim): move to KosherKotlin 4.0.0 and restore the default zmanim") and to 4.0.1 (`3f1901c`),
-  at the request of the luach whose opinion and candle table 0.6.12 used, and asked Pardes to do the same
-  (efrul/pardes#50). Those commits are under the Zayit Public License and were not merged. On 2026-11-24, after the
-  luach's owners wrote to Pardes directly, Pardes made the same change itself: the same names and choices (the common
-  customs Zayit had before the luach: 18 minutes, 40 in Jerusalem; 8.5°, 40 minutes in Jerusalem) and comments close
-  to Zayit's, in a few lines of library calls, so that Pardes's zmanim stay Zayit's. The files are in section 1
+- **0.6.14:**
+  - **the book's title on open:** the reader waits for the list to lay out the loaded pages before it brings the
+    selected line into view (`6cb08371`, 2026-11-14, "fix(bookcontent): wait for the list layout before bringing the
+    selected line into view", +7 lines in `BookContentView.kt`). Judged on the layout a frame old, the first line of
+    the table of contents looked off screen, so the list jumped to it and hid the book's title above it. Pardes does
+    not have it: its effect reads the old layout as 0.6.12's does. The fix is under the Zayit Public License; taking
+    it, or writing Pardes's own, is the user's decision;
+  - the zmanim, below (`37325144`);
+  - filament-kmp 0.7.12, for the 3D widgets (`83831b0d`; `gradle/libs.versions.toml`);
+  - the website: the Mac App Store in the privacy policies of the author's other apps, and their support pages
+    (`0e073b01`, `5ebdac69`, and on `master` `73d16ed3`).
+- **The zmanim (2026-11-22 and 23):** 0.6.14 moved to KosherKotlin 4.0.0 and the default zmanim (`3732514`,
+  "refactor(zmanim): move to KosherKotlin 4.0.0 and restore the default zmanim"), and `master` to 4.0.1 (`3f1901c`),
+  at the request of the luach whose opinion and candle table 0.6.12 used, and Zayit's author asked Pardes to do the
+  same (efrul/pardes#50). Those commits are under the Zayit Public License and were not merged. On 2026-11-24, after
+  the luach's owners wrote to Pardes directly, Pardes made the same change itself: the same names and choices (the
+  common customs Zayit had before the luach: 18 minutes, 40 in Jerusalem; 8.5°, 40 minutes in Jerusalem) and comments
+  close to Zayit's, in a few lines of library calls, so that Pardes's zmanim stay Zayit's. The files are in section 1
   (`EarthWidgetZmanimView.kt`, `ZmanimWidget.kt`, …).
 
-- **Where a merge would meet Pardes's changes:** ten files Pardes also changes:
-  - `CLAUDE.md`, `SeforimApp/build.gradle.kts`, `strings.xml`, `MainAppWindow.kt`, `AppUpdateService.kt` and
-    `gradle/libs.versions.toml`;
+- **Where a merge would meet Pardes's changes:** twenty files Pardes also changes, up to `master`:
+  - `CLAUDE.md`, `SeforimApp/build.gradle.kts`, `strings.xml`, `MainAppWindow.kt`, `TitleBarActionsButtonsView.kt`,
+    `AppUpdateService.kt` and `gradle/libs.versions.toml`;
+  - the private siddur's `addons/siddur/enabled/.../SiddurScreen.kt` (0.6.13's keyboard scrolling, 0.6.14's
+    opinion, which Pardes's line already matches);
+  - `BookContentView.kt`, where 0.6.14's fix sits in the effect that Pardes changed to bring a line into view by the
+    least scroll;
+  - the Default zmanim's seven files (`EarthWidgetZmanimView.kt`, `ZmanimTimesTest.kt`, `ZmanimWidget.kt`,
+    `HomeWidgetsState.kt`, `LuachData.kt`, `LuachDataTest.kt`, `CitiesTest.kt`): there Pardes made 0.6.14's change
+    itself, so a conflict is the same change written twice;
   - `README.MD` and `README_HE.md`, which Pardes renamed;
   - `cla.yaml` and `deploy.yaml`, which Pardes deleted.
 

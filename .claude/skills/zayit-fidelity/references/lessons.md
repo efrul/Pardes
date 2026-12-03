@@ -372,11 +372,16 @@ Pardes stays on 0.6.12; the rest of Zayit is read, never merged (`SKILL.md` › 
 - Read it in a scratch clone outside the repository:
   `git fetch --filter=blob:none --shallow-since=2026-10-10 --no-tags https://github.com/kdroidFilter/Zayit master`,
   then `git log FETCH_HEAD -- <path>`. A fork of Zayit is read the same way, to see whose each change is.
-- **The licence changed at `1b9f1f21`** (2026-11-01, 16:26 +02:00). A commit is still under the AGPL v3 with §7b
-  exactly when it is an ancestor of it: `git merge-base --is-ancestor <commit> 1b9f1f2`.
+- **The licence changed at `7c8fcef0`** (2026-11-01, 16:26 +02:00). A commit is still under the AGPL v3 with §7b
+  exactly when it is an ancestor of it: `git merge-base --is-ancestor <commit> 7c8fcef0`.
 - Being AGPL is not leave to take it: it is later than Pardes's base, so the user is asked first, with the commit,
-  its date and that test. One was taken so, on 2026-11-11: the siddur's keyboard scrolling (`21659516`), recorded in
+  its date and that test. One was taken so, on 2026-11-11: the siddur's keyboard scrolling (`a9bd2955`), recorded in
   the map's section 5.
+- **Zayit's history was rewritten** in November 2026 (the map's header): the shas its later commits had before were
+  gone, and the map's section 5 still named them a week on (2026-12-02). After a rewrite, grep the repository for the
+  shas it names and find each commit again by its subject.
+- A shallow fetch answered `git branch --contains` wrongly (no for commits on `master`): for ancestry, clone the
+  history without blobs, which takes a second (`git clone --bare --filter=blob:none --single-branch -b master`).
 - **A file from a fork of Zayit may hold Zayit's later code.** Before taking it, diff it against Pardes's own copy
   of the same file and find where each difference comes from.
 
