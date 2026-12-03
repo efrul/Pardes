@@ -289,6 +289,18 @@ tools and the code did when it was written.
   file's head with `InputStream.readNBytes` (API 33). Write such calls with what Java 8 has (`listDirectoryEntries`,
   `RandomAccessFile.readFully`), and run `androidApp/tools/check-shared-api.sh` after an Android release build: it
   checks every class Android compiles from outside androidApp/ (CI runs it before every Android release).
+- **A desktop file split for Android** (what Android can run in a file of its own, CLAUDE.md › Pardes, the Android
+  app) moves its declarations word for word, and then (2026-12-03, the find's rows and a PDF book's contents):
+  - a file left with one top-level declaration takes its name: ktlint's `filename` rule and detekt's
+    `MatchingDeclarationName` fail otherwise. `PdfOutline.kt`, its entry gone to `PdfOutlineEntry.kt`, became
+    `PdfOutlines.kt` (`git mv`, and its map entry's heading with it);
+  - a script that drops the imports a move left unused keeps `getValue` and `setValue`: a `by` delegate calls them
+    without naming them. The find's split dropped them from two files, and only the compile said so;
+  - a test that mocks (`mockk`, which Android's tests have not) keeps its mocked cases, and its others go to a test
+    of their own beside it, which Android runs as it is (`FindRowsTest` beside `FindResultsTest`);
+  - desktop's `ktlintCheck` and its detekt source sets judge the split's names: run them before the Android build;
+  - `androidApp/desktop-mirrors.tsv` is in sections, each under its comment: edit its rows in place. A script that
+    sorted the whole file dropped the headings.
 
 ## The change map
 
@@ -332,8 +344,9 @@ tools and the code did when it was written.
   the library alone (`getBookCore`). A PDF book's id needs the fallback on both (`?: pdfBooks.asBook`): without the
   second, a PDF book picked in a tab's search bar named the tab by its id and left it on the home page (2026-11-15).
 - **What a binding lacks, its native library may have.** Nucleus's PDFium binding reads no bookmarks, but the
-  libpdfium it ships and loads exports all of PDFium's C API: `PdfOutline.kt` calls `fpdf_doc.h` through the Foreign
-  Function API (final in JDK 25), in the library the binding loaded (`SymbolLookup.loaderLookup()`). Its pitfalls
+  libpdfium it ships and loads exports all of PDFium's C API: `PdfOutlines.kt` (`PdfOutline.kt` until 2026-12-03)
+  calls `fpdf_doc.h` through the Foreign Function API (final in JDK 25), in the library the binding loaded
+  (`SymbolLookup.loaderLookup()`). Its pitfalls
   (2026-11-14):
   - the binding's loader and its PDFium thread are `internal`: call PDFium once the binding has opened a document,
     which also readies it (`FPDF_InitLibrary`);

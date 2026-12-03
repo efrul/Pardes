@@ -1,6 +1,5 @@
 package io.github.kdroidfilter.seforimapp.features.pdf
 
-import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.lang.foreign.Arena
@@ -9,17 +8,6 @@ import java.lang.foreign.ValueLayout.JAVA_BYTE
 
 // Pardes (request 52 of docs/DESKTOP_STAGE2.md): a PDF book's own contents, the bookmarks PDF readers list, in the
 // reader's contents pane ("אין תמיכה בתוכן עניינים", the user's word on the pages that request 49 listed there).
-
-/**
- * An entry of a PDF book's own contents: its [title], the [page] it leads to (from 0; null when none in the book), and
- * the entries under it.
- */
-@Immutable
-data class PdfOutlineEntry(
-    val title: String,
-    val page: Int?,
-    val children: List<PdfOutlineEntry> = emptyList(),
-)
 
 /**
  * Reads a PDF file's own contents (its outline) with the PDFium that Nucleus's binding ships and loads: the binding

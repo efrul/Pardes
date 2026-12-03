@@ -146,17 +146,18 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 // FavoritesStore, which below Android 11 write through the bundled SQLite: UserDataStore), the contents' search
 // (Zayit's TocSearch, its result in src/androidMain/.../android/desktop/TocFilterResult.kt), the find in a whole book
 // and the lines it found (Zayit's BookFindMatches, and FoundLines, the lines of Pardes desktop's results pane; a
-// library without its full-text index is scanned: NoTextIndex, in .../android/ui/reader/SmartFind.kt), the commentator
-// the commentaries' pages stay on from line to line (KeptCommentator), the selection's bars (SelectionBarLogic), the
-// commentators a book's lines show and the reader's default ones (CommentatorSelection, CommentatorDefaults, with
-// Zayit's CommentatorGroup and LineConnectionsSnapshot), and the links Pardes adds to the texts (quotelinks,
-// TextLinks): from the library's own links, the verses the Talmud quotes (VerseQuotes, VerseLinks) and the marks of the
-// notes (NoteLinks), and from Sefaria's data the sages' names (SageLinks), with the catalog's category ids they read
-// (CatalogPresets, in SeforimApp/src/commonMain), and the library's links no repository query reads (LibraryLinks),
-// through LibraryReader. Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's
-// names: the library's categories (LibraryCategories, the app's own) and a commentator's name beside its book
-// (CommentatorNames, the reader's). Sefaria's SefariaWindows has an Android variant in
-// src/androidMain/.../android/sefaria.
+// library without its full-text index is scanned: NoTextIndex, in .../android/ui/reader/SmartFind.kt), the pane's rows
+// (FindRows: the lines under the entries of the contents, each with its piece, the rows its search keeps, and a PDF
+// book's matches under its bookmarks, PdfOutlineEntry), the commentator the commentaries' pages stay on from line to
+// line (KeptCommentator), the selection's bars (SelectionBarLogic), the commentators a book's lines show and the
+// reader's default ones (CommentatorSelection, CommentatorDefaults, with Zayit's CommentatorGroup and
+// LineConnectionsSnapshot), and the links Pardes adds to the texts (quotelinks, TextLinks): from the library's own
+// links, the verses the Talmud quotes (VerseQuotes, VerseLinks) and the marks of the notes (NoteLinks), and from
+// Sefaria's data the sages' names (SageLinks), with the catalog's category ids they read (CatalogPresets, in
+// SeforimApp/src/commonMain), and the library's links no repository query reads (LibraryLinks), through LibraryReader.
+// Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's names: the library's
+// categories (LibraryCategories, the app's own) and a commentator's name beside its book (CommentatorNames, the
+// reader's). Sefaria's SefariaWindows has an Android variant in src/androidMain/.../android/sefaria.
 val syncDesktopReader by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -174,6 +175,8 @@ val syncDesktopReader by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/TocSearch.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/BookFindMatches.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/find/FoundLines.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/find/FindRows.kt",
+            "io/github/kdroidfilter/seforimapp/features/pdf/PdfOutlineEntry.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentator.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/SelectionBarLogic.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorGroup.kt",
@@ -460,9 +463,10 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/LearningSplitTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/KleiKodeshDictionaryTest.kt",
             // The reader's copy of the words alone, the diacritics and the finds' matching, the ranges a selection's
-            // highlight covers, the history's search scopes, the contents' search, the find in a whole book, its
-            // commentator kept from line to line, its selection's bars and the commentators a book's lines show, with
-            // Zayit's tests of their groups and of a line's connections (syncDesktopReader)
+            // highlight covers, the history's search scopes, the contents' search, the find in a whole book and its
+            // results pane's rows and search, its commentator kept from line to line, its selection's bars and the
+            // commentators a book's lines show, with Zayit's tests of their groups and of a line's connections
+            // (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/core/LettersOnlyTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/DiacriticsModeTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/HebrewSearchTest.kt",
@@ -471,6 +475,8 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/core/history/HistoryStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/TocSearchTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/BookFindMatchesTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/find/FindRowsTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/find/FindResultsSearchTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentatorTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/BookContentViewLogicTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorSelectionTest.kt",

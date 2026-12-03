@@ -1,9 +1,10 @@
 // Android variant of Pardes desktop's SeforimApp/src/jvmMain/.../features/pdf/PdfFind.kt (request 48 of its stage 3),
 // same package and names, word for word but for what Android has: a page's characters read by PDFium through the book's
 // reader (PdfiumReader.chars) where desktop's come from Nucleus's text layout; the matching the reader's port of
-// desktop's (ReaderText.kt, FindResultsPane.kt's pieceAround); the bar the reader's own (FindBar), its counter fed by
-// the matches as a book's lines (asLines), where desktop's is Zayit's FindInPageBar; the results listed by the screen
-// (PdfFindResults) where desktop's go to its find results pane through BookFindHub. Its string is desktop's.
+// desktop's (ReaderText.kt), the pieces desktop's own (pieceAround, of find/FindRows.kt, which the build compiles as
+// it is); the bar the reader's own (FindBar), its counter fed by the matches as a book's lines (asLines), where
+// desktop's is Zayit's FindInPageBar; the results listed by the screen (PdfFindResults) where desktop's go to its find
+// results pane through BookFindHub. Its string is desktop's.
 package io.github.kdroidfilter.seforimapp.features.pdf
 
 import androidx.compose.foundation.clickable
@@ -29,10 +30,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.kdroidfilter.seforimapp.android.ui.reader.pieceAround
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesNormalized
 import io.github.kdroidfilter.seforimapp.core.presentation.text.normalizeQueryForHebrew
+import io.github.kdroidfilter.seforimapp.features.bookcontent.find.pieceAround
 import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.BookFindMatches
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

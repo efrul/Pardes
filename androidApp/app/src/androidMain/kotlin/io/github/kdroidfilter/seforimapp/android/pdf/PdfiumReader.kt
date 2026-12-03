@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 
 // Pardes for Android: PDFium for Pardes desktop's PDF books (requests 28, 45, 48 and 52 of its stages 2 and 3), through
 // PdfiumAndroidKt, where desktop has Nucleus's binding (a page drawn, its text's layout) and calls of its own (the
-// bookmarks: PdfiumCalls, PdfOutline): a PDF opened from its document, its pages' sizes read at once without loading
+// bookmarks: PdfiumCalls, PdfOutlines): a PDF opened from its document, its pages' sizes read at once without loading
 // them, a page drawn into a bitmap at a width, its bookmarks and a page's characters with their boxes.
 
 /** PDFium's calls for the PDF books, on one thread at a time, as desktop's (PdfiumCalls.dispatcher). */

@@ -55,13 +55,6 @@ data class PdfFindListing(
     val noText: Boolean,
 )
 
-/** A match of a PDF book's find: its [page] (from 0), and the [piece] of the page's text around it. */
-@Immutable
-data class PdfFound(
-    val page: Int,
-    val piece: String,
-)
-
 /**
  * Pardes (request 71 of docs/DESKTOP_STAGE3_PLAN.md): Alt+Enter shows or hides the find's results pane from anywhere
  * in the tab [tabId], as from the find field, while its find bar is open; whether [keyEvent] did.
