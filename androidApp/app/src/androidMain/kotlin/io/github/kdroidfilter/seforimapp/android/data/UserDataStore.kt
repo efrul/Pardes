@@ -6,6 +6,8 @@ import android.util.Log
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlanStore
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaults
+import io.github.kdroidfilter.seforimapp.features.search.domain.LibraryCategories
 import io.github.kdroidfilter.seforimapp.db.UserSettingsDb
 import io.github.kdroidfilter.seforimapp.db.User_notes
 import kotlinx.coroutines.CancellationException
@@ -93,8 +95,9 @@ class UserDataStore(context: Context) {
     /** The daily study plans of the Home's "הלימוד שלי" (Pardes desktop's StudyPlanStore, as it is). */
     val studyPlans = StudyPlanStore(db)
 
-    /** The reader's default commentators (Pardes desktop's CommentatorDefaults), read with the library's categories. */
-    val commentatorDefaults = CommentatorDefaults(db) { (context.applicationContext as ZayitApplication).search.categories() }
+    /** The reader's default commentators (Pardes desktop's CommentatorDefaults, as it is), read with the library's categories. */
+    val commentatorDefaults =
+        CommentatorDefaults(db, LibraryCategories { (context.applicationContext as ZayitApplication).search.categories() })
 
     /** The latest notes, newest first (the Home notes widget; desktop NoteStore.recent). */
     suspend fun recentNotes(limit: Int): List<UserNote> = withContext(Dispatchers.IO) {

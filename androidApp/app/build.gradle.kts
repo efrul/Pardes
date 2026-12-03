@@ -138,17 +138,25 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's reader files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): a copy of the words
-// alone (LettersOnly), the commentator the commentaries' pages stay on from line to line (KeptCommentator), and the
-// links Pardes adds to the texts (quotelinks, TextLinks): from the library's own links, the verses the Talmud quotes
-// (VerseQuotes, VerseLinks) and the marks of the notes (NoteLinks), and from Sefaria's data the sages' names (SageLinks),
-// with the catalog's category ids they read (CatalogPresets, in SeforimApp/src/commonMain), and the library's links no
-// repository query reads (LibraryLinks), through LibraryReader. Sefaria's SefariaWindows has an Android variant in
+// alone (LettersOnly), the commentator the commentaries' pages stay on from line to line (KeptCommentator), the
+// commentators a book's lines show and the reader's default ones (CommentatorSelection, CommentatorDefaults, with
+// Zayit's CommentatorGroup and LineConnectionsSnapshot), and the links Pardes adds to the texts (quotelinks,
+// TextLinks): from the library's own links, the verses the Talmud quotes (VerseQuotes, VerseLinks) and the marks of
+// the notes (NoteLinks), and from Sefaria's data the sages' names (SageLinks), with the catalog's category ids they
+// read (CatalogPresets, in SeforimApp/src/commonMain), and the library's links no repository query reads
+// (LibraryLinks), through LibraryReader. Where Android differs, its files in src/androidMain/.../android/desktop
+// declare desktop's names: the library's categories (LibraryCategories, the app's own) and a commentator's name beside
+// its book (CommentatorNames, the reader's). Sefaria's SefariaWindows has an Android variant in
 // src/androidMain/.../android/sefaria.
 val syncDesktopReader by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/core/LettersOnly.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentator.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorGroup.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/state/LineConnectionsSnapshot.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorSelection.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorDefaults.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/QuoteLinksFeature.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseQuotes.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseLinks.kt",
@@ -402,9 +410,13 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             // The daily study plans' store and parts (syncDesktopHome)
             "io/github/kdroidfilter/seforimapp/core/study/StudyPlanStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/study/StudyPartsTest.kt",
-            // The reader's copy of the words alone and its commentator kept from line to line (syncDesktopReader)
+            // The reader's copy of the words alone, its commentator kept from line to line, and the commentators a
+            // book's lines show, with Zayit's tests of their groups and of a line's connections (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/core/LettersOnlyTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentatorTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorSelectionTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorGroupTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/state/LineConnectionsSnapshotTest.kt",
             // The verses the Talmud quotes, the notes' marks and the sages' names as links (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseQuotesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/NoteLinksTest.kt",

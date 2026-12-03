@@ -1,6 +1,9 @@
 package io.github.kdroidfilter.seforimapp.android.ui.reader
 
 import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorSelection
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.LineConnectionsSnapshot
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.listedCommentators
 import android.util.Log
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
@@ -9,7 +12,6 @@ import androidx.lifecycle.viewModelScope
 import io.github.kdroidfilter.seforim.htmlparser.CommentAnchor
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.CommentatorSelection
 import io.github.kdroidfilter.seforimapp.android.data.SqlVariableLimit
 import io.github.kdroidfilter.seforimapp.features.search.domain.BookDetailsLoader
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity

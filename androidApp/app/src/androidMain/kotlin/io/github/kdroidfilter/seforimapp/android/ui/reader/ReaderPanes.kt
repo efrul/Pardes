@@ -13,8 +13,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.interaction.DragInteraction
-import io.github.kdroidfilter.seforimapp.android.data.CommentatorDefaultState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.KeepCommentator
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaultState
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaults
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorGroup
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorItem
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.LineConnectionsSnapshot
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.listedCommentators
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.KeptCommentator
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween

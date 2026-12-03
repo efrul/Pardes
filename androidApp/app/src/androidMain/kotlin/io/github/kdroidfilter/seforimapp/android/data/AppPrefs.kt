@@ -4,6 +4,7 @@ import io.github.kdroidfilter.seforimapp.features.search.domain.SearchMode
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafCommentators
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookDafStyle
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafSelectionMarks
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorSelection
 import android.content.Context
 import android.content.SharedPreferences
 import io.github.kdroidfilter.seforimapp.android.appwidget.ZayitWidgets

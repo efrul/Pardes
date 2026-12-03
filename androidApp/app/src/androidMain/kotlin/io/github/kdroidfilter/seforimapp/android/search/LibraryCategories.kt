@@ -96,8 +96,8 @@ class LibraryCategories private constructor(
             placed.also { if (it.isNotEmpty()) order = it }
         }
 
-    /** [bookId]'s title, as the catalog has it; null for a book it doesn't have. */
-    fun bookTitle(bookId: Long): String? = books[bookId]?.title
+    /** Every book of the catalog, by id, with its title and category (Pardes desktop's books()). */
+    fun books(): Map<Long, CatalogBook> = books
 
     /** The commentaries on [bookId] (the books the library links to it as such), by id, with their titles. */
     fun commentariesOn(bookId: Long): Map<Long, String> {

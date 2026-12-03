@@ -27,8 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.CommentatorDefaultState
-import io.github.kdroidfilter.seforimapp.android.data.CommentatorSelection
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorDefaultState
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorSelection
 import io.github.kdroidfilter.seforimapp.android.ui.reader.CommentatorChecklist
 import io.github.kdroidfilter.seforimapp.android.ui.reader.DefaultPin
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
