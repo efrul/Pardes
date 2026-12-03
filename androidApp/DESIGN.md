@@ -35,8 +35,9 @@ The user can pick other accents (Blue, Teal, Green, Gold), as in the desktop set
 | Title bar: tabs, "+", home, search, theme, settings | Top bar: current tab title, open-books counter (tab switcher), home, search, overflow (theme, settings, tools) | Tab strip as on desktop, with the same actions on the left |
 | Right rail: ספרים / תוכן עניינים / הערות | "ספרים" and "תוכן עניינים" open a right-side drawer (RTL start) with the tree or the TOC | Rail and panels as on desktop |
 | Left rail: הגדל, הקטן, ניקוד, שניים מקרא, פרטי הספר, תרגומים, מקור, מפרשים | Bottom toolbar in the same order: מפרשים, תרגומים, מקור, ניקוד, Aa (zoom), and "more" for פרטי הספר and שניים מקרא | Left rail as on desktop |
-| Commentaries pane under the text, with a commentator checklist on the right and a grid of columns | Bottom sheet (half or full height): commentator chips (the same checklist, horizontal), then one commentator per page in a pager with page dots | Pane under the text with checklist and grid (2–3 columns) |
-| Targum / sources pane beside the text | Bottom-sheet tab | Pane beside the text |
+| Commentaries pane under the text, with a commentator checklist on the right and a grid of columns | Bottom sheet (half or full height): commentator chips (the same checklist, horizontal), then one commentator per page in a pager with page dots | Pane under the text with checklist and grid (2–3 columns), at first |
+| Targum / sources pane beside the text | Bottom-sheet tab | Pane beside the text, at first |
+| A pane's title dragged to any side of the text, among the panes there or to the window's edge (Pardes desktop); a commentator's name dragged out of the commentaries to a pane of its own | None: the panes are tabs of the bottom sheet | A long press on the title or the name, then a drag: a card with the pane's name under the finger, the place it will take in the accent; the rails and the breadcrumb bar are the window's edges; the layout kept with the workspace |
 | Notes pane | Bottom-sheet tab "הערות" | Pane |
 | Right-click context menu (copy variants, link, search, note, highlight colours) | Long-press on a line: action sheet with the same items and the colour swatches | Long-press / right-click: same menu |
 | Find in page (Ctrl+F) | Search icon in the top bar opens a find bar | Same |
