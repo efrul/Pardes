@@ -222,8 +222,9 @@ val syncDesktopSettings by tasks.registering(Sync::class) {
 // finger's gestures in TouchGesture), how it marks the tab's selection (DafSelectionMarks), the scans' files (ScanNames,
 // ScanSource), a book's own pages: their text (BookDafSource), their setting in bands (BookDafBands,
 // BookDafBandsPage, BookDafMeasures) or around the text (DafAroundSetter), their pieces, columns and places
-// (BookDafPieces, BookDafLayout, BookDafPlaces) and the find in their commentators (BookDafFind), and the pages' fits in
-// their view, of the daf, a book's pages and a PDF book (PageFit, of desktop's features/pdf). Where Android differs,
+// (BookDafPieces, BookDafLayout, BookDafPlaces) and the find in their commentators (BookDafFind), the find in a
+// tractate's comments on the daf (DafFindComments), and the pages' fits in their view, of the daf, a book's pages and a
+// PDF book (PageFit, of desktop's features/pdf). Where Android differs,
 // its files in src/androidMain/.../android/desktop declare desktop's names: the text's motion (DafTextMotion, animated
 // for the zoom), a scan's file (ScanFile, a document's uri), the downloads (HttpFileDownloader), the zoom's ends and the
 // pages' widths (AppSettings), and the notes', the highlights' and the find's types Android has its own of. The views
@@ -254,6 +255,7 @@ val syncDesktopDaf by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafPieces.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafPlaces.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafFind.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafFindComments.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafAroundSetter.kt",
             "io/github/kdroidfilter/seforimapp/features/pdf/PageFit.kt",
         )
@@ -401,13 +403,14 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/NoteLinksTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/SageLinksTest.kt",
             // The daf view: its tractates' index, a dibbur's words in the Gemara, the page's links and marks, the amudim
-            // two a row, the reviews' files and the layouts' folder; a book's own pages' bands, layout, fit to the view's
-            // width and places, the pages' fits in their view (syncDesktopDaf and its Android variants)
+            // two a row, the find in its comments, the reviews' files and the layouts' folder; a book's own pages' bands,
+            // layout, fit to the view's width and places, the pages' fits in their view (syncDesktopDaf and its Android variants)
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafIndexTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLemmasTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLinksTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSelectionMarksTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSpreadsTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafFindCommentsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafReviewTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLayoutsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafBandsTest.kt",
