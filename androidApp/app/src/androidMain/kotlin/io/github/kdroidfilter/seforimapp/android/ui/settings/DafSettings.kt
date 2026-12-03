@@ -63,10 +63,6 @@ private fun DafLayoutsCard() {
     val offered = remember { StartOffers.take(SettingsPage.Daf) }
     val inView = remember { BringIntoViewRequester() }
     val layouts = rememberDafLayouts()
-    if (layouts == null) {
-        SettingsCard(title = DAF_LAYOUTS_TITLE) { Text(DAF_LAYOUTS_NO_LIBRARY, fontSize = 13.sp, color = c.textSecondary) }
-        return
-    }
     val downloads = remember(layouts) { DafDownloads.of(layouts) }
     val state by downloads.state.collectAsState()
     // Each time the card is shown: a tractate may have been imported or downloaded from its page since
@@ -227,10 +223,8 @@ private fun megabytes(bytes: Long): String = String.format(Locale.US, "%.1f MB",
 
 private const val PERCENT = 100L
 
-// Desktop's strings (daf_layouts_*, daf_download_failed, daf_download_retry, daf_selection_*); the line without a library
-// is Android's
+// Desktop's strings (daf_layouts_*, daf_download_failed, daf_download_retry, daf_selection_*)
 private const val DAF_LAYOUTS_TITLE = "צורת הדף"
-private const val DAF_LAYOUTS_NO_LIBRARY = "צורת הדף נשמרת ליד הספרייה, וזו עוד לא הותקנה."
 private const val DAF_LAYOUTS_DESCRIPTION =
     "הקבצים של צורת הדף במסכתות הבבלי: כל שורה של הגמרא, רש״י ותוספות במקומה בדף של ש״ס וילנא. " +
         "מורידים אותם מעמוד הגרסאות של פרדס, והם נשמרים בתיקייה %1\$s שליד הספרייה."

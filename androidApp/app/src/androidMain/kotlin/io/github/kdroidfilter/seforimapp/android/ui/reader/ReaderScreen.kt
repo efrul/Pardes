@@ -253,10 +253,13 @@ private fun rememberDafButton(
         return if (book != null && hasBookDaf(book)) DafButton(selected = state.dafShown, onClick = vm::toggleDaf) else null
     }
     val openTractateDaf =
-        rememberOpenTractateDaf(tabId) { opened, lineId ->
-            nav.openBook(opened, lineId)
-            // The tab opened in place shows its daf (its kept state is the new book's)
-            session?.reportDafShown(true)
+        rememberOpenTractateDaf(tabId) { tractateId, lineId ->
+            scope.launch {
+                val opened = runCatching { app.libraryStore.repository().getBookCore(tractateId) }.getOrNull() ?: return@launch
+                nav.openBook(opened, lineId)
+                // The tab opened in place shows its daf (its kept state is the new book's)
+                session?.reportDafShown(true)
+            }
         }
     if (book?.isBavli != true) return DafButton(selected = false) { openTractateDaf(tractate, state.primaryLineId) }
     // The comment a tap on itself selected, while it is the tab's passage still

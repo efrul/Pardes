@@ -233,12 +233,14 @@ val syncDesktopSettings by tasks.registering(Sync::class) {
 // own pages: their text (BookDafSource), their setting in bands (BookDafBands,
 // BookDafBandsPage, BookDafMeasures) or around the text (DafAroundSetter), their pieces, columns and places
 // (BookDafPieces, BookDafLayout, BookDafPlaces) and the find in their commentators (BookDafFind), the find in a
-// tractate's comments on the daf (DafFindComments), and the pages' fits in their view, of the daf, a book's pages and a
-// PDF book (PageFit, of desktop's features/pdf). Where Android differs,
+// tractate's comments on the daf (DafFindComments), a commentary's tab opening its tractate's daf at its comment
+// (DafCommentary), and the pages' fits in their view, of the daf, a book's pages and a PDF book (PageFit, of desktop's
+// features/pdf). Where Android differs,
 // its files in src/androidMain/.../android/desktop declare desktop's names: the text's motion (DafTextMotion, animated
 // for the zoom), a scan's file (ScanFile, a document's uri), the downloads (HttpFileDownloader), the zoom's ends and the
-// pages' widths (AppSettings), and the notes', the highlights' and the find's types Android has its own of. The views
-// are Android's own drawing, in .../android/daf.
+// pages' widths (AppSettings), what DafCommentary reads of desktop's graph (AppGraph, LocalAppGraph: the app's own),
+// and the notes', the highlights' and the find's types Android has its own of. The views are Android's own drawing,
+// in .../android/daf.
 val syncDesktopDaf by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -268,6 +270,7 @@ val syncDesktopDaf by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafFind.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafFindComments.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafAroundSetter.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafCommentary.kt",
             "io/github/kdroidfilter/seforimapp/features/pdf/PageFit.kt",
         )
     }
@@ -430,6 +433,7 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSelectionMarksTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafSpreadsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafFindCommentsTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafFocusRequestsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafReviewTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLayoutsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafBandsTest.kt",

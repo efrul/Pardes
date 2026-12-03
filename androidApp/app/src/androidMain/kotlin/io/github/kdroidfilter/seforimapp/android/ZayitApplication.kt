@@ -28,6 +28,7 @@ import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLines
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackAutoSender
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackHttp
+import io.github.kdroidfilter.seforimapp.framework.di.AppGraph
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackSender
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackService
 import io.github.kdroidfilter.seforimapp.framework.database.LibraryReader
@@ -55,6 +56,9 @@ class ZayitApplication : Application() {
 
     /** The fit of each tab's pages in their view (desktop's PageFits, in its graph there). */
     val pageFits = PageFits()
+
+    /** What Pardes desktop's shared files read of desktop's graph (its AppGraph): the library, the daf's focus requests. */
+    val graph = AppGraph(this)
 
     /** Which search tabs show their tree of books (desktop's SearchTrees, in its graph there). */
     val searchTrees = SearchTrees()

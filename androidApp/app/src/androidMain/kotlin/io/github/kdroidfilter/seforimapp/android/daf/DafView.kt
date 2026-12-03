@@ -196,11 +196,11 @@ data class DafFind(
     }
 }
 
-/** The layouts beside the library open now (its pardes-daf folder); null without a library. */
+/** The layouts beside the library open now (its pardes-daf folder), as desktop's DafCommentary.kt reads them too. */
 @Composable
-internal fun rememberDafLayouts(): DafLayouts? {
+internal fun rememberDafLayouts(): DafLayouts {
     val app = LocalContext.current.applicationContext as ZayitApplication
-    return remember(app) { app.libraryStore.libraryDir?.let { DafLayouts.of(it) } }
+    return remember(app) { DafLayouts.of(app.libraryStore.libraryDir) }
 }
 
 /** A font of the daf by its setting: Noto Rashi Hebrew a variable font, its bold its weight axis at 700. */
@@ -238,7 +238,7 @@ fun DafView(
     onAction: (SelectionAction, String, LocatedSelection?) -> Unit = { _, _, _ -> },
     onHighlight: (Color, List<LocatedRange>) -> Unit = { _, _ -> },
 ) {
-    val layouts = rememberDafLayouts() ?: return
+    val layouts = rememberDafLayouts()
     val downloads = remember(layouts) { DafDownloads.of(layouts) }
     // Bumped by an import or a download, to read the folder again
     var imports by remember { mutableIntStateOf(0) }
@@ -541,7 +541,7 @@ private fun DafPages(
         // selects it, on its segment (request 86)
         LaunchedEffect(places) {
             if (places.isEmpty()) return@LaunchedEffect
-            val commentId = DafFocusRequests.take(tabId, book.id)?.takeIf { it in places } ?: return@LaunchedEffect
+            val commentId = app.graph.dafFocusRequests.take(tabId, book.id)?.takeIf { it in places } ?: return@LaunchedEffect
             snapshotFlow { revealed }.first { it }
             val repository = app.libraryStore.repository()
             val base =
