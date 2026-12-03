@@ -4,6 +4,8 @@ import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.HebrewDateFormatter
 import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.JewishCalendar
 import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.JewishCalendar.Parsha
 import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.TefilaRules
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaEarliestOpinion
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaLatestOpinion
 import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.Limud
 import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.aruchHashulchan
 import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.chofetzChaim

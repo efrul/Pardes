@@ -65,8 +65,6 @@ import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.data.JewishDay
-import io.github.kdroidfilter.seforimapp.android.data.KiddushLevanaEarliestOpinion
-import io.github.kdroidfilter.seforimapp.android.data.KiddushLevanaLatestOpinion
 import io.github.kdroidfilter.seforimapp.android.data.LibraryLookup
 import io.github.kdroidfilter.seforimapp.android.data.SiddurData
 import io.github.kdroidfilter.seforimapp.android.data.SiddurNusach
@@ -88,6 +86,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberMinute
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsState
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaEarliestOpinion
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaLatestOpinion
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import kotlinx.coroutines.Dispatchers

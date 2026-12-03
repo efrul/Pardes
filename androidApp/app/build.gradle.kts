@@ -376,11 +376,12 @@ val syncDesktopHome by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/desktopHome"))
 }
 
-// Zayit's earth widget's plain math (earthwidget/src/commonMain, as-is): the Sun's place and its light on the globe
-// (SolarPositionCalculator), the Moon's and the Sun's ephemeris (EarthEphemeris), and the rendering's constants, math,
-// types and geometry they use. Desktop draws the Earth, sky and solar-system widgets with Filament (3D); Android draws
-// them again in 2D in src/androidMain/.../android/ui/home/widgets, with the rest of their astronomy, which desktop
-// keeps in its views and scenes (Ephemeris.kt).
+// Zayit's earth widget's plain math and data (earthwidget/src/commonMain, as-is): the Sun's place and its light on the
+// globe (SolarPositionCalculator), the Moon's and the Sun's ephemeris (EarthEphemeris), the rendering's constants, math,
+// types and geometry they use, and the Kiddush Levana opinions and the window's data (KiddushLevanaData). Desktop draws
+// the Earth, sky and solar-system widgets with Filament (3D); Android draws them again in 2D in
+// src/androidMain/.../android/ui/home/widgets, with the rest of their astronomy, which desktop keeps in its views and
+// scenes (Ephemeris.kt).
 val syncDesktopEarth by tasks.registering(Sync::class) {
     from(desktopRoot.resolve("earthwidget/src/commonMain/kotlin")) {
         include(
@@ -390,6 +391,7 @@ val syncDesktopEarth by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/earthwidget/EarthRenderingGeometry.kt",
             "io/github/kdroidfilter/seforimapp/earthwidget/EarthEphemeris.kt",
             "io/github/kdroidfilter/seforimapp/earthwidget/SolarPositionCalculator.kt",
+            "io/github/kdroidfilter/seforimapp/earthwidget/KiddushLevanaData.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopEarth"))
@@ -648,7 +650,7 @@ kotlin {
             kotlin.srcDir(syncDesktopSettings)
             // Desktop's study plans' store and parts, the learning split and Klei Kodesh's data (see syncDesktopHome).
             kotlin.srcDir(syncDesktopHome)
-            // Zayit's earth widget's math: the Sun, the Moon and the rendering's (see syncDesktopEarth).
+            // Zayit's earth widget's math and data: the Sun, the Moon, Kiddush Levana (see syncDesktopEarth).
             kotlin.srcDir(syncDesktopEarth)
             // Desktop's tab shortcuts (see syncDesktopTabs).
             kotlin.srcDir(syncDesktopTabs)

@@ -83,8 +83,6 @@ import io.github.kdroidfilter.seforimapp.android.ui.reader.READER_LINE_HEIGHT
 import io.github.kdroidfilter.seforimapp.android.data.ALIYOS
 import io.github.kdroidfilter.seforimapp.android.data.Community
 import io.github.kdroidfilter.seforimapp.android.data.EarthWidgetLocation
-import io.github.kdroidfilter.seforimapp.android.data.KiddushLevanaEarliestOpinion
-import io.github.kdroidfilter.seforimapp.android.data.KiddushLevanaLatestOpinion
 import io.github.kdroidfilter.seforimapp.android.data.ZmanimOpinion
 import io.github.kdroidfilter.seforimapp.android.data.computeZmanimTimes
 import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
@@ -96,6 +94,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.settings.ZDropdown
 import io.github.kdroidfilter.seforimapp.android.ui.tools.KeepScreenOn
 import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolPage
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaEarliestOpinion
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaLatestOpinion
 import io.github.kdroidfilter.seforimapp.icons.TableOfContents
 import io.github.kdroidfilter.seforimapp.siddur.*
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry

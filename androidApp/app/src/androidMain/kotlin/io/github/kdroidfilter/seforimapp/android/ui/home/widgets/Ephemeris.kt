@@ -3,11 +3,12 @@ package io.github.kdroidfilter.seforimapp.android.ui.home.widgets
 import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.HebrewDateFormatter
 import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.HebrewMonth
 import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.JewishCalendar
-import io.github.kdroidfilter.seforimapp.android.data.KiddushLevanaEarliestOpinion
-import io.github.kdroidfilter.seforimapp.android.data.KiddushLevanaLatestOpinion
 import io.github.kdroidfilter.seforimapp.android.data.toDate
 import io.github.kdroidfilter.seforimapp.android.data.toKotlin
 import io.github.kdroidfilter.seforimapp.earthwidget.DEG_TO_RAD
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaData
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaEarliestOpinion
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaLatestOpinion
 import io.github.kdroidfilter.seforimapp.earthwidget.ORBIT_DAY_LABEL_START_DEGREES
 import io.github.kdroidfilter.seforimapp.earthwidget.computeJulianDayUtc
 import io.github.kdroidfilter.seforimapp.earthwidget.computeSunEclipticLongitude
@@ -25,8 +26,9 @@ import kotlin.math.sin
  * from desktop 0.6.10 earthwidget where it is plain math: SkyScene.kt (sky directions, the star field's turn),
  * SkyAtmosphere.kt (a star's tint), EarthWidgetZmanimView.kt (the Hebrew day, the moon's age, the Kiddush Levana
  * window on the orbit) and SolarSystemWidgetView.kt (the year's events). The Sun and the Moon are desktop's own,
- * compiled as they are (SolarPositionCalculator.kt, EarthEphemeris.kt: syncDesktopEarth). Desktop draws them with
- * Filament (3D); Android draws them in 2D (EarthWidget, SkyWidget, SolarSystemWidget).
+ * compiled as they are (SolarPositionCalculator.kt, EarthEphemeris.kt: syncDesktopEarth), as are the Kiddush Levana
+ * opinions and the window's data (KiddushLevanaData.kt). Desktop draws them with Filament (3D); Android draws them
+ * in 2D (EarthWidget, SkyWidget, SolarSystemWidget).
  */
 
 /** A mean lunation (desktop LUNAR_CYCLE_MILLIS). */
@@ -153,18 +155,12 @@ internal fun orbitDegreesForDaysSinceMolad(
 }
 
 /** The Kiddush Levana window on the moon's orbit (desktop computeKiddushLevanaData). */
-internal data class KiddushLevanaArc(
-    val startDegrees: Float,
-    val endDegrees: Float,
-    val isCurrentlyAllowed: Boolean,
-)
-
-internal fun computeKiddushLevanaArc(
+internal fun computeKiddushLevanaData(
     referenceTime: Date,
     timeZone: TimeZone,
     earliestOpinion: KiddushLevanaEarliestOpinion,
     latestOpinion: KiddushLevanaLatestOpinion,
-): KiddushLevanaArc {
+): KiddushLevanaData {
     val jewishCalendar = jewishCalendarAt(referenceTime, timeZone)
     val earliestTime =
         when (earliestOpinion) {
@@ -184,10 +180,12 @@ internal fun computeKiddushLevanaArc(
     val daysInMonth = jewishCalendar.daysInJewishMonth
 
     fun dateToOrbitDegrees(date: Date): Float = orbitDegreesForDaysSinceMolad((date.time - molad.time) / 86_400_000.0, daysInMonth)
-    return KiddushLevanaArc(
+    return KiddushLevanaData(
         startDegrees = dateToOrbitDegrees(earliestTime),
         endDegrees = dateToOrbitDegrees(latestTime),
         isCurrentlyAllowed = referenceTime.time >= earliestTime.time && referenceTime.time <= latestTime.time,
+        startTimeMillis = earliestTime.time,
+        endTimeMillis = latestTime.time,
     )
 }
 

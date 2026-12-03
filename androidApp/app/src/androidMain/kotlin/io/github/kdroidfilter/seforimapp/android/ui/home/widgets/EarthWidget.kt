@@ -57,6 +57,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.CityPicker
 import io.github.kdroidfilter.seforimapp.android.ui.tools.isPhoneWindow
 import io.github.kdroidfilter.seforimapp.earthwidget.DEG_TO_RAD
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaData
 import io.github.kdroidfilter.seforimapp.earthwidget.ORBIT_DAY_LABEL_START_DEGREES
 import io.github.kdroidfilter.seforimapp.earthwidget.computeSunLightDirectionForEarth
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
@@ -123,7 +124,7 @@ internal fun EarthView(
     val hebrewDay = rememberOffMain(millis / 3_600_000L, zone, tag = "earth.day") { hebrewDayAt(millis, zone) } ?: return WidgetCardLoading(modifier)
     val levana =
         rememberOffMain(millis / 3_600_000L, zone, state.kiddushLevanaEarliest, state.kiddushLevanaLatest, tag = "earth.kiddushLevana") {
-            runCatching { computeKiddushLevanaArc(Date(millis), zone, state.kiddushLevanaEarliest, state.kiddushLevanaLatest) }.getOrNull()
+            runCatching { computeKiddushLevanaData(Date(millis), zone, state.kiddushLevanaEarliest, state.kiddushLevanaLatest) }.getOrNull()
         }
     val labels = remember(hebrewDay.daysInMonth) { (1..hebrewDay.daysInMonth).map { it to hebrewFormatter.formatHebrewNumber(it) } }
     val accent = Zayit.colors.accent
@@ -311,7 +312,7 @@ private fun DrawScope.drawOrbit(
     back: Boolean,
     labels: List<Pair<Int, String>>,
     today: Int,
-    levana: KiddushLevanaArc?,
+    levana: KiddushLevanaData?,
     accent: Color,
     measurer: androidx.compose.ui.text.TextMeasurer,
 ) {
