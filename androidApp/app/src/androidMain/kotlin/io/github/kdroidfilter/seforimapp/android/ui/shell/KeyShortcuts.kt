@@ -11,6 +11,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.Overlay
 import io.github.kdroidfilter.seforimapp.core.presentation.window.TabKeyAction
 import io.github.kdroidfilter.seforimapp.core.presentation.window.tabKeyAction
+import io.github.kdroidfilter.seforimapp.features.search.isSearchAnywhereKey
+import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
 
 /**
  * Hardware-keyboard shortcuts (tablets, DeX, Chromebooks). MainActivity forwards every key press here before the
@@ -41,12 +43,13 @@ val LocalKeyShortcuts = staticCompositionLocalOf<KeyShortcuts?> { null }
 class ShellKeyActions(
     val toggleTabSearch: () -> Unit,
     val toggleFullscreen: () -> Unit,
+    val toggleSearchAnywhere: () -> Unit,
 )
 
 /**
  * The desktop window shortcuts (0.6.10 core/presentation/window/MainAppWindow.kt 362-482) and the zoom and find keys
- * of core/presentation/utils/WindowUtils.kt processKeyShortcuts, without the macOS variants. Ctrl+N makes a new
- * workspace, as Ctrl+Alt+N (one window on Android). Returns true when the key was used.
+ * of core/presentation/utils/WindowUtils.kt processKeyShortcuts, without the macOS variants, and Pardes desktop's
+ * Ctrl+L. Ctrl+N makes a new workspace, as Ctrl+Alt+N (one window on Android). Returns true when the key was used.
  */
 fun handleShellShortcut(event: KeyEvent, appVm: AppViewModel, prefs: AppPrefs, actions: ShellKeyActions): Boolean {
     val ctrl = event.isCtrlPressed
@@ -56,6 +59,11 @@ fun handleShellShortcut(event: KeyEvent, appVm: AppViewModel, prefs: AppPrefs, a
     // Chrome's tab keys (Pardes desktop's tabKeyAction, request 47): Ctrl with Tab or Page Down the next tab, Shift+Tab or
     // Page Up the one before, 1 to 8 the tab at that place and 9 the last, Shift+Page Down or Up the tab moved one place
     if (ctrl && !alt && tabKey(event, appVm)) return true
+    // Pardes desktop's search from anywhere (request 85): Ctrl+L, as a browser's address bar, opens and closes it
+    if (isSearchAnywhereKey(ComposeKeyEvent(event))) {
+        actions.toggleSearchAnywhere()
+        return true
+    }
     when {
         ctrl && shift && code == KeyEvent.KEYCODE_W -> appVm.closeAll()
         ctrl && shift && code == KeyEvent.KEYCODE_T -> appVm.reopenClosedTab()
@@ -116,6 +124,7 @@ fun shellKeyboardShortcuts(): KeyboardShortcutGroup {
             item("הזזת הלשונית מקום אחד אחורה", KeyEvent.KEYCODE_PAGE_UP, ctrl or shift),
             item("פתח מחדש לשונית שנסגרה", KeyEvent.KEYCODE_T, ctrl or shift),
             item("חיפוש בלשוניות ובהיסטוריה", KeyEvent.KEYCODE_A, ctrl or shift),
+            item("חיפוש מכל מקום", KeyEvent.KEYCODE_L, ctrl),
             item("הצג את כל ההיסטוריה", KeyEvent.KEYCODE_H, ctrl),
             item("הצג את כל המועדפים", KeyEvent.KEYCODE_O, ctrl or shift),
             item("חפש בעמוד", KeyEvent.KEYCODE_F, ctrl),

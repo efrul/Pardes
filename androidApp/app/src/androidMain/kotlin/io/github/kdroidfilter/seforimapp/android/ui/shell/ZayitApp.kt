@@ -178,6 +178,8 @@ fun ZayitApp(
     var favoritesVisible by remember { mutableStateOf(false) }
     var notesVisible by remember { mutableStateOf(false) }
     var notesPageVisible by remember { mutableStateOf(false) }
+    // Pardes desktop's search from anywhere (Ctrl+L), over the tabs while no page is shown over them
+    var searchAnywhere by remember { mutableStateOf(false) }
     var fullscreen by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
 
@@ -312,6 +314,7 @@ fun ZayitApp(
         ShellKeyActions(
             toggleTabSearch = { tabSearchVisible = !tabSearchVisible },
             toggleFullscreen = { fullscreen = !fullscreen },
+            toggleSearchAnywhere = { searchAnywhere = !searchAnywhere && appVm.state.value.overlays.isEmpty() },
         )
     }
     // Pardes desktop's tabs' list of Ctrl+Tab: the tab marked while Ctrl stays down, selected when it is let go
@@ -382,8 +385,12 @@ fun ZayitApp(
                         onNotesPage = { notesPageVisible = true },
                     )
                 }
-                // Ctrl+Tab's list, under the tablet's title bar (on a phone, under the status bar)
-                Box { TabSwitcher(state, appVm, tabMark) }
+                // Ctrl+Tab's list and Ctrl+L's search from anywhere, under the tablet's title bar (on a phone, under
+                // the status bar)
+                Box {
+                    TabSwitcher(state, appVm, tabMark)
+                    SearchAnywhere(searchAnywhere, wide, appVm, onRevealBook = library::reveal, onDismiss = { searchAnywhere = false })
+                }
                 // Pardes desktop's split view, on a tablet: the pair shown while one of its two tabs is selected
                 val split = if (wide) appVm.shownSplit(state) else null
                 // Tablets: keep panels and rails above the taskbar / gesture area (phones pad their own bottom bars).

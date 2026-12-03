@@ -370,6 +370,8 @@ fun UnifiedSearchBar(
     // A change empties the bar as a new one starts (the Home's, once a book opened in its place)
     resetKey: Int = 0,
     onTextChange: (String) -> Unit = {},
+    // The field's focus, for a bar that gives it at once (Pardes desktop's focusRequester: the search from anywhere)
+    fieldFocus: FocusRequester? = null,
     // At the field's end, after its clear button: the search by meaning's toggle (Pardes desktop's trailing)
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -383,7 +385,8 @@ fun UnifiedSearchBar(
     var toc by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     var tocEditedSinceBook by rememberSaveable { mutableStateOf(false) }
     var seededQuery by rememberSaveable { mutableStateOf<String?>(null) }
-    val focusRequester = remember { FocusRequester() }
+    val ownFocus = remember { FocusRequester() }
+    val focusRequester = fieldFocus ?: ownFocus
     var resetDone by rememberSaveable { mutableStateOf(resetKey) }
     if (resetKey != resetDone) {
         SideEffect {
