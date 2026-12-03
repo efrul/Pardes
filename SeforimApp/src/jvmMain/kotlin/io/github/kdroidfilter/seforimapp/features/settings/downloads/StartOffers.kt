@@ -12,11 +12,10 @@ import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPackPrompt
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPackSettings
 import io.github.kdroidfilter.seforimapp.features.settings.navigation.SettingsDestination
 import io.github.kdroidfilter.seforimapp.features.settings.semantic.SemanticPackPrompt
+import io.github.kdroidfilter.seforimapp.features.settings.semantic.semanticSearchRuns
 import io.github.kdroidfilter.seforimapp.framework.database.LibraryLocation
-import io.github.kdroidfilter.seforimapp.framework.desktop.DesktopManager
 import io.github.kdroidfilter.seforimapp.logger.warnln
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,8 +38,6 @@ import kotlin.time.Duration.Companion.seconds
  * and a newer pack once.
  */
 object StartOffers {
-    private val FOCUS_WAIT = 5.seconds
-
     // How long the releases may take at start: past it, the start offers what it knows without them
     private val NETWORK_WAIT = 20.seconds
 
@@ -63,29 +60,25 @@ object StartOffers {
     )
 
     /**
-     * Opens the settings with [open] on the first page of what this start offers: once the session is [restored], over a
-     * window of [desktopManager] (the focused one, unless none is within a few seconds), and after an update dialog shown
-     * at start ([updateDialogVisible]).
+     * Opens the settings with [open] on the first page of what this start offers, once [ready] says they can be shown over
+     * the app: on desktop, once the session is restored, over a window, after an update dialog (StartOffersWindow).
      */
     suspend fun openAtStart(
         appSettings: AppSettings,
-        restored: Flow<Boolean>,
-        desktopManager: DesktopManager,
-        updateDialogVisible: Flow<Boolean>,
+        ready: suspend () -> Unit,
         open: (SettingsDestination) -> Unit,
     ) {
         val found = withContext(Dispatchers.IO) { find(appSettings) }
+        // Read before the newest is kept as offered, below: its card is framed too
+        val offeredPack = appSettings.getOfferedSemanticPack()
         val offeredSefaria = appSettings[SefariaPackSettings.offered].toInt()
-        val pages = pagesFor(found, appSettings.getOfferedSemanticPack(), appSettings.getOfferedDafRelease(), offeredSefaria)
+        val pages = pagesFor(found, offeredPack, appSettings.getOfferedDafRelease(), offeredSefaria)
         if (pages.isEmpty()) return
-        restored.first { it }
-        desktopManager.windows.first { it.isNotEmpty() }
-        withTimeoutOrNull(FOCUS_WAIT) { desktopManager.focusedWindowId.first { it.isNotEmpty() } }
-        updateDialogVisible.first { !it }
+        ready()
         found.newestPack?.takeIf { SettingsDestination.Data in pages && !found.missingPack }?.let(appSettings::setOfferedSemanticPack)
         found.newerDaf?.takeIf { SettingsDestination.Daf in pages }?.let(appSettings::setOfferedDafRelease)
         // Each card of the page that has something new comes into view, Sefaria's offered once
-        if (found.missingPack || newerPack(found, appSettings.getOfferedSemanticPack())) SemanticPackPrompt.opened()
+        if (found.missingPack || newerPack(found, offeredPack)) SemanticPackPrompt.opened()
         if (found.missingSefaria || newerSefaria(found, offeredSefaria)) {
             found.newestSefaria?.takeIf { !found.missingSefaria }?.let { appSettings[SefariaPackSettings.offered] = it.toFloat() }
             SefariaPackPrompt.opened()
@@ -148,7 +141,8 @@ object StartOffers {
         val wantSefaria = library && installedSefaria == null && appSettings[SefariaPackSettings.prompt]
         val offline = Found(missingPack = missingPack, installedSefaria = installedSefaria)
         if (!appSettings.isAutoUpdateCheckEnabled() || !library) return offline
-        val installed = (InstalledPack.read(dir) as? InstalledPack.InUse)?.pack
+        // The pack in use counts only where the semantic search runs, as its card is shown only there
+        val installed = (InstalledPack.read(dir) as? InstalledPack.InUse)?.pack?.takeIf { semanticSearchRuns }
         return withTimeoutOrNull(NETWORK_WAIT) {
             val newestPack =
                 if (installed == null) {

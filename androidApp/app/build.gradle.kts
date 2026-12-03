@@ -92,8 +92,7 @@ val syncDesktopSemantic by tasks.registering(Sync::class) {
 // and where a search runs: desktop's SearchScope, of its
 // navigation module (Android's own until 2026-12-02: SessionStore reads a session saved with it), and the area's reading
 // of the links (CommonSourcesQueries), through desktop's LibraryReader, which Android gives in
-// src/androidMain/.../android/desktop (the app's connection). The bar's picked books and categories (ScopeItems) have an
-// Android variant in src/androidMain/.../android/search.
+// src/androidMain/.../android/desktop (the app's connection), and the bar's picked books and categories (ScopeItems).
 val syncDesktopSearch by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -117,6 +116,7 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/core/feedback/SearchFeedbackStore.kt",
             "io/github/kdroidfilter/seforimapp/features/search/domain/SearchModes.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/CommonSourcesQueries.kt",
+            "io/github/kdroidfilter/seforimapp/features/search/domain/ScopeItems.kt",
         )
     }
     from(rootDir.resolve("../navigation/src/commonMain/kotlin")) {
@@ -154,9 +154,10 @@ val syncDesktopReader by tasks.registering(Sync::class) {
 
 // Pardes desktop's Sefaria data that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): its file beside the
 // library (SefariaDb), its topics, sages and sugyot, and a line's (SefariaData), the library's folder given by
-// ZayitApplication, and the library's lines it names (SefariaLines). Where Android differs, its files in
-// src/androidMain/.../android/desktop declare desktop's names: the file's connection (SefariaConnection, Android's own
-// SQLite) and the library's (LibraryReader, the app's connection). Its other files have Android variants in
+// ZayitApplication, the library's lines it names (SefariaLines), and its pack: the release chosen, downloaded beside the
+// library and offered at start (SefariaPack). Where Android differs, its files in src/androidMain/.../android/desktop
+// declare desktop's names: the file's connection (SefariaConnection, Android's own SQLite), the library's (LibraryReader,
+// the app's connection) and the downloads (HttpFileDownloader). Its other files have Android variants in
 // src/androidMain/.../android/sefaria.
 val syncDesktopSefaria by tasks.registering(Sync::class) {
     from(desktopApp) {
@@ -164,9 +165,27 @@ val syncDesktopSefaria by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/sefaria/SefariaData.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/SefariaDb.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/SefariaLines.kt",
+            "io/github/kdroidfilter/seforimapp/features/sefaria/pack/SefariaPack.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopSefaria"))
+}
+
+// Pardes desktop's settings files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the typed settings
+// (core/settings/Setting.kt, Zayit's), and what a start offers for download, the settings opened on it (StartOffers,
+// SemanticPackPrompt), which MainActivity runs once the start is Ready, with one window and the session in. Where Android
+// differs, its files in src/androidMain/.../android/desktop declare desktop's names: the settings they read (AppSettings,
+// on Android's preferences), the settings' pages (SettingsDestination, Android's SettingsPage), the library's folder
+// (LibraryLocation, LibraryStore's) and whether the device runs the semantic search (SemanticSearchDevice).
+val syncDesktopSettings by tasks.registering(Sync::class) {
+    from(desktopApp) {
+        include(
+            "io/github/kdroidfilter/seforimapp/core/settings/Setting.kt",
+            "io/github/kdroidfilter/seforimapp/features/settings/downloads/StartOffers.kt",
+            "io/github/kdroidfilter/seforimapp/features/settings/semantic/SemanticPackPrompt.kt",
+        )
+    }
+    into(layout.buildDirectory.dir("generated/desktopSettings"))
 }
 
 // Pardes desktop's daf view (צורת הדף) that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): a tractate's
@@ -320,6 +339,8 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/SemanticPackReleasesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/search/semantic/pack/PackFixtures.kt",
             "io/github/kdroidfilter/seforimapp/features/settings/semantic/SemanticPackPromptTest.kt",
+            // What a start offers, and the pages it opens the settings on (syncDesktopSettings)
+            "io/github/kdroidfilter/seforimapp/features/settings/downloads/StartOffersTest.kt",
             // The search bar's category suggestions, and its books and authors by name (syncDesktopSearch)
             "io/github/kdroidfilter/seforimapp/features/search/domain/CategorySuggestionsTest.kt",
             "io/github/kdroidfilter/seforimapp/framework/search/titles/BookTitleIndexTest.kt",
@@ -436,6 +457,8 @@ kotlin {
             // Desktop's copy of the words alone and the commentator kept from line to line (see syncDesktopReader).
             kotlin.srcDir(syncDesktopReader)
             kotlin.srcDir(syncDesktopSefaria)
+            // Desktop's typed settings and start offers (see syncDesktopSettings).
+            kotlin.srcDir(syncDesktopSettings)
             // Desktop's study plans' store and parts (see syncDesktopHome).
             kotlin.srcDir(syncDesktopHome)
             // Desktop's tab shortcuts (see syncDesktopTabs).

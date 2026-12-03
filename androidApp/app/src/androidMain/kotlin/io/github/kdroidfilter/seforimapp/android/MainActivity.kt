@@ -244,7 +244,7 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(Unit) {
                         if (plainStart) {
                             plainStart = false
-                            StartOffers.openAtStart(app, AppUpdater.get(app).dialogVisible) { page ->
+                            StartOffers.openAtStart(app.appSettings, ready = { AppUpdater.get(app).dialogVisible.first { !it } }) { page ->
                                 appVm.push(Overlay.Settings(page.name))
                             }
                         }

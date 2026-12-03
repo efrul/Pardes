@@ -28,6 +28,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaDownloads
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPackPrompt
+import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPackSettings
 import java.util.Locale
 
 // Port of Pardes desktop's features/sefaria/pack/SefariaPackCard.kt (fce2c7d4): Sefaria's data, its pack beside the
@@ -44,7 +45,7 @@ internal fun SefariaPackCard() {
     val downloads = SefariaDownloads.shared
     val state by downloads.state.collectAsState()
     val app = LocalContext.current.applicationContext as ZayitApplication
-    val prompt by app.prefs.sefariaPackPrompt.collectAsState()
+    val prompt by app.appSettings.flow(SefariaPackSettings.prompt).collectAsState()
     LaunchedEffect(Unit) { downloads.refresh() }
     val marked = remember { SefariaPackPrompt.takeFocus() }
     val inView = remember { BringIntoViewRequester() }
@@ -66,7 +67,7 @@ internal fun SefariaPackCard() {
         Text(availableText(state), fontSize = 13.sp, color = c.textSecondary)
         PackWork(state)
         PackButtons(state, downloads)
-        if (state.installed == null) CheckRow(SefariaPackStrings.PROMPT, prompt, app.prefs::setSefariaPackPrompt)
+        if (state.installed == null) CheckRow(SefariaPackStrings.PROMPT, prompt) { app.appSettings[SefariaPackSettings.prompt] = it }
     }
 }
 

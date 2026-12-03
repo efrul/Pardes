@@ -58,6 +58,7 @@ import io.github.kdroidfilter.seforimapp.features.settings.SettingsWindow
 import io.github.kdroidfilter.seforimapp.features.settings.SettingsWindowEvents
 import io.github.kdroidfilter.seforimapp.features.settings.SettingsWindowViewModel
 import io.github.kdroidfilter.seforimapp.features.settings.downloads.StartOffers
+import io.github.kdroidfilter.seforimapp.features.settings.downloads.openAtStart
 import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackConsentDialog
 import io.github.kdroidfilter.seforimapp.features.siddur.installedSiddur
 import io.github.kdroidfilter.seforimapp.features.update.UpdateDialog

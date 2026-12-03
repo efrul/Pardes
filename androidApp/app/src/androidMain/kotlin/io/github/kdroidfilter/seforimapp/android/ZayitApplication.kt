@@ -17,6 +17,7 @@ import io.github.kdroidfilter.seforimapp.android.search.SemanticSearchSupport
 import io.github.kdroidfilter.seforimapp.android.ui.search.SearchFeedbackSink
 import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedbackStore
 import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
+import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafScans
 import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
@@ -46,6 +47,9 @@ class ZayitApplication : Application() {
         private set
     lateinit var prefs: AppPrefs
         private set
+
+    /** The settings Pardes desktop's shared files read (its AppSettings), in the same preferences. */
+    val appSettings: AppSettings by lazy { AppSettings(this, prefs) }
 
     /** Work that must outlive a screen (saving the session, writing history), never the main thread. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
