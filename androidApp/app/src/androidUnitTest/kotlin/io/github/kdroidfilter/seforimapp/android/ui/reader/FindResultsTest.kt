@@ -1,5 +1,8 @@
 package io.github.kdroidfilter.seforimapp.android.ui.reader
 
+import io.github.kdroidfilter.seforimapp.features.bookcontent.find.FoundLine
+import io.github.kdroidfilter.seforimapp.features.bookcontent.find.foundLines
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.BookFindMatches
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
 import kotlin.test.Test
 import kotlin.test.assertEquals

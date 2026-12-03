@@ -16,8 +16,11 @@ import io.github.kdroidfilter.seforim.htmlparser.CommentAnchor
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.SqlVariableLimit
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.BookFindMatches
 import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.altTocIdOfSearchMatch
 import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.buildTocFilter
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.findInBook
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.queryNarrows
 import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.toSearchTocEntry
 import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.withAlt
 import io.github.kdroidfilter.seforimapp.features.search.domain.BookDetailsLoader
@@ -1435,7 +1438,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
                 if (smart) {
                     engine?.let { findSmartMatchesInBook(it, repository::getLinesByIds, bookId, query) } ?: BookFindMatches.Empty
                 } else {
-                    findInBook(engine, repository::getLinesByIds, { a, b -> repository.getLines(bookId, a, b) }, bookId, query, narrowing)
+                    findInBook(engine ?: NoTextIndex, repository::getLinesByIds, { a, b -> repository.getLines(bookId, a, b) }, bookId, query, narrowing)
                 }
             }.getOrElse { e ->
                 if (e is CancellationException) throw e

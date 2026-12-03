@@ -144,8 +144,10 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 // (Zayit's HighlightStore, NoteStore, HighlightSelectionResolver, Highlighting and Notes), the visit history and the
 // favorites the reader records and stars (Zayit's HistoryStore, with Pardes desktop's search scopes, and
 // FavoritesStore, which below Android 11 write through the bundled SQLite: UserDataStore), the contents' search
-// (Zayit's TocSearch, its result in src/androidMain/.../android/desktop/TocFilterResult.kt), the commentator the
-// commentaries' pages stay on from line to line (KeptCommentator), the selection's bars (SelectionBarLogic), the
+// (Zayit's TocSearch, its result in src/androidMain/.../android/desktop/TocFilterResult.kt), the find in a whole book
+// and the lines it found (Zayit's BookFindMatches, and FoundLines, the lines of Pardes desktop's results pane; a
+// library without its full-text index is scanned: NoTextIndex, in .../android/ui/reader/SmartFind.kt), the commentator
+// the commentaries' pages stay on from line to line (KeptCommentator), the selection's bars (SelectionBarLogic), the
 // commentators a book's lines show and the reader's default ones (CommentatorSelection, CommentatorDefaults, with
 // Zayit's CommentatorGroup and LineConnectionsSnapshot), and the links Pardes adds to the texts (quotelinks,
 // TextLinks): from the library's own links, the verses the Talmud quotes (VerseQuotes, VerseLinks) and the marks of the
@@ -170,6 +172,8 @@ val syncDesktopReader by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/core/history/HistoryStore.kt",
             "io/github/kdroidfilter/seforimapp/core/favorites/FavoritesStore.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/TocSearch.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/BookFindMatches.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/find/FoundLines.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentator.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/SelectionBarLogic.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorGroup.kt",
@@ -257,8 +261,8 @@ val syncDesktopSettings by tasks.registering(Sync::class) {
 // features/pdf). Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's names: the
 // text's motion (DafTextMotion, animated for the zoom), a scan's file (ScanFile, a document's uri), the downloads
 // (HttpFileDownloader), the zoom's ends, the pages' widths and the typed settings (AppSettings), what DafCommentary and
-// BookDafStyle read of desktop's graph (AppGraph, LocalAppGraph: the app's own), and the notes', the highlights' and
-// the find's types Android has its own of. The views are Android's own drawing, in .../android/daf.
+// BookDafStyle read of desktop's graph (AppGraph, LocalAppGraph: the app's own), and where a note being written is
+// anchored (NoteDraftAnchor, the reader's). The views are Android's own drawing, in .../android/daf.
 val syncDesktopDaf by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -456,9 +460,9 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/LearningSplitTest.kt",
             "io/github/kdroidfilter/seforimapp/features/home/widgets/library/KleiKodeshDictionaryTest.kt",
             // The reader's copy of the words alone, the diacritics and the finds' matching, the ranges a selection's
-            // highlight covers, the history's search scopes, the contents' search, its commentator kept from line to
-            // line, its selection's bars and the commentators a book's lines show, with Zayit's tests of their groups
-            // and of a line's connections (syncDesktopReader)
+            // highlight covers, the history's search scopes, the contents' search, the find in a whole book, its
+            // commentator kept from line to line, its selection's bars and the commentators a book's lines show, with
+            // Zayit's tests of their groups and of a line's connections (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/core/LettersOnlyTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/DiacriticsModeTest.kt",
             "io/github/kdroidfilter/seforimapp/core/presentation/text/HebrewSearchTest.kt",
@@ -466,6 +470,7 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/core/annotations/HighlightSelectionResolverTest.kt",
             "io/github/kdroidfilter/seforimapp/core/history/HistoryStoreTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/TocSearchTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/BookFindMatchesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panels/bookcontent/views/KeptCommentatorTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/BookContentViewLogicTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/CommentatorSelectionTest.kt",
@@ -477,7 +482,8 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/SageLinksTest.kt",
             // The daf view: its tractates' index, a dibbur's words in the Gemara, the page's links and marks, the amudim
             // two a row, the find in its comments, the reviews' files and the layouts' folder; a book's own pages' bands,
-            // layout, fit to the view's width and places, the pages' fits in their view (syncDesktopDaf and its Android variants)
+            // layout, fit to the view's width, places and find, the pages' fits in their view (syncDesktopDaf and its
+            // Android variants)
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafIndexTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLemmasTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLinksTest.kt",
@@ -491,6 +497,7 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafLayoutTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafWideFitTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafPlacesTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/daf/BookDafFindTest.kt",
             "io/github/kdroidfilter/seforimapp/features/pdf/PageFitTest.kt",
         )
     }
