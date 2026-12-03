@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
@@ -32,6 +31,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
@@ -43,9 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -83,25 +83,17 @@ import io.github.kdroidfilter.seforimapp.core.study.StudyPlan
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.DayPart
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.PERIOD_DAYS
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.PlanBook
+import io.github.kdroidfilter.seforimapp.features.home.widgets.study.PlanFields
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.StudyLevel
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.StudyUnit
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.UnitName
-import io.github.kdroidfilter.seforimapp.features.home.widgets.study.bookOf
-import io.github.kdroidfilter.seforimapp.features.home.widgets.study.bookUnitNames
-import io.github.kdroidfilter.seforimapp.features.home.widgets.study.bookUnits
-import io.github.kdroidfilter.seforimapp.features.home.widgets.study.categoryOf
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.categoryPathOf
-import io.github.kdroidfilter.seforimapp.features.home.widgets.study.categoryUnitNames
-import io.github.kdroidfilter.seforimapp.features.home.widgets.study.categoryUnits
-import io.github.kdroidfilter.seforimapp.features.home.widgets.study.dayPart
-import io.github.kdroidfilter.seforimapp.features.home.widgets.study.isStudyDay
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.partLabel
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.pathOf
-import io.github.kdroidfilter.seforimapp.features.home.widgets.study.periodIndex
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.periodLabel
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.planBooks
+import io.github.kdroidfilter.seforimapp.features.home.widgets.study.rememberPreview
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.startIndexOf
-import io.github.kdroidfilter.seforimapp.features.home.widgets.study.studyDaysBetween
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.studyLevels
 import io.github.kdroidfilter.seforimapp.features.home.widgets.study.weekdayLetter
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
@@ -115,14 +107,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.toKotlinLocalDate
 import java.time.DayOfWeek
-import java.time.LocalDate
 
 // Port of Pardes desktop's features/home/widgets/study/StudyPlanEditor.kt and StudySourceField.kt (063e0e60, f269a204):
 // the editor of a study plan, as the approved mock-up has it — the book or a whole category, the depth of its table of
 // contents or the unit studied by, where to start, how much for how many days, from which date, on which days, and
-// whether to start again at its end, with the day's part beneath, as the card will show it. PlanFields and the preview
-// are desktop's; on touch the editor fills the screen (desktop's is a window of its own), and the source field lists the
-// bar's books and categories as they are typed (desktop's reuses the bar's rows).
+// whether to start again at its end, with the day's part beneath, as the card will show it. Its fields and the preview
+// are desktop's own file, PlanFields.kt (built unchanged); on touch the editor fills the screen (desktop's is a window of
+// its own), and the source field lists the bar's books and categories as they are typed (desktop's reuses the bar's
+// rows).
 
 /** The editor of [plan] (a new one with id 0) over the screen: saved, cancelled or deleted, then [onClose]. */
 @Composable
@@ -137,6 +129,7 @@ internal fun StudyPlanEditor(
     val inIsrael = state.inIsrael
     val fields = remember(plan) { PlanFields(plan) }
     LaunchedEffect(plan.id) { fields.load(plan, app.libraryStore.repository()) }
+    LaunchedEffect(fields) { fields.readPerDay() }
     val entries by produceState<List<TocEntry>>(emptyList(), fields.book) {
         value = fields.book?.let { runCatching { app.libraryStore.repository().getTocEntriesForBook(it.id) }.getOrNull() }.orEmpty()
     }
@@ -186,195 +179,6 @@ internal fun StudyPlanEditor(
             }
         }
         EditorButtons(canSave = fields.canSave(units), onSave = ::save, onClose = onClose, onDelete = delete.takeIf { plan.id != 0L })
-    }
-}
-
-/** The editor's fields as the user sets them, from [plan]'s; the book is read when the editor opens (desktop's). */
-@Stable
-private class PlanFields(
-    plan: StudyPlan,
-) {
-    var book by mutableStateOf<Book?>(null)
-    var bookLoaded by mutableStateOf(plan.id == 0L)
-
-    // A whole category studied, its unit by its name, and a part for several days
-    var byCategory by mutableStateOf(plan.category != 0L)
-    var category by mutableStateOf<Category?>(null)
-    var baseBooksOnly by mutableStateOf(plan.baseBooksOnly)
-    var unitName by mutableStateOf(plan.unitName)
-    var periodDays by mutableIntStateOf(plan.periodDays)
-    var level by mutableIntStateOf(plan.level)
-    var start by mutableStateOf(plan.start)
-
-    // Android: the field's text as typed, desktop's TextFieldState
-    var perDayText by mutableStateOf(plan.perDay.toString())
-    var perDay by mutableIntStateOf(plan.perDay)
-    var startDay by mutableStateOf(plan.startDay)
-    var weekdays by mutableStateOf(plan.weekdays)
-    var restart by mutableStateOf(plan.restart)
-
-    /** Another book, or another depth: the start goes back to its first unit. */
-    fun pickBook(picked: Book) {
-        book = picked
-        byCategory = false
-        unitName = ""
-        start = emptyList()
-    }
-
-    fun pickLevel(picked: Int) {
-        level = picked
-        unitName = ""
-        start = emptyList()
-    }
-
-    /** A whole category, or its base books alone ([only]), found as a book is: the start goes back to its first unit. */
-    fun pickCategory(
-        picked: Category,
-        only: Boolean,
-    ) {
-        category = picked
-        baseBooksOnly = only
-        byCategory = true
-        unitName = ""
-        start = emptyList()
-    }
-
-    /** A unit by its name: a category's, or a book's daf. */
-    fun pickUnit(picked: String) {
-        unitName = picked
-        start = emptyList()
-    }
-
-    /** [day] chosen or not, while some day stays chosen: a plan is learnt on some day. */
-    fun toggle(day: DayOfWeek) {
-        val next = if (day in weekdays) weekdays - day else weekdays + day
-        if (next.isNotEmpty()) weekdays = next
-    }
-
-    /** The field of how many a day: a whole number from 1 to 999 is taken, anything else keeps the last. */
-    fun typePerDay(text: String) {
-        perDayText = text.filter { it.isDigit() }.take(3)
-        perDayText.toIntOrNull()?.takeIf { it in 1..999 }?.let { perDay = it }
-    }
-
-    /** Reads [plan]'s category or book from the library, the editor's fields set to them. */
-    suspend fun load(
-        plan: StudyPlan,
-        repository: SeforimRepository,
-    ) {
-        if (plan.id != 0L && plan.category != 0L) {
-            category = runCatching { repository.categoryOf(plan) }.getOrNull()
-        } else if (plan.id != 0L) {
-            book = runCatching { repository.bookOf(plan) }.getOrNull()
-        }
-        bookLoaded = true
-    }
-
-    /** The units' names a plan can be studied by: a category's [books]' ones, or a book's depths ([levels]) and a daf. */
-    fun unitNames(
-        books: List<PlanBook>,
-        levels: List<StudyLevel>,
-    ): List<UnitName> = if (byCategory) categoryUnitNames(books) else bookUnitNames(levels)
-
-    /** A category's unit among [names]: the one chosen while its books have it, else their first; none for a book. */
-    fun shownName(names: List<UnitName>): UnitName? = if (byCategory) names.firstOrNull { it.one == unitName } ?: names.firstOrNull() else null
-
-    /** The units studied: a category's [books] by [shownName], or a book's [entries] by [shownLevel] or its unit's name. */
-    fun units(
-        books: List<PlanBook>,
-        shownName: UnitName?,
-        entries: List<TocEntry>,
-        shownLevel: StudyLevel?,
-    ): List<StudyUnit> =
-        if (byCategory) {
-            shownName?.let { categoryUnits(books, it.one) }.orEmpty()
-        } else {
-            shownLevel?.let { bookUnits(entries, it.level, unitName) }.orEmpty()
-        }
-
-    /** Whether the plan can be saved: its category or its book chosen, with [units] to study. */
-    fun canSave(units: List<StudyUnit>): Boolean = (if (byCategory) category != null else book != null) && units.isNotEmpty()
-
-    /** [plan] with these fields: the book [chosen], under [path], studied by [level] from [start]. */
-    fun planFrom(
-        plan: StudyPlan,
-        chosen: Book,
-        path: List<String>,
-        level: Int,
-        start: List<String>,
-    ): StudyPlan =
-        plan.copy(
-            bookId = chosen.id,
-            bookTitle = chosen.title,
-            categoryPath = path,
-            level = level,
-            start = start,
-            perDay = perDay,
-            startDay = startDay,
-            weekdays = weekdays,
-            restart = restart,
-            category = 0,
-            baseBooksOnly = false,
-            unitName = unitName,
-            periodDays = periodDays,
-        )
-
-    /** [plan] with these fields: the category [chosen], its [path] its own, studied by the unit [unit] from [start]. */
-    fun planOf(
-        plan: StudyPlan,
-        chosen: Category,
-        path: List<String>,
-        unit: String,
-        start: List<String>,
-    ): StudyPlan =
-        plan.copy(
-            bookId = 0,
-            bookTitle = chosen.title,
-            categoryPath = path,
-            level = 0,
-            start = start,
-            perDay = perDay,
-            startDay = startDay,
-            weekdays = weekdays,
-            restart = restart,
-            category = chosen.id,
-            baseBooksOnly = baseBooksOnly,
-            unitName = unit,
-            periodDays = periodDays,
-        )
-}
-
-/** The day's part the fields give today, as the card will show it; null while the book has no units (desktop's). */
-@Composable
-private fun rememberPreview(
-    fields: PlanFields,
-    units: List<StudyUnit>,
-    startIndex: Int,
-    inIsrael: Boolean,
-): DayPart? {
-    val today = LocalDate.now()
-    return remember(units, startIndex, fields.perDay, fields.startDay, fields.weekdays, fields.restart, fields.periodDays, inIsrael) {
-        if (units.isEmpty()) {
-            null
-        } else {
-            val before = today < fields.startDay
-            // A part for several days, of its period
-            val daily = fields.periodDays <= 1
-            dayPart(
-                startIndex = startIndex,
-                count = units.size,
-                perDay = fields.perDay,
-                restart = fields.restart,
-                daysBefore =
-                    when {
-                        before -> 0
-                        daily -> studyDaysBetween(fields.startDay, today) { isStudyDay(it, fields.weekdays, inIsrael) }
-                        else -> periodIndex(fields.startDay, today, fields.periodDays)
-                    },
-                studyDay = !daily || isStudyDay(today, fields.weekdays, inIsrael),
-                beforeStart = before,
-            )
-        }
     }
 }
 
@@ -438,7 +242,7 @@ private fun BookRows(
         FormRow("הספק") {
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                NumberField(fields.perDayText, fields::typePerDay)
+                NumberField(fields.perDayField)
                 Text(if (fields.perDay == 1) name?.one.orEmpty() else name?.many.orEmpty(), color = Zayit.colors.text)
                 ChoiceMenu(PERIOD_DAYS.map(::periodLabel), PERIOD_DAYS.indexOf(fields.periodDays).coerceAtLeast(0)) { index -> fields.periodDays = PERIOD_DAYS[index] }
             }
@@ -639,26 +443,26 @@ private fun DayToggle(
     }
 }
 
-/** How many a day: a short field of digits. */
+/** How many a day: a short field of digits, in [state] (desktop's PlanFields.perDayField). */
 @Composable
-private fun NumberField(
-    text: String,
-    onChange: (String) -> Unit,
-) {
+private fun NumberField(state: TextFieldState) {
     val c = Zayit.colors
     val shape = RoundedCornerShape(8.dp)
     Box(Modifier.width(72.dp).heightIn(min = 40.dp).clip(shape).background(c.panel).border(1.dp, c.panelBorder, shape).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
         BasicTextField(
-            text,
-            onChange,
-            singleLine = true,
+            state,
+            inputTransformation = PerDayDigits,
             textStyle = TextStyle(color = c.text, fontSize = 15.sp),
             cursorBrush = SolidColor(c.accent),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth(),
         )
     }
 }
+
+// What the number keyboard types beside digits, and a fourth digit, are not taken
+private val PerDayDigits = InputTransformation { if (length > 3 || !asCharSequence().all(Char::isDigit)) revertAllChanges() }
 
 /** A choice among [items] behind a button that shows the one chosen (desktop's ListComboBox), in a list over the screen. */
 @Composable
