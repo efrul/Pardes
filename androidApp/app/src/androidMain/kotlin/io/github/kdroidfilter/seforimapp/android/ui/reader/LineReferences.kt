@@ -1,5 +1,6 @@
 package io.github.kdroidfilter.seforimapp.android.ui.reader
 
+import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
 import androidx.compose.runtime.Immutable
 import io.github.kdroidfilter.seforim.htmlparser.plainTextFromHtml
 import io.github.kdroidfilter.seforimlibrary.core.models.Category
@@ -40,12 +41,14 @@ data class ReferencePlace(
 
 /**
  * The kinds of places that refer to a line, in their order in the pane: the codes that rule on it (עין משפט), the
- * same passage elsewhere (מסורת הש״ס), then the other references. Each of the first two is a filter tab of its own.
+ * same passage elsewhere (מסורת הש״ס), then the other references, then the links of the other kinds ([LibraryLinks],
+ * Pardes desktop e4172160). Each but the other references is a filter tab of its own.
  */
 enum class ReferenceKind(val tabId: Long) {
     EinMishpat(-1),
     MesoratHashas(-2),
     Reference(0),
+    More(-3),
     ;
 
     companion object {
@@ -53,6 +56,7 @@ enum class ReferenceKind(val tabId: Long) {
             when (type) {
                 ConnectionType.EIN_MISHPAT -> EinMishpat
                 ConnectionType.MESORAT_HASHAS -> MesoratHashas
+                in LibraryLinks.KINDS -> More
                 else -> Reference
             }
     }
@@ -94,13 +98,16 @@ enum class LinePlaces {
     Sources,
 }
 
-/** The [kind] places of [lineIds] as the library has them, a line once however many links reach it. */
-suspend fun linePlaceLinks(kind: LinePlaces, repository: SeforimRepository, lineIds: List<Long>): List<LineReference> {
+/**
+ * The [kind] places of [lineIds] as the library has them, a line once however many links reach it; the references with
+ * the links of the other kinds, from [more] (Pardes desktop e4172160).
+ */
+suspend fun linePlaceLinks(kind: LinePlaces, repository: SeforimRepository, lineIds: List<Long>, more: LibraryLinks? = null): List<LineReference> {
     if (lineIds.isEmpty()) return emptyList()
     val chunks = lineIds.distinct().chunked(MAX_IDS_PER_QUERY)
     val links = chunks.flatMap { ids ->
         when (kind) {
-            LinePlaces.References -> repository.getReferencesForLines(ids)
+            LinePlaces.References -> repository.getReferencesForLines(ids) + more?.of(ids).orEmpty()
             LinePlaces.Sources -> repository.getSourcesForLines(ids)
         }
     }
@@ -260,7 +267,8 @@ private fun quoteIn(
         .filter { range -> ' ' in text.substring(range) || range.last - range.first + 1 >= MIN_QUOTE_CHARS }
         .maxByOrNull { it.last - it.first }
 
-private suspend fun categoryPath(
+// As desktop's: also the paths of a topic's sources' categories, for their tabs (TopicPlaces.kt, request 105 of stage 3)
+internal suspend fun categoryPath(
     repository: SeforimRepository,
     categoryId: Long,
 ): List<Category> {

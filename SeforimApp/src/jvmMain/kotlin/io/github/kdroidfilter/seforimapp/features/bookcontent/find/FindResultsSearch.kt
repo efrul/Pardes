@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -21,14 +20,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.core.presentation.text.SearchHighlightColor
-import io.github.kdroidfilter.seforimapp.features.bookcontent.state.PaneSearchResult
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.PaneSearchState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.PaneSearchFocus
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.PaneSearchLayout
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.revealItem
-import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.TocTextMatch
-import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.matchTocText
-import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.tocQueryTokens
 import kotlinx.coroutines.flow.takeWhile
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.ui.component.Text
@@ -69,60 +64,6 @@ internal class FindResultsSearch {
 /** The results' search of the pane of the tab [tabId]. */
 @Composable
 internal fun rememberFindResultsSearch(tabId: String): FindResultsSearch = remember(tabId) { FindResultsSearch() }
-
-/**
- * What the results' search keeps of the pane's rows ([filterFindRows]): the rows under the entries whose title matches,
- * in their order, with the ranges of each entry's title it matched ([highlights], by the entry's place in [rows]).
- */
-@Immutable
-internal data class FindFilterResult(
-    val rows: List<FindRow> = emptyList(),
-    val highlights: Map<Int, List<IntRange>> = emptyMap(),
-    override val matchIds: List<Long> = emptyList(),
-    override val bestMatchId: Long? = null,
-) : PaneSearchResult
-
-/**
- * The [rows] under the entries whose title matches [query] as the contents' search matches theirs ([matchTocText]:
- * each word of the query the start of a word of the title, nikud, quotes and final letters aside). Its matches are the
- * lines (or a PDF book's matches) under them, [FindRow.matchId]; Enter goes to the first under the entry with the most
- * whole words matched, as the contents' search opens its entry.
- */
-internal fun filterFindRows(
-    rows: List<FindRow>,
-    query: String,
-): FindFilterResult {
-    val tokens = tocQueryTokens(query)
-    if (tokens.isEmpty()) return FindFilterResult()
-    val kept = ArrayList<FindRow>()
-    val highlights = HashMap<Int, List<IntRange>>()
-    val ids = ArrayList<Long>()
-    var entry: TocTextMatch? = null
-    var best: Long? = null
-    var bestWords = -1
-    for (row in rows) {
-        val match = entry
-        val id = row.matchId
-        when {
-            row is FindRow.Entry ->
-                entry =
-                    matchTocText(row.title, tokens)?.also {
-                        highlights[kept.size] = it.ranges
-                        kept += row
-                    }
-            // A row under an entry that matches
-            match != null && id != null -> {
-                if (match.exactWords > bestWords) {
-                    best = id
-                    bestWords = match.exactWords
-                }
-                kept += row
-                ids += id
-            }
-        }
-    }
-    return FindFilterResult(kept, highlights, ids, best)
-}
 
 /**
  * The pane's [regular] list under the results' bar of [search] ([PaneSearchLayout], as the contents' search): while a

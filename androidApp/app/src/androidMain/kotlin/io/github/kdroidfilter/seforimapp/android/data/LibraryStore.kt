@@ -293,6 +293,9 @@ class LibraryStore(private val context: Context) {
 
         fun isLuceneIndex(dir: File): Boolean = dir.list()?.any { it.startsWith("segments_") } == true
 
+        /** The release of the library in [dir], its release_info.txt (desktop's LibraryLocation.version), or null. */
+        fun version(dir: File): String? = runCatching { File(dir, RELEASE_INFO_NAME).readText().trim() }.getOrNull()?.ifBlank { null }
+
         /** Bytes of the library in [dir]: its items, with the overflow chunks of a split database (SplitDatabase). */
         fun libraryBytes(dir: File): Long = LIBRARY_ITEMS.sumOf { name ->
             val f = File(dir, name)

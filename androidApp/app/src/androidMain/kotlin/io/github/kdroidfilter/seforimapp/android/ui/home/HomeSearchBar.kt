@@ -1,5 +1,6 @@
 package io.github.kdroidfilter.seforimapp.android.ui.home
 
+import io.github.kdroidfilter.seforimapp.android.ui.search.NextSearchModeSwitch
 import android.content.res.Configuration
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -53,7 +54,11 @@ fun HomeSearchBar(
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
     val appVm: AppViewModel = LocalAppViewModel.current ?: viewModel()
-    val vm: SearchBarViewModel = viewModel(key = "home-search-bar", factory = SearchBarViewModel.factory(app.libraryStore.repository(), app.search))
+    val vm: SearchBarViewModel =
+        viewModel(
+            key = "home-search-bar",
+            factory = SearchBarViewModel.factory(app.libraryStore.repository(), app.search, pdfBooks = app.pdfBookStore),
+        )
     val actions = remember(appVm, onOpenBook) {
         SearchBarActions(
             openBook = onOpenBook,
@@ -96,5 +101,7 @@ fun HomeSearchBar(
                 .focusProperties {
                     if (!touched && !hardKeyboard && accessibility?.isEnabled != true) canFocus = false
                 },
+        // The mode of the next search, which it takes once (Pardes desktop NextSearchModeSwitch)
+        trailing = { NextSearchModeSwitch() },
     )
 }

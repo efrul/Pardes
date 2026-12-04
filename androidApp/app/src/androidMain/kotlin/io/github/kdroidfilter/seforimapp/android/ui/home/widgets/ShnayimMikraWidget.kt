@@ -37,6 +37,7 @@ import io.github.kdroidfilter.seforimapp.android.data.aliyosOf
 import io.github.kdroidfilter.seforimapp.android.data.mikraWeek
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import kotlinx.coroutines.launch
 
 // Port of the widget part of desktop 0.6.10 features/home/widgets/luach/ShnayimMikraWidget.kt: the week's parsha by

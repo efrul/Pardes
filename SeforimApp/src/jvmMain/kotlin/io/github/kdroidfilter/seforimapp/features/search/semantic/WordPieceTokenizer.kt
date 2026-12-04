@@ -81,7 +81,8 @@ class WordPieceTokenizer(
             val unkToken = model.optString("unk_token", "[UNK]")
 
             val vocab = HashMap<String, Int>(vocabObj.length())
-            for (key in vocabObj.keySet()) {
+            // keys(), not keySet(), which Android's org.json hides (Pardes for Android compiles this file)
+            for (key in vocabObj.keys()) {
                 vocab[key] = vocabObj.getInt(key)
             }
 

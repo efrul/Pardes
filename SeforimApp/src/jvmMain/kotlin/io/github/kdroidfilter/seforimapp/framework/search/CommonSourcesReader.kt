@@ -3,7 +3,7 @@ package io.github.kdroidfilter.seforimapp.framework.search
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.kdroidfilter.seforimapp.framework.database.CatalogCache
-import io.github.kdroidfilter.seforimapp.framework.database.DatabasePathProvider
+import io.github.kdroidfilter.seforimapp.framework.database.LibraryReader
 import io.github.kdroidfilter.seforimapp.framework.di.AppScope
 
 /**
@@ -13,11 +13,11 @@ import io.github.kdroidfilter.seforimapp.framework.di.AppScope
 @Inject
 @SingleIn(AppScope::class)
 class CommonSourcesReader(
-    databasePathProvider: DatabasePathProvider,
+    library: LibraryReader,
     catalogCache: CatalogCache,
 ) {
     private val queries =
-        CommonSourcesQueries(databasePathProvider::get) {
+        CommonSourcesQueries(library) {
             catalogCache.getAllBooks()?.filter { it.isBaseBook }?.mapTo(HashSet()) { it.id }
         }
 

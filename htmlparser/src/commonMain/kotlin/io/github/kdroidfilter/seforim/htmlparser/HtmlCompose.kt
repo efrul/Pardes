@@ -47,6 +47,11 @@ private fun refLinkStyles(color: Color) =
         hoveredStyle = SpanStyle(color = color, textDecoration = TextDecoration.Underline),
     )
 
+// Pardes: a sage's name (SageLinks) is no citation: drawn as the text around it, underlined only under the pointer
+// (request 104 of docs/DESKTOP_STAGE3_PLAN.md: "ששמות החכמים לא יופיעו מוזהבים אלא רגיל")
+private val nameLinkStyles = TextLinkStyles(hoveredStyle = SpanStyle(textDecoration = TextDecoration.Underline))
+private const val NAME_LINK = "seforim://sage/"
+
 /**
  * The text [buildAnnotatedFromHtml] produces with its defaults (footnote markers hidden, their
  * content shown, no images), without building any style: for matching text, not showing it.
@@ -179,7 +184,8 @@ fun buildAnnotatedFromHtml(
             e.href?.let { href ->
                 val linkStart = start + (e.text.length - e.text.trimStart().length)
                 val linkEnd = end - (e.text.length - e.text.trimEnd().length)
-                if (linkStart < linkEnd) addLink(LinkAnnotation.Url(href, linkStyles), linkStart, linkEnd)
+                val styles = if (href.startsWith(NAME_LINK)) nameLinkStyles else linkStyles
+                if (linkStart < linkEnd) addLink(LinkAnnotation.Url(href, styles), linkStart, linkEnd)
             }
 
             // Handle footnote marker styling (superscript, colored)

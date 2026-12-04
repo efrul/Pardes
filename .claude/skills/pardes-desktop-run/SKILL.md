@@ -192,6 +192,9 @@ its stale report (`rm -f SeforimApp/build/reports/ktlint/*/*.txt`) if ktlint the
   in another order, with another selected: find the Home's tab in a screenshot before clicking it.
 - `stop.sh` says "still running" while a dialog of the app is open (a study plan's editor, a dropdown): close it
   (its "ביטול", Escape) and stop again.
+- `stop.sh` also says "still running" when the window is not maximised (1280x800 after the app had been started again,
+  2026-12-04): its click at 1420, 20 falls beside the window. Click the window's own close (1260, 20 there), then stop
+  again; `xwininfo -id $(xdotool search --name "פרדס" | head -1)` gives its size.
 - The cut library's lookup index is the full release's: the Home search suggests books the subset does not have,
   which fail to open. Open books through the catalog chips or the book tree instead.
 - The working directory resets between commands: give absolute paths, or `cd` in the same command.

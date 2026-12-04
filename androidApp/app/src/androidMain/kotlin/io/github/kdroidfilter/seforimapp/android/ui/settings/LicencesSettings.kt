@@ -106,6 +106,16 @@ private val libraryCredits = listOf(
         "הרצת המודל של החיפוש לפי משמעות, במכשירי 64 ביט. הרכיבים של אחרים שהוא כולל רשומים ב־ThirdPartyNotices.",
     ),
     Credit(
+        "PdfiumAndroidKt, PDFium",
+        "Copyright 2015 Bekket McClane; 2016 Bartosz Schiller; 2023 John Gray. Copyright 2014 PDFium Authors",
+        listOf(
+            bundled("Apache License 2.0, BSD (PdfiumAndroidKt, PDFium)", "PdfiumAndroidKt-LICENSE.txt"),
+            bundled("הרכיבים של PDFium", "PDFium-third-party.txt"),
+        ),
+        "קריאת ספרי ה־PDF של הספרים שלי: העמודים, הסימניות שבקובץ והטקסט שבו. PDFium בנוי עם FreeType, OpenJPEG, Little CMS, " +
+            "zlib, libjpeg-turbo ו־Abseil, והרישיונות שלהם בקובץ הרכיבים.",
+    ),
+    Credit(
         "requery sqlite-android, SQLite",
         "Copyright (C) 2017-2025 requery.io; The Android Open Source Project. SQLite and its multiplex VFS: public domain",
         listOf(Docs.apache),
@@ -114,8 +124,10 @@ private val libraryCredits = listOf(
     Credit("KosherJava Zmanim", "Copyright © Eliyahu Hershfeld", listOf(Docs.lgpl)),
     Credit("KosherKotlin", "kdroidFilter, Sternbach-Software, after KosherJava by Eliyahu Hershfeld", listOf(Docs.lgpl)),
     Credit("HebrewNumerals", "kdroidFilter", listOf(Docs.apache)),
+    Credit("Structured Coroutines (annotations)", "Santiago Mattiauda", listOf(Docs.apache)),
+    Credit("Metro (annotations)", "Copyright (C) 2024 Zac Sweers", listOf(Docs.apache)),
     Credit(
-        "Kotlin, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime",
+        "Kotlin, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime, kotlinx.collections.immutable",
         "Copyright JetBrains s.r.o. and contributors",
         listOf(Docs.apache),
     ),
@@ -124,6 +136,13 @@ private val libraryCredits = listOf(
         "SQLDelight, Kermit, JSpecify, Guava ListenableFuture",
         "Copyright Square, Inc.; Touchlab; The JSpecify Authors; The Guava Authors",
         listOf(Docs.apache),
+    ),
+    Credit(
+        "SeforimOpenSiddur",
+        "Ariel Daniely; Copyright (C) 2025 Elie Gambache",
+        listOf(Docs.pardes, LicenceDoc("הפרויקט", url = "https://github.com/arieldaniely/SeforimOpenSiddur")),
+        "המנוע של הסידור החכם (הגדרות › כללי), של אריאל דניאלי, שבונה את תפילות היום מהסידורים שבספרייה. הוא נבנה מהקוד " +
+            "הפתוח של זית, ורישיונו הוא של זית: AGPL v3 עם תנאי 7ב.",
     ),
 )
 
@@ -230,6 +249,18 @@ private val dataCredits = listOf(
         "Copyright (c) 2026, hebcal",
         listOf(LicenceDoc("BSD 2-Clause (hebcal)", raw = R.raw.limud_notice)),
         "לוחות \"לימוד יומי\" וחלוקת העליות של שניים מקרא.",
+    ),
+    Credit(
+        "Amud",
+        "Amud contributors",
+        listOf(bundled("GNU GPL v3 (Amud)", "Amud-GPL-3.0.txt"), LicenceDoc("הפרויקט", url = "https://github.com/Nt-f/amud")),
+        "התנאים של פסקאות הסידור החכם (מתי כל פסקה נאמרת) לקוחים מהתיוגים של Amud.",
+    ),
+    Credit(
+        "Hebcal Leyning",
+        "Copyright (c) 2020, hebcal",
+        listOf(bundled("BSD 2-Clause (Hebcal Leyning)", "Hebcal-Leyning-LICENSE.txt")),
+        "טבלת הקריאות של הסידור החכם (קריאת התורה, ההפטרות והמגילות) נוצרה מנתוני Hebcal Leyning.",
     ),
 )
 

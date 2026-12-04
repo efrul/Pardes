@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -72,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -82,7 +84,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.SessionStore
-import io.github.kdroidfilter.seforimapp.android.data.VisitKind
 import io.github.kdroidfilter.seforimapp.android.ui.AppUiState
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
@@ -108,6 +109,10 @@ import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolScreen
 import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolsScreen
 import io.github.kdroidfilter.seforimapp.android.update.AppUpdateStrings
 import io.github.kdroidfilter.seforimapp.android.update.AppUpdater
+import io.github.kdroidfilter.seforimapp.core.history.VisitKind
+import io.github.kdroidfilter.seforimapp.features.pdf.PdfBookScreen
+import io.github.kdroidfilter.seforimapp.features.pdf.pdfIdOf
+import io.github.kdroidfilter.seforimapp.framework.desktop.TabSplit
 import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import kotlinx.coroutines.Dispatchers
@@ -121,6 +126,21 @@ import kotlinx.coroutines.withContext
 
 /** Width from which the desktop-like multi-pane layout is used (Material "expanded"). */
 val WideBreakpoint = 840.dp
+
+/**
+ * The width of tab [tabId]'s half of [split] in [width]: the later tab of the two on the left, as [TabHost] draws it
+ * (Android's strip begins on the right); the whole [width] for a tab outside the pair.
+ */
+private fun halfWidth(
+    width: Dp,
+    split: TabSplit,
+    tabs: List<Tab>,
+    tabId: String,
+): Dp {
+    val other = split.partnerOf(tabId) ?: return width
+    val later = tabs.indexOfFirst { it.id == tabId } > tabs.indexOfFirst { it.id == other }
+    return (width - SplitGripWidth) * (if (later) split.ratio else 1 - split.ratio)
+}
 
 /** Something from outside the app to open: a zayit:// link (desktop ContentDeepLinkHandler), or a launcher shortcut. */
 sealed interface ShellEntry {
@@ -149,7 +169,7 @@ fun ZayitApp(
     val activity = context as? Activity
     val state by appVm.state.collectAsState()
     val themeMode by app.prefs.themeMode.collectAsState()
-    val library: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(app.libraryStore.repository()))
+    val library: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(app.libraryStore.repository(), app.pdfBookStore))
     val c = Zayit.colors
     val scope = rememberCoroutineScope()
     // Desktop OpenWindow.tabSearchVisible (Ctrl+Shift+A), the favorites popup and the notes popup (0.6.10); on a phone,
@@ -158,6 +178,8 @@ fun ZayitApp(
     var favoritesVisible by remember { mutableStateOf(false) }
     var notesVisible by remember { mutableStateOf(false) }
     var notesPageVisible by remember { mutableStateOf(false) }
+    // Pardes desktop's search from anywhere (Ctrl+L), over the tabs while no page is shown over them
+    var searchAnywhere by remember { mutableStateOf(false) }
     var fullscreen by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
 
@@ -292,11 +314,18 @@ fun ZayitApp(
         ShellKeyActions(
             toggleTabSearch = { tabSearchVisible = !tabSearchVisible },
             toggleFullscreen = { fullscreen = !fullscreen },
+            toggleSearchAnywhere = { searchAnywhere = !searchAnywhere && appVm.state.value.overlays.isEmpty() },
         )
     }
+    // Pardes desktop's tabs' list of Ctrl+Tab: the tab marked while Ctrl stays down, selected when it is let go
+    val tabMark = remember { mutableStateOf<Int?>(null) }
     DisposableEffect(shortcuts, appVm) {
         shortcuts?.handler = { e -> handleShellShortcut(e, appVm, app.prefs, keyActions) }
-        onDispose { shortcuts?.handler = null }
+        shortcuts?.switcher = { e -> tabSwitcherKey(e, appVm, tabMark) }
+        onDispose {
+            shortcuts?.handler = null
+            shortcuts?.switcher = null
+        }
     }
 
     // Back: an overlay first; then (after the screen's own drawers and panes) back to the tab this one was opened
@@ -337,6 +366,7 @@ fun ZayitApp(
     CompositionLocalProvider(LocalAppViewModel provides appVm, LocalKeyShortcuts provides shortcuts) {
         BoxWithConstraints(Modifier.fillMaxSize().background(c.ground)) {
             val wide = maxWidth >= WideBreakpoint
+            val windowWidth = maxWidth
             // The title bars (phone top bar, page headers, tablet tab strip) lie under the status bar
             SystemBarsOver(status = c.titleBarTone, navigation = c.ground)
             Column(Modifier.fillMaxSize()) {
@@ -355,14 +385,33 @@ fun ZayitApp(
                         onNotesPage = { notesPageVisible = true },
                     )
                 }
+                // Ctrl+Tab's list and Ctrl+L's search from anywhere, under the tablet's title bar (on a phone, under
+                // the status bar)
+                Box {
+                    TabSwitcher(state, appVm, tabMark)
+                    SearchAnywhere(searchAnywhere, wide, appVm, onRevealBook = library::reveal, onDismiss = { searchAnywhere = false })
+                }
+                // Pardes desktop's split view, on a tablet: the pair shown while one of its two tabs is selected
+                val split = if (wide) appVm.shownSplit(state) else null
                 // Tablets: keep panels and rails above the taskbar / gesture area (phones pad their own bottom bars).
                 TabHost(
                     state = state,
                     appVm = appVm,
                     backEnabled = state.overlays.isEmpty(),
-                    modifier = Modifier.weight(1f).fillMaxWidth().then(if (wide) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier),
+                    // (the tablet title bar lies under the status bar: a half of the split laid out as a phone's does not)
+                    modifier =
+                        Modifier.weight(1f).fillMaxWidth().then(
+                            if (wide) {
+                                Modifier.windowInsetsPadding(WindowInsets.navigationBars).consumeWindowInsets(WindowInsets.statusBars)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    split = split,
                 ) { t, _ ->
-                    TabContent(t, wide, state.tabs.size, themeMode, actions, appVm, library)
+                    // A tab in a half of the split is laid out for its half's width
+                    val halfWide = split == null || halfWidth(windowWidth, split, state.tabs, t.id) >= WideBreakpoint
+                    TabContent(t, wide && halfWide, state.tabs.size, themeMode, actions, appVm, library)
                 }
             }
 
@@ -470,7 +519,13 @@ private fun TabContent(
                 HomeScreen(onOpenBook = { nav.openBook(it, null) }, onSearch = { q -> appVm.openInCurrentTab(Destination.Search(q), q) }, wide = true, onOpenBookAt = { b, l -> nav.openBook(b, l) })
             }
         }
-        is Destination.Book -> ReaderScreen(tab.id, d, wide, library, nav, phoneTopBar)
+        is Destination.Book ->
+            if (pdfIdOf(d.bookId) != null) {
+                // Pardes desktop's PDF books: one of the user's, read in its own screen
+                PdfBookScreen(tab.id, d.bookId, wide, onTitle = { appVm.setBookTitle(tab.id, it) }, topBar = phoneTopBar)
+            } else {
+                ReaderScreen(tab.id, d, wide, library, nav, phoneTopBar)
+            }
         is Destination.Search -> Column(Modifier.fillMaxSize()) {
             if (!wide) {
                 // Find within the results: the magnifier, or the overflow on very narrow phones (Jelly Star), as the reader

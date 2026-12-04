@@ -1,10 +1,21 @@
 package io.github.kdroidfilter.seforimapp.android.ui.home.widgets
 
+import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
+import io.github.kdroidfilter.seforimapp.core.settings.Setting
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellPitch
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellRect
+import io.github.kdroidfilter.seforimapp.features.home.widgets.MAX_GRID_WIDTH
+import io.github.kdroidfilter.seforimapp.features.home.widgets.clamp
+import io.github.kdroidfilter.seforimapp.features.home.widgets.firstVacant
+import io.github.kdroidfilter.seforimapp.features.home.widgets.isVacant
+import io.github.kdroidfilter.seforimapp.features.home.widgets.nearestArea
+import io.github.kdroidfilter.seforimapp.features.home.widgets.rearranged
+import io.github.kdroidfilter.seforimapp.features.home.widgets.reorder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
-// Port of desktop 0.6.10 features/home/widgets/HomeWidgetsLayout.kt, on [HomeWidgetStore] in place of AppSettings.
+// Port of desktop 0.6.10 features/home/widgets/HomeWidgetsLayout.kt, on desktop's AppSettings (Android's side of it).
 
 /** Further down than any layout a user makes (every widget stacked at its tallest is under 50 rows). */
 private const val MAX_SAVED_ROW = 200
@@ -67,15 +78,15 @@ internal fun encodeLayout(layout: List<WidgetPlacement>): String =
 
 /** The edits the Home offers on its layout, each saved at once. */
 class HomeWidgetsLayout(
-    internal val store: HomeWidgetStore,
+    internal val appSettings: AppSettings,
 ) {
     init {
-        availableHomeWidgets.forEach { it.applySettings(store) }
+        availableHomeWidgets.forEach { it.applySettings(appSettings) }
     }
 
-    fun current(): List<WidgetPlacement> = decodeLayout(store.homeWidgetsLayoutFlow.value)
+    fun current(): List<WidgetPlacement> = decodeLayout(appSettings.homeWidgetsLayoutFlow.value)
 
-    fun save(layout: List<WidgetPlacement>) = store.setHomeWidgetsLayout(encodeLayout(layout))
+    fun save(layout: List<WidgetPlacement>) = appSettings.setHomeWidgetsLayout(encodeLayout(layout))
 
     /** The widgets shown, and the ones this platform can't show: those take no cells here, but stay in the save. */
     private fun edit(change: (List<WidgetPlacement>) -> List<WidgetPlacement>) {
@@ -174,26 +185,26 @@ class HomeWidgetsLayout(
         }
     }
 
-    fun reset() = store.setHomeWidgetsLayout(null)
+    fun reset() = appSettings.setHomeWidgetsLayout(null)
 
-    fun <T> flow(setting: Setting<T>): StateFlow<T> = store.flow(setting)
+    fun <T> flow(setting: Setting<T>): StateFlow<T> = appSettings.flow(setting)
 
     /** Saved, and the widget it belongs to grown as its new content asks, the widgets in the way making room. */
     fun <T> set(
         setting: Setting<T>,
         value: T,
     ) {
-        store[setting] = value
+        appSettings[setting] = value
         availableHomeWidgets.firstOrNull { setting in it.settings?.all.orEmpty() }?.let(::settingsChanged)
     }
 
     fun resetSettings(widget: HomeWidget) {
-        widget.settings?.let(store::reset)
+        widget.settings?.let(appSettings::reset)
         settingsChanged(widget)
     }
 
     private fun settingsChanged(widget: HomeWidget) {
-        widget.applySettings(store)
+        widget.applySettings(appSettings)
         current().firstOrNull { it.widget.id == widget.id }?.let { place(widget, it.cell) }
     }
 }

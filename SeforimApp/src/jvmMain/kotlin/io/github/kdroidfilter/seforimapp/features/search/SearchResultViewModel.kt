@@ -130,6 +130,9 @@ data class SearchUiState(
     val isLoadingMore: Boolean = false,
     val progressCurrent: Int = 0,
     val progressTotal: Long? = null,
+    // Pardes: how many searches ran in the tab, not counting their filters: each one's results take the keys (request 103
+    // of stage 3)
+    val searchRuns: Int = 0,
 )
 
 @AssistedInject
@@ -746,6 +749,10 @@ class SearchResultViewModel(
     private fun newSearchGeneration() {
         _searchTree.value = persistentListOf()
         _otherTabCategories.value = persistentListOf()
+        // Pardes: the results take the keys, from the first one marked again (request 103 of stage 3)
+        selectedLineId.value = null
+        previewedLine.value = null
+        _uiState.value = _uiState.value.copy(searchRuns = _uiState.value.searchRuns + 1)
         searchGeneration.value++
     }
 

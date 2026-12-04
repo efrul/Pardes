@@ -25,15 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -44,8 +36,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.kdroidfilter.seforim.tabs.TabsEvents
-import io.github.kdroidfilter.seforimapp.core.presentation.window.TabKeyAction
-import io.github.kdroidfilter.seforimapp.core.presentation.window.tabKeyAction
 import io.github.kdroidfilter.seforimapp.framework.desktop.LocalOpenWindow
 import io.github.kdroidfilter.seforimapp.framework.desktop.OpenWindow
 import kotlinx.coroutines.delay
@@ -64,7 +54,8 @@ import kotlin.time.Duration.Companion.milliseconds
 // טאב - זה מחליף מיד עוד לפני עזית בקונטרול. מה מקובל?"), as a list shown while a key is held is read elsewhere
 // (IntelliJ's Switcher, VS Code's, Windows' Alt+Tab): each Tab marks the next tab in it, the tab marked is selected
 // when Ctrl is let go, and Escape lets the list go with no tab changed. Ctrl+Tab went to the next tab at once, as a
-// browser's does.
+// browser's does. The list's keys are kept apart (TabSwitcherKeys.kt), which Pardes for Android compiles as they
+// are, in a list of its own.
 
 private val markByWindow = WeakHashMap<OpenWindow, MutableStateFlow<Int?>>()
 
@@ -73,40 +64,18 @@ internal val OpenWindow.tabSwitcherMark: MutableStateFlow<Int?>
     get() = synchronized(markByWindow) { markByWindow.getOrPut(this) { MutableStateFlow(null) } }
 
 /**
- * The tab marked after a key, [mark] before it (null: no list): while Ctrl or Cmd is [held], the one a press of Tab
- * marks ([next]), else the one marked still; with neither held, none: the Ctrl let go, or whatever comes after one that
- * was missed.
- */
-internal fun tabSwitcherMark(
-    mark: Int?,
-    held: Boolean,
-    next: Int?,
-): Int? = if (held) next ?: mark else null
-
-/**
- * A key [event] of this window, for its tabs' list, the strip read right to left when [rtl]: Ctrl+Tab marks the next
- * tab (Shift: the one before), from the one marked or the selected one, and is taken; the Ctrl let go selects the tab
- * marked; Escape lets the list go, taken too.
+ * A key [event] of this window, for its tabs' list, the strip read right to left when [rtl] ([tabSwitcherStep]): the
+ * tab it marks kept beside the window, the one it selects selected; whether it was taken.
  */
 internal fun OpenWindow.tabSwitcherKey(
     event: KeyEvent,
     rtl: Boolean,
 ): Boolean {
-    val held = event.isCtrlPressed || event.isMetaPressed
-    val down = event.type == KeyEventType.KeyDown
-    val before = tabSwitcherMark.value
-    if (before != null && down && event.key == Key.Escape) {
-        tabSwitcherMark.value = null
-        return true
-    }
     val state = tabsViewModel.state.value
-    val tab = down && held && !event.isAltPressed && event.key == Key.Tab
-    val from = before ?: state.selectedTabIndex
-    val next = if (tab) (tabKeyAction(Key.Tab, event.isShiftPressed, from, state.tabs.size, rtl) as? TabKeyAction.Select)?.index else null
-    val after = tabSwitcherMark(before, held, next)
-    tabSwitcherMark.value = after
-    if (before != null && after == null && before in state.tabs.indices) tabsViewModel.onEvent(TabsEvents.OnSelect(before))
-    return tab
+    val step = tabSwitcherStep(event, rtl, tabSwitcherMark.value, state.selectedTabIndex, state.tabs.size)
+    tabSwitcherMark.value = step.mark
+    step.select?.let { tabsViewModel.onEvent(TabsEvents.OnSelect(it)) }
+    return step.taken
 }
 
 /** A row of the list: a tab's key, and the tab as the strip draws it. */

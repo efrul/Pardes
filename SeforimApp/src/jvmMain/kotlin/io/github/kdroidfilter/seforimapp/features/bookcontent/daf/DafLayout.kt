@@ -224,8 +224,13 @@ class DafLayouts(
         return runCatching { json.decodeFromString<Map<String, List<Long>>>(books) }.getOrNull()
     }
 
+    // Read as the tail is: not InputStream.readNBytes, which Android has from 13 only (Pardes for Android)
     private fun headOf(file: File): String? =
-        runCatching { file.inputStream().use { input -> String(input.readNBytes(HEAD_BYTES), Charsets.UTF_8) } }.getOrNull()
+        runCatching {
+            RandomAccessFile(file, "r").use { input ->
+                ByteArray(minOf(input.length(), HEAD_BYTES).toInt()).also(input::readFully).toString(Charsets.UTF_8)
+            }
+        }.getOrNull()
 
     private fun headerNames(file: File): List<String>? {
         val head = headOf(file) ?: return null
@@ -248,7 +253,7 @@ class DafLayouts(
 
         private const val KEPT = 3
         private const val LOAD_FACTOR = 0.75f
-        private const val HEAD_BYTES = 4096
+        private const val HEAD_BYTES = 4096L
         private const val TAIL_BYTES = 4096L
         private val BOOKS = Regex("\"books\"\\s*:\\s*(\\{[^{}]*\\})")
         private val TRACTATE = Regex("\"tractate\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")

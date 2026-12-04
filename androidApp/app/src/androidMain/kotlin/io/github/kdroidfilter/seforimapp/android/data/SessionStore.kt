@@ -5,6 +5,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.TabState
 import io.github.kdroidfilter.seforimapp.android.ui.Workspace
 import io.github.kdroidfilter.seforimapp.android.ui.WorkspaceSnapshot
+import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneDock
+import io.github.kdroidfilter.seforimapp.framework.desktop.TabSplit
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -13,7 +15,8 @@ import java.io.File
 /**
  * The navigation session: every workspace with its tabs (titles, pins), the selected ones, and each tab's reading
  * position. The Android subset of desktop 0.6.10 framework/session/SessionModels.kt `DesktopsState`
- * (desktops, activeDesktopId, snapshots, tabStates).
+ * (desktops, activeDesktopId, snapshots, tabStates), and Pardes desktop's split of each window ([splits]) and its
+ * reader panes' places ([paneDocks]).
  */
 @Serializable
 data class SavedSession(
@@ -22,6 +25,13 @@ data class SavedSession(
     val activeWorkspaceId: String = "",
     val snapshots: Map<String, WorkspaceSnapshot> = emptyMap(),
     val tabStates: Map<String, TabState> = emptyMap(),
+    /** Each workspace's two tabs side by side, by its id (Pardes desktop's WindowSnapshot.split): added later. */
+    val splits: Map<String, TabSplit> = emptyMap(),
+    /**
+     * Each workspace's reader panes as a tablet docked them, by its id (Pardes desktop's WindowSnapshot.panes): a
+     * field added after [splits].
+     */
+    val paneDocks: Map<String, PaneDock> = emptyMap(),
 )
 
 /**
@@ -38,7 +48,11 @@ object SessionStore {
 
     fun encode(session: SavedSession): String = json.encodeToString(SavedSession.serializer(), session)
 
-    fun decode(text: String): SavedSession = json.decodeFromString(SavedSession.serializer(), text)
+    /** A session saved before 2026-12-02 names the search's scope by Android's own class, desktop's SearchScope since. */
+    fun decode(text: String): SavedSession = json.decodeFromString(SavedSession.serializer(), text.replace(OLD_SCOPE, SCOPE))
+
+    private const val OLD_SCOPE = "\"io.github.kdroidfilter.seforimapp.android.data.SearchScope."
+    private const val SCOPE = "\"io.github.kdroidfilter.seforim.tabs.SearchScope."
 
     private fun file(context: Context) = File(context.filesDir, "session/session_v1.json")
 

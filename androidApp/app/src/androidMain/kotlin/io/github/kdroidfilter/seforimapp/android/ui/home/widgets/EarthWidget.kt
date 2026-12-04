@@ -52,10 +52,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.R
 import io.github.kdroidfilter.seforimapp.android.data.hebrewDateOf
-import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.CityPicker
 import io.github.kdroidfilter.seforimapp.android.ui.tools.isPhoneWindow
+import io.github.kdroidfilter.seforimapp.earthwidget.DEG_TO_RAD
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaData
+import io.github.kdroidfilter.seforimapp.earthwidget.ORBIT_DAY_LABEL_START_DEGREES
+import io.github.kdroidfilter.seforimapp.earthwidget.computeSunLightDirectionForEarth
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewFormatter
 import java.util.Date
 import kotlin.math.PI
 import kotlin.math.abs
@@ -119,7 +124,7 @@ internal fun EarthView(
     val hebrewDay = rememberOffMain(millis / 3_600_000L, zone, tag = "earth.day") { hebrewDayAt(millis, zone) } ?: return WidgetCardLoading(modifier)
     val levana =
         rememberOffMain(millis / 3_600_000L, zone, state.kiddushLevanaEarliest, state.kiddushLevanaLatest, tag = "earth.kiddushLevana") {
-            runCatching { computeKiddushLevanaArc(Date(millis), zone, state.kiddushLevanaEarliest, state.kiddushLevanaLatest) }.getOrNull()
+            runCatching { computeKiddushLevanaData(Date(millis), zone, state.kiddushLevanaEarliest, state.kiddushLevanaLatest) }.getOrNull()
         }
     val labels = remember(hebrewDay.daysInMonth) { (1..hebrewDay.daysInMonth).map { it to hebrewFormatter.formatHebrewNumber(it) } }
     val accent = Zayit.colors.accent
@@ -307,7 +312,7 @@ private fun DrawScope.drawOrbit(
     back: Boolean,
     labels: List<Pair<Int, String>>,
     today: Int,
-    levana: KiddushLevanaArc?,
+    levana: KiddushLevanaData?,
     accent: Color,
     measurer: androidx.compose.ui.text.TextMeasurer,
 ) {
@@ -423,8 +428,11 @@ private fun renderGlobe(
     time: Date,
     size: Int,
 ): ImageBitmap {
-    val (sunDec, sunLon) = subsolarPoint(time)
-    val sd = sunDec * DEG_TO_RAD
+    // Where the Sun is overhead: its light on desktop's globe, neither turned nor tilted, is in the map's frame
+    // (latLonToUnitVector), so its angle is that point's longitude and its elevation the point's latitude
+    val sunLight = computeSunLightDirectionForEarth(time, latitude, longitude, earthRotationDegrees = 0f, earthTiltDegrees = 0f)
+    val sunLon = sunLight.lightDegrees
+    val sd = sunLight.sunElevationDegrees * DEG_TO_RAD
     val sinSd = sin(sd)
     val cosSd = cos(sd)
     val phi0 = ((latitude - if (latitude >= 0) VIEW_TIP else -VIEW_TIP).coerceIn(-80.0, 80.0)) * DEG_TO_RAD

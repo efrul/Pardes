@@ -42,35 +42,6 @@ data class FindListing(
 )
 
 /**
- * A PDF book's find in a tab (request 48 of stage 3, its results listed as a book's: "חיפוש בספר PDF יציג את התוצאות
- * בחלונית"): its [query], its [matches] found so far in reading order, the [current] one (-1 before Enter), whether
- * every page was read ([done]), and whether the book has no text at all ([noText]: a scan with no text layer).
- */
-@Immutable
-data class PdfFindListing(
-    val query: String,
-    val matches: List<PdfFound>,
-    val current: Int,
-    val done: Boolean,
-    val noText: Boolean,
-)
-
-/** A match of a PDF book's find: its [page] (from 0), and the [piece] of the page's text around it. */
-@Immutable
-data class PdfFound(
-    val page: Int,
-    val piece: String,
-)
-
-/** A line the find matched: its place in the book, its id, and how many times it matched. */
-@Immutable
-data class FoundLine(
-    val lineIndex: Int,
-    val lineId: Long,
-    val count: Int,
-)
-
-/**
  * Pardes (request 71 of docs/DESKTOP_STAGE3_PLAN.md): Alt+Enter shows or hides the find's results pane from anywhere
  * in the tab [tabId], as from the find field, while its find bar is open; whether [keyEvent] did.
  */
@@ -85,22 +56,6 @@ internal fun AppSettings.toggleFindResults(
 
 // Enter, of the main keys or the numpad's
 private val ENTER_KEYS = setOf(Key.Enter, Key.NumPadEnter)
-
-/** The lines of these matches, in reading order, each once with its count. */
-fun BookFindMatches.foundLines(): List<FoundLine> {
-    var match = nextAfterLine(-1, forward = true) ?: return emptyList()
-    val lines = ArrayList<FoundLine>()
-    repeat(occurrences) {
-        val last = lines.lastOrNull()
-        if (last != null && last.lineIndex == match.lineIndex) {
-            lines[lines.lastIndex] = last.copy(count = last.count + 1)
-        } else {
-            lines += FoundLine(match.lineIndex, match.lineId, 1)
-        }
-        match = next(match, forward = true) ?: return lines
-    }
-    return lines
-}
 
 /**
  * The tabs' finds in their books, which their texts tell ([publish]) and the results pane lists ([found]), and the

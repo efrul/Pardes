@@ -1,5 +1,7 @@
 package io.github.kdroidfilter.seforimapp.android.ui.search
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
@@ -90,6 +92,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -109,10 +112,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
-import io.github.kdroidfilter.seforimapp.android.search.SearchEntity
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
+import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesOriginal
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.components.Island
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox
+import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.pinchTextZoom
 import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneHeader
 import io.github.kdroidfilter.seforimapp.android.ui.reader.ReaderPrefs
@@ -122,8 +128,13 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalTabSession
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.features.search.area.SearchArea
+import io.github.kdroidfilter.seforimapp.features.search.area.asResult
+import io.github.kdroidfilter.seforimapp.features.search.area.rememberSearchAreaShown
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.searchKey
+import io.github.kdroidfilter.seforimapp.icons.Contextual_token
+import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimlibrary.core.models.SearchResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -167,32 +178,41 @@ private val ShortHeight = 600.dp
 private const val ZOOM_STEP = 2f
 
 // Desktop 0.6.11 strings.
-private const val SEARCH_SEARCHING = "מחפש..."
-private const val SEARCH_NO_RESULTS = "לא נמצאו תוצאות"
-private const val SEARCH_MORE_FROM_BOOK = "עוד %1\$d תוצאות מ%2\$s"
-private const val SEARCH_STATUS_BASE = "כ־%1\$s תוצאות בספרי יסוד"
-private const val SEARCH_STATUS_ALL = "כ־%1\$s תוצאות בכל הספרים"
-private const val SEARCH_STATUS_IN = "כ־%1\$s תוצאות ב%2\$s"
-private const val SEARCH_STATUS_FALLBACK = "לא נמצא בספרי יסוד · מוצגות %1\$s תוצאות מכל הספרים"
-private const val SEARCH_SWITCH_ALL = "חיפוש בכל הספרים"
-private const val SEARCH_SWITCH_BASE = "רק ספרי יסוד"
+private const val SEARCH_SEARCHING = DesktopStrings.searchSearching
+private const val SEARCH_NO_RESULTS = DesktopStrings.searchNoResults
+private const val SEARCH_MORE_FROM_BOOK = DesktopStrings.searchMoreFromBook
+private const val SEARCH_STATUS_BASE = DesktopStrings.searchStatusBase
+private const val SEARCH_STATUS_ALL = DesktopStrings.searchStatusAll
+private const val SEARCH_STATUS_IN = DesktopStrings.searchStatusIn
+private const val SEARCH_STATUS_FALLBACK = DesktopStrings.searchStatusFallback
+private const val SEARCH_SWITCH_ALL = DesktopStrings.searchSwitchAll
+private const val SEARCH_SWITCH_BASE = DesktopStrings.searchSwitchBase
 // Pardes desktop: a category holding base books and others, in all its books (its commentaries too) or its base books alone
-private const val SEARCH_SWITCH_SCOPE_ALL = "חיפוש גם במפרשים"
-private const val SEARCH_SWITCH_SCOPE_BASE = "חיפוש בלי המפרשים"
-private const val SEARCH_TAB_ALL = "הכל"
-private const val SEARCH_TABS_MORE = "עוד"
-private const val SEARCH_TABS_LESS = "פחות"
-private const val SEARCH_BACK_TO_ALL = "→ חזרה לכל התוצאות (מוצגות התוצאות מ%1\$s)"
-private const val SEARCH_STOP = "בטל חיפוש"
-private const val SEARCH_IN_PAGE = "הקלד כדי לחפש בעמוד..."
-private const val FIND_PREVIOUS = "התוצאה הקודמת"
-private const val FIND_NEXT = "התוצאה הבאה"
-private const val FIND_CLOSE = "סגירת החיפוש"
-private const val ZOOM_IN = "הגדל"
-private const val ZOOM_IN_TOOLTIP = "הגדל גודל הטקסט"
-private const val ZOOM_OUT = "הקטן"
-private const val ZOOM_OUT_TOOLTIP = "הקטן גודל הטקסט"
-private const val SEARCH_BOOK_DETAILS = "פרטי הספר"
+private const val SEARCH_SWITCH_SCOPE_ALL = DesktopStrings.searchSwitchScopeAll
+private const val SEARCH_SWITCH_SCOPE_BASE = DesktopStrings.searchSwitchScopeBase
+private const val SEARCH_TAB_ALL = DesktopStrings.searchTabAll
+
+// Pardes desktop's strings (search_sort_*, search_farther_lines)
+private const val SEARCH_SORT_CATALOG = DesktopStrings.searchSortCatalog
+private const val SEARCH_SORT_RELEVANCE = DesktopStrings.searchSortRelevance
+private const val SEARCH_FARTHER_LINES = "ועוד %1${'$'}d קרובות פחות:"
+private const val SEARCH_TABS_MORE = DesktopStrings.searchTabsMore
+private const val SEARCH_TABS_LESS = DesktopStrings.searchTabsLess
+private const val SEARCH_BACK_TO_ALL = DesktopStrings.searchBackToAll
+private const val SEARCH_STOP = DesktopStrings.searchStop
+private const val SEARCH_IN_PAGE = DesktopStrings.searchInPage
+private const val FIND_PREVIOUS = DesktopStrings.findPreviousMatch
+private const val FIND_NEXT = DesktopStrings.findNextMatch
+private const val FIND_CLOSE = DesktopStrings.findClose
+private const val ZOOM_IN = DesktopStrings.zoomIn
+private const val ZOOM_IN_TOOLTIP = DesktopStrings.zoomInTooltip
+private const val ZOOM_OUT = DesktopStrings.zoomOut
+private const val ZOOM_OUT_TOOLTIP = DesktopStrings.zoomOutTooltip
+private const val SEARCH_BOOK_DETAILS = DesktopStrings.searchBookDetails
+
+// Pardes desktop's strings (search_area_pane, search_area_pane_tooltip), but for its pane's dragging
+private const val SEARCH_AREA_PANE = DesktopStrings.searchAreaPane
+private const val SEARCH_AREA_PANE_TOOLTIP = "הצג את מה שחיפשת, ספר, מחבר, חכם או נושא, ואת המקורות שהתוצאות מפנות אליהם"
 
 // Android only: the engine failed (an I/O error, or Lucene unable to run on this device).
 private const val SEARCH_FAILED = "החיפוש נכשל"
@@ -220,9 +240,19 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
     val restore = remember(tabId) {
         appVm.savedSearchView(tabId)?.let { SearchViewRestore(it.searchCategoryIds, it.searchScrollIndex, it.searchScrollOffset, it.searchAnchorId) }
     }
-    val vm: SearchViewModel = viewModel(key = "search-$tabId", factory = SearchViewModel.factory(repo, app.search, destination, restore))
+    val vm: SearchViewModel =
+        viewModel(
+            key = "search-$tabId",
+            factory = SearchViewModel.factory(repo, app.search, destination, restore, app.prefs, app.commonSources, app.searchFeedbackSink),
+        )
+    // Pardes desktop's feedback mode (Settings › משוב): the grades of the results shown
+    val feedbackOn by app.prefs.searchFeedback.collectAsState()
+    val grades by vm.grades.collectAsState()
+    // The tab's order and mode are kept with it (Pardes desktop's SearchPersistedState)
+    SideEffect { vm.onOrderChanged = { order, mode -> appVm.reportSearchOrder(tabId, order, mode) } }
     // The tab's own bar, opened where its search looked (desktop TabsContent "search-bar" + showScope)
-    val barVm: SearchBarViewModel = viewModel(key = "search-bar-$tabId", factory = SearchBarViewModel.factory(repo, app.search, vm.searchScope))
+    val barVm: SearchBarViewModel =
+        viewModel(key = "search-bar-$tabId", factory = SearchBarViewModel.factory(repo, app.search, vm.searchScope, app.pdfBookStore))
     // The search moved by itself (a category's base books or all its books): its bar shows where it searches now
     LaunchedEffect(vm, barVm) { vm.scopeChanges.collect { barVm.showScope(it) } }
     val state by vm.state.collectAsState()
@@ -247,6 +277,8 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
     val session = LocalTabSession.current
     val currentSession by rememberUpdatedState(session)
     LaunchedEffect(vm) { vm.executed.collect { currentSession?.reportSearchQuery(it.query, it.scope, it.globalExtended) } }
+    // The list of results, which takes the keys (below)
+    val listFocus = remember { FocusRequester() }
 
     // Find within the results: the title bar's magnifier and Ctrl+F (desktop findBarOpen per tab)
     var findOpen by rememberSaveable { mutableStateOf(false) }
@@ -262,9 +294,11 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
     val activeFind = if (findOpen && findText.trim().length >= 2) findText else ""
 
     // Narrowed to a book ("more from it"), or searched in one from the start (the bar's book or TOC scope): every
-    // passage shows
-    val inBook = state.bookFilterIds.isNotEmpty()
-    val oneBook = inBook || state.scopeBook != null || state.scopeTocId != null
+    // passage shows. Pardes desktop (a8d625e1): one book checked alone in the tree of books too, the bar's book counting
+    // only with nothing marked; a book checked with other places is a list of theirs too, shown as ever
+    val inBook = state.bookFilterIds.isNotEmpty() || (state.treeBookIds.size == 1 && state.selectedCategoryIds.isEmpty())
+    val noMarks = state.treeBookIds.isEmpty() && state.selectedCategoryIds.isEmpty()
+    val oneBook = inBook || (state.scopeBook != null && noMarks) || state.scopeTocId != null
     val listItems = remember(state.results, state.bookCounts, oneBook) { flattenResults(state.results, state.bookCounts, oneBook) }
     val lineToItemIndex = remember(listItems) { HashMap<Long, Int>().apply { listItems.forEachIndexed { i, item -> put(item.hit.lineId, i) } } }
 
@@ -316,7 +350,8 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
             },
             textSearch = { query, barScope, extended ->
                 keyboard?.hide()
-                focusManager.clearFocus()
+                // To the list, as the screen opens: a focus cleared would go to the title bar's button
+                if (runCatching { listFocus.requestFocus() }.isFailure) focusManager.clearFocus()
                 vm.searchFromBar(query, barScope, widen = extended)
             },
             openDestination = { d ->
@@ -333,13 +368,15 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
         val compact = maxWidth < NarrowWidth
         val showToc = wide && state.tocTree != null
         val showDetails = wide && bookDetailsPref
+        // Pardes desktop's tree of books, a tab's own, opened by the rail's "ספרים" (SearchTrees)
+        val treeShown = wide && app.searchTrees.isShown(tabId)
         // Tablets: the end rail at the far side, as desktop's window bar beside its search tab
         val railWidth = if (!wide) 0.dp else if (compactRails) 48.dp + 8.dp else 64.dp + 8.dp
         val room = maxWidth - railWidth
         // A tablet reads the selected passage beside the list, as a mail client, always (desktop 0.6.12): a phone has
         // not the room for both
         val twoPanes = wide && room >= ListMinWidth + SplitHandleWidth + PreviewMinWidth
-        val sides = (if (showToc) TocPaneWidth else 0.dp) + (if (showDetails) DetailsPaneWidth else 0.dp)
+        val sides = (if (treeShown) TocPaneWidth else 0.dp) + (if (showToc) TocPaneWidth else 0.dp) + (if (showDetails) DetailsPaneWidth else 0.dp)
         // The side panes give way so the list, and beside it the passage, keep their room (as the reader's text does)
         val mainMin = if (twoPanes) ListMinWidth + SplitHandleWidth + PreviewMinWidth else ListMinWidth
         val fit = if (sides > 0.dp && room - sides < mainMin) ((room - mainMin) / sides).coerceIn(0.6f, 1f) else 1f
@@ -353,7 +390,13 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
         val detailsBook: SearchEntity.BookEntity? = if (showDetails) vm.selectedBook.collectAsState().value else null
         // The query's book is not shown twice: it is already in the details pane when a result of it is (desktop)
         val panelEntity = entity.takeUnless { it is SearchEntity.BookEntity && detailsBook != null && it.book.id == detailsBook.book.id }
-        val entityCard = !twoPanes && panelEntity != null
+        // Pardes desktop's area beside the results: what the query names and the sources its first results link to
+        val sources by vm.commonSources.collectAsState()
+        // Pardes desktop: shown when it has something, and while the rail's (a phone's status line's) switch asks for it
+        val areaAsked by app.prefs.searchAreaShown.collectAsState()
+        val areaHas = rememberSearchAreaShown(state.executedQuery, panelEntity, sources)
+        val areaShown = areaHas && areaAsked
+        val entityCard = !twoPanes && areaShown
         val header = if (entityCard) 1 else 0
         // A small screen gives the results the room: the header slides away as they scroll (two panes are tall)
         val collapsible = !twoPanes && (compact || maxHeight < ShortHeight)
@@ -362,7 +405,10 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
         // A new search or filter, the way back from a book, or nothing to scroll: the header shows again
         LaunchedEffect(state.scrollTarget.stamp, listItems.isEmpty()) { collapse.offset = 0f }
         val listState = rememberLazyListState(vm.scrollIndex, vm.scrollOffset)
-        val listFocus = remember { FocusRequester() }
+        // The list takes the keys as the screen comes to the front, as the reader's text does: the field that ran the
+        // search let them go, and Android gives a focus let go, with a hardware keyboard, to the title bar's first
+        // button. Here, where the list is composed: an effect above would run before it is
+        LaunchedEffect(session?.isFront) { if (session?.isFront != false) runCatching { listFocus.requestFocus() } }
 
         // Where the list stands, kept as the user scrolls (not while a search loads)
         LaunchedEffect(listState, listItems, header) {
@@ -423,7 +469,7 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
             val step = if (next) 1 else -1
             repeat(size) {
                 i = (i + step + size) % size
-                if (findAllMatches(buildAnnotatedFromHtml(visible[i].hit.snippet, 13f).text, q).isNotEmpty()) {
+                if (findAllMatchesOriginal(buildAnnotatedFromHtml(visible[i].hit.snippet, 13f).text, q).isNotEmpty()) {
                     currentHit = i
                     scope.launch { listState.scrollToItem(i + header, 24) }
                     return
@@ -454,6 +500,22 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
 
         // RTL: the list first, on the right, as on desktop
         Row(Modifier.fillMaxSize()) {
+            // Pardes desktop's tree of books at the start: the whole library, with what was found, checked to narrow
+            if (treeShown) {
+                Island(
+                    Modifier.width(TocPaneWidth * fit).fillMaxHeight().padding(vertical = 6.dp, horizontal = 4.dp),
+                    title = SEARCH_TREE_TITLE,
+                    titleActions = { ZIconButton(Icons.Outlined.Close, "הסתר", { app.searchTrees.toggle(tabId) }, tint = c.textSecondary) },
+                ) {
+                    val libraryTree by vm.libraryTree.collectAsState()
+                    val tree = libraryTree
+                    if (tree == null) {
+                        LoadingBox(Modifier.fillMaxSize())
+                    } else {
+                        SearchTreePane(tree, state.selectedCategoryIds, state.treeBookIds, { id, on -> vm.setTreeCategory(id, on) }, { id, on -> vm.setTreeBook(id, on) })
+                    }
+                }
+            }
             // A search in one book: its TOC with the results' counts at the start (desktop's TOC dock pane), on a tablet
             val tocTree = state.tocTree
             if (showToc && tocTree != null) {
@@ -489,7 +551,16 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                     // The home page's smart bar, the logo's branch beside it, as Google's
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (wide) 16.dp else 10.dp)) {
                         if (!compact) LogoMark(Modifier.height(LogoHeight).aspectRatio(LOGO_RATIO))
-                        UnifiedSearchBar(vm = barVm, actions = barActions, wide = wide, modifier = Modifier.weight(1f), initialText = barText, autoFocus = false)
+                        UnifiedSearchBar(
+                            vm = barVm,
+                            actions = barActions,
+                            wide = wide,
+                            modifier = Modifier.weight(1f),
+                            initialText = barText,
+                            autoFocus = false,
+                            // The tab's mode: a tap searches again in this tab (Pardes desktop e3ecf7a5)
+                            trailing = { SearchModeSwitch(state.searchMode, state.meaningInstalled, vm::setSearchMode) },
+                        )
                     }
                     // Always there, as Google's, even with one category: "הכל" also undoes a kept filter
                     // The results' categories, then the library's others when the search runs by meaning (desktop tabCategoriesFlow)
@@ -499,7 +570,7 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                     }
                     if (tabCategories.isNotEmpty()) {
                         Spacer(Modifier.height(if (compact) 8.dp else 10.dp))
-                        CategoryTabs(tabCategories, state.selectedCategoryIds, compact, wide, vm::showOnlyCategory)
+                        CategoryTabs(tabCategories, state.pickedTabs, compact, wide, vm::showOnlyCategory)
                     }
                     Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
                     // Inside one book: the way back to all the results
@@ -513,7 +584,11 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                         ) { vm.backFromBook() }
                         Spacer(Modifier.height(4.dp))
                     }
-                    if (state.availability == SearchAvailability.Ready) StatusRow(state, oneBook, wide, compact, vm)
+                    if (state.availability == SearchAvailability.Ready) {
+                        // A phone's switch of the area at the status line's end, while the search has something in it
+                        val areaSwitch = (areaAsked to app.prefs::setSearchAreaShown).takeIf { !wide && areaHas }
+                        StatusRow(state, oneBook, wide, compact, vm, areaSwitch, inBook = inBook)
+                    }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
                 Box(
@@ -547,8 +622,13 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                             // Narrower than desktop's two panes, the knowledge panel heads the list
                             // The value is captured here: an item composed after `entity` turned null must not read it again
                             val shownEntity = panelEntity
-                            if (entityCard && shownEntity != null) {
-                                item(key = "entity") { EntityPanel(shownEntity, ::openBookAt, openAuthor, Modifier.fillMaxWidth(), outlined = true) }
+                            if (entityCard) {
+                                item(key = "entity") {
+                                    // No preview here: a source opens as a result does
+                                    SearchArea(state.executedQuery, shownEntity, sources, onShowSource = { openResult(it.asResult()) }) { e, extra ->
+                                        EntityPanel(e, ::openBookAt, openAuthor, Modifier.fillMaxWidth(), outlined = true, extra = extra)
+                                    }
+                                }
                             }
                             items(listItems, key = { it.hit.lineId }) { item ->
                                 ResultView(
@@ -571,6 +651,8 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                                     },
                                     onOpen = ::openResult,
                                     onMoreInBook = { vm.showMoreFromBook(item.hit.bookId) },
+                                    // Pardes desktop's feedback mode: the grade buttons under each result
+                                    feedback = if (feedbackOn) FeedbackRow(grades[item.hit.lineId]) { vm.grade(item.hit, it) } else null,
                                 )
                             }
                             if (listItems.isEmpty() && entityCard) {
@@ -599,7 +681,16 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                     listSplit = (share - d / main.value).coerceIn(ListMinWidth / main, maxOf(ListMinWidth, main - PreviewMinWidth) / main)
                 }
                 Column(Modifier.weight(1f).fillMaxHeight()) {
-                    panelEntity?.let { EntityPanel(it, ::openBookAt, openAuthor, Modifier.fillMaxWidth()) }
+                    if (areaShown) {
+                        // At most about half the pane, scrolling, so that the passage keeps its room below it
+                        SearchArea(
+                            state.executedQuery,
+                            panelEntity,
+                            sources,
+                            onShowSource = vm::showSource,
+                            modifier = Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * AREA_SHARE).dp).verticalScroll(rememberScrollState()),
+                        ) { e, extra -> EntityPanel(e, ::openBookAt, openAuthor, Modifier.fillMaxWidth(), extra = extra) }
+                    }
                     // Until the first result's passage is loaded, the pane says so
                     if (preview == null && (listItems.isNotEmpty() || state.isLoading)) {
                         LoadingBox(Modifier.weight(1f).fillMaxWidth().card())
@@ -610,6 +701,9 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                                 preview = shown,
                                 pieces = breadcrumbs[shown.hit.lineId],
                                 textSize = textSize,
+                                // Its book, for the copy with its source (desktop's PassagePreview.book)
+                                book = vm.selectedBook.collectAsState().value,
+                                readLines = { from, to -> vm.passageLines(shown.hit, from, to) },
                                 onOpen = { openResult(shown.hit) },
                                 onOpenLine = { lineId -> openBookAt(shown.hit.bookId, lineId) },
                                 // Two fingers on the passage zoom the text, as in the books (desktop 0.6.5 e3051846)
@@ -629,7 +723,14 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                     }
                 }
             }
-            if (wide) SearchRail(textSize, app.prefs::setTextSize, bookDetailsPref, readerPrefs::setBookDetails)
+            if (wide) {
+                SearchRail(
+                    textSize, app.prefs::setTextSize, bookDetailsPref, readerPrefs::setBookDetails, app.searchTrees.isShown(tabId),
+                    onTree = { app.searchTrees.toggle(tabId) },
+                    area = areaAsked,
+                    onArea = app.prefs::setSearchAreaShown,
+                )
+            }
         }
 
         if (findOpen) {
@@ -678,25 +779,47 @@ private class CollapsingHeader {
  * bottom the book-details pane's toggle, one setting with the reader's. Tablets.
  */
 @Composable
-private fun SearchRail(textSize: Float, onTextSize: (Float) -> Unit, bookDetails: Boolean, onBookDetails: (Boolean) -> Unit) {
+private fun SearchRail(
+    textSize: Float,
+    onTextSize: (Float) -> Unit,
+    bookDetails: Boolean,
+    onBookDetails: (Boolean) -> Unit,
+    // Pardes desktop: the book tree's own button shows the search's tree of books
+    treeShown: Boolean,
+    onTree: () -> Unit,
+    // Pardes desktop's "על החיפוש" (SearchAreaPaneButton): the area beside the results, under the book's details
+    area: Boolean,
+    onArea: (Boolean) -> Unit,
+) {
     Column(
         Modifier.fillMaxHeight().padding(start = 2.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        ReaderRailButton(LibraryIcon, "ספרים", selected = treeShown, onClick = onTree)
         ReaderRailButton(Icons.Outlined.ZoomIn, ZOOM_IN, enabled = textSize < AppPrefs.MAX_TEXT_SIZE, description = ZOOM_IN_TOOLTIP) { onTextSize(textSize + ZOOM_STEP) }
         ReaderRailButton(Icons.Outlined.ZoomOut, ZOOM_OUT, enabled = textSize > AppPrefs.MIN_TEXT_SIZE, description = ZOOM_OUT_TOOLTIP) { onTextSize(textSize - ZOOM_STEP) }
         Spacer(Modifier.weight(1f))
         ReaderRailButton(Icons.Outlined.Info, SEARCH_BOOK_DETAILS, selected = bookDetails) { onBookDetails(!bookDetails) }
+        ReaderRailButton(Contextual_token, SEARCH_AREA_PANE, selected = area, description = SEARCH_AREA_PANE_TOOLTIP) { onArea(!area) }
     }
 }
 
 /**
  * The status line, the progress bar and the cancel button while a search runs (space kept for it otherwise, except on
- * a narrow phone, where the status needs the width more).
+ * a narrow phone, where the status needs the width more); on a phone, Pardes desktop's switch of the area beside the
+ * results at its end ([areaSwitch]: whether it shows, and the change).
  */
 @Composable
-private fun StatusRow(state: SearchUiState, oneBook: Boolean, wide: Boolean, compact: Boolean, vm: SearchViewModel) {
+private fun StatusRow(
+    state: SearchUiState,
+    oneBook: Boolean,
+    wide: Boolean,
+    compact: Boolean,
+    vm: SearchViewModel,
+    areaSwitch: Pair<Boolean, (Boolean) -> Unit>? = null,
+    inBook: Boolean = false,
+) {
     val c = Zayit.colors
     val loaded = maxOf(state.progressCurrent, state.results.size)
     val total = maxOf(loaded.toLong(), state.progressTotal ?: loaded.toLong())
@@ -704,10 +827,11 @@ private fun StatusRow(state: SearchUiState, oneBook: Boolean, wide: Boolean, com
         // In one book, in an author's books, or in a category or the picked books and categories, where it searched: no
         // choice of the library's base books there (a category's own base books instead, Pardes desktop). Desktop 0.6.5
         // still offers it in an author's books, which are all searched whatever is chosen
-        val scopeName = if (oneBook) {
-            state.scopeBook?.title ?: state.results.firstOrNull()?.bookTitle
-        } else {
-            state.scopeAuthorName?.let { "ספרי $it" } ?: state.scopeLabel
+        val scopeName = when {
+            // Pardes desktop: the book checked alone, its results' (the bar's book may be another's)
+            inBook -> state.results.firstOrNull()?.bookTitle ?: state.scopeBook?.title
+            oneBook -> state.scopeBook?.title ?: state.results.firstOrNull()?.bookTitle
+            else -> state.scopeAuthorName?.let { "ספרי $it" } ?: state.scopeLabel
         }
         if (state.isLoading) {
             SearchStatusLine(scopeName, total, true, state.globalExtended, state.baseBooksHadNoResults, wide, compact, vm::setGlobalExtended, Modifier.padding(end = 12.dp))
@@ -726,6 +850,9 @@ private fun StatusRow(state: SearchUiState, oneBook: Boolean, wide: Boolean, com
                 scopeName, total, false, state.globalExtended, state.baseBooksHadNoResults, wide, compact, vm::setGlobalExtended, Modifier.weight(1f),
                 scopeBaseBooksOnly = if (oneBook) null else state.scopeBaseBooksOnly,
                 onScopeBaseBooksChange = vm::setScopeBaseBooksOnly,
+                catalogOrder = state.catalogOrder,
+                fartherLines = if (total > 0) state.fartherLines else 0,
+                onCatalogOrderChange = vm::setCatalogOrder.takeIf { total > 0 },
             )
         }
         // Space kept for the cancel button, so the line does not jump
@@ -737,6 +864,10 @@ private fun StatusRow(state: SearchUiState, oneBook: Boolean, wide: Boolean, com
                     }
                 }
             }
+        }
+        areaSwitch?.takeIf { !state.isLoading }?.let { (shown, onShown) ->
+            val tint = if (shown) c.accent else c.textSecondary
+            ZIconButton(Contextual_token, SEARCH_AREA_PANE, { onShown(!shown) }, tint = tint, selected = shown)
         }
     }
 }
@@ -761,6 +892,11 @@ private fun SearchStatusLine(
     modifier: Modifier = Modifier,
     scopeBaseBooksOnly: Boolean? = null,
     onScopeBaseBooksChange: (Boolean) -> Unit = {},
+    // The results in the library's order or by relevance (Pardes desktop ce4b774d), and in that order the lines found by
+    // meaning alone it leaves out
+    catalogOrder: Boolean = false,
+    fartherLines: Int = 0,
+    onCatalogOrderChange: ((Boolean) -> Unit)? = null,
 ) {
     val grey = readingSecondary()
     val count = formatCount(total)
@@ -786,14 +922,28 @@ private fun SearchStatusLine(
             val label = if (scopeBaseBooksOnly) SEARCH_SWITCH_SCOPE_ALL else SEARCH_SWITCH_SCOPE_BASE
             ResultLink(label, Zayit.colors.accent, size, minHeight = rowHeight) { onScopeBaseBooksChange(!scopeBaseBooksOnly) }
         }
+        if (!isLoading && onCatalogOrderChange != null) {
+            Box(Modifier.heightIn(min = textHeight), contentAlignment = Alignment.CenterStart) { Text("·", color = grey, fontSize = size) }
+            if (catalogOrder && fartherLines > 0) {
+                Box(Modifier.heightIn(min = textHeight), contentAlignment = Alignment.CenterStart) {
+                    Text(SEARCH_FARTHER_LINES.fill(fartherLines), color = grey, fontSize = size, maxLines = 1)
+                }
+            }
+            ResultLink(if (catalogOrder) SEARCH_SORT_RELEVANCE else SEARCH_SORT_CATALOG, Zayit.colors.accent, size, minHeight = rowHeight) {
+                onCatalogOrderChange(!catalogOrder)
+            }
+        }
     }
 }
 
-/** The results' top categories as tabs (desktop CategoryTabs), the most frequent first. */
+/**
+ * The results' top categories as tabs (desktop CategoryTabs), the most frequent first. Several at once (Pardes desktop
+ * cebdf671): a tap picks its tab alone, a long press (desktop's Ctrl+click) adds it to the others or takes it out.
+ */
 @Composable
-private fun CategoryTabs(categories: List<SearchTreeCategory>, selectedIds: Set<Long>, compact: Boolean, wide: Boolean, onShowOnly: (Long?) -> Unit) {
+private fun CategoryTabs(categories: List<SearchTreeCategory>, pickedIds: Set<Long>, compact: Boolean, wide: Boolean, onShowOnly: (Long?, Boolean) -> Unit) {
     val sorted = remember(categories) { categories.sortedByDescending { it.count }.map { it.category.id to it.category.title } }
-    val selected = sorted.firstOrNull { it.first in selectedIds }?.first
+    val selected = remember(sorted, pickedIds) { sorted.map { it.first }.filterTo(HashSet()) { it in pickedIds } }
     FilterTabs(sorted, selected, compact, wide, onShowOnly)
 }
 
@@ -802,26 +952,34 @@ private fun CategoryTabs(categories: List<SearchTreeCategory>, selectedIds: Set<
  * five of [tabs] (id to title, most frequent first), the rest behind an "עוד" link. One at a time. On a narrow phone
  * ([compact]), all of them on one scrolling line. Shared by the results and the reader's places panes.
  */
+@Composable
+internal fun FilterTabs(tabs: List<Pair<Long, String>>, selected: Long?, compact: Boolean, wide: Boolean, onSelect: (Long?) -> Unit, modifier: Modifier = Modifier) =
+    FilterTabs(tabs, setOfNotNull(selected), compact, wide, { id, _ -> onSelect(id) }, modifier)
+
+/**
+ * [FilterTabs] with several tabs picked at once ([selected]): "הכל" is the one picked when none is. [onSelect] is told
+ * whether the tab was long pressed, to add it to the others (Pardes desktop's Ctrl+click).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FilterTabs(tabs: List<Pair<Long, String>>, selected: Long?, compact: Boolean, wide: Boolean, onSelect: (Long?) -> Unit, modifier: Modifier = Modifier) {
+internal fun FilterTabs(tabs: List<Pair<Long, String>>, selected: Set<Long>, compact: Boolean, wide: Boolean, onSelect: (Long?, Boolean) -> Unit, modifier: Modifier = Modifier) {
     var showAll by remember(tabs) { mutableStateOf(false) }
     if (compact) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
-            item { FilterTab(SEARCH_TAB_ALL, selected == null, wide) { onSelect(null) } }
-            items(tabs, key = { it.first }) { (id, title) -> FilterTab(title, selected == id, wide) { onSelect(id) } }
+            item { FilterTab(SEARCH_TAB_ALL, selected.isEmpty(), wide, onClick = { onSelect(null, false) }) }
+            items(tabs, key = { it.first }) { (id, title) -> FilterTab(title, id in selected, wide, onClick = { onSelect(id, false) }, onLongClick = { onSelect(id, true) }) }
         }
         return
     }
-    val shown = if (showAll) tabs else tabs.take(TOP_TABS) + tabs.drop(TOP_TABS).filter { it.first == selected }
+    val shown = if (showAll) tabs else tabs.take(TOP_TABS) + tabs.drop(TOP_TABS).filter { it.first in selected }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth(),
     ) {
-        FilterTab(SEARCH_TAB_ALL, selected == null, wide) { onSelect(null) }
-        shown.forEach { (id, title) -> FilterTab(title, selected == id, wide) { onSelect(id) } }
+        FilterTab(SEARCH_TAB_ALL, selected.isEmpty(), wide, onClick = { onSelect(null, false) })
+        shown.forEach { (id, title) -> FilterTab(title, id in selected, wide, onClick = { onSelect(id, false) }, onLongClick = { onSelect(id, true) }) }
         // Not a tab: a link, in the accent as the other links of the results
         if (tabs.size > TOP_TABS) {
             ResultLink(if (showAll) SEARCH_TABS_LESS else SEARCH_TABS_MORE, Zayit.colors.accent, 13.sp, minHeight = if (wide) 28.dp else 34.dp) { showAll = !showAll }
@@ -829,8 +987,9 @@ internal fun FilterTabs(tabs: List<Pair<Long, String>>, selected: Long?, compact
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FilterTab(label: String, selected: Boolean, wide: Boolean, onClick: () -> Unit) {
+private fun FilterTab(label: String, selected: Boolean, wide: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
     val c = Zayit.colors
     val shape = RoundedCornerShape(50)
     Box(
@@ -839,7 +998,7 @@ private fun FilterTab(label: String, selected: Boolean, wide: Boolean, onClick: 
             .clip(shape)
             .background(if (selected) c.accent.copy(alpha = 0.15f) else Color.Transparent)
             .border(1.dp, if (selected) c.accent else c.textDisabled.copy(alpha = 0.5f), shape)
-            .clickable(role = Role.Tab, onClick = onClick)
+            .combinedClickable(role = Role.Tab, onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 12.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -892,6 +1051,7 @@ private fun ResultView(
     onClick: (SearchResult) -> Unit,
     onOpen: (SearchResult) -> Unit,
     onMoreInBook: () -> Unit,
+    feedback: FeedbackRow? = null,
 ) {
     val hit = item.hit
     val currentOnRequestBreadcrumb by rememberUpdatedState(onRequestBreadcrumb)
@@ -906,6 +1066,7 @@ private fun ResultView(
         if (item.more > 0) {
             ResultLink(SEARCH_MORE_FROM_BOOK.fill(item.more, hit.bookTitle), Zayit.colors.accent, resultSp(if (wide) 11f else 13f), minHeight = if (wide) 0.dp else 36.dp, onClick = onMoreInBook)
         }
+        feedback?.let { SearchFeedbackButtons(it.grade, it.onGrade, wide, Modifier.padding(top = 4.dp)) }
     }
 }
 
@@ -1020,3 +1181,6 @@ private fun FindButton(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         Icon(icon, label, tint = Zayit.colors.textSecondary, modifier = Modifier.size(18.dp))
     }
 }
+
+// The area beside the results takes at most this share of the screen's height above the passage (Pardes desktop's own pane)
+private const val AREA_SHARE = 0.45f

@@ -28,6 +28,7 @@ import io.github.kdroidfilter.seforimapp.android.delta.DbDeltaUpdateService
 import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.InfoBanner
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
+import io.github.kdroidfilter.seforimapp.features.pdf.PdfBooksCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
@@ -103,6 +104,10 @@ internal fun DataSettings(wide: Boolean) {
         LibraryLocationSection()
         // Pardes desktop's SemanticPackCard, after the library's location as there (hidden where the model cannot run).
         SemanticPackSection()
+        // Pardes desktop's SefariaPackCard: Sefaria's data, its pack beside the library
+        SefariaPackCard()
+        // Pardes desktop's PdfBooksCard: the user's folders of PDF books
+        PdfBooksCard()
         SettingsCard {
             ActionRow("ייצוא הנתונים שלי", "שמירת גיבוי של ההערות, ההדגשות וההגדרות.") {
                 OutlineButton(
@@ -162,8 +167,9 @@ private fun ResetCard(resetDone: Boolean, enabled: Boolean, onReset: () -> Unit)
 /** Desktop exportToFile: the backup archive, written to the picked document. */
 private suspend fun exportUserData(context: Context, app: ZayitApplication, uri: Uri): Boolean = withContext(Dispatchers.IO) {
     runCatching {
-        // The user database is created on first use; a backup made before any note still carries the preferences.
-        if (!context.getDatabasePath(UserDataBackup.USER_DB).isFile) app.userData.notesForBook(-1L)
+        // The user database is created on first use, which a query is; a backup made before any note still carries the
+        // preferences.
+        if (!context.getDatabasePath(UserDataBackup.USER_DB).isFile) app.userData.notes.recent(limit = 0)
         val archive = UserDataBackup.capture(context)
         // "wt" truncates a file being overwritten; some providers (cloud drives) accept only "w".
         val out = runCatching { context.contentResolver.openOutputStream(uri, "wt") }.getOrNull()

@@ -14,10 +14,12 @@
 # AndroidCompatApi33 is the one class meant to call API 33 methods (it only runs on API 33+): it is dexed
 # and checked on its own, against API 33.
 #
-# Usage: ./check-min-api.sh [--baseline] [--min-api N] [jar...]
+# Usage: ./check-min-api.sh [--baseline] [--min-api N] [--levels-only] [jar...]
 #   Without jars it builds :lucene-android:jar and checks that. --baseline also reports (without
 #   failing) the unpatched org.apache.lucene:lucene-core jar of the same version from the Gradle cache.
 #   --min-api N dexes and checks for API N (default: minSdk of ../app/build.gradle.kts, else 26).
+#   --levels-only checks the levels alone, for classes of the app (../tools/check-shared-api.sh): the
+#   libraries they call are not in the jar, and TraceReferences would list every call to them as missing.
 # Env: ANDROID_HOME (default: sdk.dir of ../local.properties) for platforms/;
 #      COMPILE_SDK_PLATFORM: the platform dir whose android.jar D8 gets as --lib and whose api-versions.xml
 #        gives the levels (default: platforms/android-<compileSdk of ../app/build.gradle.kts>);
@@ -35,6 +37,7 @@ levels_tool="$here/gate/DexApiLevels.java"
 api33_classes="org/apache/lucene/util/AndroidCompatApi33"
 
 baseline=false
+levels_only=false
 # The app's minSdk, read as compileSdk is below
 min_api="$(sed -n 's/^ *minSdk = \([0-9][0-9]*\).*/\1/p' "$here/../app/build.gradle.kts" 2>/dev/null | head -1 || true)"
 min_api="${min_api:-26}"
@@ -43,6 +46,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --baseline) baseline=true ;;
     --min-api) min_api="$2"; shift ;;
+    --levels-only) levels_only=true ;;
     *) jars+=("$1") ;;
   esac
   shift
@@ -156,6 +160,16 @@ check() {
   [ "$holders" != "0" ] && api33_jar="$out/api33.jar"
   dex "$out/dex" "$out/main.jar" "$api33_jar"
   above="$(levels "$out/levels.txt" "$min_api" "$jar" "$out/dex")"
+  if $levels_only; then
+    echo "$name: $above references above API $min_api (levels only)"
+    if [ "$above" != "0" ]; then
+      sed -n '/^above API/,/^not in api-versions/p' "$out/levels.txt" | sed '1d;$d' >&2
+      failed=true
+    fi
+    # Platform members api-versions.xml does not list (hidden superclasses, covariant overloads), to judge by hand
+    sed -n '/^not in api-versions/,$p' "$out/levels.txt" | sed '$d' | awk -F'\t' 'NR > 1 && $3 ~ /^(java|javax|android|org\/(json|w3c|xml))\// { print "  info, not in api-versions.xml: " $2 " " $3 " " $4 }'
+    return
+  fi
   missing33="$(trace "$out/trace-33.txt" "$out/dex" "$api33" "$api33_jar")"
   summary="$name: $above references above API $min_api, $missing33 missing on API 33"
   if [ -n "$min_jar" ]; then

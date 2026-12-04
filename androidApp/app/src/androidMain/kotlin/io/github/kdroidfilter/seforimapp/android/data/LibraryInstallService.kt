@@ -130,7 +130,13 @@ class LibraryInstallService : Service() {
                 }
             }
             is InstallState.Extracting -> {
-                builder.setContentTitle(if (update) DesktopStrings.dbUpdateExtracting else DesktopStrings.onboardingExtractingMessage)
+                builder.setContentTitle(
+                    when {
+                        LibraryInstaller.get(this).lastRunCopies -> DesktopStrings.libraryMoveCopying
+                        update -> DesktopStrings.dbUpdateExtracting
+                        else -> DesktopStrings.onboardingExtractingMessage
+                    },
+                )
                 builder.setContentText("${(state.progress * 100).toInt()}%")
                 builder.setProgress(PROGRESS_MAX, (state.progress * PROGRESS_MAX).toInt(), false)
             }

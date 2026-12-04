@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.UserNote
 import io.github.kdroidfilter.seforimapp.android.data.guardedWrite
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.shell.DialogSystemBarsOver
@@ -58,6 +57,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.PhoneHeader
 import io.github.kdroidfilter.seforimapp.android.ui.shell.WindowBackScope
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.core.annotations.BookNote
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -70,14 +70,18 @@ private fun noteDate(millis: Long): String = SimpleDateFormat("d.M.yyyy", Locale
 
 /** The user's notes, the most recently written first, with the titles of their books (desktop 0.6.10 UserNotes). */
 internal data class UserNotes(
-    val notes: List<UserNote> = emptyList(),
+    val notes: List<BookNote> = emptyList(),
     val bookTitles: Map<Long, String> = emptyMap(),
 ) {
     /** The notes whose text, passage or book contains [query]; all of them for a blank one. */
-    fun matching(query: String): List<UserNote> {
+    fun matching(query: String): List<BookNote> {
         val q = query.trim()
         if (q.isEmpty()) return notes
-        return notes.filter { n -> n.note.contains(q, ignoreCase = true) || n.quote.contains(q, ignoreCase = true) || bookTitles[n.bookId].orEmpty().contains(q, ignoreCase = true) }
+        return notes.filter { (bookId, note) ->
+            note.note.contains(q, ignoreCase = true) ||
+                note.quote.contains(q, ignoreCase = true) ||
+                bookTitles[bookId].orEmpty().contains(q, ignoreCase = true)
+        }
     }
 }
 
@@ -88,10 +92,11 @@ internal data class UserNotes(
 @Composable
 internal fun rememberUserNotes(): UserNotes? {
     val app = LocalContext.current.applicationContext as ZayitApplication
-    val written by app.userData.revision.collectAsState()
+    // The per-book cache changes on every write: the cue to read them all again
+    val written by app.userData.notes.notesByBook.collectAsState()
     val loaded by produceState<UserNotes?>(null, written) {
         value = withContext(Dispatchers.IO) {
-            val notes = runCatching { app.userData.allNotes() }.getOrDefault(emptyList())
+            val notes = runCatching { app.userData.notes.all() }.getOrDefault(emptyList())
             // The book's name is a nicety: a note still shows, and opens, without the books DB
             val titles = notes.map { it.bookId }.distinct().associateWith { id ->
                 runCatching { app.libraryStore.repository().getBookCore(id)?.title }.getOrNull().orEmpty()
@@ -153,7 +158,12 @@ private fun NotesContent(onOpen: (Long, Long, String) -> Unit) {
             // Books in the order of their latest note (the notes come newest first)
             items(shown.groupBy { it.bookId }.entries.toList(), key = { it.key }) { (bookId, bookNotes) ->
                 val title = titles[bookId].orEmpty()
-                BookNotesCard(title, bookNotes, onOpen = { onOpen(it.bookId, it.lineId, title) }, onDelete = { n -> scope.launch { guardedWrite("Note removal") { app.userData.removeNote(n.bookId, n.id) } } })
+                BookNotesCard(
+                    title,
+                    bookNotes,
+                    onOpen = { onOpen(it.bookId, it.note.lineId, title) },
+                    onDelete = { scope.launch { guardedWrite("Note removal") { app.userData.notes.removeNote(it.bookId, it.note.id) } } },
+                )
             }
             item { Box(Modifier.padding(bottom = 16.dp)) }
         }
@@ -161,7 +171,7 @@ private fun NotesContent(onOpen: (Long, Long, String) -> Unit) {
 }
 
 @Composable
-private fun BookNotesCard(title: String, notes: List<UserNote>, onOpen: (UserNote) -> Unit, onDelete: (UserNote) -> Unit) {
+private fun BookNotesCard(title: String, notes: List<BookNote>, onOpen: (BookNote) -> Unit, onDelete: (BookNote) -> Unit) {
     val c = Zayit.colors
     var expanded by rememberSaveable(title) { mutableStateOf(true) }
     val shape = RoundedCornerShape(10.dp)
@@ -178,9 +188,11 @@ private fun BookNotesCard(title: String, notes: List<UserNote>, onOpen: (UserNot
         }
         if (expanded) {
             Column(Modifier.padding(start = 10.dp, end = 4.dp, bottom = 6.dp)) {
-                notes.forEachIndexed { i, note ->
+                notes.forEachIndexed { i, bookNote ->
+                    val note = bookNote.note
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(6.dp)).clickable { onOpen(note) }.padding(start = 8.dp),
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(6.dp))
+                            .clickable { onOpen(bookNote) }.padding(start = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -190,7 +202,7 @@ private fun BookNotesCard(title: String, notes: List<UserNote>, onOpen: (UserNot
                             val subtitle = listOf(note.quote, noteDate(note.updatedAt)).filter { it.isNotBlank() }.joinToString(" · ")
                             Text(subtitle, fontSize = 12.sp, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        ZIconButton(Icons.Outlined.Close, "מחק", { onDelete(note) }, tint = c.textSecondary)
+                        ZIconButton(Icons.Outlined.Close, "מחק", { onDelete(bookNote) }, tint = c.textSecondary)
                     }
                     if (i < notes.lastIndex) HorizontalDivider(color = c.divider.copy(alpha = 0.5f), modifier = Modifier.padding(start = 28.dp))
                 }

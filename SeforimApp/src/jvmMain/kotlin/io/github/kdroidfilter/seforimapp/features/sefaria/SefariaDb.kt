@@ -2,12 +2,6 @@ package io.github.kdroidfilter.seforimapp.features.sefaria
 
 import io.github.kdroidfilter.seforimapp.logger.warnln
 import java.io.File
-import java.sql.Connection
-import java.sql.DriverManager
-import java.sql.PreparedStatement
-import java.sql.ResultSet
-import java.sql.SQLException
-import java.util.Properties
 
 // Pardes: Sefaria's topics, the persons its texts mention, its passages and Krupnik's dictionary, in a file of their own
 // beside the library (pardes-sefaria/sefaria.db, SefariaPack) rather than in the app, the user's word of 2026-11-27:
@@ -17,13 +11,13 @@ import java.util.Properties
 /**
  * Sefaria's data file, opened read-only: its tables are [SCHEMA]'s, a line's topics and mentions read by its heRef, and
  * the small tables (the topics, the persons, their relations) read whole by the classes that hold them (SefariaData.kt).
- * One connection, its statements prepared once; a query at a time. Once closed, or when the file can't be read, a query
- * gives no rows: a screen still showing the data while its file is replaced or taken out shows none rather than failing.
+ * One connection ([SefariaConnection]), its statements prepared once; a query at a time. Once closed, or when the file
+ * can't be read, a query gives no rows: a screen still showing the data while its file is replaced or taken out shows
+ * none rather than failing.
  */
 class SefariaDb private constructor(
-    private val connection: Connection,
+    private val connection: SefariaConnection,
 ) : AutoCloseable {
-    private val statements = HashMap<String, PreparedStatement>()
     private var closed = false
 
     /** The pack the file is ([META_PACK]), 0 when it doesn't say. */
@@ -36,31 +30,13 @@ class SefariaDb private constructor(
     fun <T> rows(
         sql: String,
         vararg args: Any,
-        read: (ResultSet) -> T,
-    ): List<T> {
-        if (closed) return emptyList()
-        return try {
-            val statement = statements.getOrPut(sql) { connection.prepareStatement(sql) }
-            args.forEachIndexed { index, arg ->
-                when (arg) {
-                    is Int -> statement.setInt(index + 1, arg)
-                    is Long -> statement.setLong(index + 1, arg)
-                    else -> statement.setString(index + 1, arg.toString())
-                }
-            }
-            statement.executeQuery().use { result -> buildList { while (result.next()) add(read(result)) } }
-        } catch (e: SQLException) {
-            warnln { "[SefariaDb] Not read: ${e.message}" }
-            emptyList()
-        }
-    }
+        read: (SefariaRow) -> T,
+    ): List<T> = if (closed) emptyList() else connection.rows(sql, args, read)
 
     @Synchronized
     override fun close() {
         closed = true
-        statements.values.forEach { runCatching { it.close() } }
-        statements.clear()
-        runCatching { connection.close() }
+        connection.close()
     }
 
     companion object {
@@ -74,7 +50,8 @@ class SefariaDb private constructor(
             listOf(
                 "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
                 "CREATE TABLE line (id INTEGER PRIMARY KEY, heref TEXT NOT NULL UNIQUE)",
-                // A topic, its other names, its description and how many sources it has
+                // A topic, its other names and how many sources it has. Its description, Sefaria's own words, is written
+                // empty since 2026-12-04 (Pardes shows none), the column kept for the apps of format 1 that read it
                 "CREATE TABLE topic (id INTEGER PRIMARY KEY, name TEXT NOT NULL, others TEXT NOT NULL, description TEXT NOT NULL, " +
                     "sources INTEGER NOT NULL)",
                 "CREATE TABLE topic_root (topic INTEGER NOT NULL, ord INTEGER NOT NULL)",
@@ -83,7 +60,8 @@ class SefariaDb private constructor(
                 "CREATE TABLE topic_line (line INTEGER NOT NULL, topic INTEGER NOT NULL, source INTEGER NOT NULL, ord INTEGER NOT NULL)",
                 "CREATE INDEX topic_line_by_line ON topic_line (line)",
                 "CREATE INDEX topic_line_by_topic ON topic_line (topic, source, ord)",
-                // A person, and how many lines mention it
+                // A person, its generation and how many lines mention it. Its description and Wikipedia page are written
+                // empty since 2026-12-04, as a topic's description
                 "CREATE TABLE sage (id INTEGER PRIMARY KEY, name TEXT NOT NULL, others TEXT NOT NULL, description TEXT NOT NULL, " +
                     "generation TEXT NOT NULL, wiki TEXT NOT NULL, places INTEGER NOT NULL)",
                 "CREATE TABLE ambiguous (id INTEGER PRIMARY KEY, name TEXT NOT NULL, options TEXT NOT NULL)",
@@ -103,13 +81,7 @@ class SefariaDb private constructor(
         fun open(file: File): SefariaDb? {
             if (!file.isFile) return null
             return runCatching {
-                // SQLite's SQLITE_OPEN_READONLY, as the library's lines are read (SefariaLines)
-                val connection =
-                    DriverManager.getConnection(
-                        "jdbc:sqlite:${file.absolutePath}",
-                        Properties().apply { setProperty("open_mode", "1") },
-                    )
-                val db = SefariaDb(connection)
+                val db = SefariaDb(SefariaConnection.open(file))
                 if (db.meta(META_FORMAT)?.toIntOrNull() == FORMAT) {
                     db
                 } else {

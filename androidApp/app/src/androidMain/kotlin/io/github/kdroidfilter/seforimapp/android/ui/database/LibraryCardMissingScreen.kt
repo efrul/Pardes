@@ -23,6 +23,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.AccentButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.InfoBanner
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.BodyText
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.InstallerWindow
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.StepIllustration
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.StepScaffold
@@ -70,7 +71,7 @@ fun LibraryCardMissingScreen(label: String, mediaSeen: Int, onRetry: () -> Unit,
 
 /** Texts about a library kept on a memory card (Android only). */
 internal object CardStrings {
-    const val windowTitle = "פרדס"
+    const val windowTitle = DesktopStrings.appName
     const val missingTitle = "כרטיס הזיכרון אינו זמין"
     const val missingBody = "הספרייה שמורה בכרטיס הזיכרון (%1\$s), שאינו מחובר כעת. הכניסו את הכרטיס למכשיר, והספרייה תיפתח מעצמה."
     const val retry = "נסה שוב"

@@ -1,6 +1,9 @@
 package io.github.kdroidfilter.seforimapp.android.ui.reader
 
 import io.github.kdroidfilter.seforimapp.android.data.CommentatorGrouping
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorGroup
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorItem
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.LineConnectionsSnapshot
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.ConnectionType
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
@@ -14,25 +17,11 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 import kotlin.math.min
 
-/** One commentator of a line, under its desktop name ("רש״י", not "רש״י על בראשית"). */
-data class CommentatorItem(val name: String, val bookId: Long)
-
-data class CommentatorGroup(val label: String, val commentators: List<CommentatorItem>)
-
-/** A line's commentators list as CommentatorSelection reads it: each commentator's group (desktop listedCommentators). */
-fun List<CommentatorGroup>.listedCommentators(): Map<Long, String> =
-    LinkedHashMap<Long, String>().also { listed -> forEach { group -> group.commentators.forEach { listed.putIfAbsent(it.bookId, group.label) } } }
-
 /**
- * What a line links to: its commentators by group and its targumim (name → book id, in SQL order). Its sources are the
- * places pane's (LinePlaces.Sources), as desktop 0.6.11's.
+ * Whether a line has commentaries, of what it links to (Zayit's LineConnectionsSnapshot: its commentators by group, its
+ * targumim by name in SQL order). Its sources are the places pane's (LinePlaces.Sources), as desktop 0.6.11's.
  */
-data class LineConnectionsSnapshot(
-    val commentatorGroups: List<CommentatorGroup> = emptyList(),
-    val targumSources: Map<String, Long> = emptyMap(),
-) {
-    val hasCommentaries: Boolean get() = commentatorGroups.any { it.commentators.isNotEmpty() }
-}
+val LineConnectionsSnapshot.hasCommentaries: Boolean get() = commentatorGroups.any { it.commentators.isNotEmpty() }
 
 /**
  * The connections of the book's lines, as desktop 0.6.11 CommentariesUseCase computes them (computeLineConnections,

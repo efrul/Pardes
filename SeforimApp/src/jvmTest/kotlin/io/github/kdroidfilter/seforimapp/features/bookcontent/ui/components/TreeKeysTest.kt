@@ -1,7 +1,6 @@
 package io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components
 
 import androidx.compose.ui.input.key.Key
-import io.github.kdroidfilter.seforimapp.features.bookcontent.state.NavigationState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -116,13 +115,5 @@ class TreeKeysTest {
         assertEquals(2, listMove(10, 6, Key.PageUp, 4))
         assertNull(listMove(10, 6, Key.DirectionDown, 4))
         assertNull(listMove(0, 0, Key.MoveEnd, 4))
-    }
-
-    @Test
-    fun `the book tree's row selected, a book before its category, an override before the selection`() {
-        val navigation = NavigationState()
-        assertEquals("book_7", navigation.treeSelectedKey(bookOverride = 7, categoryOverride = 3))
-        assertEquals("category_3", navigation.treeSelectedKey(categoryOverride = 3))
-        assertNull(navigation.treeSelectedKey())
     }
 }

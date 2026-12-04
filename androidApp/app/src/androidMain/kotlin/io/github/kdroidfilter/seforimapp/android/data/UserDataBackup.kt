@@ -1,8 +1,8 @@
 package io.github.kdroidfilter.seforimapp.android.data
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import android.util.Log
+import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayInputStream
@@ -32,27 +32,15 @@ object UserDataBackup {
 
     /**
      * A consistent copy of the user database and the portable preferences, as an archive. Blocking. Desktop runs
-     * VACUUM INTO on its live connection; here a second connection does it beside UserDataStore's (WAL allows it).
+     * VACUUM INTO on its live connection; here a second connection does it beside UserDataStore's, with the same SQLite
+     * (UserDataStore.openConnection: below Android 11 the bundled one, as Android's has no VACUUM INTO there).
      */
     fun capture(context: Context): ByteArray {
         val dbFile = context.getDatabasePath(USER_DB)
         check(dbFile.isFile) { "No user database yet" }
         val copy = File(context.cacheDir, "user_settings_backup.db").apply { delete() }
         val database = try {
-            SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
-                runCatching { db.execSQL("VACUUM INTO '${copy.absolutePath.replace("'", "''")}'") }.onFailure {
-                    // VACUUM INTO needs SQLite 3.27 (Android 8-10 have 3.18 to 3.22); otherwise fold a WAL log, if any,
-                    // into the file and copy it, holding the write lock meanwhile: a commit on UserDataStore's connection
-                    // (or the checkpoint after one) would change the file under the copy.
-                    db.rawQuery("PRAGMA wal_checkpoint(FULL)", null).use { cursor -> cursor.moveToFirst() }
-                    db.beginTransactionNonExclusive()
-                    try {
-                        dbFile.copyTo(copy, overwrite = true)
-                    } finally {
-                        db.endTransaction()
-                    }
-                }
-            }
+            UserDataStore.openConnection(dbFile).use { db -> db.execSQL("VACUUM INTO '${copy.absolutePath.replace("'", "''")}'") }
             copy.readBytes()
         } finally {
             copy.delete()
@@ -85,6 +73,8 @@ object UserDataBackup {
             zip.write(json.encodeToString(BackupManifest.serializer(), manifest).toByteArray())
             zip.putNextEntry(ZipEntry(DATABASE_ENTRY))
             zip.write(database)
+            // Pardes desktop: the fonts the user added (UserFonts), which an older app's restore leaves alone
+            UserFonts.sharedOrNull()?.writeTo(zip)
         }
         return out.toByteArray()
     }
@@ -157,9 +147,7 @@ object PendingUserDataRestore {
             if (dbFile.exists() && previous.lastModified() < pending.lastModified()) {
                 // Android keeps the database in WAL mode: fold the log into the file before copying it.
                 runCatching {
-                    SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
-                        db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
-                    }
+                    UserDataStore.openConnection(dbFile).use { db -> db.query("PRAGMA wal_checkpoint(TRUNCATE)") }
                 }
                 dbFile.copyTo(previous, overwrite = true)
             }
@@ -170,6 +158,8 @@ object PendingUserDataRestore {
             tmp.writeBytes(database)
             if (!tmp.renameTo(dbFile)) error("Cannot replace ${dbFile.name}")
             AppPrefs.importPortablePreferences(context.getSharedPreferences(AppPrefs.PREFS_NAME, Context.MODE_PRIVATE), manifest.preferences)
+            // Pardes desktop: and the fonts the user added (UserFonts)
+            UserFonts.shared.restoreFrom(pending.readBytes())
             pending.delete()
             Log.i(TAG, "Restored the backup of ${manifest.createdAtEpochMs}")
         }.onFailure {

@@ -1,7 +1,5 @@
 package io.github.kdroidfilter.seforimapp.features.search.domain
 
-import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
-import io.github.kdroidfilter.seforimapp.core.settings.SettingsGroup
 import io.github.kdroidfilter.seforimapp.features.search.semantic.WordsEngine
 import io.github.kdroidfilter.seforimlibrary.search.LineHit
 import io.github.kdroidfilter.seforimlibrary.search.SearchEngine
@@ -29,22 +27,17 @@ enum class SearchMode {
     HYBRID,
 }
 
-/** The mode the home page's toggle chose for the next search, which that search takes once; none until one is chosen. */
-object SearchModeSettings : SettingsGroup("search_mode") {
-    val last by enumOrNull<SearchMode>()
-}
-
 /**
- * The mode a search takes when its tab has none: the one the home page's toggle chose for it, else hybrid where the
- * search by meaning is installed ([meaning]), the default the user asked for on 2026-11-19 ("ברירת מחדל תהיה עם
- * סמנטי"), and general where it is not.
+ * The mode a search takes when its tab has none: [last], the one the home page's toggle chose for it
+ * (SearchModeSettings.kt), else hybrid where the search by meaning is installed ([meaning]), the default the user asked
+ * for on 2026-11-19 ("ברירת מחדל תהיה עם סמנטי"), and general where it is not.
  */
-fun AppSettings.defaultSearchMode(meaning: Boolean): SearchMode =
-    this[SearchModeSettings.last]?.takeIf { meaning || it != SearchMode.HYBRID }
+fun defaultSearchMode(
+    last: SearchMode?,
+    meaning: Boolean,
+): SearchMode =
+    last?.takeIf { meaning || it != SearchMode.HYBRID }
         ?: if (meaning) SearchMode.HYBRID else SearchMode.GENERAL
-
-/** The mode of a new search ([defaultSearchMode]), the home page's choice taken by it: the searches after it, by meaning again. */
-fun AppSettings.takeSearchMode(meaning: Boolean): SearchMode = defaultSearchMode(meaning).also { reset(SearchModeSettings) }
 
 /**
  * [engine] searched in the mode [mode] says at each search: general, its search of the words (`WordsEngine.words`, the

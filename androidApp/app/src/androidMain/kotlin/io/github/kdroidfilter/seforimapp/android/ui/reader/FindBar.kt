@@ -59,6 +59,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
 import io.github.kdroidfilter.seforimapp.icons.MaterialSymbolsMagicButton
+import io.github.kdroidfilter.seforimapp.icons.TableOfContents
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -76,7 +77,8 @@ private const val FOCUS_ATTEMPTS = 4
  * closes; typing again replaces the query, selected when the bar opens. Seeded by a search result, the bar counts
  * the lines the search finds in the book, as desktop's smart mode does (see [FindState.smart]). [onToggleSmart] shows
  * desktop's toggle of that mode ("חיפוש חכם לפי משמעות"), as Pardes desktop shows it with its semantic search; null
- * leaves it out, as desktop's community build does.
+ * leaves it out, as desktop's community build does. [onToggleResults] shows Pardes desktop's toggle of the pane that
+ * lists every match ([resultsShown]), first of the bar's actions.
  */
 @Composable
 fun FindBar(
@@ -88,6 +90,8 @@ fun FindBar(
     compact: Boolean,
     modifier: Modifier = Modifier,
     onToggleSmart: (() -> Unit)? = null,
+    resultsShown: Boolean = false,
+    onToggleResults: (() -> Unit)? = null,
 ) {
     val c = Zayit.colors
     val focus = remember { FocusRequester() }
@@ -181,6 +185,10 @@ fun FindBar(
         }
         val button = if (compact) Modifier.size(36.dp) else Modifier
         if (!compact) Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(20.dp).background(c.divider))
+        // Pardes desktop: every match in a pane beside the text (request 55 of its stage 3)
+        if (onToggleResults != null) {
+            ZIconButton(TableOfContents, FIND_RESULTS_TOGGLE, onToggleResults, button, tint = if (resultsShown) c.accent else c.textSecondary, selected = resultsShown)
+        }
         if (onToggleSmart != null) {
             ZIconButton(MaterialSymbolsMagicButton, "חיפוש חכם לפי משמעות", onToggleSmart, button, tint = if (find.smart) c.accent else c.textSecondary, selected = find.smart)
         }

@@ -14,6 +14,25 @@ import io.github.kdroidfilter.seforimapp.android.data.ReadingHistory
 import io.github.kdroidfilter.seforimapp.android.data.UserDataStore
 import io.github.kdroidfilter.seforimapp.android.search.SearchService
 import io.github.kdroidfilter.seforimapp.android.search.SemanticSearchSupport
+import io.github.kdroidfilter.seforimapp.android.ui.search.SearchFeedbackSink
+import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedbackStore
+import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafScans
+import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
+import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
+import io.github.kdroidfilter.seforimapp.features.pdf.PageFits
+import io.github.kdroidfilter.seforimapp.features.search.SearchTrees
+import io.github.kdroidfilter.seforimapp.features.pdf.PdfBookStore
+import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.InstalledPack
+import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
+import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLines
+import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackAutoSender
+import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackHttp
+import io.github.kdroidfilter.seforimapp.framework.di.AppGraph
+import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackSender
+import io.github.kdroidfilter.seforimapp.features.settings.feedback.FeedbackService
+import io.github.kdroidfilter.seforimapp.framework.database.LibraryReader
+import io.github.kdroidfilter.seforimapp.framework.search.CommonSourcesQueries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,6 +51,18 @@ class ZayitApplication : Application() {
     lateinit var prefs: AppPrefs
         private set
 
+    /** The settings Pardes desktop's shared files read (its AppSettings), in the same preferences. */
+    val appSettings: AppSettings by lazy { AppSettings(this, prefs) }
+
+    /** The fit of each tab's pages in their view (desktop's PageFits, in its graph there). */
+    val pageFits = PageFits()
+
+    /** What Pardes desktop's shared files read of desktop's graph (its AppGraph): the library, the daf's focus requests. */
+    val graph = AppGraph(this)
+
+    /** Which search tabs show their tree of books (desktop's SearchTrees, in its graph there). */
+    val searchTrees = SearchTrees()
+
     /** Work that must outlive a screen (saving the session, writing history), never the main thread. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -43,6 +74,41 @@ class ZayitApplication : Application() {
 
     /** The desktop Lucene search on the library's prebuilt indexes; opened on first use, off the main thread. */
     val search: SearchService by lazy { SearchService(libraryStore) }
+
+    /** The library read for what the repository has no query for (Pardes desktop's LibraryReader), on its own connection. */
+    private val libraryReader: LibraryReader by lazy { LibraryReader { libraryStore.driver() } }
+
+    /**
+     * The library's links that no repository query reads (Pardes desktop's LibraryLinks): the verses the Talmud quotes,
+     * the notes' marks, the references pane's other links, a book's links where its flags say none.
+     */
+    val libraryLinks: LibraryLinks by lazy { LibraryLinks(libraryReader) }
+
+    /** The library's lines by their heRef, as Sefaria's data names them (Pardes desktop's SefariaLines). */
+    val sefariaLines: SefariaLines by lazy { SefariaLines(libraryReader) }
+
+    /** The sources the first results of a search link to, for the area beside them (Pardes desktop's CommonSourcesReader). */
+    val commonSources: CommonSourcesQueries by lazy { CommonSourcesQueries(libraryReader) { null } }
+
+    /** Pardes desktop's feedback: the grades given to results, their sending to the build's service, and by itself. */
+    val feedbackStore: SearchFeedbackStore by lazy { SearchFeedbackStore(userData.db) }
+    val feedbackSender: FeedbackSender by lazy {
+        FeedbackSender(appSettings, userData.db, FeedbackService(FeedbackHttp(), BuildConfig.FEEDBACK_URL))
+    }
+    val feedbackAutoSender: FeedbackAutoSender by lazy { FeedbackAutoSender(appSettings, feedbackSender) }
+
+    /** Where a search's grades go: the store, the history's key of a search, the semantic model beside the library. */
+    val searchFeedbackSink: SearchFeedbackSink by lazy {
+        SearchFeedbackSink(feedbackStore, userData.history::searchKey) {
+            libraryStore.libraryDir?.let { (InstalledPack.read(it) as? InstalledPack.InUse)?.model }
+        }
+    }
+
+    /** Pardes desktop's PDF books: the user's folders of PDFs and their books, in the user database (PdfBookStore). */
+    val pdfBookStore: PdfBookStore by lazy { PdfBookStore(this, userData.db) }
+
+    /** Pardes desktop's scans of the Talmud's tractates: the folder of scans the user picked, and each tractate's file. */
+    val dafScans: DafScans by lazy { DafScans(this) }
 
     private val _mediaChanges = MutableStateFlow(0)
 
@@ -65,9 +131,14 @@ class ZayitApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         SemanticSearchSupport.init(this)
         libraryStore = LibraryStore(this)
         prefs = AppPrefs(this)
+        // The links Pardes adds to the texts, as desktop's main.kt gives them the library's links
+        TextLinks.library = libraryLinks
+        // Sefaria's data beside the library (Pardes desktop's pack): where its file is
+        SefariaData.libraryDir = { libraryStore.libraryDir }
         registerActivityLifecycleCallbacks(ForegroundTracker())
         registerCardReceiver()
     }
@@ -139,8 +210,15 @@ class ZayitApplication : Application() {
         override fun onActivityDestroyed(activity: Activity) = Unit
     }
 
-    private companion object {
-        val CARD_GONE_ACTIONS = setOf(
+    companion object {
+        /**
+         * The app, for desktop's code that Android compiles as it is and that reaches what desktop has without a context
+         * (its databases folder, its resources): Android's side of it is in android/desktop/.
+         */
+        lateinit var instance: ZayitApplication
+            private set
+
+        private val CARD_GONE_ACTIONS = setOf(
             Intent.ACTION_MEDIA_EJECT,
             Intent.ACTION_MEDIA_UNMOUNTED,
             Intent.ACTION_MEDIA_BAD_REMOVAL,

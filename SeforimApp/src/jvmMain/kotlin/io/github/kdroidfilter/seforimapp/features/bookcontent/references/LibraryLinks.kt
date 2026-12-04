@@ -1,27 +1,27 @@
 package io.github.kdroidfilter.seforimapp.features.bookcontent.references
 
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlCursor
+import app.cash.sqldelight.db.SqlDriver
 import dev.zacsweers.metro.Inject
-import io.github.kdroidfilter.seforimapp.framework.database.DatabasePathProvider
+import io.github.kdroidfilter.seforimapp.framework.database.LibraryReader
 import io.github.kdroidfilter.seforimapp.logger.warnln
 import io.github.kdroidfilter.seforimlibrary.core.models.ConnectionType
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import io.github.kdroidfilter.seforimlibrary.dao.repository.LineReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.sql.Connection
-import java.sql.DriverManager
-import java.util.Properties
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The library's links of the kinds no pane lists ([KINDS]): a quotation, a Mishnah in the Talmud, a related passage and
- * the links of no kind, some 1.7 million of them. Read from the database on a read-only connection of its own (as
+ * the links of no kind, some 1.7 million of them. Read from the database by [library], on a connection of its own (as
  * CommentaryLinks reads it): the repository has no query for them. Such a link is stored once, with no direction of its
  * own, so that a line's links are those that start from it and those that reach it.
  */
 @Inject
 class LibraryLinks(
-    private val databasePathProvider: DatabasePathProvider,
+    private val library: LibraryReader,
 ) {
     // What the links say of the books asked so far
     private val connections = ConcurrentHashMap<Long, BookConnections>()
@@ -74,7 +74,7 @@ class LibraryLinks(
      * ([NOTES_ON]). A few rows, read where it is called; empty when the database can't be read.
      */
     fun notedBooks(): Map<Long, Long> =
-        runCatching { readOnly(databasePathProvider.get()).use(::booksWithNotes) }
+        runCatching { library.read(::booksWithNotes) }
             .getOrElse {
                 warnln { "[LibraryLinks] the library's books of notes could not be read: $it" }
                 emptyMap()
@@ -82,7 +82,7 @@ class LibraryLinks(
 
     /** The books right under [categories]; a few rows, read where it is called. Empty when the database can't be read. */
     fun booksOf(categories: Collection<Long>): Set<Long> =
-        runCatching { readOnly(databasePathProvider.get()).use { connection -> booksIn(connection, categories) } }
+        runCatching { library.read { connection -> booksIn(connection, categories) } }
             .getOrElse {
                 warnln { "[LibraryLinks] the library's books could not be read: $it" }
                 emptySet()
@@ -90,10 +90,10 @@ class LibraryLinks(
 
     private suspend fun <T> read(
         otherwise: T,
-        query: (Connection) -> T,
+        query: (SqlDriver) -> T,
     ): T =
         withContext(Dispatchers.IO) {
-            runCatching { readOnly(databasePathProvider.get()).use(query) }
+            runCatching { library.read(query) }
                 .getOrElse {
                     warnln { "[LibraryLinks] the library's links could not be read: $it" }
                     otherwise
@@ -122,13 +122,25 @@ class LibraryLinks(
         /** What the library names a book's notes by: הערות על חברותא על ברכות, the notes on חברותא על ברכות. */
         const val NOTES_ON = "הערות על "
 
-        // The library read only, by a property and not a file: URI, which a '#' or a '%' in the folder's name would break
-        private fun readOnly(path: String): Connection =
-            DriverManager.getConnection("jdbc:sqlite:$path", Properties().apply { setProperty("open_mode", "1") })
+        // Each row of [sql], through the driver's cursor (columns from 0)
+        private fun SqlDriver.forEachRow(
+            sql: String,
+            row: (SqlCursor) -> Unit,
+        ) {
+            executeQuery(
+                null,
+                sql,
+                { cursor ->
+                    while (cursor.next().value) row(cursor)
+                    QueryResult.Unit
+                },
+                0,
+            )
+        }
 
         /** [LibraryLinks.of] on [connection]. */
         internal fun linked(
-            connection: Connection,
+            connection: SqlDriver,
             lineIds: Collection<Long>,
         ): List<LineReference> {
             if (lineIds.isEmpty()) return emptyList()
@@ -153,36 +165,32 @@ class LibraryLinks(
                 JOIN book b ON b.id = ol.bookId
                 WHERE k.targetLineId IN ($ids) AND k.connectionTypeId IN ($KIND_IDS)
                 """.trimIndent()
-            connection.createStatement().use { statement ->
-                statement.executeQuery(sql).use { rows ->
-                    while (rows.next()) {
-                        val lineId = rows.getLong(3)
-                        if (lineId in asked || !seen.add(lineId)) continue
-                        found +=
-                            LineReference(
-                                connectionType = ConnectionType.fromString(rows.getString(1)),
-                                fromLineId = rows.getLong(2),
-                                line =
-                                    Line(
-                                        id = lineId,
-                                        bookId = rows.getLong(4),
-                                        lineIndex = rows.getInt(5),
-                                        content = rows.getString(7),
-                                        heRef = rows.getString(6),
-                                    ),
-                                bookTitle = rows.getString(8),
-                                categoryId = rows.getLong(9),
-                                bookOrderIndex = rows.getInt(10),
-                            )
-                    }
-                }
+            connection.forEachRow(sql) { rows ->
+                val lineId = rows.getLong(2)!!
+                if (lineId in asked || !seen.add(lineId)) return@forEachRow
+                found +=
+                    LineReference(
+                        connectionType = ConnectionType.fromString(rows.getString(0)!!),
+                        fromLineId = rows.getLong(1)!!,
+                        line =
+                            Line(
+                                id = lineId,
+                                bookId = rows.getLong(3)!!,
+                                lineIndex = rows.getLong(4)!!.toInt(),
+                                content = rows.getString(6).orEmpty(),
+                                heRef = rows.getString(5),
+                            ),
+                        bookTitle = rows.getString(7).orEmpty(),
+                        categoryId = rows.getLong(8)!!,
+                        bookOrderIndex = rows.getLong(9)?.toInt() ?: 0,
+                    )
             }
             return found
         }
 
         /** [LibraryLinks.linesIn] on [connection]. */
         internal fun linkedIn(
-            connection: Connection,
+            connection: SqlDriver,
             categories: Collection<Long>,
             lineIds: Collection<Long>,
         ): Map<Long, List<Line>> {
@@ -205,45 +213,46 @@ class LibraryLinks(
                 WHERE k.targetLineId IN ($ids) AND k.connectionTypeId IN ($kinds) AND +k.sourceBookId IN ($books)
                 """.trimIndent()
             val found = LinkedHashMap<Long, MutableList<Line>>()
-            connection.createStatement().use { statement ->
-                statement.executeQuery(sql).use { rows ->
-                    while (rows.next()) {
-                        val lines = found.getOrPut(rows.getLong(1)) { ArrayList(2) }
-                        val lineId = rows.getLong(2)
-                        if (lines.any { it.id == lineId }) continue
-                        lines +=
-                            Line(
-                                id = lineId,
-                                bookId = rows.getLong(3),
-                                lineIndex = rows.getInt(4),
-                                content = rows.getString(6),
-                                heRef = rows.getString(5),
-                            )
-                    }
-                }
+            connection.forEachRow(sql) { rows ->
+                val lines = found.getOrPut(rows.getLong(0)!!) { ArrayList(2) }
+                val lineId = rows.getLong(1)!!
+                if (lines.any { it.id == lineId }) return@forEachRow
+                lines +=
+                    Line(
+                        id = lineId,
+                        bookId = rows.getLong(2)!!,
+                        lineIndex = rows.getLong(3)!!.toInt(),
+                        content = rows.getString(5).orEmpty(),
+                        heRef = rows.getString(4),
+                    )
             }
             return found
         }
 
         /** [LibraryLinks.lineIdsBefore] on [connection]. */
         internal fun idsBefore(
-            connection: Connection,
+            connection: SqlDriver,
             line: Line,
             count: Int,
         ): List<Long> {
             if (line.lineIndex <= 0 || count <= 0) return emptyList()
             val sql = "SELECT id FROM line WHERE bookId = ? AND lineIndex >= ? AND lineIndex < ? ORDER BY lineIndex"
-            return connection.prepareStatement(sql).use { statement ->
-                statement.setLong(1, line.bookId)
-                statement.setInt(2, line.lineIndex - count)
-                statement.setInt(3, line.lineIndex)
-                statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
-            }
+            return connection
+                .executeQuery(
+                    null,
+                    sql,
+                    { rows -> QueryResult.Value(buildList { while (rows.next().value) add(rows.getLong(0)!!) }) },
+                    3,
+                ) {
+                    bindLong(0, line.bookId)
+                    bindLong(1, (line.lineIndex - count).toLong())
+                    bindLong(2, line.lineIndex.toLong())
+                }.value
         }
 
         /** [LibraryLinks.connectionsOf] on [connection]. */
         internal fun bookConnections(
-            connection: Connection,
+            connection: SqlDriver,
             bookId: Long,
         ): BookConnections {
             // The commentaries pane lists COMMENTARY links; a book comments by any link the SOURCE view reads backward
@@ -255,16 +264,14 @@ class LibraryLinks(
                     EXISTS (SELECT 1 FROM link k WHERE k.sourceBookId = $bookId AND k.targetBookId != $bookId AND k.connectionTypeId IN ($commented)),
                     EXISTS (SELECT 1 FROM link k WHERE k.targetBookId = $bookId AND k.sourceBookId != $bookId AND k.connectionTypeId IN ($comments))
                 """.trimIndent()
-            return connection.createStatement().use { statement ->
-                statement.executeQuery(sql).use { rows ->
-                    if (rows.next()) BookConnections(rows.getBoolean(1), rows.getBoolean(2)) else BookConnections.NONE
-                }
-            }
+            var found = BookConnections.NONE
+            connection.forEachRow(sql) { rows -> found = BookConnections(rows.getBoolean(0) == true, rows.getBoolean(1) == true) }
+            return found
         }
 
         /** [LibraryLinks.startsIn] on [connection]. */
         internal fun linkedStarts(
-            connection: Connection,
+            connection: SqlDriver,
             bookId: Long,
             lineIds: Collection<Long>,
             chars: Int,
@@ -278,43 +285,37 @@ class LibraryLinks(
                 WHERE k.sourceLineId IN (${lineIds.joinToString(",")}) AND +k.targetBookId = $bookId
                 """.trimIndent()
             val found = HashMap<Long, MutableList<Pair<Long, String>>>()
-            connection.createStatement().use { statement ->
-                statement.executeQuery(sql).use { rows ->
-                    while (rows.next()) found.getOrPut(rows.getLong(1)) { ArrayList(2) } += rows.getLong(2) to rows.getString(3)
-                }
+            connection.forEachRow(sql) { rows ->
+                found.getOrPut(rows.getLong(0)!!) { ArrayList(2) } += rows.getLong(1)!! to rows.getString(2).orEmpty()
             }
             return found
         }
 
         /** [LibraryLinks.notedBooks] on [connection]. */
-        internal fun booksWithNotes(connection: Connection): Map<Long, Long> {
+        internal fun booksWithNotes(connection: SqlDriver): Map<Long, Long> {
             val books = HashMap<Long, Long>()
-            connection.createStatement().use { statement ->
-                statement.executeQuery("SELECT b.id, n.id FROM book b JOIN book n ON n.title = '$NOTES_ON' || b.title").use { rows ->
-                    while (rows.next()) books[rows.getLong(1)] = rows.getLong(2)
-                }
+            connection.forEachRow("SELECT b.id, n.id FROM book b JOIN book n ON n.title = '$NOTES_ON' || b.title") { rows ->
+                books[rows.getLong(0)!!] = rows.getLong(1)!!
             }
             return books
         }
 
         /** [LibraryLinks.booksOf] on [connection]. */
         internal fun booksIn(
-            connection: Connection,
+            connection: SqlDriver,
             categories: Collection<Long>,
         ): Set<Long> {
             if (categories.isEmpty()) return emptySet()
             val books = HashSet<Long>()
-            connection.createStatement().use { statement ->
-                statement.executeQuery("SELECT id FROM book WHERE categoryId IN (${categories.joinToString(",")})").use { rows ->
-                    while (rows.next()) books += rows.getLong(1)
-                }
+            connection.forEachRow("SELECT id FROM book WHERE categoryId IN (${categories.joinToString(",")})") { rows ->
+                books += rows.getLong(0)!!
             }
             return books
         }
 
         /** [LibraryLinks.any] on [connection]. */
         internal fun anyLinked(
-            connection: Connection,
+            connection: SqlDriver,
             lineIds: Collection<Long>,
         ): Boolean {
             if (lineIds.isEmpty()) return false
@@ -330,9 +331,9 @@ class LibraryLinks(
                     WHERE k.targetLineId IN ($ids) AND k.connectionTypeId IN ($KIND_IDS) AND k.sourceLineId NOT IN ($ids)
                 )
                 """.trimIndent()
-            return connection.createStatement().use { statement ->
-                statement.executeQuery(sql).use { rows -> rows.next() && rows.getBoolean(1) }
-            }
+            var linked = false
+            connection.forEachRow(sql) { rows -> linked = rows.getBoolean(0) == true }
+            return linked
         }
     }
 }

@@ -2,9 +2,6 @@ package io.github.kdroidfilter.seforimapp.features.search.semantic.pack
 
 import io.github.kdroidfilter.seforimapp.logger.infoln
 import io.github.kdroidfilter.seforimapp.logger.warnln
-import io.github.vinceglb.filekit.FileKit
-import io.github.vinceglb.filekit.databasesDir
-import io.github.vinceglb.filekit.path
 import java.io.File
 import java.io.IOException
 import java.nio.file.AccessDeniedException
@@ -236,6 +233,4 @@ object PendingSemanticPack {
             Files.move(from.toPath(), to.toPath())
         }
     }
-
-    private fun defaultMarkerDir(): File = File(FileKit.databasesDir.path).apply { mkdirs() }
 }

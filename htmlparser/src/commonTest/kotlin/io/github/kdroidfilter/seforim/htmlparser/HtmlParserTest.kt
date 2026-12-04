@@ -185,6 +185,18 @@ class HtmlParserTest {
     }
 
     @Test
+    fun aSagesNameIsDrawnAsTheTextAroundItAndUnderlinedOnlyUnderThePointer() {
+        // Pardes: a name is no citation (request 104 of docs/DESKTOP_STAGE3_PLAN.md)
+        val color = androidx.compose.ui.graphics.Color.Red
+        val annotated = buildAnnotatedFromHtml("""<a class="ref" href="seforim://sage/12">רבי מאיר</a>""", 16f, linkColor = color)
+        val link = annotated.getLinkAnnotations(0, annotated.length).single().item as androidx.compose.ui.text.LinkAnnotation.Url
+        assertEquals("seforim://sage/12", link.url)
+        assertEquals(null, link.styles?.style?.color, "no color of its own")
+        assertEquals(androidx.compose.ui.graphics.Color.Unspecified, link.styles?.hoveredStyle?.color, "none under the pointer either")
+        assertEquals(androidx.compose.ui.text.style.TextDecoration.Underline, link.styles?.hoveredStyle?.textDecoration)
+    }
+
+    @Test
     fun otherAnchorsStayPlainText() {
         val annotated = buildAnnotatedFromHtml("""ראה <a href="https://example.com">כאן</a>""", 16f)
         assertTrue(annotated.getLinkAnnotations(0, annotated.length).isEmpty())

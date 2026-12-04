@@ -129,6 +129,8 @@ jobs:
           PARDES_KEYSTORE_PASSWORD: ${{ secrets.PARDES_KEYSTORE_PASSWORD }}
           PARDES_KEY_ALIAS: ${{ secrets.PARDES_KEY_ALIAS }}
           PARDES_KEY_PASSWORD: ${{ secrets.PARDES_KEY_PASSWORD }}
+          # Pardes's feedback service, as desktop-release.yml gives it: without it, feedback is only saved to files
+          PARDES_FEEDBACK_URL: ${{ secrets.PARDES_FEEDBACK_URL }}
         run: ./gradlew :app:assembleRelease --console=plain
 
       # The APK must carry the release key's certificate: a build that fell back to the debug key is never published
@@ -158,6 +160,15 @@ jobs:
           grep -q ': 0 references above API 26, 0 missing on API 33, 0 missing on API 26$' check-min-api.txt
           grep -q 'run on API 33+ only): 0 references above API 33, 0 missing on API 33$' check-min-api.txt
           { echo '### lucene-android API 26 gate'; echo '```'; cat check-min-api.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # The same for the code Android compiles from outside androidApp/ (desktop's files as they are, SeforimLibrary),
+      # which Lint leaves out: desktop's Stream.toList once left Android 13 without Pardes's dictionary
+      - name: Check the shared code against API 26
+        run: |
+          set -o pipefail
+          androidApp/tools/check-shared-api.sh | tee check-shared-api.txt
+          grep -q '^shared: 0 references above API 26 (levels only)$' check-shared-api.txt
+          { echo '### Shared code API 26 gate'; echo '```'; cat check-shared-api.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       # R8 must leave lucene-android's API 33 calls in AndroidCompatApi33: moved into a class every search loads, they
       # made Android 11's verifier reject it (no search there)
