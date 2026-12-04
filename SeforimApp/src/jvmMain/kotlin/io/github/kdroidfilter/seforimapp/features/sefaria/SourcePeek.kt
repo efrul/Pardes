@@ -18,6 +18,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
@@ -155,8 +156,12 @@ fun Modifier.peekPresses(peek: SourcePeek): Modifier =
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                // A press of the primary button alone: the others, and the moves and releases, are the list's
-                val change = event.changes.firstOrNull()?.takeIf { event.type == PointerEventType.Press && event.buttons.isPrimaryPressed }
+                // A press of the primary button alone, or a finger's (Android's, whose buttons are none): the others, and the
+                // moves and releases, are the list's
+                val change =
+                    event.changes.firstOrNull()?.takeIf {
+                        event.type == PointerEventType.Press && (event.buttons.isPrimaryPressed || it.type == PointerType.Touch)
+                    }
                 val wait = viewConfiguration.doubleTapTimeoutMillis
                 if (change != null && peek.press(change.position, System.currentTimeMillis(), wait, viewConfiguration.touchSlop)) {
                     change.consume()

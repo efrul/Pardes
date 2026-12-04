@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.reader.LineReferences
+import io.github.kdroidfilter.seforimapp.android.ui.reader.ReferencePlace
 import io.github.kdroidfilter.seforimapp.android.ui.reader.ReferencesList
 import io.github.kdroidfilter.seforimapp.android.ui.search.LocalResultTextScale
 import io.github.kdroidfilter.seforimapp.android.ui.settings.SefariaPackHint
@@ -37,14 +39,18 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
 import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
 import io.github.kdroidfilter.seforimapp.features.sefaria.ChipFlow
+import io.github.kdroidfilter.seforimapp.features.sefaria.PeekSource
 import io.github.kdroidfilter.seforimapp.features.sefaria.SEFARIA_LOADING
 import io.github.kdroidfilter.seforimapp.features.sefaria.SEFARIA_TOPICS_CREDIT
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaChip
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaHint
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaTopics
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaWindows
+import io.github.kdroidfilter.seforimapp.features.sefaria.SourcePeekArea
 import io.github.kdroidfilter.seforimapp.features.sefaria.Topic
+import io.github.kdroidfilter.seforimapp.features.sefaria.rememberPeekTap
 import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSefaria
+import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSourcePeek
 import io.github.kdroidfilter.seforimapp.features.sefaria.topics.loadTopicPlaces
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import kotlinx.coroutines.Dispatchers
@@ -54,8 +60,8 @@ import kotlinx.coroutines.withContext
 // reader's pane of the topics its line is about. On a tablet beside the text, next to the references, one setting for
 // every tab (AppPrefs.topicsPaneShown, desktop's SefariaSettings.topicsPane); on a phone one of the pane's tabs under the
 // text. [header] is the pane's title (tablet) or the phone's tabs, as the reader's other panes take it. A source tapped
-// opens in a new tab: desktop reads one below the list, with its keys (SourcePeek, the user's approval of 2026-12-04),
-// which Android has not taken yet.
+// is read below the list (SourcePeek, the user's approval of 2026-12-04), over it in a phone's low pane, a second tap
+// opening it in a new tab.
 
 /**
  * The reader's pane of the topics its [line] is about, from Sefaria's topics: each as a pill with its count of sources,
@@ -102,7 +108,7 @@ internal fun LineTopicsPane(
 
 /**
  * The topics of the line [heRef] as pills, the one picked (the first at first) read below: its name, then its other
- * sources, as the references pane lists a line's places ([ReferencesList]); a tap on one opens it.
+ * sources, as the references pane lists a line's places ([TopicSources]); a tap on one reads it below them.
  */
 @Composable
 private fun LineTopics(
@@ -126,7 +132,8 @@ private fun LineTopics(
             runSuspendCatching { loadTopicPlaces(topic, heRef, topics, app.sefariaLines, app.libraryStore.repository()) }
                 .getOrDefault(LineReferences.Empty)
     }
-    Column(modifier.fillMaxWidth()) {
+    // The topic's pills and name above its sources
+    val head: @Composable ColumnScope.() -> Unit = {
         Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(TOPICS_LINE_COUNT.format(heRef, shown.size), fontSize = 12.sp, color = c.textSecondary)
             ChipFlow {
@@ -152,20 +159,57 @@ private fun LineTopics(
             }
             Text(SEFARIA_TOPICS_CREDIT, fontSize = 11.sp, color = c.textSecondary)
         }
-        val listed = places
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            when {
-                listed == null -> LoadingBox(Modifier.fillMaxSize())
-                listed.books.isEmpty() -> SefariaHint(TOPIC_NO_OTHER_SOURCES)
-                else -> ReferencesList(listed, TABS_MIN_BOOKS, diacritics, wide) { place -> onOpenLine(place.line) }
+    }
+    val listed = places
+    if (listed != null && listed.books.isNotEmpty()) {
+        // A source read in a low pane covers the pills too: a phone's pane leaves its list little room under them
+        TopicSources(listed, diacritics, wide, onOpenLine, modifier.fillMaxWidth(), top = head)
+    } else {
+        Column(modifier.fillMaxWidth()) {
+            head()
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                if (listed == null) LoadingBox(Modifier.fillMaxSize()) else SefariaHint(TOPIC_NO_OTHER_SOURCES)
             }
         }
     }
 }
 
+/**
+ * A topic's other sources [listed] as the references pane lists a line's places ([ReferencesList]), under [top], the
+ * one tapped read below them (SourcePeek), the arrows going through those listed; a second tap on it opens it.
+ */
+@Composable
+private fun TopicSources(
+    listed: LineReferences,
+    diacritics: DiacriticsMode,
+    wide: Boolean,
+    onOpenLine: (Line) -> Unit,
+    modifier: Modifier = Modifier,
+    top: @Composable ColumnScope.() -> Unit = {},
+) {
+    // Anew for each topic and line, whose sources are listed anew
+    val peek = rememberSourcePeek(listed) { onOpenLine(Line(id = it.lineId, bookId = it.bookId, lineIndex = it.lineIndex, content = "")) }
+    val tap = rememberPeekTap(peek)
+    // Each place with its book's title, which the peek shows above its passage
+    val titles = remember(listed) { listed.books.flatMap { book -> book.places.map { it to book.title } }.toMap() }
+    SourcePeekArea(peek, modifier, diacritics, top) {
+        ReferencesList(
+            listed,
+            TABS_MIN_BOOKS,
+            diacritics,
+            wide,
+            onOpen = { tap(it.peekSource(titles[it].orEmpty())) },
+            marked = titles.keys.firstOrNull { it.line.id == peek.shown?.lineId },
+            onShownChange = { shown -> peek.list(shown.map { it.peekSource(titles[it].orEmpty()) }) },
+        )
+    }
+}
+
+// A place listed as the peek reads it, under its book's [title]
+private fun ReferencePlace.peekSource(title: String) = PeekSource(line.bookId, line.id, line.lineIndex, title, place.orEmpty())
+
 // Under this many books no tabs, as the references pane's
 private const val TABS_MIN_BOOKS = 6
-
 
 // Desktop's strings (sefaria_topics_pane, sefaria_topics_tooltip, sefaria_topics_none_in_book, sefaria_topics_select_line,
 // sefaria_topics_empty_line, sefaria_topics_line_count, sefaria_topic_open, sefaria_topic_no_other_sources)

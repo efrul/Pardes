@@ -219,7 +219,8 @@ val syncDesktopReader by tasks.registering(Sync::class) {
 // library (SefariaDb), its topics, sages and sugyot, and a line's (SefariaData), the library's folder given by
 // ZayitApplication, the library's lines it names (SefariaLines), its pack: the release chosen, downloaded beside the
 // library and offered at start (SefariaPack), what its windows read of a line and of the data (SefariaReading), a
-// topic's sources listed as a line's places (TopicPlaces) and whether a book has topics (BookTopics).
+// topic's sources listed as a line's places (TopicPlaces), whether a book has topics (BookTopics) and a source read in
+// place below its list, what is shown and the keys (SourcePeek).
 // Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's names: the file's
 // connection (SefariaConnection, Android's own SQLite), the library's (LibraryReader, the app's connection), the
 // downloads (HttpFileDownloader), the places listed (ReferencesNames, the port's) and the graph (AppGraph). Its other
@@ -234,6 +235,7 @@ val syncDesktopSefaria by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/sefaria/pack/SefariaPack.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/topics/TopicPlaces.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/topics/BookTopics.kt",
+            "io/github/kdroidfilter/seforimapp/features/sefaria/SourcePeek.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopSefaria"))

@@ -28,10 +28,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
@@ -91,7 +95,8 @@ internal fun ChipSection(
 
 /**
  * A line of the library: its book and place in [accent], then its text, from the words around [around] when given (a
- * name, a word searched) with them bold. A tap opens it.
+ * name, a word searched) with them bold. A tap opens it; the one [selected], read below the list (SourcePeek.kt), is
+ * marked as the search marks its selected result.
  */
 @Composable
 internal fun SourceRow(
@@ -99,6 +104,7 @@ internal fun SourceRow(
     accent: Color,
     around: String? = null,
     showBook: Boolean = true,
+    selected: Boolean = false,
     onOpen: () -> Unit,
 ) {
     val c = Zayit.colors
@@ -106,6 +112,7 @@ internal fun SourceRow(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
+            .then(if (selected) Modifier.selectedRow(accent) else Modifier)
             .clickable(onClick = onOpen)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -128,6 +135,15 @@ internal fun SourceRow(
         )
     }
 }
+
+// The row read below the list, as the search's selected result: tinted, a bar at the start of the reading direction
+private fun Modifier.selectedRow(accent: Color) =
+    background(accent.copy(alpha = 0.10f))
+        .drawBehind {
+            val bar = 3.dp.toPx()
+            val x = if (layoutDirection == LayoutDirection.Rtl) size.width - bar else 0f
+            drawRect(accent, Offset(x, 0f), Size(bar, size.height))
+        }
 
 /** A page's title, with the way back at the start of the reading direction. */
 @Composable

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,11 +45,13 @@ import io.github.kdroidfilter.seforimapp.android.ui.settings.SefariaPackHint
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolPage
 import io.github.kdroidfilter.seforimapp.android.ui.tools.inToolPanel
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.revealItem
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.features.sefaria.AmbiguousSage
 import io.github.kdroidfilter.seforimapp.features.sefaria.BackTitle
 import io.github.kdroidfilter.seforimapp.features.sefaria.ChipFlow
 import io.github.kdroidfilter.seforimapp.features.sefaria.ChipSection
+import io.github.kdroidfilter.seforimapp.features.sefaria.PeekSource
 import io.github.kdroidfilter.seforimapp.features.sefaria.SEFARIA_LOADING
 import io.github.kdroidfilter.seforimapp.features.sefaria.Sage
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaChip
@@ -56,20 +59,25 @@ import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaHint
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLine
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaSages
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaWindows
+import io.github.kdroidfilter.seforimapp.features.sefaria.SourcePeekArea
 import io.github.kdroidfilter.seforimapp.features.sefaria.SourceRow
 import io.github.kdroidfilter.seforimapp.features.sefaria.generationLabel
+import io.github.kdroidfilter.seforimapp.features.sefaria.peekSource
+import io.github.kdroidfilter.seforimapp.features.sefaria.rememberPeekTap
 import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSefaria
+import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSourcePeek
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // Port of Pardes desktop's features/sefaria/sages/SagesTool.kt (f80c87c3, fce2c7d4): the persons the Mishnah and the
 // Talmud mention, from Sefaria's data, the most mentioned first, and a person's page (its generation, the persons around
-// it) with every line that mentions it, by tractate, each opening in the reader. A Home card and a tool page, as the
-// dictionary's, the page opened on a person by a name's link in the Talmud ([SefariaWindows.openSage]). Drawn for touch
-// (desktop's rows are lit under the pointer); the rows and the page are desktop's: the names as the text is, not in the
-// accent, and neither Sefaria's description of a person nor its Wikipedia page (desktop's request 104 of its stage 3, and
-// the user's decision of 2026-12-04 that Pardes shows none of Sefaria's own words).
+// it) with every line that mentions it, by tractate, one tapped read below them, a second tap opening it in the reader
+// (SourcePeek). A Home card and a tool page, as the dictionary's, the page opened on a person by a name's link in the
+// Talmud ([SefariaWindows.openSage]). Drawn for touch (desktop's rows are lit under the pointer); the rows and the page
+// are desktop's: the names as the text is, not in the accent, and neither Sefaria's description of a person nor its
+// Wikipedia page (desktop's request 104 of its stage 3, and the user's decision of 2026-12-04 that Pardes shows none of
+// Sefaria's own words).
 
 /** The persons of the Mishnah and the Talmud: a Home card, and the tool page that shows it alone. */
 internal object SagesTool : HomeWidget {
@@ -129,11 +137,11 @@ private fun SagesCard(
             val page = trail.lastOrNull()
             when {
                 page != null ->
-                    SagePage(loaded, page, accent, onBack = { trail = trail.dropLast(1) }, onSage = { trail = trail + it }) { line ->
+                    SagePage(loaded, page, accent, onBack = { trail = trail.dropLast(1) }, onSage = { trail = trail + it }) { source ->
                         scope.launch {
-                            runCatching { app.libraryStore.repository().getBookCore(line.bookId) }
+                            runCatching { app.libraryStore.repository().getBookCore(source.bookId) }
                                 .getOrNull()
-                                ?.let { state.openBook(it, line.id) }
+                                ?.let { state.openBook(it, source.lineId) }
                         }
                     }
                 else -> SagesIndex(loaded) { trail = listOf(it) }
@@ -188,7 +196,7 @@ private fun SageRow(
 
 /**
  * A person's page: its generation, the persons around it, and the lines that mention it, a tractate's at a time once
- * picked. For a name Sefaria could not tell between persons, those persons.
+ * picked, a line tapped read below them (SourcePeek). For a name Sefaria could not tell between persons, those persons.
  */
 @Composable
 private fun ColumnScope.SagePage(
@@ -197,7 +205,7 @@ private fun ColumnScope.SagePage(
     accent: Color,
     onBack: () -> Unit,
     onSage: (Int) -> Unit,
-    onOpenLine: (SefariaLine) -> Unit,
+    onOpen: (PeekSource) -> Unit,
 ) {
     sages.ambiguous[id]?.let { name -> return AmbiguousPage(name, sages, accent, onBack, onSage) }
     val sage = sages.sages[id] ?: return BackTitle("", accent, onBack)
@@ -210,33 +218,43 @@ private fun ColumnScope.SagePage(
         value = found.values.sortedWith(compareBy({ it.bookId }, { it.lineIndex }))
     }
     var tractate by remember(id) { mutableStateOf<String?>(null) }
+    val byBook = remember(lines) { lines.orEmpty().groupBy { it.bookTitle } }
+    val shown = remember(lines, tractate) { (tractate?.let(byBook::get) ?: lines.orEmpty()).take(MAX_PLACES) }
+    val peek = rememberSourcePeek(id, onOpen)
+    val tap = rememberPeekTap(peek)
+    val list = remember(id) { LazyListState() }
+    // The lines listed are those the arrows go through; the one read kept in view, after the person's and the chips' items
+    LaunchedEffect(peek, shown) { peek.list(shown.map { it.peekSource() }) }
+    LaunchedEffect(peek.shown) {
+        val at = shown.indexOfFirst { it.id == peek.shown?.lineId }
+        if (at >= 0) list.revealItem(at + 2)
+    }
     BackTitle(sage.name, c.text, onBack)
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { SageAbout(sage, sages, sages.placeCount(id), accent, onSage) }
-        val found = lines
-        if (found == null) {
-            item { Text(SEFARIA_LOADING, fontSize = 12.sp, color = c.textSecondary) }
-        } else {
-            val byBook = found.groupBy { it.bookTitle }
-            item {
-                ChipFlow {
-                    SefariaChip(SAGE_ALL, found.size, tractate == null, accent) { tractate = null }
-                    byBook.entries.sortedByDescending { it.value.size }.take(TRACTATES).forEach { (book, bookLines) ->
-                        SefariaChip(book, bookLines.size, tractate == book, accent) { tractate = book }
+    SourcePeekArea(peek, Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { SageAbout(sage, sages, sages.placeCount(id), accent, onSage) }
+            val found = lines
+            if (found == null) {
+                item { Text(SEFARIA_LOADING, fontSize = 12.sp, color = c.textSecondary) }
+            } else {
+                item {
+                    ChipFlow {
+                        SefariaChip(SAGE_ALL, found.size, tractate == null, accent) { tractate = null }
+                        byBook.entries.sortedByDescending { it.value.size }.take(TRACTATES).forEach { (book, bookLines) ->
+                            SefariaChip(book, bookLines.size, tractate == book, accent) { tractate = book }
+                        }
                     }
                 }
-            }
-            val shown = tractate?.let(byBook::get) ?: found
-            items(shown.take(MAX_PLACES), key = { it.id }) { line ->
-                // The name as the line writes it, read from the file off the UI thread
-                val name by produceState(sage.name, line.heRef) {
-                    value =
-                        withContext(Dispatchers.IO) { sages.at(line.heRef) }.firstOrNull { it.sageId == id && it.text.isNotEmpty() }?.text
-                            ?: sage.name
+                items(shown, key = { it.id }) { line ->
+                    // The name as the line writes it, read from the file off the UI thread
+                    val name by produceState(sage.name, line.heRef) {
+                        val mentions = withContext(Dispatchers.IO) { sages.at(line.heRef) }
+                        value = mentions.firstOrNull { it.sageId == id && it.text.isNotEmpty() }?.text ?: sage.name
+                    }
+                    SourceRow(line, accent, around = name, selected = line.id == peek.shown?.lineId) { tap(line.peekSource()) }
                 }
-                SourceRow(line, accent, around = name) { onOpenLine(line) }
+                item { Text(SAGES_CREDIT, fontSize = 11.sp, color = c.textSecondary) }
             }
-            item { Text(SAGES_CREDIT, fontSize = 11.sp, color = c.textSecondary) }
         }
     }
 }

@@ -59,6 +59,10 @@ The whole app runs with `LayoutDirection.Rtl`.
 - **Back with a drawer open.**
   - Symptom: Back closed the pane or screen behind the drawer.
   - Fix: `ModalNavigationDrawer` doesn't handle Back by itself, so add `BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }`.
+- **Back closing at its second press.**
+  - Symptom: a source read in place (the topics pane, a topic's or a sage's page) closed only at the second Back; the first did nothing (2026-12-04).
+  - Cause: Pardes doesn't opt into `OnBackInvokedCallback`, so every Back, the button's or the gesture's, comes as `KEYCODE_BACK` through the focused Compose node first, and Compose reads a Back nobody handles as `FocusDirection.Exit`: it takes the focus out of the focused area and consumes the press. Only the next press reaches the `BackHandler`s.
+  - Fix: an area that takes the focus (for a keyboard's keys) handles `Key.Back` itself on KeyDown while it has something to close, and gives the focus up (`clearFocus`) once closed, or the Back after it is lost the same way (`android/sefaria/SourcePeekView.kt`, `onBack`).
 - **Tablet taskbar covered content.** The wide layout needs `windowInsetsPadding(WindowInsets.navigationBars)`.
 - **A heading that never updates.** A value derived from `LazyListState` or from lines loaded later needs `snapshotFlow { firstVisibleItemIndex to vm.lines.size }`. Reading it once at composition gives a stale value; history saved entries without the chapter because of this.
 - **A bottom sheet that opens low.** A phone's `ModalBottomSheet` kept the height of its first layout. The Temple count's options read `temple_count.txt` in `produceState` on IO, and returned before it was read, so the sheet opened almost empty and low, and the text, once read, went under the screen's edge (seen on Android 9). Lay a sheet's content out at its final size from the first frame (the scrolled column is `fillMaxSize()` whether or not the data is in) and fill it in when the data arrives; never return early before it.
