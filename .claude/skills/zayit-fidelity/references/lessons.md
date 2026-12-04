@@ -281,12 +281,24 @@ tools and the code did when it was written.
 - **Shift with the wheel is not turned sideways by the window on Linux** (the Tao window, 2026-12-04): a sideways
   scroller takes it itself, on the `Initial` pass, and leaves a wheel that turns sideways already to the list
   (`WideTreeRows.shiftWheel`).
+- **A double click on a row whose first click changes the layout misses** (the source read in place below its list,
+  2026-12-04): the list gave its space below to the source, the row clicked moved from under the pointer, and the
+  second click fell on another row or on the passage, so neither Compose's double click nor a time check in the row's
+  click saw it. The area around the list sees the press first, on the `Initial` pass, and takes a second press within
+  the double tap's time and the touch slop of the press whose click showed the source as the double click, consuming
+  it (`SourcePeek.press`, `Modifier.peekPresses`). Try a double click in the app whenever a click moves things.
 - **Leaving the daf on a comment opens the comment's commentary** (`BookContentView`'s `LaunchedEffect(showsDaf)`,
   request 87): every new way out of the daf takes that road too, as request 106's "טקסט" button does from a daf
   opened from Rashi. It is the rule, not a bug of the new way: say so in the report.
 
 ## Data and settings
 
+- **What a released data file stops carrying is written empty, its column kept** (Sefaria's descriptions and Wikipedia
+  pages, 2026-12-04): the apps already installed read the file of the same format and query those columns, so a column
+  dropped would leave them unable to open a new pack. The builder writes `""`, the reader stops selecting it, and the
+  format's number stays. A list that chooses what goes in (the topics' review) is applied to the rows before the build,
+  a row left out taking those that point at it (its lines, its root, relations both ways), and a test fails on a row of
+  a new export that no list names, so that nothing comes in unread.
 - **The user DB has no migrations** (`Schema.create`, every table `CREATE TABLE IF NOT EXISTS`): what a released
   table lacks goes in a table of its own, keyed by the first's id, which a user DB of before simply gets
   (`study_plan_more`, request 64 of stage 3). A column added to such a table before its release still meets the
@@ -329,7 +341,12 @@ tools and the code did when it was written.
     of their own beside it, which Android runs as it is (`FindRowsTest` beside `FindResultsTest`);
   - desktop's `ktlintCheck` and its detekt source sets judge the split's names: run them before the Android build;
   - `androidApp/desktop-mirrors.tsv` is in sections, each under its comment: edit its rows in place. A script that
-    sorted the whole file dropped the headings.
+    sorted the whole file dropped the headings (twice: again on 2026-12-04). `recordDesktopMirrors` records the rows
+    the file has: a new follower's row is written by hand at its sorted place in its section, its blob the desktop
+    file's `git hash-object`;
+  - a desktop settings file that also draws (Jewel's banner and card in `HintSettings.kt`, 2026-12-04) keeps the
+    settings, and its drawing goes to a file of its own (`HintBanner.kt`), which Android draws again: the settings are
+    then shared, and Android's drawing is a follower in the mirrors;
   - logic that reads what only desktop has (Nucleus's `PdfReaderState`) takes it as a function instead, and the call
     stays in desktop's file: `PdfFind.run(pageCount, query, pageChars)`, which desktop's `PdfFindBar.kt` gives the
     binding's text layout and Android its PDFium reader (2026-12-03, a PDF book's find). A data class kept in a file

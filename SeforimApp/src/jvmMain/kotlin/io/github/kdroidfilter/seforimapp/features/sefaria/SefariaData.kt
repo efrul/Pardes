@@ -78,13 +78,15 @@ object SefariaData {
     }
 }
 
-/** A topic of Sefaria's with a Hebrew [name]: its [others] names and its Hebrew [description], empty when it has none. */
+/**
+ * A topic of Sefaria's with a Hebrew [name], and its [others] names. Not its description, Sefaria's own words, which
+ * Pardes shows none of (the user's decision of 2026-12-04, docs/DESKTOP_STAGE3_PLAN.md › 103–110).
+ */
 @Immutable
 data class Topic(
     val id: Int,
     val name: String,
     val others: List<String>,
-    val description: String,
 )
 
 /** How Sefaria relates one topic to another (its intra-topic link types, as the R rows name them). */
@@ -234,9 +236,9 @@ class SefariaTopics internal constructor(
             val counts = HashMap<Int, Int>()
             val topics =
                 db
-                    .rows("SELECT id, name, others, description, sources FROM topic") { row ->
-                        counts[row.getInt(1)] = row.getInt(5)
-                        Topic(row.getInt(1), row.getString(2), row.getString(3).names(), row.getString(4))
+                    .rows("SELECT id, name, others, sources FROM topic") { row ->
+                        counts[row.getInt(1)] = row.getInt(4)
+                        Topic(row.getInt(1), row.getString(2), row.getString(3).names())
                     }.associateBy { it.id }
             val kinds = TopicRelation.entries.associateBy { it.code }
             val out = HashMap<Int, MutableList<Pair<TopicRelation, Int>>>()
@@ -254,18 +256,17 @@ class SefariaTopics internal constructor(
 }
 
 /**
- * A person Sefaria finds mentioned in the library's lines: its Hebrew [name], its [others] names, its [description],
- * its [generation] as Sefaria codes it (T3: the Tannaim's third, A5/A6: the Amoraim's fifth or sixth, Z: the Zugot) and
- * its Hebrew Wikipedia page ([wiki]).
+ * A person Sefaria finds mentioned in the library's lines: its Hebrew [name], its [others] names and its [generation] as
+ * Sefaria codes it (T3: the Tannaim's third, A5/A6: the Amoraim's fifth or sixth, Z: the Zugot). Not its description nor
+ * its Wikipedia page, which Pardes shows neither of (the user's decision of 2026-12-04, docs/DESKTOP_STAGE3_PLAN.md ›
+ * 103–110).
  */
 @Immutable
 data class Sage(
     val id: Int,
     val name: String,
     val others: List<String>,
-    val description: String,
     val generation: String,
-    val wiki: String,
 )
 
 /** A name Sefaria could not tell between persons ([options]): רבן גמליאל, of Yavneh, the elder or Rabbi's son. */
@@ -377,16 +378,9 @@ class SefariaSages internal constructor(
             val counts = HashMap<Int, Int>()
             val sages =
                 db
-                    .rows("SELECT id, name, others, description, generation, wiki, places FROM sage") { row ->
-                        counts[row.getInt(1)] = row.getInt(7)
-                        Sage(
-                            row.getInt(1),
-                            row.getString(2),
-                            row.getString(3).names(),
-                            row.getString(4),
-                            row.getString(5),
-                            row.getString(6),
-                        )
+                    .rows("SELECT id, name, others, generation, places FROM sage") { row ->
+                        counts[row.getInt(1)] = row.getInt(5)
+                        Sage(row.getInt(1), row.getString(2), row.getString(3).names(), row.getString(4))
                     }.associateBy { it.id }
             val ambiguous =
                 db

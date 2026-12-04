@@ -135,7 +135,6 @@ internal fun BackTitle(
     title: String,
     accent: Color,
     onBack: () -> Unit,
-    end: @Composable () -> Unit = {},
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
@@ -154,7 +153,6 @@ internal fun BackTitle(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        end()
     }
 }
 

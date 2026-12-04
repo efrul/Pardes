@@ -1370,6 +1370,11 @@
     <string name="sefaria_topics_none_in_book">אין נושאים בספר זה</string>
     <string name="sefaria_topic_no_other_sources">אין לנושא זה מקורות נוספים</string>
     <string name="sefaria_topics_line_count">%1$s · %2$d נושאים</string>
+    <string name="sefaria_peek_count">%1$d מתוך %2$d</string>
+    <string name="sefaria_peek_previous">המקור הקודם (חץ למעלה)</string>
+    <string name="sefaria_peek_next">המקור הבא (חץ למטה)</string>
+    <string name="sefaria_peek_open">פתח בלשונית ›</string>
+    <string name="sefaria_peek_close">סגור את התצוגה (Escape)</string>
     <string name="sefaria_sages_credit">מתוך האזכורים של ספריא</string>
     <string name="sefaria_sages_search_hint">חיפוש חכם</string>
     <string name="sefaria_sages_none_found">לא נמצא חכם בשם הזה</string>
@@ -1380,7 +1385,6 @@
     <string name="sefaria_sage_mentioned">נזכר ב־%1$d שורות בספרייה</string>
     <string name="sefaria_sage_all">הכל</string>
     <string name="sefaria_sage_ambiguous">ספריא לא קבעה מי מהם נזכר כאן: %1$d אפשרויות</string>
-    <string name="sefaria_sage_wiki">בוויקיפדיה</string>
     <string name="sefaria_generation_tannaim">התנאים, דור %1$s</string>
     <string name="sefaria_generation_amoraim">האמוראים, דור %1$s</string>
     <string name="sefaria_generation_zugot">הזוגות, זוג %1$s</string>

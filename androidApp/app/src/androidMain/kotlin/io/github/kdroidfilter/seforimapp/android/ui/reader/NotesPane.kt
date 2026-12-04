@@ -54,10 +54,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.guardedWrite
-import io.github.kdroidfilter.seforimapp.android.ui.components.InfoBanner
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
+import io.github.kdroidfilter.seforimapp.android.ui.settings.HintBanner
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.features.settings.hints.HintSettings
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -179,11 +180,13 @@ fun NotesPane(vm: ReaderViewModel, state: ReaderUiState, modifier: Modifier = Mo
                 }
             }
         }
-        // Hint while drafting a line's first note (desktop no_notes_saved + notes_info_word_level, a long press here)
+        // Hint while drafting a line's first note (desktop no_notes_saved + notes_info_word_level, a long press here),
+        // closed by its ✕ or hidden for good, as desktop's (request 109 of stage 3)
         // Not while typing: on a phone the keyboard leaves the pane little room, the editor's
         if (allNotes.isEmpty() && effective != null && !WindowInsets.isImeVisible) {
             Text("אין הערות שמורות על קטע זה", textAlign = TextAlign.Center, color = Zayit.colors.textSecondary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(8.dp))
-            InfoBanner(
+            HintBanner(
+                HintSettings.notesWordLevel,
                 "אין צורך לכתוב הערה על השורה כולה: ניתן לסמן מילים מסוימות בלחיצה ארוכה ולבחור \"הוסף הערה\" כדי לכתוב הערה על קטע מדויק בלבד.",
                 Modifier.padding(8.dp),
             )

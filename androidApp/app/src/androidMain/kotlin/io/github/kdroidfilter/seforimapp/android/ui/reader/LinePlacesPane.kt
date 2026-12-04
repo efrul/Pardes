@@ -86,8 +86,15 @@ fun LinePlacesPane(
     }
 }
 
+// As desktop's: also the list of a topic's sources in the topics pane (TopicPlaces.kt, request 105 of stage 3)
 @Composable
-private fun ReferencesList(references: LineReferences, tabsMinBooks: Int, diacritics: DiacriticsMode, wide: Boolean, onOpen: (ReferencePlace) -> Unit) {
+internal fun ReferencesList(
+    references: LineReferences,
+    tabsMinBooks: Int,
+    diacritics: DiacriticsMode,
+    wide: Boolean,
+    onOpen: (ReferencePlace) -> Unit,
+) {
     val app = LocalContext.current.applicationContext as ZayitApplication
     // The search's own matching finds each passage's quote; null without the full-text index (no quote then)
     val searchEngine by produceState<SearchEngine?>(null) { value = runCatching { app.search.engine() }.getOrNull() }

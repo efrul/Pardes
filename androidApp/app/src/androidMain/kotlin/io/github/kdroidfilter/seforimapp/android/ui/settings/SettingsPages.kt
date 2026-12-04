@@ -122,6 +122,8 @@ internal fun GeneralSettings(wide: Boolean) {
             prefs::setOpenSiddur,
         )
         if (canUpdate) SettingCheckCard(AppUpdateStrings.autoCheckTitle, AppUpdateStrings.autoCheckDescription, updateCheck, prefs::setAppUpdateCheck)
+        // Desktop's HintsCard: the hints closed or hidden for good shown again (request 109 of stage 3)
+        HintsCard()
     }
 }
 

@@ -50,7 +50,8 @@ class SefariaDb private constructor(
             listOf(
                 "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
                 "CREATE TABLE line (id INTEGER PRIMARY KEY, heref TEXT NOT NULL UNIQUE)",
-                // A topic, its other names, its description and how many sources it has
+                // A topic, its other names and how many sources it has. Its description, Sefaria's own words, is written
+                // empty since 2026-12-04 (Pardes shows none), the column kept for the apps of format 1 that read it
                 "CREATE TABLE topic (id INTEGER PRIMARY KEY, name TEXT NOT NULL, others TEXT NOT NULL, description TEXT NOT NULL, " +
                     "sources INTEGER NOT NULL)",
                 "CREATE TABLE topic_root (topic INTEGER NOT NULL, ord INTEGER NOT NULL)",
@@ -59,7 +60,8 @@ class SefariaDb private constructor(
                 "CREATE TABLE topic_line (line INTEGER NOT NULL, topic INTEGER NOT NULL, source INTEGER NOT NULL, ord INTEGER NOT NULL)",
                 "CREATE INDEX topic_line_by_line ON topic_line (line)",
                 "CREATE INDEX topic_line_by_topic ON topic_line (topic, source, ord)",
-                // A person, and how many lines mention it
+                // A person, its generation and how many lines mention it. Its description and Wikipedia page are written
+                // empty since 2026-12-04, as a topic's description
                 "CREATE TABLE sage (id INTEGER PRIMARY KEY, name TEXT NOT NULL, others TEXT NOT NULL, description TEXT NOT NULL, " +
                     "generation TEXT NOT NULL, wiki TEXT NOT NULL, places INTEGER NOT NULL)",
                 "CREATE TABLE ambiguous (id INTEGER PRIMARY KEY, name TEXT NOT NULL, options TEXT NOT NULL)",

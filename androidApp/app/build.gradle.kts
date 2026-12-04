@@ -218,10 +218,12 @@ val syncDesktopReader by tasks.registering(Sync::class) {
 // Pardes desktop's Sefaria data that compiles on Android unchanged (SeforimApp/src/jvmMain, as-is): its file beside the
 // library (SefariaDb), its topics, sages and sugyot, and a line's (SefariaData), the library's folder given by
 // ZayitApplication, the library's lines it names (SefariaLines), its pack: the release chosen, downloaded beside the
-// library and offered at start (SefariaPack), and what its windows read of a line and of the data (SefariaReading).
+// library and offered at start (SefariaPack), what its windows read of a line and of the data (SefariaReading), a
+// topic's sources listed as a line's places (TopicPlaces) and whether a book has topics (BookTopics).
 // Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's names: the file's
-// connection (SefariaConnection, Android's own SQLite), the library's (LibraryReader, the app's connection) and the
-// downloads (HttpFileDownloader). Its other files have Android variants in src/androidMain/.../android/sefaria.
+// connection (SefariaConnection, Android's own SQLite), the library's (LibraryReader, the app's connection), the
+// downloads (HttpFileDownloader), the places listed (ReferencesNames, the port's) and the graph (AppGraph). Its other
+// files have Android variants in src/androidMain/.../android/sefaria.
 val syncDesktopSefaria by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
@@ -230,6 +232,8 @@ val syncDesktopSefaria by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/sefaria/SefariaLines.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/SefariaReading.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/pack/SefariaPack.kt",
+            "io/github/kdroidfilter/seforimapp/features/sefaria/topics/TopicPlaces.kt",
+            "io/github/kdroidfilter/seforimapp/features/sefaria/topics/BookTopics.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopSefaria"))
@@ -240,7 +244,8 @@ val syncDesktopSefaria by tasks.registering(Sync::class) {
 // SemanticPackPrompt), which MainActivity runs once the start is Ready, with one window and the session in, the fonts
 // the user added (UserFonts, Settings › גופנים, and what adding one came to, FontAddResult) and the feedback (features/settings/feedback: the package, its sending,
 // the service, the automatic sending, and the other apps' searches, which a phone never finds; Zayit's AppScope for
-// their Metro annotations). Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's
+// their Metro annotations) and the hints closed or hidden for good (HintSettings, whose banner and card Android draws in
+// src/androidMain/.../android/ui/settings/HintBanner.kt). Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's
 // names: the settings they read (AppSettings, on Android's preferences), the settings' pages (SettingsDestination,
 // Android's SettingsPage), the library's folder (LibraryLocation, LibraryStore's), whether the device runs the semantic
 // search (SemanticSearchDevice), the feedback service's calls (FeedbackHttp, on HttpURLConnection), the network coming
@@ -260,6 +265,7 @@ val syncDesktopSettings by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/settings/feedback/FeedbackService.kt",
             "io/github/kdroidfilter/seforimapp/features/settings/feedback/OtherAppLedger.kt",
             "io/github/kdroidfilter/seforimapp/features/settings/feedback/OtherAppSearches.kt",
+            "io/github/kdroidfilter/seforimapp/features/settings/hints/HintSettings.kt",
             "io/github/kdroidfilter/seforimapp/framework/di/AppScope.kt",
         )
     }

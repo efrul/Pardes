@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,7 +68,8 @@ import kotlinx.coroutines.withContext
 // it) with every line that mentions it, by tractate, each opening in the reader. A Home card and a tool page, as the
 // dictionary's, the page opened on a person by a name's link in the Talmud ([SefariaWindows.openSage]). Drawn for touch
 // (desktop's rows are lit under the pointer); the rows and the page are desktop's: the names as the text is, not in the
-// accent, and not Sefaria's description of a person (desktop's request 104 of its stage 3).
+// accent, and neither Sefaria's description of a person nor its Wikipedia page (desktop's request 104 of its stage 3, and
+// the user's decision of 2026-12-04 that Pardes shows none of Sefaria's own words).
 
 /** The persons of the Mishnah and the Talmud: a Home card, and the tool page that shows it alone. */
 internal object SagesTool : HomeWidget {
@@ -202,7 +202,6 @@ private fun ColumnScope.SagePage(
     sages.ambiguous[id]?.let { name -> return AmbiguousPage(name, sages, accent, onBack, onSage) }
     val sage = sages.sages[id] ?: return BackTitle("", accent, onBack)
     val app = LocalContext.current.applicationContext as ZayitApplication
-    val uriHandler = LocalUriHandler.current
     val c = Zayit.colors
     // Its lines read from the file, off the UI thread, then in the library; null while they are read
     val lines by produceState<List<SefariaLine>?>(null, sages, id) {
@@ -211,20 +210,7 @@ private fun ColumnScope.SagePage(
         value = found.values.sortedWith(compareBy({ it.bookId }, { it.lineIndex }))
     }
     var tractate by remember(id) { mutableStateOf<String?>(null) }
-    BackTitle(sage.name, c.text, onBack) {
-        if (sage.wiki.isNotEmpty()) {
-            Text(
-                SAGE_WIKI,
-                fontSize = 13.sp,
-                color = accent,
-                modifier =
-                    Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { runCatching { uriHandler.openUri(sage.wiki) } }
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-            )
-        }
-    }
+    BackTitle(sage.name, c.text, onBack)
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { SageAbout(sage, sages, sages.placeCount(id), accent, onSage) }
         val found = lines
@@ -320,4 +306,3 @@ private const val SAGE_GROUPS = DesktopStrings.sefariaSageGroups
 private const val SAGE_MENTIONED = DesktopStrings.sefariaSageMentioned
 private const val SAGE_ALL = DesktopStrings.sefariaSageAll
 private const val SAGE_AMBIGUOUS = DesktopStrings.sefariaSageAmbiguous
-private const val SAGE_WIKI = DesktopStrings.sefariaSageWiki

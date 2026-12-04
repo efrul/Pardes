@@ -79,9 +79,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // Port of Pardes desktop's features/sefaria/topics/TopicsTool.kt (f80c87c3, 14d7ed23, 1992779e): Sefaria's topics, browsed
-// in the tree Sefaria shows them in or by their first letter, or searched by name; a topic opened shows its description,
-// its sources by book (each opens in the reader) and the topics around it. A Home card and a tool page, as the
-// dictionary's, the page opened on a topic from the reader's pane, or on a book's sources from the search ([SefariaWindows]).
+// in the tree Sefaria shows them in or by their first letter, or searched by name; a topic opened shows its sources by
+// book (each opens in the reader) and the topics around it, not its description (Pardes shows none of Sefaria's words).
+// A Home card and a tool page, as the dictionary's, the page opened on a topic from the reader's pane, or on a book's
+// sources from the search ([SefariaWindows]).
 // Drawn for touch (desktop's rows are lit under the pointer); the rows and the page are desktop's.
 
 /** Sefaria's topics: a Home card, and the tool page that shows it alone. */
@@ -331,7 +332,7 @@ private fun TopicRow(
     }
 }
 
-/** A topic's page: its description, its sources by book, and the topics around it; on [book]'s sources, all, if given. */
+/** A topic's page: its sources by book, and the topics around it; on [book]'s sources, all, if given. */
 @Composable
 private fun TopicPage(
     topics: SefariaTopics,
@@ -354,7 +355,7 @@ private fun TopicPage(
     val opened = remember(id, book) { mutableStateListOf<String>().apply { book?.let(::add) } }
     // Each page from its top, or from the book it was asked for
     val list = remember(id, book) { LazyListState() }
-    // The book asked for at the page's top once its sources are read: after the description and the count
+    // The book asked for at the page's top once its sources are read: after the count
     LaunchedEffect(sources, book) {
         val (heRefs, found) = sources ?: return@LaunchedEffect
         val at =
@@ -363,13 +364,10 @@ private fun TopicPage(
                 .map { it.bookTitle }
                 .distinct()
                 .indexOf(book ?: return@LaunchedEffect)
-        if (at >= 0) list.scrollToItem(at + if (topic.description.isNotEmpty()) 2 else 1)
+        if (at >= 0) list.scrollToItem(at + 1)
     }
     BackTitle(topic.name, accent, onBack)
     LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (topic.description.isNotEmpty()) {
-            item { Text(topic.description, fontSize = 15.sp, lineHeight = 23.sp, color = c.text) }
-        }
         val read = sources
         if (read == null) {
             item { Text(SEFARIA_LOADING, fontSize = 12.sp, color = c.textSecondary) }

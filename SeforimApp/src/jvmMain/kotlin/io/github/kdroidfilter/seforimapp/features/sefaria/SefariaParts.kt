@@ -17,6 +17,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -105,7 +108,8 @@ internal fun ChipSection(
 
 /**
  * A line of the library: its book and place in [accent], then its text, from the words around [around] when given (a
- * name, a word searched) with them bold. A click opens it.
+ * name, a word searched) with them bold. A click opens it; the one [selected], read below the list (SourcePeek.kt), is
+ * marked as the search marks its selected result.
  */
 @Composable
 internal fun SourceRow(
@@ -113,9 +117,10 @@ internal fun SourceRow(
     accent: Color,
     around: String? = null,
     showBook: Boolean = true,
+    selected: Boolean = false,
     onOpen: () -> Unit,
 ) {
-    HoverBox(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+    HoverBox(onClick = onOpen, modifier = Modifier.fillMaxWidth().then(if (selected) Modifier.selectedRow(accent) else Modifier)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 if (showBook) line.heRef.ifEmpty { line.bookTitle } else line.heRef.removePrefix(line.bookTitle).trimStart(',', ' '),
@@ -137,13 +142,22 @@ internal fun SourceRow(
     }
 }
 
+// The row read below the list, as the search's selected result: tinted, a bar at the start of the reading direction
+private fun Modifier.selectedRow(accent: Color) =
+    clip(RoundedCornerShape(10.dp))
+        .background(accent.copy(alpha = 0.10f))
+        .drawBehind {
+            val bar = 3.dp.toPx()
+            val x = if (layoutDirection == LayoutDirection.Rtl) size.width - bar else 0f
+            drawRect(accent, Offset(x, 0f), Size(bar, size.height))
+        }
+
 /** A page's title, with the way back at the start of the reading direction. */
 @Composable
 internal fun BackTitle(
     title: String,
     accent: Color,
     onBack: () -> Unit,
-    end: @Composable () -> Unit = {},
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -151,7 +165,6 @@ internal fun BackTitle(
             Icon(if (rtl) AllIconsKeys.General.ChevronRight else AllIconsKeys.General.ChevronLeft, stringResource(Res.string.sefaria_back))
         }
         Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = accent, maxLines = 1, modifier = Modifier.weight(1f))
-        end()
     }
 }
 

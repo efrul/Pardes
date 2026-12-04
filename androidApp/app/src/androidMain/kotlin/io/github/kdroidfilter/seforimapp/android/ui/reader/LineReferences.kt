@@ -267,7 +267,8 @@ private fun quoteIn(
         .filter { range -> ' ' in text.substring(range) || range.last - range.first + 1 >= MIN_QUOTE_CHARS }
         .maxByOrNull { it.last - it.first }
 
-private suspend fun categoryPath(
+// As desktop's: also the paths of a topic's sources' categories, for their tabs (TopicPlaces.kt, request 105 of stage 3)
+internal suspend fun categoryPath(
     repository: SeforimRepository,
     categoryId: Long,
 ): List<Category> {

@@ -105,6 +105,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -150,6 +151,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.library.LibraryTree
 import io.github.kdroidfilter.seforimapp.android.ui.library.LibraryViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.notes.NotesPage
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.Overlay
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.core.annotations.resolveHighlightRangesForSelection
@@ -157,6 +159,7 @@ import io.github.kdroidfilter.seforimapp.core.lettersOnly
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.DictionaryLookup
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.lookupWord
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.LineTopicsPane
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_NONE_IN_BOOK
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_PANE
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_TOOLTIP
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
@@ -196,6 +199,8 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafView
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.isBavli
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaWindows
 import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSugyaMenu
+import io.github.kdroidfilter.seforimapp.features.sefaria.topics.rememberBookHasTopics
+import io.github.kdroidfilter.seforimapp.icons.Article
 import io.github.kdroidfilter.seforimapp.icons.Contextual_token
 import io.github.kdroidfilter.seforimapp.icons.ColorMode
 import io.github.kdroidfilter.seforimapp.icons.GemaraPage
@@ -1208,7 +1213,10 @@ private fun WideReader(
                                     DockedPaneHeader(REFERENCES, drag, id, { vm.closePane(ReaderPane.References) })
                                 }
                             PaneIds.TOPICS ->
-                                LineTopicsPane(state.primaryLineId?.let(vm::lineById), { actions.openBookAt(it.bookId, it.id) }, Modifier.fillMaxSize()) {
+                                LineTopicsPane(
+                                    state.primaryLineId?.let(vm::lineById), state.diacritics, textSize, wide = true,
+                                    { actions.openBookAt(it.bookId, it.id) }, Modifier.fillMaxSize(),
+                                ) {
                                     DockedPaneHeader(TOPICS_PANE, drag, id, { app.prefs.setTopicsPaneShown(false) })
                                 }
                             PaneIds.BOOK_DETAILS -> {
@@ -1251,12 +1259,21 @@ private fun WideReader(
                 if (dafZoom != null) {
                     ReaderRailButton(Icons.Outlined.ZoomIn, "הגדל", enabled = dafZoom.canZoomIn) { dafZoom.zoomIn() }
                     ReaderRailButton(Icons.Outlined.ZoomOut, "הקטן", enabled = dafZoom.canZoomOut) { dafZoom.zoomOut() }
-                    // Under the zoom's: two pages side by side, and the fit of a page in the view
-                    ReaderRailButton(PageSpread, PAGE_SPREADS, selected = dafZoom.spreads, description = PAGE_SPREADS_TOOLTIP) { dafZoom.toggleSpreads() }
-                    ReaderRailButton(dafZoom.fitIcon, dafZoom.fitLabel, selected = dafZoom.atFit, description = dafZoom.fitTooltip) { dafZoom.nextFit() }
                 } else {
                     ReaderRailButton(Icons.Outlined.ZoomIn, "הגדל", enabled = textSizeNow < 50f) { app.prefs.setTextSize(textSizeNow + 2f) }
                     ReaderRailButton(Icons.Outlined.ZoomOut, "הקטן", enabled = textSizeNow > 14f) { app.prefs.setTextSize(textSizeNow - 2f) }
+                }
+                // Pardes desktop's BookViewButtons: the book's views under the zoom's, a tractate's text, daf and scan in the
+                // same place whichever is shown, between two dividers (request 106 of stage 3)
+                if (book != null) ReaderViewButtons(book, state, dafButton, vm)
+                if (dafZoom != null) {
+                    // Under the views: two pages side by side, and the fit of a page in the view
+                    ReaderRailButton(PageSpread, PAGE_SPREADS, selected = dafZoom.spreads, description = PAGE_SPREADS_TOOLTIP) {
+                        dafZoom.toggleSpreads()
+                    }
+                    ReaderRailButton(dafZoom.fitIcon, dafZoom.fitLabel, selected = dafZoom.atFit, description = dafZoom.fitTooltip) {
+                        dafZoom.nextFit()
+                    }
                 }
                 if (dafZoom == null && book != null && (book.hasNekudot || book.hasTeamim)) {
                     ReaderRailButton(
@@ -1275,12 +1292,6 @@ private fun WideReader(
                     }
                 }
                 if (book?.isChumash == true) ReaderRailButton(Icons.Outlined.AutoStories, "שנים מקרא", selected = state.shnayimMikra, description = "שנים מקרא ואחד תרגום: כל פסוק פעמיים ואחריו התרגום") { vm.toggleShnayimMikra() }
-                // Pardes desktop's daf view, for a tractate of the Bavli, and its scan
-                if (dafButton != null) ReaderRailButton(GemaraPage, DAF_VIEW, selected = dafButton.selected, description = DAF_VIEW_TOOLTIP, onClick = dafButton.onClick)
-                if (book?.isBavli == true) {
-                    val scanShown = state.scanShown
-                    ReaderRailButton(ScanPage, DAF_SCAN, selected = scanShown, description = DAF_SCAN_TOOLTIP, onClick = vm::toggleScan)
-                }
                 // Pardes desktop's PageColorsButton: the scan's pages in their own colours, in the dark theme
                 if (book?.isBavli == true && state.scanShown && Zayit.colors.isDark) {
                     val original by app.prefs.pageColorsOriginal.collectAsState()
@@ -1301,8 +1312,19 @@ private fun WideReader(
                             if (avail.references) vm.togglePane(ReaderPane.References) else Toast.makeText(context, NO_REFERENCES_FOR_LINE, Toast.LENGTH_SHORT).show()
                         }
                     }
-                    // Pardes desktop: the line's topics, from Sefaria (LineTopicsPane), one setting for every tab
-                    ReaderRailButton(Contextual_token, TOPICS_PANE, selected = topicsShown, description = TOPICS_TOOLTIP) { app.prefs.setTopicsPaneShown(!topicsShown) }
+                    // Pardes desktop: the line's topics, from Sefaria (LineTopicsPane), one setting for every tab; dimmed in a book
+                    // no topic is about, as the buttons above for a line (request 105 of stage 3)
+                    val noTopics = !topicsShown && rememberBookHasTopics(book.id) == false
+                    ReaderRailButton(
+                        Contextual_token, TOPICS_PANE, selected = topicsShown, dimmed = noTopics,
+                        description = if (noTopics) TOPICS_NONE_IN_BOOK else TOPICS_TOOLTIP,
+                    ) {
+                        if (noTopics) {
+                            Toast.makeText(context, TOPICS_NONE_IN_BOOK, Toast.LENGTH_SHORT).show()
+                        } else {
+                            app.prefs.setTopicsPaneShown(!topicsShown)
+                        }
+                    }
                     if (book.hasSourceConnection) {
                         ReaderRailButton(Icons.Outlined.Source, "מקור", selected = showSources, dimmed = !avail.sources) {
                             if (avail.sources) vm.togglePane(ReaderPane.Sources) else Toast.makeText(context, NO_SOURCES_FOR_LINE, Toast.LENGTH_SHORT).show()
@@ -1340,6 +1362,38 @@ internal fun SplitHandle(vertical: Boolean, onDrag: (Float) -> Unit) {
  * A rail button (desktop SelectableIconButtonWithToolip): [dimmed] when the selected line has none of it (still
  * pressable, to say so), [levels] the diacritics button's two dots (how many layers are shown).
  */
+/**
+ * Pardes desktop's BookViewButtons (request 106 of docs/DESKTOP_STAGE3_PLAN.md) in the end rail: a Talmud tractate's three
+ * views, its text, its daf and its scan, the one shown selected, between two dividers; another book's daf alone, a
+ * commentary's on its tractate's daf at its comment or a book's own pages ([dafButton]).
+ */
+@Composable
+private fun ReaderViewButtons(book: Book, state: ReaderUiState, dafButton: DafButton?, vm: ReaderViewModel) {
+    if (book.isBavli) {
+        RailDivider()
+        // The tractate's text, which the daf and the scan are shown in place of: selected while neither is
+        ReaderRailButton(Article, DAF_TEXT, selected = !state.dafShown && !state.scanShown, description = DAF_TEXT_TOOLTIP) {
+            when {
+                state.dafShown -> vm.toggleDaf()
+                state.scanShown -> vm.toggleScan()
+            }
+        }
+    }
+    if (dafButton != null) {
+        ReaderRailButton(GemaraPage, DAF_VIEW, selected = dafButton.selected, description = DAF_VIEW_TOOLTIP, onClick = dafButton.onClick)
+    }
+    if (book.isBavli) {
+        ReaderRailButton(ScanPage, DAF_SCAN, selected = state.scanShown, description = DAF_SCAN_TOOLTIP, onClick = vm::toggleScan)
+        RailDivider()
+    }
+}
+
+// As desktop's ViewsDivider, half the rail's width
+@Composable
+private fun RailDivider() {
+    Box(Modifier.width(28.dp).height(1.dp).background(Zayit.colors.panelBorder))
+}
+
 @Composable
 internal fun ReaderRailButton(
     icon: ImageVector,
@@ -1686,7 +1740,11 @@ private fun PhoneBody(
                                 search()
                             }
                         }
-                        ReaderPane.Topics -> LineTopicsPane(state.primaryLineId?.let(vm::lineById), { actions.openBookAt(it.bookId, it.id) }, Modifier.fillMaxSize(), tabs)
+                        ReaderPane.Topics ->
+                            LineTopicsPane(
+                                state.primaryLineId?.let(vm::lineById), state.diacritics, textSize, wide = false,
+                                { actions.openBookAt(it.bookId, it.id) }, Modifier.fillMaxSize(), tabs,
+                            )
                     }
                 }
             }
@@ -1707,6 +1765,10 @@ private val PhonePaneMin = 170.dp
 private val PaneFlingVelocity = 125.dp
 
 /** Dragged and let go under this part of its half height, the pane closes. */
+// Desktop's daf_text and daf_text_tooltip: the end rail's view of a tractate's text (ReaderViewButtons)
+private const val DAF_TEXT = DesktopStrings.dafText
+private const val DAF_TEXT_TOOLTIP = DesktopStrings.dafTextTooltip
+
 private const val PANE_CLOSE_AT = 0.6f
 
 /**
@@ -1761,6 +1823,8 @@ private fun PhoneToolbar(
     val isDark = c.isDark
     val originalColors by prefs.pageColorsOriginal.collectAsState()
     val dafMarksShown by prefs.dafMarksShown.collectAsState()
+    // Pardes desktop: no topics' pane in a book no topic is about (request 105 of stage 3)
+    val hasTopics = rememberBookHasTopics(book?.id) != false
 
     fun pane(p: ReaderPane, available: Boolean, none: String) {
         if (available || state.phonePane == p) vm.togglePhonePane(p) else Toast.makeText(context, none, Toast.LENGTH_SHORT).show()
@@ -1772,8 +1836,12 @@ private fun PhoneToolbar(
             if (book?.hasCommentaryConnection == true) add(ToolbarAction(Icons.AutoMirrored.Outlined.Comment, "מפרשים", "מפרשים", state.phonePane == ReaderPane.Commentaries, !avail.commentaries) { pane(ReaderPane.Commentaries, avail.commentaries, "אין מפרשים זמינים לפסקה זו") })
             if (book?.hasTargumConnection == true) add(ToolbarAction(Icons.Outlined.Translate, "תרגומים", "תרגומים", state.phonePane == ReaderPane.Targum, !avail.targum) { pane(ReaderPane.Targum, avail.targum, "אין תרגומים זמינים לשורה זו") })
             if (book?.hasReferencesPane == true) add(ToolbarAction(Library_books, REFERENCES, REFERENCES, state.phonePane == ReaderPane.References, !avail.references) { pane(ReaderPane.References, avail.references, NO_REFERENCES_FOR_LINE) })
-            // Pardes desktop's pane of the line's topics, from Sefaria, for every book
-            if (book != null) add(ToolbarAction(Contextual_token, TOPICS_PANE, TOPICS_PANE, state.phonePane == ReaderPane.Topics) { vm.togglePhonePane(ReaderPane.Topics) })
+            // Pardes desktop's pane of the line's topics, from Sefaria, for every book: dimmed in a book none is about
+            if (book != null) {
+                add(ToolbarAction(Contextual_token, TOPICS_PANE, TOPICS_PANE, state.phonePane == ReaderPane.Topics, !hasTopics) {
+                    pane(ReaderPane.Topics, hasTopics, TOPICS_NONE_IN_BOOK)
+                })
+            }
             if (book?.hasSourceConnection == true) add(ToolbarAction(Icons.Outlined.Source, "מקור", "מקור", state.phonePane == ReaderPane.Sources, !avail.sources) { pane(ReaderPane.Sources, avail.sources, NO_SOURCES_FOR_LINE) })
             // Pardes desktop: the daf's marks in the diacritics' place while the daf is shown (DafMarksButton)
             if (state.dafShown && book?.isBavli == true) {
@@ -1783,7 +1851,13 @@ private fun PhoneToolbar(
                 add(ToolbarAction(Icons.Outlined.TextFormat, "ניקוד", state.diacritics.nextActionLabel(book.hasTeamim), state.diacritics != DiacriticsMode.None, levels = if (book.hasTeamim) state.diacritics.shownLevel else null, onClick = vm::cycleDiacritics))
             }
             if (book?.isChumash == true) add(ToolbarAction(Icons.Outlined.AutoStories, "שנים מקרא", "שנים מקרא", state.shnayimMikra, onClick = vm::toggleShnayimMikra))
-            // Pardes desktop's daf view, for a tractate of the Bavli, and its scan
+            // Pardes desktop's views of a tractate of the Bavli, its text, its daf and its scan, together (request 106 of
+            // stage 3); another book's daf alone
+            if (book?.isBavli == true) {
+                add(ToolbarAction(Article, DAF_TEXT, DAF_TEXT, !state.dafShown && !state.scanShown) {
+                    if (state.dafShown) vm.toggleDaf() else if (state.scanShown) vm.toggleScan()
+                })
+            }
             if (dafButton != null) add(ToolbarAction(GemaraPage, DAF_VIEW, DAF_VIEW, dafButton.selected, onClick = dafButton.onClick))
             if (book?.isBavli == true) add(ToolbarAction(ScanPage, DAF_SCAN, DAF_SCAN, state.scanShown, onClick = vm::toggleScan))
             if (book?.isBavli == true && state.scanShown && isDark) {
@@ -1831,12 +1905,14 @@ private fun PhoneToolbar(
                         fun item(text: String, icon: ImageVector, tint: Color = Color.Unspecified, onClick: () -> Unit): @Composable () -> Unit = {
                             DropdownMenuItem(
                                 text = { Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                                leadingIcon = { if (tint == Color.Unspecified) Icon(icon, null) else Icon(icon, null, tint = tint) },
+                                // At the bar's size: desktop's icons are 16 dp, Material's 24
+                                leadingIcon = { Icon(icon, null, Modifier.size(24.dp), tint.takeOrElse { LocalContentColor.current }) },
                                 onClick = { more = false; onClick() },
                             )
                         }
                         if (onFind != null) item("חפש בתוך העמוד", Icons.Outlined.FindInPage, onClick = onFind)()
-                        overflow.forEach { a -> item(a.menuLabel, a.icon, onClick = a.onClick)() }
+                        // The one shown in the accent, as the star once starred: the views of a tractate are here on a phone
+                        overflow.forEach { a -> item(a.menuLabel, a.icon, if (a.selected) c.accent else Color.Unspecified, a.onClick)() }
                         item("הערות", NotebookPen) { vm.togglePhonePane(ReaderPane.Notes) }()
                         item("פרטי הספר", Icons.Outlined.Info) { vm.togglePhonePane(ReaderPane.BookInfo) }()
                         item("רשימת הספרים", LibraryIcon, onClick = onBooks)()

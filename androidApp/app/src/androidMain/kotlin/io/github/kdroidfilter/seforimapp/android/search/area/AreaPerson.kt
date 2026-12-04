@@ -196,9 +196,9 @@ internal fun TopicLine(
 }
 
 /**
- * The topic of Sefaria's a search's query names, as the area beside its results shows it (SearchArea): its
- * description, its count of sources, the books most of them are in, the topics around it and the way to its page.
- * Desktop's SearchTopicCard.kt.
+ * The topic of Sefaria's a search's query names, as the area beside its results shows it (SearchArea): its count of
+ * sources, the books most of them are in, the topics around it and the way to its page. Not its description, Sefaria's
+ * own words, which Pardes shows none of (the user's decision of 2026-12-04). Desktop's SearchTopicCard.kt.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -234,16 +234,6 @@ internal fun ColumnScope.TopicDetails(
         Icon(Contextual_token, contentDescription = null, tint = grey, modifier = Modifier.size(20.dp))
         Text(topic.name, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Zayit.colors.text)
         Text(SEFARIA_TOPIC_CARD_KIND, fontSize = 12.sp, color = grey)
-    }
-    if (topic.description.isNotEmpty()) {
-        Text(
-            topic.description,
-            fontSize = 14.sp,
-            lineHeight = 21.sp,
-            color = grey,
-            maxLines = DESCRIPTION_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
     if (books.isNotEmpty()) TopicBooks(topics.sourceCount(topic.id), books) { book -> openTopic(topic.id, book) }
     // Each topic around it a link to its own page
@@ -300,7 +290,6 @@ internal fun ResultLink(
     )
 }
 
-private const val DESCRIPTION_LINES = 3
 private const val PEOPLE = 6
 private const val BARS = 4
 private const val RELATED = 6

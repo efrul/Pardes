@@ -54,6 +54,7 @@ The whole app runs with `LayoutDirection.Rtl`.
   - Cause: `PhoneCommentaries` remembered its `PagerState` above a `BoxWithConstraints` and gave the `HorizontalPager` inside it `key = { shown[it].bookId }`. The `BoxWithConstraints` composes its content later, at measure, so the page count already followed the new list while the key lambda still held the old, shorter one.
   - Fix: read the list through `rememberUpdatedState` in both the page count and the key, with `getOrNull` (`ReaderPanes.kt`). The same holds for any lazy layout whose state is remembered outside a `BoxWithConstraints` or other subcomposition around it.
 - **Overflowing toolbar.** The phone reader toolbar uses weighted `ToolbarAction` items with an "עוד" overflow, because fixed widths were cut off on small screens.
+- **An icon smaller in a menu than in the bar.** `Icon(vector)` with no size takes the vector's own size: desktop's icons drawn at 16 dp (`GemaraPage`, `ScanPage`, `Library`) came out smaller in the phone toolbar's "עוד" menu than the Material ones beside them, while the rail and the bar (`ReaderRailButton`) set 24 dp. Give a menu's leading icon `Modifier.size(24.dp)` (2026-12-04: "טקסט" beside "צורת הדף" and "סריקה").
 - **DropdownMenu narrower than its field.** Wrap the field in `BoxWithConstraints` and give the menu `Modifier.width(maxWidth)`.
 - **Back with a drawer open.**
   - Symptom: Back closed the pane or screen behind the drawer.

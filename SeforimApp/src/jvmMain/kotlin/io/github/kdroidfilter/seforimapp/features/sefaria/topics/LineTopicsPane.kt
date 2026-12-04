@@ -21,25 +21,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
 import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LineReferences
+import io.github.kdroidfilter.seforimapp.features.bookcontent.references.ReferencePlace
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.PaneHeader
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.ReferencesList
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HoverBox
 import io.github.kdroidfilter.seforimapp.features.home.widgets.rememberAccentColor
 import io.github.kdroidfilter.seforimapp.features.search.LocalResultTextScale
 import io.github.kdroidfilter.seforimapp.features.sefaria.ChipFlow
+import io.github.kdroidfilter.seforimapp.features.sefaria.PeekSource
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaChip
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaHint
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaTopics
+import io.github.kdroidfilter.seforimapp.features.sefaria.SourcePeekArea
 import io.github.kdroidfilter.seforimapp.features.sefaria.Topic
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPackHint
+import io.github.kdroidfilter.seforimapp.features.sefaria.rememberPeekClick
 import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSefaria
+import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSourcePeek
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import kotlinx.coroutines.Dispatchers
@@ -98,8 +102,8 @@ fun LineTopicsPane(
 }
 
 /**
- * The topics of the line [heRef] as pills, the one picked (the first at first) read below: its name and description,
- * then its other sources, as the references pane lists a line's places ([ReferencesList]); a click on one opens it.
+ * The topics of the line [heRef] as pills, the one picked (the first at first) read below: its name, then its other
+ * sources, as the references pane lists a line's places ([TopicSources]); a click on one reads it below them.
  */
 @Composable
 private fun LineTopics(
@@ -144,16 +148,6 @@ private fun LineTopics(
                     )
                 }
             }
-            if (topic.description.isNotEmpty()) {
-                Text(
-                    topic.description,
-                    fontSize = 13.sp,
-                    lineHeight = 20.sp,
-                    color = JewelTheme.globalColors.text.info,
-                    maxLines = DESCRIPTION_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
             Text(stringResource(Res.string.sefaria_topics_credit), fontSize = 11.sp, color = JewelTheme.globalColors.text.info)
         }
         val listed = places
@@ -164,14 +158,42 @@ private fun LineTopics(
                 // The text follows the zoom, as the references pane's
                 else ->
                     CompositionLocalProvider(LocalResultTextScale provides textSize / AppSettings.DEFAULT_TEXT_SIZE) {
-                        ReferencesList(listed, TABS_MIN_BOOKS, diacritics) { place -> onOpenLine(place.line) }
+                        TopicSources(listed, diacritics, onOpenLine)
                     }
             }
         }
     }
 }
 
-private const val DESCRIPTION_LINES = 4
+/**
+ * A topic's other sources [listed] as the references pane lists a line's places ([ReferencesList]), the one clicked
+ * read below them (SourcePeek), the arrows going through those listed; Enter, a second click or Ctrl+click opens it.
+ */
+@Composable
+private fun TopicSources(
+    listed: LineReferences,
+    diacritics: DiacriticsMode,
+    onOpenLine: (Line) -> Unit,
+) {
+    // Anew for each topic and line, whose sources are listed anew
+    val peek = rememberSourcePeek(listed) { onOpenLine(Line(id = it.lineId, bookId = it.bookId, lineIndex = it.lineIndex, content = "")) }
+    val click = rememberPeekClick(peek)
+    // Each place with its book's title, which the peek shows above its passage
+    val titles = remember(listed) { listed.books.flatMap { book -> book.places.map { it to book.title } }.toMap() }
+    SourcePeekArea(peek, Modifier.fillMaxSize(), diacritics) {
+        ReferencesList(
+            listed,
+            TABS_MIN_BOOKS,
+            diacritics,
+            onOpen = { click(it.peekSource(titles[it].orEmpty())) },
+            marked = titles.keys.firstOrNull { it.line.id == peek.shown?.lineId },
+            onShownChange = { shown -> peek.list(shown.map { it.peekSource(titles[it].orEmpty()) }) },
+        )
+    }
+}
+
+// A place listed as the peek reads it, under its book's [title]
+private fun ReferencePlace.peekSource(title: String) = PeekSource(line.bookId, line.id, line.lineIndex, title, place.orEmpty())
 
 // Under this many books no tabs, as the references pane's
 private const val TABS_MIN_BOOKS = 6

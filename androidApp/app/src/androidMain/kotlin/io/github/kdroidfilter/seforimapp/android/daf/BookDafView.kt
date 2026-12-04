@@ -87,7 +87,7 @@ import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorSelection
-import io.github.kdroidfilter.seforimapp.android.ui.components.InfoBanner
+import io.github.kdroidfilter.seforimapp.android.ui.settings.HintBanner
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.LineConnectionsSnapshot
 import io.github.kdroidfilter.seforimapp.android.ui.reader.SelectionAction
@@ -97,6 +97,7 @@ import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedRange
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.LocatedSelection
 import io.github.kdroidfilter.seforimapp.features.pdf.ZOOM_LEVEL_SLACK
+import io.github.kdroidfilter.seforimapp.features.settings.hints.HintSettings
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -186,9 +187,14 @@ internal fun BookDafView(
                 BookDafChooser(book, own, laid, Modifier.width(ChooserWidth).fillMaxHeight().background(Zayit.colors.panel))
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                // No commentator chosen for the pages: the text alone, and where to choose them
+                // No commentator chosen for the pages: the text alone, and where to choose them, a hint closed by its ✕ or
+                // hidden for good (request 109 of stage 3)
                 if (own.shown.isNullOrEmpty()) {
-                    InfoBanner(BOOK_DAF_NO_COMMENTATORS, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp))
+                    HintBanner(
+                        HintSettings.bookDafNoCommentators,
+                        BOOK_DAF_NO_COMMENTATORS,
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
                 }
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val view = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())

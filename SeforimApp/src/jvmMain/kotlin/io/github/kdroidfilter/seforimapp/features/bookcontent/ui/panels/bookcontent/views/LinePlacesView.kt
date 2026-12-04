@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +47,7 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.references.loadLin
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.BookContentState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.ContentState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.PaneHeader
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.revealItem
 import io.github.kdroidfilter.seforimapp.features.search.FilterTabs
 import io.github.kdroidfilter.seforimapp.features.search.LocalResultTextScale
 import io.github.kdroidfilter.seforimapp.features.search.ResultLink
@@ -144,25 +146,32 @@ fun LinePlacesView(
     }
 }
 
-// Pardes: also the list of a topic's sources in the topics pane (TopicPlaces.kt, request 105 of stage 3)
+// Pardes: also the list of a topic's sources in the topics pane (TopicPlaces.kt, request 105 of stage 3), the place it
+// reads below the list [marked] and kept in view, the places shown told in their order ([onShownChange]: SourcePeek.kt)
 @Composable
 internal fun ReferencesList(
     references: LineReferences,
     tabsMinBooks: Int,
     diacritics: DiacriticsMode,
     onOpen: (ReferencePlace) -> Unit,
+    marked: ReferencePlace? = null,
+    onShownChange: (List<ReferencePlace>) -> Unit = {},
 ) {
     var tab by remember(references) { mutableStateOf<Long?>(null) }
     var expanded by remember(references) { mutableStateOf(emptySet<String>()) }
     val books = remember(references, tab) { references.books.filter { tab == null || it.tabId == tab } }
     val listState = rememberLazyListState()
     LaunchedEffect(tab) { listState.scrollToItem(0) }
+    val shownChange by rememberUpdatedState(onShownChange)
+    LaunchedEffect(books, expanded) { shownChange(books.flatMap { if (it.key in expanded) it.places else it.places.take(1) }) }
 
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
         // Docked under the text the pane is wide: its books side by side, each column as wide as in a side pane
         // Zoomed in, a column needs more room: fewer columns rather than cramped ones
         val columns = (maxWidth / (COLUMN_MIN_WIDTH * LocalResultTextScale.current)).toInt().coerceIn(1, MAX_COLUMNS)
         val rows = remember(books, columns) { books.chunked(columns) }
+        val markedRow = rows.indexOfFirst { row -> row.any { marked in it.places } }
+        LaunchedEffect(marked, markedRow) { if (markedRow >= 0) listState.revealItem(markedRow + 1) }
         // A few books, all side by side: the room is theirs, their passages read longer
         val passageLines = if (references.books.size <= columns) FEW_BOOKS_LINES else SNIPPET_LINES
         VerticallyScrollableContainer(scrollState = listState as ScrollableState, modifier = Modifier.fillMaxSize()) {
@@ -182,6 +191,7 @@ internal fun ReferencesList(
                                 onExpand = { expanded = if (it) expanded + book.key else expanded - book.key },
                                 onOpen = onOpen,
                                 modifier = Modifier.weight(1f),
+                                marked = marked,
                             )
                         }
                         // A last row short of books keeps the columns' width
@@ -225,6 +235,7 @@ private fun ReferenceBookView(
     onExpand: (Boolean) -> Unit,
     onOpen: (ReferencePlace) -> Unit,
     modifier: Modifier = Modifier,
+    marked: ReferencePlace? = null,
 ) {
     val accent = JewelTheme.globalColors.outlines.focused
     val graph = LocalAppGraph.current
@@ -236,7 +247,7 @@ private fun ReferenceBookView(
     val kind = book.kind.label?.let { stringResource(it) }
     Column(modifier) {
         places.forEachIndexed { index, place ->
-            ResultRow(selected = false, onClick = { onOpen(place) }) {
+            ResultRow(selected = place == marked, onClick = { onOpen(place) }) {
                 if (index == 0) {
                     ResultTitle(book.title, listOfNotNull(kind, place.place).joinToString(" · ").ifEmpty { null })
                 } else if (place.place != null) {
