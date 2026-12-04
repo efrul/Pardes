@@ -37,6 +37,11 @@ tools and the code did when it was written.
   - A chain of four `.` or `?.` on one line is refused ("Expected newline before '.'", `chain-method-continuation`),
     whatever its length: name a part of it in a `val` of its own, as the code around does.
   - `gradle.sh` passes `--console=plain` itself: given it again, Gradle prints its help and builds nothing.
+  - **A Compose rule that misreads a design is suppressed with its reason in the KDoc.** `content-slot-reused` fears
+    one slot moved between two places; `WideTreeRows` draws a row and its cut past the pane's end at once, each a row
+    of its own, so it takes `@Suppress("ktlint:compose:content-slot-reused")` (2026-12-04). The reason goes at the
+    KDoc's end: an end-of-line comment between a KDoc and its declaration is refused ("an EOL comment may not be
+    preceded by a KDoc"). detekt's own rules are never suppressed (below).
 - **detekt** (60-line methods, 6 parameters, 15 functions a file) is met by splitting, never by suppressing: a small
   class in place of a seventh parameter or a sixth destructured value, a second file for a second concern.
 - **`detekt` checks nothing of SeforimApp.** Its `detekt` task is NO-SOURCE (a multiplatform module); its source
@@ -60,6 +65,12 @@ tools and the code did when it was written.
   an `&&` added to Zayit's `BreadcrumbPopupContent` took it from 15 to 17 (2026-11-22). Move such a step into a shared
   helper (`PopupMarking.reveal`, `markOnPointer` over the list's items) rather than inline it. A file at 15 functions
   takes its new one into a second file for a second concern (`PopupMarking.kt`, `StudySourceField.kt`).
+- **A Zayit function at a limit takes the value from the state it already reads.** `TabsContent`'s
+  `rememberSearchShellActions` is 60 lines exactly: the results' keys of request 103 (2026-12-04) first passed the
+  searches run through it, one line too many; the count went into the screen's own `SearchUiState` (`searchRuns`),
+  which the screen reads anyway. And `MatchingDeclarationName` names a file after its one object: a settings group
+  and the composables that read it go in a file named after the group (`HintSettings.kt`, as
+  `SearchAnywhereSettings.kt`), not split in two for a file's name.
 - **Kotlin, as it bit:**
   - a constructor or function that ends in a lambda parameter keeps it last, or every caller's trailing lambda binds
     to the new parameter (`FeedbackSource(database) { … }`);
@@ -260,6 +271,19 @@ tools and the code did when it was written.
   `ComposePatches` took a third patch, `SelectionDrawPatch`). A crash inside Compose is read in its sources of the
   version built (`foundation-desktop-<version>-sources.jar` from Maven Central's mirror) and reproduced in a UI test
   first: 300 random drags over a plain right-to-left list never crashed, one text laid over a line did at once.
+- **`produceState(initial, key)` keeps the last value across a change of its key** until the producer sets the new
+  one: the topics' button read a book's "has topics" so, and in a tab that opened a book of none after Berakhot it
+  showed Berakhot's answer (2026-12-04). A value of an input is `remember(input)`'d, set by a `LaunchedEffect` of the
+  same key (`BookTopics.kt`).
+- **A test file Android builds as it is holds no desktop-only API.** Desktop's `KeyEvent(Key, KeyEventType, …)`
+  constructor is not in Android's Compose, and `TabSwitcherTest` is synced to Android (`syncDesktopTabs`): the
+  arrows' tests that build key events are a file of their own, desktop's only (`TabSwitcherStepTest`, 2026-12-04).
+- **Shift with the wheel is not turned sideways by the window on Linux** (the Tao window, 2026-12-04): a sideways
+  scroller takes it itself, on the `Initial` pass, and leaves a wheel that turns sideways already to the list
+  (`WideTreeRows.shiftWheel`).
+- **Leaving the daf on a comment opens the comment's commentary** (`BookContentView`'s `LaunchedEffect(showsDaf)`,
+  request 87): every new way out of the daf takes that road too, as request 106's "טקסט" button does from a daf
+  opened from Rashi. It is the rule, not a bug of the new way: say so in the report.
 
 ## Data and settings
 

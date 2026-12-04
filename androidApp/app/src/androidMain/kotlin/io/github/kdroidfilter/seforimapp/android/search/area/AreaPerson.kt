@@ -57,9 +57,10 @@ import kotlinx.coroutines.withContext
 import java.text.NumberFormat
 
 /**
- * A person of Sefaria's shown in full in the area beside a search's results (the design's ד): its generation and
- * description, its teachers and students, how many lines of the library mention it and in which books most, its
- * [topic] when it has one (the same id), and the way to its page in the persons' tool.
+ * A person of Sefaria's shown in full in the area beside a search's results (the design's ד): its generation, its
+ * teachers and students, how many lines of the library mention it and in which books most, its [topic] when it has one
+ * (the same id), and the way to its page in the persons' tool. Not Sefaria's description of it (desktop's request 104 of
+ * its stage 3: "אני רוצה להסיר את התאור של החכם ולהשאיר את השאר").
  */
 @Composable
 internal fun ColumnScope.SageDetails(
@@ -77,16 +78,6 @@ internal fun ColumnScope.SageDetails(
         Text("· " + kinds.joinToString(" · "), fontSize = 12.sp, color = grey)
     }
     generationLabel(sage.generation)?.let { Text(it, fontSize = 12.sp, color = grey) }
-    if (sage.description.isNotEmpty()) {
-        Text(
-            sage.description,
-            fontSize = 14.sp,
-            lineHeight = 21.sp,
-            color = grey,
-            maxLines = DESCRIPTION_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
     val teachers = remember(sages, sage.id) { sages.teachers(sage.id).distinctBy { it.id }.take(PEOPLE) }
     val students = remember(sages, sage.id) { sages.students(sage.id).distinctBy { it.id }.take(PEOPLE) }
     val openSage: (Int) -> Unit = { id -> appVm?.let { SefariaWindows.openSage(it, id) } }
@@ -98,7 +89,8 @@ internal fun ColumnScope.SageDetails(
     Text(SEARCH_AREA_SEFARIA_CREDIT, fontSize = 11.sp, color = grey)
 }
 
-// Persons around it, each a link to its page; nothing when there are none
+// Persons around it, each a link to its page, its name as the text is (desktop's request 104); nothing when there are
+// none
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun People(
@@ -113,7 +105,7 @@ private fun People(
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text("$title:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = readingSecondary())
-        people.forEach { person -> ResultLink(person.name, Zayit.colors.accent, 14.sp) { onOpen(person.id) } }
+        people.forEach { person -> ResultLink(person.name, Zayit.colors.text, 14.sp) { onOpen(person.id) } }
     }
 }
 

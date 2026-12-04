@@ -58,6 +58,8 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.BookContentEvent
 import io.github.kdroidfilter.seforimapp.features.bookcontent.PlainTextMenus
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.BookContentState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.PaneHeader
+import io.github.kdroidfilter.seforimapp.features.settings.hints.HintBanner
+import io.github.kdroidfilter.seforimapp.features.settings.hints.HintSettings
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.catch
@@ -69,7 +71,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.component.Icon
 import org.jetbrains.jewel.ui.component.IconActionButton
-import org.jetbrains.jewel.ui.component.InlineInformationBanner
 import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.component.TextArea
 import org.jetbrains.jewel.ui.icons.AllIconsKeys
@@ -290,7 +291,9 @@ fun NotesPanel(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(8.dp),
             )
-            InlineInformationBanner(
+            // Pardes: closed by its ✕, or hidden for good (request 109 of stage 3)
+            HintBanner(
+                hint = HintSettings.notesWordLevel,
                 text = stringResource(Res.string.notes_info_word_level),
                 modifier = Modifier.fillMaxWidth().padding(8.dp),
             )

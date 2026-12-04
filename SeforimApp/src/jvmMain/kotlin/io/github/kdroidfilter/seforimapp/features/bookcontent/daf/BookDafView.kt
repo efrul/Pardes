@@ -63,6 +63,8 @@ import io.github.kdroidfilter.seforimapp.core.presentation.utils.LocalIsTouchMod
 import io.github.kdroidfilter.seforimapp.core.presentation.utils.rememberCopyToClipboard
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.CommentatorsListAndTexts
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.CommentatorsSidebarToggleButton
+import io.github.kdroidfilter.seforimapp.features.settings.hints.HintBanner
+import io.github.kdroidfilter.seforimapp.features.settings.hints.HintSettings
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimapp.logger.warnln
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
@@ -77,7 +79,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.component.CircularProgressIndicator
-import org.jetbrains.jewel.ui.component.InlineInformationBanner
 import org.jetbrains.jewel.ui.component.Text
 import seforimapp.seforimapp.generated.resources.Res
 import seforimapp.seforimapp.generated.resources.book_daf_continued
@@ -149,9 +150,11 @@ internal fun BookDafView(
                 list = { BookDafChooser(book, own, laid) },
                 texts = {
                     Column(Modifier.fillMaxSize()) {
-                        // No commentator chosen for the pages: the text alone, and where to choose them
+                        // No commentator chosen for the pages: the text alone, and where to choose them, a hint closed by
+                        // its ✕ or hidden for good (request 109 of stage 3)
                         if (own.shown.isNullOrEmpty()) {
-                            InlineInformationBanner(
+                            HintBanner(
+                                hint = HintSettings.bookDafNoCommentators,
                                 text = stringResource(Res.string.book_daf_no_commentators),
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                             )

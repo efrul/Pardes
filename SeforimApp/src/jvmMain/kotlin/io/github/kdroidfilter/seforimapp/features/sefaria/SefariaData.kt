@@ -141,6 +141,14 @@ class SefariaTopics internal constructor(
             .mapNotNull { topics[it] }
             .sortedByDescending { sourceCount(it.id) }
 
+    /** Whether any of the lines [heRefs] is about a topic (a book's lines, BookTopics). Reads the file. */
+    fun anyOf(heRefs: List<String>): Boolean =
+        heRefs.chunked(CHUNK).any { chunk ->
+            // Every chunk as long, its first line again, for one statement prepared once
+            val args = Array(CHUNK) { chunk.getOrElse(it) { chunk.first() } }
+            db.rows(ANY_TOPIC, *args) { true }.isNotEmpty()
+        }
+
     /** The first lines of topic [id]'s sources, in Sefaria's order (the curated first, then by its rank). Reads the file. */
     fun sourcesOf(id: Int): List<String> = db.rows(TOPIC_SOURCES, id) { it.getString(1) }
 
@@ -205,6 +213,14 @@ class SefariaTopics internal constructor(
 
     companion object {
         private const val NAMED_CANDIDATES = 5
+
+        // SQLite's limit of a statement's variables is 999 in older builds
+        private const val CHUNK = 500
+
+        // A line about a topic, among [CHUNK] lines named
+        private val ANY_TOPIC =
+            "SELECT 1 FROM line l WHERE EXISTS (SELECT 1 FROM topic_line t WHERE t.line = l.id) AND l.heref IN (" +
+                List(CHUNK) { "?" }.joinToString(",") + ") LIMIT 1"
 
         // A line's topics, every one of its rows (a source of its own or a line of a source's range), in Sefaria's order
         private const val LINE_TOPICS = "SELECT t.topic FROM topic_line t JOIN line l ON l.id = t.line WHERE l.heref = ? ORDER BY t.ord"

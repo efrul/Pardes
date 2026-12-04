@@ -66,9 +66,10 @@ import kotlinx.coroutines.withContext
 
 // Port of Pardes desktop's features/sefaria/sages/SagesTool.kt (f80c87c3, fce2c7d4): the persons the Mishnah and the
 // Talmud mention, from Sefaria's data, the most mentioned first, and a person's page (its generation, the persons around
-// it, its description) with every line that mentions it, by tractate, each opening in the reader. A Home card and a tool
-// page, as the dictionary's, the page opened on a person by a name's link in the Talmud ([SefariaWindows.openSage]). Drawn
-// for touch (desktop's rows are lit under the pointer); the rows and the page are desktop's.
+// it) with every line that mentions it, by tractate, each opening in the reader. A Home card and a tool page, as the
+// dictionary's, the page opened on a person by a name's link in the Talmud ([SefariaWindows.openSage]). Drawn for touch
+// (desktop's rows are lit under the pointer); the rows and the page are desktop's: the names as the text is, not in the
+// accent, and not Sefaria's description of a person (desktop's request 104 of its stage 3).
 
 /** The persons of the Mishnah and the Talmud: a Home card, and the tool page that shows it alone. */
 internal object SagesTool : HomeWidget {
@@ -135,7 +136,7 @@ private fun SagesCard(
                                 ?.let { state.openBook(it, line.id) }
                         }
                     }
-                else -> SagesIndex(loaded, accent) { trail = listOf(it) }
+                else -> SagesIndex(loaded) { trail = listOf(it) }
             }
         }
     }
@@ -145,7 +146,6 @@ private fun SagesCard(
 @Composable
 private fun ColumnScope.SagesIndex(
     sages: SefariaSages,
-    accent: Color,
     onSage: (Int) -> Unit,
 ) {
     val c = Zayit.colors
@@ -158,15 +158,15 @@ private fun ColumnScope.SagesIndex(
     val found = remember(sages, query) { sages.search(query, MAX_LISTED) }
     if (found.isEmpty()) return SefariaHint(SAGES_NONE_FOUND)
     LazyColumn(Modifier.fillMaxSize()) {
-        items(found, key = { it.id }) { sage -> SageRow(sage, sages.placeCount(sage.id), accent) { onSage(sage.id) } }
+        items(found, key = { it.id }) { sage -> SageRow(sage, sages.placeCount(sage.id)) { onSage(sage.id) } }
     }
 }
 
+// A person of the index: its name, as the text is, its generation and count
 @Composable
 private fun SageRow(
     sage: Sage,
     places: Int,
-    accent: Color,
     onClick: () -> Unit,
 ) {
     val c = Zayit.colors
@@ -180,15 +180,15 @@ private fun SageRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(sage.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = accent, maxLines = 1)
+        Text(sage.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 1)
         generationLabel(sage.generation)?.let { Text(it, fontSize = 11.sp, color = c.textSecondary, maxLines = 1) }
         Text(places.toString(), fontSize = 11.sp, color = c.textSecondary, modifier = Modifier.weight(1f))
     }
 }
 
 /**
- * A person's page: its generation and description, the persons around it, and the lines that mention it, a tractate's
- * at a time once picked. For a name Sefaria could not tell between persons, those persons.
+ * A person's page: its generation, the persons around it, and the lines that mention it, a tractate's at a time once
+ * picked. For a name Sefaria could not tell between persons, those persons.
  */
 @Composable
 private fun ColumnScope.SagePage(
@@ -211,7 +211,7 @@ private fun ColumnScope.SagePage(
         value = found.values.sortedWith(compareBy({ it.bookId }, { it.lineIndex }))
     }
     var tractate by remember(id) { mutableStateOf<String?>(null) }
-    BackTitle(sage.name, accent, onBack) {
+    BackTitle(sage.name, c.text, onBack) {
         if (sage.wiki.isNotEmpty()) {
             Text(
                 SAGE_WIKI,
@@ -264,7 +264,7 @@ private fun ColumnScope.AmbiguousPage(
     onBack: () -> Unit,
     onSage: (Int) -> Unit,
 ) {
-    BackTitle(name.name, accent, onBack)
+    BackTitle(name.name, Zayit.colors.text, onBack)
     Text(SAGE_AMBIGUOUS.format(name.options.size), fontSize = 15.sp, color = Zayit.colors.text)
     ChipFlow {
         name.options.mapNotNull(sages.sages::get).forEach { sage ->
@@ -273,7 +273,7 @@ private fun ColumnScope.AmbiguousPage(
     }
 }
 
-/** What a person's page says of it above its places: its generation, its description, the persons around it. */
+/** What a person's page says of it above its places: its generation and the persons around it. */
 @Composable
 private fun SageAbout(
     sage: Sage,
@@ -285,7 +285,6 @@ private fun SageAbout(
     val c = Zayit.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         generationLabel(sage.generation)?.let { Text(it, fontSize = 13.sp, color = c.textSecondary) }
-        if (sage.description.isNotEmpty()) Text(sage.description, fontSize = 15.sp, lineHeight = 23.sp, color = c.text)
         PeopleChips(SAGE_TEACHERS, sages.teachers(sage.id), sages, accent, onSage)
         PeopleChips(SAGE_STUDENTS, sages.students(sage.id), sages, accent, onSage)
         PeopleChips(SAGE_FAMILY, sages.family(sage.id), sages, accent, onSage)

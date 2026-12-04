@@ -39,7 +39,9 @@ internal class TabSwitcherStep(
 /**
  * A key [event] of a window's tabs' list, [mark] the tab marked before it, in a strip of [count] tabs, [selected] the
  * one selected, read right to left when [rtl]: Ctrl+Tab marks the next tab (Shift: the one before), from the one marked
- * or the selected one, and is taken; the Ctrl let go selects the tab marked; Escape lets the list go, taken too.
+ * or the selected one, and is taken; while the list is shown, Down marks the row under the one marked and Up the row
+ * above it, round the list as Tab goes (request 107 of docs/DESKTOP_STAGE3_PLAN.md); the Ctrl let go selects the tab
+ * marked; Escape lets the list go, taken too.
  */
 internal fun tabSwitcherStep(
     event: KeyEvent,
@@ -51,10 +53,16 @@ internal fun tabSwitcherStep(
     val held = event.isCtrlPressed || event.isMetaPressed
     val down = event.type == KeyEventType.KeyDown
     if (mark != null && down && event.key == Key.Escape) return TabSwitcherStep(mark = null, select = null, taken = true)
-    val tab = down && held && !event.isAltPressed && event.key == Key.Tab
+    val pressed = down && held && !event.isAltPressed
+    val tab = pressed && event.key == Key.Tab
+    // While the list is shown, an arrow's way: the rows are listed in the order Tab goes through them
+    val back = if (tab) event.isShiftPressed else ARROW_BACK[event.key]?.takeIf { pressed && mark != null }
     val from = mark ?: selected
-    val next = if (tab) (tabKeyAction(Key.Tab, event.isShiftPressed, from, count, rtl) as? TabKeyAction.Select)?.index else null
+    val next = back?.let { (tabKeyAction(Key.Tab, it, from, count, rtl) as? TabKeyAction.Select)?.index }
     val after = tabSwitcherMark(mark, held, next)
     val select = mark?.takeIf { after == null && it in 0 until count }
-    return TabSwitcherStep(after, select, tab)
+    return TabSwitcherStep(after, select, back != null)
 }
+
+// Whether each arrow marks the row above the one marked (back) or the row under it
+private val ARROW_BACK = mapOf(Key.DirectionUp to true, Key.DirectionDown to false)

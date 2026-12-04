@@ -1,5 +1,8 @@
 package io.github.kdroidfilter.seforimapp.features.sefaria.sages
 
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,6 +28,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,9 +84,10 @@ import java.util.UUID
 
 /**
  * The persons the Mishnah and the Talmud mention, from Sefaria's data: an index of them, the most mentioned first, and a
- * person's page (its generation, its teachers and students, its description) with every line that mentions it, by
- * tractate, each opening in the reader. A Home card and a tool window, as the dictionary's, its window opened on a person
- * by a name's link (SageLinks).
+ * person's page (its generation, its teachers and students) with every line that mentions it, by tractate, each opening
+ * in the reader. A Home card and a tool window, as the dictionary's, its window opened on a person by a name's link
+ * (SageLinks). The names are drawn as the text is, not in the accent, and Sefaria's description of a person is not shown
+ * (request 104 of docs/DESKTOP_STAGE3_PLAN.md).
  */
 internal object SagesTool : HomeWidget {
     override val id = "sefaria_sages"
@@ -126,7 +131,7 @@ internal object SagesTool : HomeWidget {
                                 TabsDestination.BookContent(bookId = line.bookId, tabId = UUID.randomUUID().toString(), lineId = line.id),
                             )
                         }
-                    else -> SagesIndex(loaded, accent) { trail = listOf(it) }
+                    else -> SagesIndex(loaded) { trail = listOf(it) }
                 }
             }
         }
@@ -137,7 +142,6 @@ internal object SagesTool : HomeWidget {
 @Composable
 private fun ColumnScope.SagesIndex(
     sages: SefariaSages,
-    accent: Color,
     onSage: (Int) -> Unit,
 ) {
     val query = rememberTextFieldState()
@@ -155,24 +159,32 @@ private fun ColumnScope.SagesIndex(
     val found = remember(sages, typed) { sages.search(typed, MAX_LISTED) }
     if (found.isEmpty()) return SefariaHint(stringResource(Res.string.sefaria_sages_none_found))
     LazyColumn(Modifier.fillMaxSize()) {
-        items(found, key = { it.id }) { sage -> SageRow(sage, sages.placeCount(sage.id), accent) { onSage(sage.id) } }
+        items(found, key = { it.id }) { sage -> SageRow(sage, sages.placeCount(sage.id)) { onSage(sage.id) } }
     }
 }
 
+// A person of the index: its name, underlined under the pointer as a name's link in the text, its generation and count
 @Composable
 private fun SageRow(
     sage: Sage,
     places: Int,
-    accent: Color,
     onClick: () -> Unit,
 ) {
-    HoverBox(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    HoverBox(onClick = onClick, modifier = Modifier.fillMaxWidth().hoverable(hover)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(sage.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = accent, maxLines = 1)
+            Text(
+                sage.name,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                textDecoration = if (hovered) TextDecoration.Underline else null,
+            )
             generationLabel(sage.generation)?.let { Text(it, fontSize = 11.sp, color = JewelTheme.globalColors.text.info, maxLines = 1) }
             Text(places.toString(), fontSize = 11.sp, color = JewelTheme.globalColors.text.info, modifier = Modifier.weight(1f))
         }
@@ -180,8 +192,8 @@ private fun SageRow(
 }
 
 /**
- * A person's page: its generation and description, the persons around it, and the lines that mention it, a tractate's
- * at a time once picked. For a name Sefaria could not tell between persons, those persons.
+ * A person's page: its generation, the persons around it, and the lines that mention it, a tractate's at a time once
+ * picked. For a name Sefaria could not tell between persons, those persons.
  */
 @Composable
 private fun ColumnScope.SagePage(
@@ -203,7 +215,7 @@ private fun ColumnScope.SagePage(
         value = found.values.sortedWith(compareBy({ it.bookId }, { it.lineIndex }))
     }
     var tractate by remember(id) { mutableStateOf<String?>(null) }
-    BackTitle(sage.name, accent, onBack) {
+    BackTitle(sage.name, JewelTheme.globalColors.text.normal, onBack) {
         if (sage.wiki.isNotEmpty()) {
             HoverBox(onClick = { uriHandler.openUri(sage.wiki) }) {
                 Text(
@@ -254,7 +266,7 @@ private fun ColumnScope.AmbiguousPage(
     onBack: () -> Unit,
     onSage: (Int) -> Unit,
 ) {
-    BackTitle(name.name, accent, onBack)
+    BackTitle(name.name, JewelTheme.globalColors.text.normal, onBack)
     Text(stringResource(Res.string.sefaria_sage_ambiguous, name.options.size), fontSize = 14.sp)
     ChipFlow {
         name.options.mapNotNull(sages.sages::get).forEach { sage ->
@@ -263,7 +275,7 @@ private fun ColumnScope.AmbiguousPage(
     }
 }
 
-/** What a person's page says of it above its places: its generation, its description, the persons around it. */
+/** What a person's page says of it above its places: its generation and the persons around it. */
 @Composable
 private fun SageAbout(
     sage: Sage,
@@ -274,7 +286,6 @@ private fun SageAbout(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         generationLabel(sage.generation)?.let { Text(it, fontSize = 13.sp, color = JewelTheme.globalColors.text.info) }
-        if (sage.description.isNotEmpty()) Text(sage.description, fontSize = 14.sp, lineHeight = 22.sp)
         PeopleChips(stringResource(Res.string.sefaria_sage_teachers), sages.teachers(sage.id), sages, accent, onSage)
         PeopleChips(stringResource(Res.string.sefaria_sage_students), sages.students(sage.id), sages, accent, onSage)
         PeopleChips(stringResource(Res.string.sefaria_sage_family), sages.family(sage.id), sages, accent, onSage)

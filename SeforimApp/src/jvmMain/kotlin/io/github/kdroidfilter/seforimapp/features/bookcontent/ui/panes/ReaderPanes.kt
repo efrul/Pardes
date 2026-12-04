@@ -888,6 +888,7 @@ private fun BookPaneBody(
             ReaderPane.Topics ->
                 LineTopicsPane(
                     line = uiState.content.primaryLine,
+                    diacritics = diacritics,
                     onHide = { onEvent(BookContentEvent.ToggleTopics) },
                     onOpenLine = { onEvent(BookContentEvent.OpenCommentaryTarget(it.bookId, it.id)) },
                     modifier = modifier,

@@ -33,6 +33,9 @@ class SefariaLines(
     suspend fun linesOf(heRefs: Collection<String>): Map<String, SefariaLine> =
         read(emptyMap()) { connection -> byHeRef(connection, heRefs.distinct()) }
 
+    /** The heRefs of book [bookId]'s lines that have one: whether any has a topic (BookTopics); empty when unread. */
+    suspend fun heRefsOf(bookId: Long): List<String> = read(emptyList()) { connection -> heRefs(connection, bookId) }
+
     /** The lines of book [bookId] from [first] to [last] (line indexes), in their order: a passage, to copy. */
     suspend fun range(
         bookId: Long,
@@ -59,6 +62,7 @@ class SefariaLines(
         private const val COLUMNS =
             "SELECT l.id, l.bookId, l.lineIndex, l.heRef, l.content, b.title FROM line l JOIN book b ON b.id = l.bookId"
         private const val RANGE = "$COLUMNS WHERE l.bookId = ? AND l.lineIndex BETWEEN ? AND ? ORDER BY l.lineIndex"
+        private const val HEREFS = "SELECT heRef FROM line WHERE bookId = ? AND heRef IS NOT NULL AND heRef <> ''"
 
         /** [SefariaLines.linesOf] on [connection]: a heRef the library has twice gives its first line. */
         fun byHeRef(
@@ -80,6 +84,20 @@ class SefariaLines(
             }
             return found
         }
+
+        /** [SefariaLines.heRefsOf] on [connection]. */
+        fun heRefs(
+            connection: SqlDriver,
+            bookId: Long,
+        ): List<String> =
+            connection
+                .executeQuery(
+                    null,
+                    HEREFS,
+                    { rows -> QueryResult.Value(buildList { while (rows.next().value) rows.getString(0)?.let(::add) }) },
+                    1,
+                ) { bindLong(0, bookId) }
+                .value
 
         /** [SefariaLines.range] on [connection]. */
         fun between(

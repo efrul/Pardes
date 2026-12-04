@@ -144,8 +144,9 @@ fun LinePlacesView(
     }
 }
 
+// Pardes: also the list of a topic's sources in the topics pane (TopicPlaces.kt, request 105 of stage 3)
 @Composable
-private fun ReferencesList(
+internal fun ReferencesList(
     references: LineReferences,
     tabsMinBooks: Int,
     diacritics: DiacriticsMode,
