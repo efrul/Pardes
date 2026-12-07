@@ -31,7 +31,7 @@ every file Pardes adds.
   - **Merge risk:** what a merge of the next Zayit release will meet there.
   - **Smaller:** how the change could shrink, when it can.
   - **Tests**, and **Notes** where something needs saying.
-- **Section 2, files Pardes adds inside Zayit's modules** (429 files, by feature): code that sits among
+- **Section 2, files Pardes adds inside Zayit's modules** (431 files, by feature): code that sits among
   Zayit's own and must read like it.
   - **Size**, **What**.
   - **Reached from:** the hook in Zayit's code.
@@ -8546,13 +8546,16 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/PassageTableParityTest.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 99 lines.
+- **Size:** 110 lines.
 - **What:** the passage table in Kotlin against the Python one, on a cut of the real table and 16 lines of the base
   books, each against the model's vector of a query of its own words (`passage-table.bin.gz`,
   `passage-table-parity.json.gz`): a passage's pieces, the line's cut into passages, each passage's closeness to the
-  query (within 1e-6) and the passages left to the model.
+  query (within 1e-6) and the passages left to the model. The checks are in `TableParityTest`, run by
+  `PassageTableParityTest` on tune14's table with Dicta's tokenizer (`semantic/`) and by `BerelPassageTableParityTest`
+  on the table of a model on BEREL alone with BEREL's tokenizer (`semantic/berel/`), whose pieces have ids past their
+  count.
 - **Reached from:** the JVM tests.
-- **Follows:** `HfTokenizerParityTest`.
+- **Follows:** `HfTokenizerParityTest`, with its `TokenizerParityTest` for two sets of fixtures.
 - **Tests:** it is one (unit, fixtures).
 
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/HybridSearchEnginePassagesTest.kt`
@@ -8804,6 +8807,29 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
   release `tuned-f65e398`) carries it, for the parity test.
 - **Reached from:** `BerelTokenizerParityTest`.
 - **Follows:** Dicta's model files.
+- **Tests:** a fixture.
+
+#### `SeforimApp/src/jvmTest/resources/semantic/berel/passage-table.bin.gz`
+
+- **Feature:** Semantic search.
+- **Size:** binary.
+- **What:** a cut of the passage table of berel3-p384, a model on BEREL alone (100 KB gzipped): the rows of the 403
+  pieces the parity cases hold, in the format the app reads, its index of rows one longer than BEREL's largest piece
+  id (128,000 entries for 127,998 pieces), written by pardes-semantic's `highlight_table.py fixtures`.
+- **Reached from:** `BerelPassageTableParityTest`.
+- **Follows:** Pardes's own data, learnt from Pardes's model (derived from Dicta's BEREL_3.0, Apache 2.0), as
+  `semantic/passage-table.bin.gz`.
+- **Tests:** a fixture.
+
+#### `SeforimApp/src/jvmTest/resources/semantic/berel/passage-table-parity.json.gz`
+
+- **Feature:** Semantic search.
+- **Size:** binary.
+- **What:** the parity cases of that table (64 KB gzipped): 16 lines of the base books (53 passages), their passages
+  and their pieces by BEREL's tokenizer, the model's vector of a query of a few of each line's words, and what the
+  Python table gives: each passage's closeness and the passages left to the model, with the rule's gap and top.
+- **Reached from:** `BerelPassageTableParityTest`.
+- **Follows:** Pardes's own data, as `semantic/passage-table-parity.json.gz`.
 - **Tests:** a fixture.
 
 ### Books and authors found by name
@@ -11680,8 +11706,8 @@ build leaves out for it.
 
 | File | What it is | Where it comes from |
 |---|---|---|
-| `androidApp/app/src/androidInstrumentedTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/HfTokenizerParityTest.kt` | On-device test: the open model's cleaner and tokenizer in Kotlin against the Python ones, on Android's own ICU regex and normalizer (`cleanerMatchesCleanPy`, `queryIdsMatchTheTokenizersLibrary`, `documentIdsMatchTheTokenizersLibrary`), reading desktop's parity fixtures from the test's assets (`syncParityFixtures`). *Note:* Test names in camelCase, where Zayit's tests are sentences in backticks: Android's dex refuses spaces in names below API 30. | Android variant of Pardes for desktop's jvmTest HfTokenizerParityTest: the same cases and checks |
-| `androidApp/app/src/androidInstrumentedTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/PassageTableParityTest.kt` | On-device test: the model's passage table in Kotlin against the Python one, on Android's own ICU regex, normalizer and file mapping (`aPassagesPiecesMatchTheTokenizersLibrary`, `theLinesAreCutIntoThePassagesTheTableWasMeasuredOn`, `eachPassageIsAsCloseToTheQueryAsThePythonTableHoldsIt`, `thePassagesLeftToTheModelAreThePythonRules`), reading desktop's parity fixtures from the test's assets (`syncParityFixtures`), the table copied out to a file. *Note:* Test names in camelCase, as `HfTokenizerParityTest`'s. | Android variant of Pardes for desktop's jvmTest PassageTableParityTest: the same cases and checks |
+| `androidApp/app/src/androidInstrumentedTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/HfTokenizerParityTest.kt` | On-device test: the open model's cleaner and tokenizer in Kotlin against the Python ones, on Android's own ICU regex and normalizer (`cleanerMatchesCleanPy`, `queryIdsMatchTheTokenizersLibrary`, `documentIdsMatchTheTokenizersLibrary`), reading desktop's parity fixtures from the test's assets (`syncParityFixtures`); the checks are in `TokenizerParityTest`, run by `HfTokenizerParityTest` on Dicta's tokenizer (the assets' `semantic/`) and by `BerelTokenizerParityTest` on BEREL's (`semantic/berel/`). *Note:* Test names in camelCase, where Zayit's tests are sentences in backticks: Android's dex refuses spaces in names below API 30. | Android variant of Pardes for desktop's jvmTest HfTokenizerParityTest: the same cases and checks |
+| `androidApp/app/src/androidInstrumentedTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/PassageTableParityTest.kt` | On-device test: the model's passage table in Kotlin against the Python one, on Android's own ICU regex, normalizer and file mapping (`aPassagesPiecesMatchTheTokenizersLibrary`, `theLinesAreCutIntoThePassagesTheTableWasMeasuredOn`, `eachPassageIsAsCloseToTheQueryAsThePythonTableHoldsIt`, `thePassagesLeftToTheModelAreThePythonRules`), reading desktop's parity fixtures from the test's assets (`syncParityFixtures`), the table copied out to a file; the checks are in `TableParityTest`, run by `PassageTableParityTest` on tune14's table (the assets' `semantic/`) and by `BerelPassageTableParityTest` on the table of a model on BEREL alone (`semantic/berel/`). *Note:* Test names in camelCase, as `HfTokenizerParityTest`'s. | Android variant of Pardes for desktop's jvmTest PassageTableParityTest: the same cases and checks |
 | `androidApp/app/src/androidInstrumentedTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/SemanticReferenceTest.kt` | On-device test: with semantic pack 2 installed beside the device's library (model `student@695cbe2/pardes-clean-1`), three reference queries find the five lines desktop's `IndependentSemanticSearch` found for each (measured on 2026-10-28) among the first ten, and the time and memory of each step are logged; skipped without the pack. *Note:* camelCase test name, as HfTokenizerParityTest. | Pardes's own |
 | `androidApp/app/src/androidUnitTest/kotlin/io/github/kdroidfilter/seforimapp/android/data/CommentatorSelectionTest.kt` | JVM tests of `CommentatorSelection`: thirteen of Pardes for desktop's cases (a commentator kept for the book, whole groups, "כל המפרשים", hidden groups, exclusions), named in backticks. | Port of Pardes for desktop's CommentatorSelectionTest, without its ContentState and CommentatorGroup tests |
 | `androidApp/app/src/androidUnitTest/kotlin/io/github/kdroidfilter/seforimapp/android/data/KleiKodeshDictionaryTest.kt` | JVM tests of the Klei Kodesh pack's reading on small packs written inline: its books, texts and related words, the entries made from the indexes and the text dictionaries. *Note:* camelCase test names, where Zayit's tests, and CommentatorSelectionTest beside it, are sentences in backticks. | Port of Pardes for desktop's KleiKodeshDictionaryTest |

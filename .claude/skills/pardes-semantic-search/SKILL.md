@@ -34,7 +34,14 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   `passageTable`): its header names the id of the model it was learnt from, the app refuses any other (and then weighs
   every passage by the model, as without a table), and the installer checks its sha256. A new model, tokenizer or
   cleaner is a new table: `highlight_table.py passages`, `train`, `export`, then `fixtures` into
-  `SeforimApp/src/jvmTest/resources/semantic/` and `PassageTableParityTest` (desktop, and Android on a device).
+  `SeforimApp/src/jvmTest/resources/semantic/` (a model on BEREL: `semantic/berel/`, beside BEREL's tokenizer) and
+  `PassageTableParityTest` or `BerelPassageTableParityTest` (desktop, and Android on a device).
+  - **A table has a row for a piece's id, not for its place in the vocabulary:** BEREL's tokenizer names 127,998 pieces
+    by ids up to 127,999 (ids 24 and 473 name none), and a table sized by the count had no row for the last
+    (`highlight_table.py train` sizes it by the largest id since 2026-12-07; `PassageTable.kt` takes the size from
+    the file). Nearly every piece of BEREL's vocabulary is in the library (121,379, against 63,958 of Dicta's), so
+    its table is 47 MB against tune14's 25. The same rule (0.15, 5) fits it: pardes-semantic's
+    `eval-pool/results-single.md`, section 5.
 
 ## Pitfalls already solved
 
@@ -189,8 +196,9 @@ change here, port it there too (the header says what differs), and run the Andro
 - ONNX Runtime is 1.22.0 there, the first whose JNI library is 16 KB-aligned too (1.20 and 1.21 align only
   `libonnxruntime.so`), 64-bit only; the model must stay loadable by it.
 - Android's regex is ICU: no `Pattern.UNICODE_CHARACTER_CLASS` (it throws). The Android `HfTokenizer` spells out
-  Oniguruma's `\w`, `\s` and `\d`; a new tokenizer pattern class needs the same there, and `HfTokenizerParityTest` runs
-  on a device (`androidInstrumentedTest`) with this repository's fixtures.
+  Oniguruma's `\w`, `\s` and `\d`; a new tokenizer pattern class needs the same there, and the parity tests run on a
+  device (`androidInstrumentedTest`) with this repository's fixtures: `HfTokenizerParityTest` and
+  `PassageTableParityTest`, and `BerelTokenizerParityTest` and `BerelPassageTableParityTest` for a model on BEREL alone.
 
 ## Running the GPU steps
 

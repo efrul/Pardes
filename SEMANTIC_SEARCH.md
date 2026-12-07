@@ -150,7 +150,7 @@ pardes-model/b/      BEREL:  model.int8.onnx, tokenizer.json, pardes-model.json
 
 - **אותו טקסט, אותם טוקנים**: הקורפוס מוטמע ב־Python והשאילתות ב־Kotlin. `HfTokenizerParityTest` בודק שהניקוי והטוקנים זהים לספריית tokenizers
   (1,547 מקרים במאגר; נבדק גם על 20,047 שורות), ו־`BerelTokenizerParityTest` את אותם טקסטים בטוקנייזר של BEREL (1,549 מקרים). שינוי בניקוי
-  מחייב מזהה חדש (`pardes-clean-N`) והטמעה מחדש. `PassageTableParityTest` בודק אותו דבר לטבלת הקטעים: החלקים של קטע,
+  מחייב מזהה חדש (`pardes-clean-N`) והטמעה מחדש. `PassageTableParityTest` בודק אותו דבר לטבלת הקטעים, ו־`BerelPassageTableParityTest` לטבלה של מודל על BEREL: החלקים של קטע,
   הציון שהטבלה נותנת לו והקטעים שנשארים למודל זהים למה ש־Python נתן כשהטבלה נמדדה.
 - **אותו מודל, כל גרסה של הספרייה**: האינדקס שומר את מזהה המודל שבו נבנה, והאפליקציה לא תחפש בו עם מודל אחר. גרסת הספרייה שלו (`pardes.dbRelease`) רק נרשמת: SeforimLibrary שומרת לכל שורה את המזהה שלה מגרסה לגרסה ([DELTA_UPDATE_WORKFLOW.md](SeforimLibrary/DELTA_UPDATE_WORKFLOW.md), ה־id-stability invariant), ולכן אינדקס של גרסה אחרת חסר רק את השורות שהשתנו בינתיים. כך פרדס בוחר את החבילה האחרונה, ומהגרסאות שלה את זו של הספרייה המותקנת כשיש כזו.
 - **int8 בכל מעבד**: במעבדים בלי VNNI (רבים מהמחשבים הביתיים) int8 רגיל נחתך, והווקטורים מתעוותים. לכן הכימות הוא עם `reduce_range`, והייצוא נכשל אם המודל רחוק מהמקור.
