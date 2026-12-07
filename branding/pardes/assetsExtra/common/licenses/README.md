@@ -54,6 +54,8 @@ Powered by the technologies that drive Zayit — https://zayitapp.com/
 ### המודל של החיפוש הסמנטי
 
 - **neodictabert-bilingual-embed** של דיקטה, המרכז הישראלי לניתוח טקסטים: https://huggingface.co/dicta-il/neodictabert-bilingual-embed. CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. פרדס המיר אותו ל־ONNX (עם ה־pooling בגרף) וכימת אותו ל־int8, ובגרסאות שאומנו על הספרייה גם המשיך לאמן אותו על הקישורים שבה. דיקטה אינם קשורים לפרדס ואינם נותנים לו תמיכה.
+- **BEREL_3.0** של דיקטה: https://huggingface.co/dicta-il/BEREL_3.0. Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0 (`Apache-2.0.txt`). מגרסה 6 של קובצי החיפוש לפי משמעות המודל נגזר גם ממנו: פרדס אימן אותו לחיפוש על הקישורים שבספרייה, המיר אותו ל־ONNX וכימת אותו ל־int8.
+- **קובצי החיפוש לפי משמעות של פרדס** (המודל המאומן והאינדקס) אינם בקובץ ההתקנה, ומגיעים בנפרד. מגרסה 8 הם מופצים לפי CC BY-NC 4.0, לכל שימוש שאינו מסחרי: https://creativecommons.org/licenses/by-nc/4.0/. הטקסט של הרישיון מגיע איתם (`pardes-model/LICENSE-CC-BY-NC-4.0.txt`). הגרסאות שלפניה נשארות ברישיון שבו הופצו.
 
 ### הסידור החכם (ניסיוני)
 

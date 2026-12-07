@@ -176,7 +176,7 @@ pardes-model/b/      BEREL:  model.int8.onnx, tokenizer.json, pardes-model.json
 ## רישוי
 
 - הקוד: AGPL-3.0, כמו שאר פרדס.
-- המודל וכל מה שנגזר ממנו (המודל המאומן, הווקטורים): CC BY 4.0 של דיקטה. הייחוס מופיע באפליקציה (תנאי השימוש ורשימת הרישיונות) וב־[semantic-model/NOTICE.md](semantic-model/NOTICE.md), וצריך ללוות כל הפצה של המודל.
-- במודל של שני חלקים, החלק של BEREL_3.0 של דיקטה ומה שנגזר ממנו: Apache 2.0. הטקסט של הרישיון עובר עם המודל (`LICENSE-Apache-2.0.txt`), והקרדיט ב־[semantic-model/NOTICE.md](semantic-model/NOTICE.md).
+- קובצי החיפוש לפי משמעות (המודל המאומן, טבלת הקטעים והאינדקס), מחבילה 8: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), לכל שימוש שאינו מסחרי ועם קרדיט לפרדס (החלטת המשתמש מ־2026-12-07). הטקסט של הרישיון עובר עם המודל (`LICENSE-CC-BY-NC-4.0.txt`), וה־manifest של החבילה נוקב בו (`license`). חבילות 2 עד 7 נשארות ברישיון שבו הופצו: CC BY 4.0, ו־Apache 2.0 לחלק של BEREL_3.0.
+- המודלים של דיקטה שהמודל נגזר מהם: neodictabert-bilingual-embed ב־CC BY 4.0, ו־BEREL_3.0 ב־Apache 2.0, שהטקסט שלו עובר עם המודל (`LICENSE-Apache-2.0.txt`). הייחוס מופיע באפליקציה (תנאי השימוש ורשימת הרישיונות) וב־[semantic-model/NOTICE.md](semantic-model/NOTICE.md), וצריך ללוות כל הפצה של המודל.
 
 </div>

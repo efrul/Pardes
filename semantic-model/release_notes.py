@@ -16,7 +16,9 @@ and a pack that comes as a small update to one who holds an earlier pack (the ma
 --update-from) says to whom, how small, and how to take it.
 The models the pack's model
 started from (the manifest's bases, Dicta's neodictabert-bilingual-embed when it names none) are each credited with
-their licence, as pardes-model/NOTICE.md credits them.
+their licence, as pardes-model/NOTICE.md credits them. A pack packed from 2026-12-07 on names the licence it is released
+under (the manifest's license: CC BY-NC 4.0, for no commercial use), and its notes say it first. A pack that names
+none is from before, released under its bases' licences: its notes stay as they were.
 """
 
 import argparse
@@ -34,6 +36,10 @@ BASES = {
     "dicta-il/BEREL_3.0": ("BEREL_3.0", "Apache 2.0", "https://www.apache.org/licenses/LICENSE-2.0",
                            "LICENSE-Apache-2.0.txt"),
 }
+
+# The licences Pardes releases a pack under, by the manifest's license: the name, its link, and its text in pardes-model
+# (pardes-semantic's pardes_semantic/bases.py, OURS)
+OWN = {"CC-BY-NC-4.0": ("CC BY-NC 4.0", "https://creativecommons.org/licenses/by-nc/4.0/", "LICENSE-CC-BY-NC-4.0.txt")}
 
 NOTES = """\
 הקבצים של החיפוש לפי משמעות בפרדס, גרסה {pack}: המודל ואינדקס הווקטורים של כל הספרייה. מורידים אותם פעם אחת, בנפרד מהיישום ומהספרייה, והם מתאימים לכל גרסה של הספרייה. {readers}
@@ -55,7 +61,7 @@ NOTES = """\
 {table}- `pardes.vec.lucene`: אינדקס הווקטורים של הספרייה כולה, {lines} שורות. נבנה על הספרייה מגרסת SeforimLibrary ‏`{library}`, ומתאים גם לגרסאות האחרות שלה.
 
 **רישיון**
-{licence} מי שמעביר אותו הלאה מעביר גם את {travels}. דיקטה אינה ממליצה על פרדס.
+{licence} מי שמעביר {them} הלאה מעביר גם את {travels}. דיקטה אינה ממליצה על פרדס.
 
 פרדס מבוסס על [זית](https://github.com/kdroidFilter/Zayit) מאת אליהו גמבש ואינו מטעמו: הוא לא יצר אותו, אינו אחראי לו ואינו נותן לו תמיכה. המודל והאינדקס הם של פרדס, ואינם באים מהחיפוש הסמנטי של זית.
 """
@@ -92,18 +98,25 @@ def models(bases: list[str]) -> str:
             "ומאומנים לספרייה.")
 
 
-def licence(bases: list[str]) -> str:
+def licence(bases: list[str], own: str | None = None) -> str:
+    """The pack's licence: its own ([own], the manifest's license) and then its bases', or its bases' alone."""
     by = "של דיקטה: המרכז הישראלי לניתוח טקסטים"
     if len(bases) == 1:
         name, title, url, _ = BASES[bases[0]]
-        return f"המודל נגזר מ־{name} {by}, ומופץ לפי [{title}]({url})."
-    each = " ומ־".join(f"{BASES[base][0]} (לפי [{BASES[base][1]}]({BASES[base][2]}))" for base in bases)
-    return f"המודל נגזר מ־{each}, שניהם {by}." if len(bases) == 2 else f"המודל נגזר מ־{each}, כולם {by}."
+        derived = f"המודל נגזר מ־{name} {by}, " + (f"שמופץ לפי [{title}]({url})." if own else f"ומופץ לפי [{title}]({url}).")
+    else:
+        each = " ומ־".join(f"{BASES[base][0]} (לפי [{BASES[base][1]}]({BASES[base][2]}))" for base in bases)
+        derived = f"המודל נגזר מ־{each}, שניהם {by}." if len(bases) == 2 else f"המודל נגזר מ־{each}, כולם {by}."
+    if not own:
+        return derived
+    title, url, _ = OWN[own]
+    return (f"הקבצים האלה מופצים לפי [{title}]({url}): מותר להשתמש בהם, לשתף אותם ולשנות אותם, עם קרדיט לפרדס, לכל "
+            f"שימוש שאינו מסחרי. {derived}")
 
 
-def travels(bases: list[str]) -> str:
-    files = ["`pardes-model/NOTICE.md`"] + [f"`pardes-model/{BASES[base][3]}`" for base in bases if BASES[base][3]]
-    return " ואת ".join(files)
+def travels(bases: list[str], own: str | None = None) -> str:
+    names = ["NOTICE.md"] + ([OWN[own][2]] if own else []) + [BASES[base][3] for base in bases if BASES[base][3]]
+    return " ואת ".join(f"`pardes-model/{name}`" for name in names)
 
 
 def megabytes(size: int) -> str:
@@ -136,6 +149,9 @@ def main() -> None:
     unknown = [base for base in bases if base not in BASES]
     if unknown:
         sys.exit(f"No credit here for {', '.join(unknown)}: BASES first")
+    own = manifest.get("license")
+    if own and own not in OWN:
+        sys.exit(f"No licence here for {own}: OWN first")
     readers = READERS
     if args.trial:
         readers = READERS_TRIAL
@@ -145,7 +161,8 @@ def main() -> None:
         readers = READERS_FROM.format(desktop=args.desktop, android=args.android)
     values = {"pack": manifest["pack"], "model": manifest["model"], "dimension": manifest["dimension"],
               "library": manifest["library"], "lines": f"{manifest['lines']:,}", "readers": readers,
-              "models": models(bases), "licence": licence(bases), "travels": travels(bases),
+              "models": models(bases), "licence": licence(bases, own), "travels": travels(bases, own),
+              "them": "אותם" if own else "אותו",
               "table": TABLE if manifest.get("passageTable") else "", "updates": updates(manifest)}
     print(NOTES.format(**values), end="")
 

@@ -10,7 +10,7 @@ first. Since 2026-11-05 the model is its own repository, https://github.com/efru
 evaluations and Kaggle runs, and the trained models as its releases (`models.yml`). It holds this repository as its
 `pardes` submodule, for the tools that check the model against the app's code. Add it to the session (`add_repo`)
 for any model work; the paths of the model's scripts below are in it. Here, `semantic-model/` keeps only `NOTICE.md`
-and the packs' `release_notes.py`. Read `docs/COMMON_SOURCES_PLAN.md` before building the common sources line above the results. Everything is open: Dicta's model (CC BY 4.0), ONNX Runtime, Lucene. Never use Zayit's semantic package or its
+and the packs' `release_notes.py`. Read `docs/COMMON_SOURCES_PLAN.md` before building the common sources line above the results. Its parts are open: Dicta's models (CC BY 4.0, and Apache 2.0 for BEREL), ONNX Runtime, Lucene. What Pardes makes of them and releases (the trained models, the packs) is CC BY-NC 4.0, for no commercial use, since 2026-12-07 (the user's decision; pardes-semantic's `CLAUDE.md`, The models' licences): a pack names it in its manifest (`license`), and `release_notes.py` writes the notes of a pack that names none, one from before, as they were. Never use Zayit's semantic package or its
 model for Pardes; the app loads the legacy model only when `SEFORIM_MODEL_DIR` points at it, for a local comparison.
 
 The app side lives in Zayit's code, so the `zayit-fidelity` skill's rules hold for every change: written as the
