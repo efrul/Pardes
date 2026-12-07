@@ -14,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -21,7 +22,7 @@ import kotlin.test.assertTrue
 /**
  * One index for two models: the joint query vector as pardes-semantic/joint_vectors.py joins the corpus's, the part of
  * Hebrew alone left out of a query without a Hebrew letter, the passages left to the first part, and the manifest of
- * format 2 read with its parts.
+ * format 2 read with its parts, a model of Hebrew alone told from the others.
  */
 class JointEmbeddingProviderTest {
     private val dir: Path = createTempDirectory("joint-model")
@@ -132,6 +133,20 @@ class JointEmbeddingProviderTest {
     }
 
     @Test
+    fun `a model of Hebrew alone says so, and a joint one when every part is`() {
+        part("a", 2)
+        part("b", 3, hebrewOnly = true)
+        writeProjection(projection)
+        manifest(dimension = 2, shape = listOf(2, 5))
+        assertFalse(assertNotNull(OpenModelSpec.read(dir.resolve("a"))).hebrewOnly)
+        assertTrue(assertNotNull(OpenModelSpec.read(dir.resolve("b"))).hebrewOnly)
+        // Its part "a" answers a query without a Hebrew letter
+        assertFalse(assertNotNull(OpenModelSpec.read(dir)).hebrewOnly)
+        manifest(dimension = 2, shape = listOf(2, 5), hebrewOnly = listOf(true, true))
+        assertTrue(assertNotNull(OpenModelSpec.read(dir)).hebrewOnly)
+    }
+
+    @Test
     fun `a manifest whose projection does not fit its parts is refused`() {
         part("a", 2)
         part("b", 3)
@@ -143,6 +158,7 @@ class JointEmbeddingProviderTest {
     private fun part(
         name: String,
         dimension: Int,
+        hebrewOnly: Boolean = false,
     ) {
         val partDir = Files.createDirectories(dir.resolve(name))
         Files.write(partDir.resolve("model.int8.onnx"), byteArrayOf(0))
@@ -156,6 +172,8 @@ class JointEmbeddingProviderTest {
                 .put("dimension", dimension)
                 .put("cleaner", OpenModelCleaner.ID)
                 .put("queryPrefix", "query: ")
+        // As export_onnx.py writes it: only for a model of Hebrew alone
+        if (hebrewOnly) json.put("hebrewOnly", true)
         Files.write(partDir.resolve(OpenModelSpec.FILE_NAME), json.toString().toByteArray())
     }
 
@@ -168,6 +186,7 @@ class JointEmbeddingProviderTest {
     private fun manifest(
         dimension: Int,
         shape: List<Int>,
+        hebrewOnly: List<Boolean> = listOf(false, true),
     ) {
         val json =
             JSONObject()
@@ -175,7 +194,7 @@ class JointEmbeddingProviderTest {
                 .put("id", "joint(a+b)@0123abcd")
                 .put("parts", JSONArray(listOf("a", "b")))
                 .put("weights", JSONArray(listOf(0.5, 0.5)))
-                .put("hebrewOnly", JSONArray(listOf(false, true)))
+                .put("hebrewOnly", JSONArray(hebrewOnly))
                 .put("projection", "projection.f32")
                 .put("projectionShape", JSONArray(shape))
                 .put("dimension", dimension)

@@ -34,6 +34,12 @@ data class OpenModelSpec(
     val joint: Joint? = null,
     /** The model's passage table and its rule, when it came with one ([PassagePicks]); of a joint model, its first part's. */
     val passageTable: PassagePicks.Spec? = null,
+    /**
+     * A model of Hebrew alone (BEREL): it has nothing for a query without a Hebrew letter, which [HybridSearchEngine]
+     * searches by its words. A joint model is one when every part is: its other parts answer such a query otherwise
+     * ([Joint.hebrewOnly]).
+     */
+    val hebrewOnly: Boolean = false,
 ) {
     /**
      * The parts of a joint model, joined as pardes-semantic/joint_vectors.py joined the corpus's vectors: each part's
@@ -83,6 +89,7 @@ data class OpenModelSpec(
                     hybridDenseWeight = json.optDouble("hybridDenseWeight", 1.0),
                     documentPrefix = json.optString("documentPrefix", ""),
                     passageTable = json.optJSONObject("passageTable")?.let { PassagePicks.Spec.read(dir, it) },
+                    hebrewOnly = json.optBoolean("hebrewOnly", false),
                 )
             require(Files.isRegularFile(spec.onnx)) { "$file: missing ${spec.onnx.fileName}" }
             require(Files.isRegularFile(spec.tokenizer)) { "$file: missing ${spec.tokenizer.fileName}" }
@@ -123,6 +130,7 @@ data class OpenModelSpec(
                 attribution = json.optString("attribution", ""),
                 hybridDenseWeight = json.optDouble("hybridDenseWeight", 1.0),
                 joint = Joint(parts, weights, hebrewOnly, projection, rows, columns),
+                hebrewOnly = hebrewOnly.all { it },
             )
         }
     }

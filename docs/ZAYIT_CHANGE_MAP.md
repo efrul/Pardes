@@ -7989,7 +7989,7 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/HybridSearchEngine.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 865 lines.
+- **Size:** 880 lines.
 - **What:** `HybridSearchEngine`, a `SearchEngine` that fuses the words' search (Zayit's `LuceneSearchEngine`, through
   `LongQuerySearchEngine`) with the dense search (`IndependentSemanticSearch`): `fusedScores` is Reciprocal Rank Fusion
   with three weights measured in docs/fusion-compare (a lexical hit holding a query of three words or more word for word
@@ -7999,7 +7999,9 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
   recognizes a quote held word for word (`holdsQuote`), applies the earlier level's precedence (`LevelPrecedence`),
   highlights by meaning, counts the meaning's lines in the facets and lists them with how far each stands out of the
   dense side's candidates (`MeaningFacets`, `standingOf`), and falls back to the words alone when the model or the index
-  cannot load. Its session gives views of its list (`SessionViews`: the lines of some books, in the list's order, paged
+  cannot load. A query a model of Hebrew alone can't read (`hebrewOnly`, from the model's manifest when the engine is
+  made; `modelReads`: no Hebrew letter in it) is its words' too, as a quoted phrase: the lexical session, the words
+  highlighted, and no dense side in a book's smart find (`fuse`), the model not loaded for it. Its session gives views of its list (`SessionViews`: the lines of some books, in the list's order, paged
   from the first with no search), for the category tabs; none when the list goes on past what it holds (the words alone,
   past their candidates). Some of the meaning's own lines are read alone on request (`meaningHits`). It is a
   `WordsEngine`: its words' search (`words`) can be asked apart, for a list of every line they find in the library's
@@ -8019,7 +8021,7 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
   `HybridSearchEngineKeepLeadersTest`, `HybridSearchEnginePassagesTest`, `LevelPrecedenceTest`, `MeaningFacetsTest`,
   `DenseTrapTest`, `RefiningTest`; measured by `ScopeFlowBench` (docs/scope-search-speed).
 - **Notes:** its KDoc opens with "Independent Hybrid Search Engine for Pardes Desktop:", a title rather than Zayit's
-  plain sentence; with some 17 functions it passes `detekt.yml`'s 15. The fusion's measurements, before and after:
+  plain sentence; with some 18 functions it passes `detekt.yml`'s 15. The fusion's measurements, before and after:
   `docs/fusion-compare/IMPLEMENTATION.md`.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/SessionViews.kt`
@@ -8147,17 +8149,20 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/OpenModelSpec.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 129 lines.
+- **Size:** 137 lines.
 - **What:** `OpenModelSpec`, the model as `pardes-model.json` describes it next to the ONNX file: its id (the weights
   and the cleaner), ONNX and tokenizer files, dimension, output, query and document prefixes, the query's token limit,
-  the cleaner, the attribution, the fusion's dense weight, and its passage table with its rule when it came with one
-  (`passageTable`: `PassagePicks.Spec`). Of the query model of one index for two models (format 2), also its parts
+  the cleaner, the attribution, the fusion's dense weight, its passage table with its rule when it came with one
+  (`passageTable`: `PassagePicks.Spec`), and whether it is a model of Hebrew alone (`hebrewOnly`, BEREL alone in a
+  pack: `HybridSearchEngine` searches a query without a Hebrew letter by its words; a joint model is one when every
+  part is). Of the query model of one index for two models (format 2), also its parts
   (`Joint`: each part a model of its own in its folder, their weights, the parts of Hebrew alone (`hebrewOnly`), the
   projection and its shape, checked against the parts' dimensions), its first part standing for it where one model is
   asked for (files, prefixes, limits: the passages' model). `NEWEST_FORMAT`, the newest format it reads, which the
   choice of a pack among the releases keeps to.
-- **Reached from:** `IndependentSemanticSearch.kt`, `OnnxEmbeddingProvider.kt`, `JointEmbeddingProvider.kt`,
-  `PassagePicks.kt`, `InstalledPack.kt`, `SemanticPackInstaller.kt`, `SemanticPackReleases.kt`.
+- **Reached from:** `IndependentSemanticSearch.kt`, `HybridSearchEngine.kt`, `OnnxEmbeddingProvider.kt`,
+  `JointEmbeddingProvider.kt`, `PassagePicks.kt`, `InstalledPack.kt`, `SemanticPackInstaller.kt`,
+  `SemanticPackReleases.kt`.
 - **Follows:** pardes-semantic's `export_onnx.py`, `joint_model.py` and `highlight_table.py`, which write the file.
 - **Tests:** `PackFixtures`, `SemanticPackInstallerTest`, `JointEmbeddingProviderTest`, `PassagePicksTest`.
 
@@ -8410,9 +8415,11 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/HybridSearchEngineDenseTest.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 183 lines.
+- **Size:** 221 lines.
 - **What:** the dense search over a vector index of its own (in a few books, their closest lines, a heading repeated 40
-  times among them), and the fused list as Zayit's (with lines by meaning the fused one, without any the words' list).
+  times among them), the fused list as Zayit's (with lines by meaning the fused one, without any the words' list), and
+  a model of Hebrew alone: a query without a Hebrew letter is its words' whole list, in the results and in a book's
+  smart find, highlighted by its words, the model not loaded; with one Hebrew letter it is fused again.
 - **Reached from:** the JVM tests.
 - **Follows:** Kotlin Test.
 - **Tests:** it is one (unit, a small Lucene index).
@@ -8610,11 +8617,12 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/search/semantic/JointEmbeddingProviderTest.kt`
 
 - **Feature:** Semantic search.
-- **Size:** 194 lines.
+- **Size:** 213 lines.
 - **What:** `JointEmbeddingProvider` on two fake parts: their vectors normalised, weighed, joined, projected and
   normalised; a query without a Hebrew letter leaving out the part of Hebrew alone; the passages left to the first
-  part; a projection of another size refused; and a `pardes-model.json` of format 2 read with its parts, or refused when
-  its projection does not fit them.
+  part; a projection of another size refused; a `pardes-model.json` of format 2 read with its parts, or refused when
+  its projection does not fit them; and a model of Hebrew alone told by its manifest (`hebrewOnly`), a joint one when
+  every part is.
 - **Reached from:** the JVM tests (and Android's unit tests, `syncDesktopSemanticTests`).
 - **Follows:** Kotlin Test, as `PassagesTest`.
 - **Tests:** it is one (unit).
@@ -10964,7 +10972,7 @@ the description where something needs saying.
 | File | What it is | Where it comes from |
 |---|---|---|
 | `README.md` | The repository's front page, in Hebrew with one English line: what Pardes is (based on Zayit by Elie (Elyahou) Gambache and not on his behalf), the downloads, what the app has, installing on Android with the three ways to bring the library, where the code is, and licence and credits (the §7b line, Dicta's model). *Note:* The English line says desktop is Windows and Linux; macOS is built since desktop 1.0.2, as the Hebrew text says. Its list of Pardes's additions lacks feedback-service/, nucleus-fork/, scripts/kleikodesh_dictionary.py and the daf layouts' release. | Pardes's own; takes the place of Zayit's README.MD, which Pardes renamed README-zayit-desktop.md (README_HE.md likewise) |
-| `SEMANTIC_SEARCH.md` | Hebrew guide to Pardes for desktop's own semantic search on the app side: Dicta's open model fine-tuned on the library's links, ONNX Runtime and a Lucene HNSW vector index fused with BM25 by RRF, with the fusion's three weights (word for word, short lines out, the window); the files beside the library, the code of features/search/semantic/ file by file, one index for two models (format 2: its files, the joined query, a query without a Hebrew letter, its cost as measured), installing packs (and the tag of a pack whose model is past format 1), meaning highlights, warm-up, three correctness checks, known limits, the switch to the legacy model for comparison, and licensing. *Note:* Written in Hebrew, while Zayit's developer docs (TAB_SYSTEM_README.md, LINE_SELECTION_README.md, AGENTS.md) are in English. Zayit's semantic search is a private package with no doc here. | Pardes's own |
+| `SEMANTIC_SEARCH.md` | Hebrew guide to Pardes for desktop's own semantic search on the app side: Dicta's open model fine-tuned on the library's links, ONNX Runtime and a Lucene HNSW vector index fused with BM25 by RRF, with the fusion's three weights (word for word, short lines out, the window), and the searches left to the words (a quoted phrase, a section, a query without a Hebrew letter under a model of Hebrew alone); the files beside the library, the code of features/search/semantic/ file by file, one index for two models (format 2: its files, the joined query, a query without a Hebrew letter, its cost as measured), installing packs (and the tag of a pack whose model is past format 1), meaning highlights, warm-up, three correctness checks, known limits, the switch to the legacy model for comparison, and licensing. *Note:* Written in Hebrew, while Zayit's developer docs (TAB_SYSTEM_README.md, LINE_SELECTION_README.md, AGENTS.md) are in English. Zayit's semantic search is a private package with no doc here. | Pardes's own |
 
 #### Claude Code: settings and skills
 
@@ -11510,10 +11518,10 @@ build leaves out for it.
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/reference/RepositoryReferenceSource.kt` | `RepositoryReferenceSource`: the `ReferenceSource` over the repository; a TOC entry's lines are read in lists Android 8-11's SQLite can bind (`SqlVariableLimit`), a section reaching 9,400 lines. | Android variant of Zayit 0.6.10's SeforimApp/src/jvmMain/.../features/search/domain/reference/RepositoryReferenceSource.kt (same package and class) |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/BookLevels.kt` | `BookLevels` (a book's level, from Mikra to the latest authors, for the precedence of the earlier level among the lines that hold the query as a sentence) and `LibraryLines`, read through the app's own `SqlDriver` instead of a JDBC connection. | Android variant of Pardes for desktop's features/search/semantic/BookLevels.kt (same package and names; changes marked "Android:") |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/HfTokenizer.kt` | `HfTokenizer`: the open model's HuggingFace tokenizer.json read and applied in Kotlin (normalizers, pre-tokenizers, WordPiece, post-processor), and a text's pieces alone for a passage table (`pieces`); Oniguruma's Unicode `\w`, `\d` and `\s` spelled out, because Android's ICU regex refuses `UNICODE_CHARACTER_CLASS`. | Android variant of Pardes for desktop's features/search/semantic/HfTokenizer.kt (same package and names; changes marked "Android:") |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/HybridSearchEngine.kt` | `HybridSearchEngine`: the full-text engine fused with the dense search by RRF (the model's dense weight, the lexical leaders that hold a quote, the earlier level first), snippets refined and highlighted by meaning (with a passage table, bold as a page is made only in the lines the table decides alone and in those of one passage, then the model's pick in the others, so a highlight shown never moves, as desktop since 2026-12-01), the reader's smart find, the fallback to words alone, and `lexicalEngine` for the facets; its session tells the lines found by meaning alone (`meaningBookCounts`, and `meaningLines` with how far each stands above the dense candidates, `standingOf`, as desktop since 2026-11-12); it logs with android.util.Log and reads the library through the app's connection. *Note:* Its fusion is RRF alone: desktop's `fusedScores` (2026-11-09) is not ported. | Android variant of Pardes for desktop's features/search/semantic/HybridSearchEngine.kt (same package and names; changes marked "Android:") |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/HybridSearchEngine.kt` | `HybridSearchEngine`: the full-text engine fused with the dense search by RRF (the model's dense weight, the lexical leaders that hold a quote, the earlier level first), snippets refined and highlighted by meaning (with a passage table, bold as a page is made only in the lines the table decides alone and in those of one passage, then the model's pick in the others, so a highlight shown never moves, as desktop since 2026-12-01), the reader's smart find, the fallback to words alone (for a query a model of Hebrew alone can't read too, as desktop since 2026-12-07), and `lexicalEngine` for the facets; its session tells the lines found by meaning alone (`meaningBookCounts`, and `meaningLines` with how far each stands above the dense candidates, `standingOf`, as desktop since 2026-11-12); it logs with android.util.Log and reads the library through the app's connection. *Note:* Its fusion is RRF alone: desktop's `fusedScores` (2026-11-09) is not ported. | Android variant of Pardes for desktop's features/search/semantic/HybridSearchEngine.kt (same package and names; changes marked "Android:") |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/IndependentSemanticSearch.kt` | `IndependentSemanticSearch` and `DenseHit`: the KNN search of pardes.vec.lucene (HNSW) opened with `NIOFSDirectory`, with the model looked for beside the index only, and no legacy model; the passage of each found line closest in meaning (`bestPassages`), stopping between the model's runs when `keepGoing` says so, as desktop since 2026-11-12; with a passage table the model reads only the passages the table holds close, and `quickPassages` gives at once the passage of a line the table decides alone and a line of one passage whole, nothing where the model has to pick, as desktop since 2026-12-01; a joint model (format 2) opened as desktop's `JointEmbeddingProvider`. | Android variant of Pardes for desktop's features/search/semantic/IndependentSemanticSearch.kt (same package and names; changes marked "Android:") |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/OnnxEmbeddingProvider.kt` | `OnnxEmbeddingProvider`: embeds a query, and passages of found lines, with the int8 ONNX model on onnxruntime-android into the vector the index is searched with, passages stopping between the model's runs when `keepGoing` says so (desktop's `EmbeddingProvider` since 2026-11-12); the last query's vector kept, and the model's passage table opened with it when the pack has one (`PassagePicks`), as desktop since 2026-12-01; no legacy model. | Android variant of Pardes for desktop's features/search/semantic/OnnxEmbeddingProvider.kt (same package and names; changes marked "Android:") |
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/OpenModelSpec.kt` | `OpenModelSpec`: the open model's pardes-model.json (its id, files, cleaner, prefixes and dense weight, of a joint model, format 2, its parts and projection, a passage table and its rule when the model came with one, and the newest format it reads), read with `Files.readAllBytes`, since Android 8 has no `Files.readString`. | Android variant of Pardes for desktop's features/search/semantic/OpenModelSpec.kt (same package and names; changes marked "Android:") |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/OpenModelSpec.kt` | `OpenModelSpec`: the open model's pardes-model.json (its id, files, cleaner, prefixes and dense weight, of a joint model, format 2, its parts and projection, a passage table and its rule when the model came with one, whether it is a model of Hebrew alone, and the newest format it reads), read with `Files.readAllBytes`, since Android 8 has no `Files.readString`. | Android variant of Pardes for desktop's features/search/semantic/OpenModelSpec.kt (same package and names; changes marked "Android:") |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/VectorIndexBuilder.kt` | The read side of `VectorIndexBuilder`: the vector index's names and `readInfo` (the model it was embedded with, its lines), which the search and the pack installer check; building the index stays a desktop tool. | Android variant of Pardes for desktop's features/search/semantic/VectorIndexBuilder.kt (same package and names; changes marked "Android:"), without the builder |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/InstalledPack.kt` | `InstalledPack`: the semantic pack beside a library as the settings show it, checked as the search opens it, plus `libraryVersion` from release_info.txt. | Android variant of Pardes for desktop's features/search/semantic/pack/InstalledPack.kt (same package and names; changes marked "Android:") |
 | `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/search/semantic/pack/PendingSemanticPack.kt` | `PendingSemanticPack`: puts a staged pack's two folders in place at the next start, before the search opens (the old moved aside, the new moved in, the old deleted, rolled back on failure), or of a small update the model's folder alone, as the request names (`Request.folders`, as desktop since 2026-12-01), the request kept in the app's files folder. | Android variant of Pardes for desktop's features/search/semantic/pack/PendingSemanticPack.kt (same package and names; changes marked "Android:") |

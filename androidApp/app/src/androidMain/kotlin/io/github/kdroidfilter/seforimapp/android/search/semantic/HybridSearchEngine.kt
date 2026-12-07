@@ -47,6 +47,8 @@ class HybridSearchEngine internal constructor(
     // The library's book levels and lines, for the precedence of the earlier level; without them, the fused order
     // Android: given by the caller (the app's connection), not opened beside the index
     private val library: LibraryLines? = null,
+    // Whether the model is of Hebrew alone (OpenModelSpec.hebrewOnly), known before it loads
+    private val hebrewOnly: Boolean = false,
     // What loads the model and its vector index
     private val openSemantic: (Path) -> IndependentSemanticSearch?,
 ) : SearchEngine {
@@ -63,6 +65,7 @@ class HybridSearchEngine internal constructor(
         resolveLine,
         IndependentSemanticSearch.isAvailable(indexDir),
         library,
+        hebrewOnly = IndependentSemanticSearch.findOpenModel(indexDir)?.hebrewOnly == true,
         openSemantic = { IndependentSemanticSearch.open(it) },
     )
 
@@ -113,8 +116,10 @@ class HybridSearchEngine internal constructor(
     ): SearchSession? {
         if (query.isBlank()) return null
 
-        // Quoted phrase or specific filters unsupported by dense index fall back directly to lexical
-        if (!semanticConfigured || categoryFilter != null || lineIds != null || SearchQueryParser.parse(query).hasExactPhrases) {
+        // Quoted phrase or specific filters unsupported by dense index fall back directly to lexical, and so does a
+        // query the model can't read
+        val wordsAlone = SearchQueryParser.parse(query).hasExactPhrases || !modelReads(query)
+        if (!semanticConfigured || categoryFilter != null || lineIds != null || wordsAlone) {
             return lexical.openSession(query, near, bookFilter, categoryFilter, bookIds, lineIds, baseBookOnly)
         }
 
@@ -145,9 +150,17 @@ class HybridSearchEngine internal constructor(
     ): String = lexical.rangeSnippet(text, ranges, lineStart, lineEnd)
 
     // A quoted phrase asks for those exact words: they alone are highlighted, as they alone are found. A model that
-    // failed to load highlights nothing by meaning either
+    // failed to load highlights nothing by meaning either, nor does one that can't read the query
     override fun highlightsByMeaning(query: String): Boolean =
-        semanticConfigured && !(semanticTried && semantic == null) && !SearchQueryParser.parse(query).hasExactPhrases
+        semanticConfigured &&
+            !(semanticTried && semantic == null) &&
+            !SearchQueryParser.parse(query).hasExactPhrases &&
+            modelReads(query)
+
+    // A model of Hebrew alone (BEREL) has nothing for a query without a Hebrew letter: its vector of an English search
+    // is close to no line (JointEmbeddingProvider leaves such a part out). The search is then its words', as without a
+    // model
+    private fun modelReads(query: String): Boolean = !hebrewOnly || query.any { it in 'א'..'ת' }
 
     override suspend fun passagesByMeaning(
         query: String,
@@ -236,6 +249,8 @@ class HybridSearchEngine internal constructor(
         coroutineScope {
             val dense =
                 async(Dispatchers.Default) {
+                    // A smart find comes here with any query: one the model can't read is its words' alone
+                    if (!modelReads(query)) return@async null
                     val sem = ensureSemantic() ?: return@async null
                     runSuspendCatching { sem.search(query, CANDIDATES, baseOnly, bookIds) }
                         .onFailure { Log.w(TAG, "Dense KNN failed; using lexical results.", it) }
