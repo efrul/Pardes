@@ -77,9 +77,17 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
     `SemanticPackReleases.infoOf`). To run the others, leave those three out of `syncDesktopSemanticTests` for the run.
     Android's `PendingSemanticPack` also drops a staged pack that can't go in, where desktop keeps it for the next
     start: the cases of desktop's `PendingSemanticPackTest` that assert the keeping can't pass there.
-- Gradle can't resolve the Kotlin plugin through the plugins portal in the cloud container: compile the semantic
-  package with a standalone kotlinc (`kotlin-compiler-embeddable` from Maven Central) plus SeforimLibrary's
-  `search/` types, and let the PR's CI run Gradle.
+    - **One of the others fails there, and is no sign of a new fault** (2026-12-07: 66 tests on `main`, 1 failed):
+      `MeaningFacetsTest`'s case of `meaningHits`, which Android's `HybridSearchEngine` does not have
+      (`MeaningFacets`'s default answers nothing). Run the tests on the base too before blaming a change.
+    - **They need no emulator:** the SDK's `platform-tools`, `platforms;android-36` and `build-tools;36.0.0` (480 MB;
+      the build fetches the NDK itself), then `./gradlew :app:testDebugUnitTest --tests "*features.search.semantic*"`
+      in `androidApp/`, with a UTF-8 locale and a `gh` that fails first on `PATH`, as `gradle.sh` gives desktop.
+- Gradle runs in the cloud container since `pardes-desktop-run`'s `setup.sh` gives it a mirror of Maven Central: run
+  ktlint, detekt's source-set tasks and the tests through its `gradle.sh` before a push (`zayit-fidelity`, rule 4; on
+  2026-12-07, from a cold build on 4 CPUs, `ktlintCheck` took 11 minutes and `:SeforimApp:jvmTest` 5 after it).
+  pardes-semantic's harness still compiles the semantic package with a standalone kotlinc (`search-order/build.sh`:
+  `kotlin-compiler-embeddable` from Maven Central plus SeforimLibrary's `search/` types), which needs no Gradle.
 - A new index: `check_vectors.py`, then `eval-100/harness/IndexCheck.kt` + `check_index.py`, then every evaluation
   through `Eval.kt`/`Cands.kt` and `eval-real/level_order.py` (BENCHMARK.md, section 7). The HNSW graph misses about a
   quarter of the exact first ten in searches over all books with short queries (0.99 over the base books): known, not
