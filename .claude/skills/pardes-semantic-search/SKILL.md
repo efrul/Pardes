@@ -228,16 +228,16 @@ Kaggle pitfalls already met:
   (`kaggle kernels delete -y <user>/<slug>`) and push again (one run took five pushes). Only the status Kaggle reports
   (`kaggle_run.py status`: queued or running) tells a queued run from one that started: a script that pushes a run
   again by itself asks for the status, and only until the run is running. One that took an empty log for a queued run
-  deleted a push after 12 minutes without knowing which it was. At most two GPU runs, queued ones included: a third
-  push is refused.
+  deleted a push that, by the quota's count, had been running for 12 minutes. At most two GPU runs, queued ones
+  included: a third push is refused.
 - **`--quota-cap` sees only the hours already used:** Kaggle reports 0 hours held while runs are going. Before a push,
   add by hand the `--hours` of every run that is running or queued.
 - **Asking for a run's status is rate limited** (429 after two hours of asking every three minutes; it answered again
   some hours later): ask every ten minutes at most, and no more once the run is running. `kaggle kernels files
   <user>/<slug> --page-size 200` answers when the status does not, and lists a finished run's output files (nothing
   while it runs). A run's log (`kaggle kernels logs <user>/<slug>`, or the `.log` file of its output) is JSON, a record
-  for each line printed; for a run still going the command returned nothing on 2026-12-07. Its paths name the account,
-  so mask every print of it, in Python too.
+  for each line printed; for a run still going the command returned nothing on 2026-12-07, through the 46 minutes of
+  a run. Its paths name the account, so mask every print of it, in Python too.
 - **`kaggle kernels list --mine` prints the account's display name** (the `author` column), which masking the user
   name does not cover: cut that column, or don't run it.
 
