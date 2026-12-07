@@ -208,9 +208,9 @@ Or `colab.ipynb`. Measure every candidate with `embed_corpus.py --corpus` + `eva
 the same benchmark, and on the real searches with `push pool` (`pardes-semantic/eval-pool/`), before choosing; export the
 chosen one with its `--hybrid-dense-weight`.
 
-The next run (teacher 3 and student 3: one teacher on Chavruta and the dictionary, judged by `eval-crfh/`) is planned in
-`pardes-semantic/RUN3_PLAN.md`, with its commands; `eval-pool/kernel_spec.py` takes the last `pool.json` out of the pool
-kernel's script (`kaggle kernels pull`).
+The runs are planned, with their commands and what each decided, in pardes-semantic's `RUN<n>_PLAN.md`: read the
+newest first (`RUN6_PLAN.md`, the week of 2026-12-05: one model on BEREL in 384 dimensions, pack 8, and its "לסשן הבא").
+`eval-pool/kernel_spec.py` takes the last `pool.json` out of the pool kernel's script (`kaggle kernels pull`).
 
 Kaggle pitfalls already met:
 - The Kaggle account's name never goes into this public repository, its workflows or their logs (it was scrubbed from
@@ -223,6 +223,20 @@ Kaggle pitfalls already met:
   one zip named `<name>.zip.bin` (kept as is), downloaded from the file list, renamed to `.zip`.
 - transformers warns of an "incorrect regex pattern" in the model's tokenizer: a false alarm here (52k library lines
   and the benchmark's queries tokenize identically to Dicta's `tokenizer.json`, which the app's queries use).
+- **A run stuck in the queue** (every evening of the week of 2026-12-05): a run still queued ten minutes after its
+  push, with a GPU place free, mostly never starts, and the same run pushed again starts within a minute. Delete it
+  (`kaggle kernels delete -y <user>/<slug>`) and push again; a script that watches a run does it itself while the
+  run's log is still empty 12 minutes after the push (one run took five pushes). At most two GPU runs, queued ones
+  included: a third push is refused.
+- **`--quota-cap` sees only the hours already used:** Kaggle reports 0 hours held while runs are going. Before a push,
+  add by hand the `--hours` of every run that is running or queued.
+- **Asking for a run's status is rate limited** (429 after two hours of asking every three minutes; it answered again
+  some hours later): ask every ten minutes at most. `kaggle kernels files <user>/<slug> --page-size 200` answers when
+  the status does not, and lists a finished run's output files (nothing while it runs). `kaggle kernels logs
+  <user>/<slug>` gives a running run's log as JSON, a record for each line printed, empty while the run is queued; its
+  paths name the account, so mask every print of it, in Python too.
+- **`kaggle kernels list --mine` prints the account's display name** (the `author` column), which masking the user
+  name does not cover: cut that column, or don't run it.
 
 ## Saving the working data
 
