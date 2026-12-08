@@ -222,7 +222,7 @@ See `TAB_SYSTEM_README.md` for complete details. Key points:
 ### Git & Pull Requests
 - **DCO sign-off required**: every commit needs a `Signed-off-by:` trailer (`git commit -s`); the "Check DCO sign-off" CI job blocks PRs otherwise. Fix unsigned commits with `git rebase --signoff <base>` then `git push --force-with-lease`.
 - **CLA**: contributors sign `CLA.md` once (CLA Assistant bot on their first PR); the maintainer is allowlisted.
-- **Authorship in efrul/Pardes**: commit as `efrul <342689225+efrul@users.noreply.github.com>`, author and committer, with `-s`; never as Claude or a local identity. The repository's contributors are efrul and Zayit's own, from its history.
+- **Authorship in efrul/Pardes**: only a session of the repository's owner commits as `efrul <342689225+efrul@users.noreply.github.com>`, author and committer, with `-s`; never as Claude or a local identity. It is the owner's when `gh api user --jq .login` answers `efrul`; where that cannot be told, it is not. Any other session, in a fork too, commits and signs off under its user's own name and address, the account that opens the pull request, and puts efrul's name or address in no author, committer, `Signed-off-by` or `Co-authored-by`: a sign-off is its signer's own declaration (the DCO), and a pull request whose commits name efrul without being efrul's is not merged (efrul/Pardes#59 to #63, 2026-12-08). The repository's contributors are efrul and Zayit's own, from its history.
 - **PRs target `master`** (`gh pr create --base master`); releases are tagged from `master`.
 
 ## Development Tips

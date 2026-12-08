@@ -129,7 +129,8 @@ and comment voice. Then ask of the result:
 - Code, comments, KDoc, tests: as above, in every Pardes file, desktop or Android.
 - **Commits**: Conventional Commits, as his: `feat(reader): …`, `fix(search): …`, with his scopes for his areas and
   Pardes's own scopes for Pardes's own trees: `android`, `semantic`, `daf`, `branding`, `site`, `feedback`,
-  `release`, `skills`, `map` (the change map). Body as his, signed off, as efrul (CLAUDE.md › Authorship).
+  `release`, `skills`, `map` (the change map). Body as his, signed off: as efrul in the owner's sessions only, under
+  one's own name in any other (CLAUDE.md › Authorship).
 - **Branches**: `feat/<topic>`, `fix/<topic>` when you choose the name; a session's designated branch wins.
 - **PRs inside efrul/Pardes** target `main`, its default branch (Zayit's `CLAUDE.md` line about `master` is Zayit's
   own). They say what changed, the modules touched, how to verify, with screenshots for UI and the change map's
