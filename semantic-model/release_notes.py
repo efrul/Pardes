@@ -18,7 +18,9 @@ The models the pack's model
 started from (the manifest's bases, Dicta's neodictabert-bilingual-embed when it names none) are each credited with
 their licence, as pardes-model/NOTICE.md credits them. A pack packed from 2026-12-07 on names the licence it is released
 under (the manifest's license: CC BY-NC 4.0, for no commercial use), and its notes say it first. A pack that names
-none is from before, released under its bases' licences: its notes stay as they were.
+none is from before, released under its bases' licences: by the user's decision of 2026-12-08 it is offered under
+that licence too, and its notes say so, under which licence it was released before, that its files still name the
+earlier one, and that one who received them under it keeps it.
 """
 
 import argparse
@@ -40,6 +42,10 @@ BASES = {
 # The licences Pardes releases a pack under, by the manifest's license: the name, its link, and its text in pardes-model
 # (pardes-semantic's pardes_semantic/bases.py, OURS)
 OWN = {"CC-BY-NC-4.0": ("CC BY-NC 4.0", "https://creativecommons.org/licenses/by-nc/4.0/", "LICENSE-CC-BY-NC-4.0.txt")}
+# The licence a pack from before, whose manifest names none, is offered under too, and the day that was decided
+# (pardes-semantic's pardes_semantic/bases.py, EARLIER)
+OURS = "CC-BY-NC-4.0"
+EARLIER = "8 בדצמבר 2026"
 
 NOTES = """\
 הקבצים של החיפוש לפי משמעות בפרדס, גרסה {pack}: המודל ואינדקס הווקטורים של כל הספרייה. מורידים אותם פעם אחת, בנפרד מהיישום ומהספרייה, והם מתאימים לכל גרסה של הספרייה. {readers}
@@ -61,7 +67,7 @@ NOTES = """\
 {table}- `pardes.vec.lucene`: אינדקס הווקטורים של הספרייה כולה, {lines} שורות. נבנה על הספרייה מגרסת SeforimLibrary ‏`{library}`, ומתאים גם לגרסאות האחרות שלה.
 
 **רישיון**
-{licence} מי שמעביר {them} הלאה מעביר גם את {travels}. דיקטה אינה ממליצה על פרדס.
+{licence} מי שמעביר אותם הלאה מעביר גם את {travels}. דיקטה אינה ממליצה על פרדס.
 
 פרדס מבוסס על [זית](https://github.com/kdroidFilter/Zayit) מאת אליהו גמבש ואינו מטעמו: הוא לא יצר אותו, אינו אחראי לו ואינו נותן לו תמיכה. המודל והאינדקס הם של פרדס, ואינם באים מהחיפוש הסמנטי של זית.
 """
@@ -99,24 +105,33 @@ def models(bases: list[str]) -> str:
 
 
 def licence(bases: list[str], own: str | None = None) -> str:
-    """The pack's licence: its own ([own], the manifest's license) and then its bases', or its bases' alone."""
+    """The pack's licence: its own ([own], the manifest's license) and then its bases'. A pack that names none is
+    from before: the licence it is offered under since EARLIER, and its bases', which it was released under."""
     by = "של דיקטה: המרכז הישראלי לניתוח טקסטים"
     if len(bases) == 1:
         name, title, url, _ = BASES[bases[0]]
-        derived = f"המודל נגזר מ־{name} {by}, " + (f"שמופץ לפי [{title}]({url})." if own else f"ומופץ לפי [{title}]({url}).")
+        derived = f"המודל נגזר מ־{name} {by}, שמופץ לפי [{title}]({url})."
+        before, kept = f"לפי [{title}]({url}), הרישיון של המודל שממנו המודל נגזר", "הרישיון ההוא מחזיק בהם לפיו"
     else:
         each = " ומ־".join(f"{BASES[base][0]} (לפי [{BASES[base][1]}]({BASES[base][2]}))" for base in bases)
         derived = f"המודל נגזר מ־{each}, שניהם {by}." if len(bases) == 2 else f"המודל נגזר מ־{each}, כולם {by}."
-    if not own:
-        return derived
-    title, url, _ = OWN[own]
-    return (f"הקבצים האלה מופצים לפי [{title}]({url}): מותר להשתמש בהם, לשתף אותם ולשנות אותם, עם קרדיט לפרדס, לכל "
-            f"שימוש שאינו מסחרי. {derived}")
+        before, kept = "לפי הרישיונות של המודלים שמהם המודל נגזר", "הרישיונות ההם מחזיק בהם לפיהם"
+    may = "מותר להשתמש בהם, לשתף אותם ולשנות אותם, עם קרדיט לפרדס, לכל שימוש שאינו מסחרי"
+    if own:
+        title, url, _ = OWN[own]
+        return f"הקבצים האלה מופצים לפי [{title}]({url}): {may}. {derived}"
+    title, url, _ = OWN[OURS]
+    return (f"בהחלטת פרדס מ־{EARLIER}, גם הקבצים האלה מופצים מכאן לפי [{title}]({url}): {may}. לפני כן הם הופצו כאן "
+            f"{before}, וכך עוד כתוב בקבצים עצמם (`pardes-model/NOTICE.md`, `pardes-model/pardes-model.json`). מי "
+            f"שקיבל אותם לפי {kept}. {derived}")
 
 
 def travels(bases: list[str], own: str | None = None) -> str:
+    """What goes on with the files: the notice and the licences' texts in pardes-model, and for a pack from before,
+    which holds no text of the licence it is offered under now, the licence's name and link."""
     names = ["NOTICE.md"] + ([OWN[own][2]] if own else []) + [BASES[base][3] for base in bases if BASES[base][3]]
-    return " ואת ".join(f"`pardes-model/{name}`" for name in names)
+    files = " ואת ".join(f"`pardes-model/{name}`" for name in names)
+    return files if own else f"{files}, ומציין את הרישיון שלמעלה עם הקישור אליו"
 
 
 def megabytes(size: int) -> str:
@@ -162,7 +177,6 @@ def main() -> None:
     values = {"pack": manifest["pack"], "model": manifest["model"], "dimension": manifest["dimension"],
               "library": manifest["library"], "lines": f"{manifest['lines']:,}", "readers": readers,
               "models": models(bases), "licence": licence(bases, own), "travels": travels(bases, own),
-              "them": "אותם" if own else "אותו",
               "table": TABLE if manifest.get("passageTable") else "", "updates": updates(manifest)}
     print(NOTES.format(**values), end="")
 

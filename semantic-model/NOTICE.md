@@ -20,20 +20,22 @@ int8. The vectors of the Pardes semantic index were computed with this model. A 
 (`passage-table.bin`, named in its `pardes-model.json`) was learnt from that model alone, from its vectors of passages
 of the library's lines.
 
-What the Pardes project makes of these models and releases from 2026-12-07 on is released under the
+What the Pardes project makes of these models and releases is released under the
 [Creative Commons Attribution-NonCommercial 4.0 International licence (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/),
 whose text travels with it as `LICENSE-CC-BY-NC-4.0.txt`: the models it trains (fine-tuned or distilled) and their
 conversions to ONNX, a model's passage table, the vectors and the vector index of the library computed with a model,
-and the packs that hold them, from pack 8 on. They may be used, shared and changed for any purpose that is not
+and the packs that hold them. They may be used, shared and changed for any purpose that is not
 commercial, with credit to the Pardes project, <https://github.com/efrul/Pardes>, and with this notice. A model names
 the licence it is released under in its `pardes-model.json` (`license`) or in its model card, a pack in its manifest,
 and a release in its notes.
 
-This does not change what was released before that date: the models released up to `tuned-f65e398` and packs 2 to 7
-stay under the licences they were released with, CC BY 4.0, and the Apache License 2.0 for what is derived from
-BEREL 3.0. Nor does it change the base models' licences: their credits above, and the Apache License's text, travel
-with every model derived from them as before. The code that trains and runs the models stays under Pardes's own
-licence, the GNU AGPL v3 with Zayit's additional attribution term.
+Since 2026-12-07 that is the licence of everything the project releases, from pack 8 on. By its decision of
+2026-12-08 it is also the licence the project offers its earlier releases under, the models released up to
+`tuned-f65e398` and packs 2 to 7, from the day a release's notes say so. Those were first released under CC BY 4.0,
+and under the Apache License 2.0 for what is derived from BEREL 3.0: a copy received under one of these keeps it, since
+a licence that was given is not taken back. None of this changes the base models' licences: their credits above, and
+the Apache License's text, travel with every model derived from them as before. The code that trains and runs the
+models stays under Pardes's own licence, the GNU AGPL v3 with Zayit's additional attribution term.
 
 Models trained from run 3 on also learn from pairs made from:
 - Klei Kodesh's index of the library's reference works (Sefer HeAruch, Mikropedia Talmudit, Metzudat Tzion), their own

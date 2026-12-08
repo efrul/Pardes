@@ -3,13 +3,17 @@ name: Semantic pack notes
 # Writes the title and notes of a semantic pack's release again, from semantic-model/release_notes.py (as
 # semantic-release.yml publishes a new pack with them) and the manifest the release holds: after the template changes,
 # for a pack already released. Its files stay as they are, and the repository's Latest stays the Android release.
+# With all for the tag, every pack's release is written again: a pack released for a testers' build (its title says
+# so) stays one while no versions are given, and a pack past format 1 that is no trial is left as it is, since its
+# versions are its own: write it again by its tag. That is how the packs from before 2026-12-07 came to say that they
+# are offered for no commercial use too (the user's decision of 2026-12-08).
 # Runs only by hand: Actions › Semantic pack notes › Run workflow.
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'The pack release (semantic-<pack>-<library release>)'
+        description: 'The pack release (semantic-<pack>-<library release>), or all: every pack release'
         required: true
         default: 'semantic-2-v3-20261012193827'
       desktop:
@@ -44,15 +48,35 @@ jobs:
           ANDROID: ${{ inputs.android }}
         run: |
           set -euo pipefail
-          case "$TAG" in semantic-*) ;; *) echo "::error::$TAG is not a semantic pack's release"; exit 1 ;; esac
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p 'pardes-semantic.tar.zst.manifest.json' -D "$RUNNER_TEMP"
-          manifest="$RUNNER_TEMP/pardes-semantic.tar.zst.manifest.json"
-          python3 semantic-model/release_notes.py --desktop "$DESKTOP" --android "$ANDROID" "$manifest" > notes.md
-          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --latest=false \
-            --title "$(python3 semantic-model/release_notes.py --title "$manifest")" --notes-file notes.md
+          case "$TAG" in
+            all) tags="$(gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+                   --jq '.[].tagName | select(startswith("semantic-"))')" ;;
+            semantic-*) tags="$TAG" ;;
+            *) echo "::error::$TAG is not a semantic pack's release"; exit 1 ;;
+          esac
+          for tag in $tags; do
+            mkdir -p "$RUNNER_TEMP/$tag"
+            gh release download "$tag" -R "$GITHUB_REPOSITORY" -p 'pardes-semantic.tar.zst.manifest.json' \
+              -D "$RUNNER_TEMP/$tag"
+            manifest="$RUNNER_TEMP/$tag/pardes-semantic.tar.zst.manifest.json"
+            flags=(--desktop "$DESKTOP" --android "$ANDROID")
+            # A pack released for a testers' build stays one until the versions that read it are given
+            title="$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json name --jq .name)"
+            if [ -z "$DESKTOP$ANDROID" ] &&
+               [ "$title" = "$(python3 semantic-model/release_notes.py --trial --title "$manifest" 2> /dev/null)" ]; then
+              flags=(--trial)
+            fi
+            if ! python3 semantic-model/release_notes.py "${flags[@]}" "$manifest" > notes.md; then
+              if [ "$TAG" != all ]; then exit 1; fi
+              echo "::warning::$tag is left as it is: write it again by its tag, with its versions"
+              continue
+            fi
+            gh release edit "$tag" -R "$GITHUB_REPOSITORY" --latest=false \
+              --title "$(python3 semantic-model/release_notes.py "${flags[@]}" --title "$manifest")" --notes-file notes.md
+            echo "Title and notes written again for [$tag]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
+          done
           # As in semantic-release.yml: the newest Android release stays the Latest
           android="$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 \
             --json tagName --jq '[.[].tagName | select(startswith("android-"))][0] // empty')"
           latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
           if [ -n "$android" ] && [ "$latest" != "$android" ]; then gh release edit "$android" -R "$GITHUB_REPOSITORY" --latest; fi
-          echo "Title and notes written again for [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"
