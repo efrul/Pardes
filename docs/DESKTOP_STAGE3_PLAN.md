@@ -65,7 +65,7 @@
 כמו בשלב 2, לפי `zayit-fidelity`:
 - **השינוי:** הקטן ביותר, בקובץ של פרדס עם חיבור של שורה מהקוד של זית, בסגנון של אלי.
 - **טקסטים וטסטים:** כל טקסט ב-`strings.xml`, וטסטים ליד הקוד.
-- **commit לכל בקשה:** `type(scope): summary`, עם sign-off, כ-efrul, עם הרשומה במפת השינויים.
+- **commit לכל בקשה:** `type(scope): summary`, עם sign-off, כ-efrul (רק בסשן של בעל המאגר, `CLAUDE.md` ‏› Authorship), עם הרשומה במפת השינויים.
 - **לפני כל push:**
   - `gradle.sh :SeforimApp:jvmTest ktlintCheck detekt`;
   - `check_change_map.py`;

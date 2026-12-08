@@ -194,7 +194,10 @@ The entries of this section by kind:
     `semantic-*` releases, for no commercial use (CC BY-NC 4.0: the user's decisions of 2026-12-07, from pack 8 on,
     and of 2026-12-08, for the earlier packs too, with a copy received under an earlier licence keeping it).
   - Security: the Kaggle account is never named in the repository, its workflows or their logs.
-  - Git: commits as `efrul <342689225+efrul@users.noreply.github.com>`, author and committer, signed off.
+  - Git: the owner's sessions alone commit as `efrul <342689225+efrul@users.noreply.github.com>`, author and
+    committer, signed off (the owner's when `gh api user` answers `efrul`); any other session, in a fork too,
+    commits and signs off under its user's own name and never writes efrul's, since 2026-12-08, when five pull
+    requests from a fork came with commits in efrul's name, as the earlier wording told every session.
   - Zayit's own notes brought up to date where the code had left them (stage 3 of `docs/DESKTOP_STAGE3_PLAN.md`,
     2026-11-19): the cross-window drag is Nucleus's `TabWorkspace` (there is no `TabDockManager`); a tab's state is
     its `TabPersistedState` in `TabPersistedStateStore` (there is no `TabStateManager` nor `TabAwareViewModel`), and
