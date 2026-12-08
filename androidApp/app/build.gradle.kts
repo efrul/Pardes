@@ -161,7 +161,9 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 // SeforimApp/src/commonMain), and the library's links no repository query reads (LibraryLinks), through LibraryReader;
 // the keys of the book tree and of the contents (TreeKeys, on the window's FocusStops, syncDesktopTabs); the
 // commentators a tab shows in panes of their own, kept by name (DetachedCommentators), and their panes' ids
-// (CommentatorPaneId), by which a tablet docks them.
+// (CommentatorPaneId), by which a tablet docks them; the source a link of the texts was followed to in each tab, read in
+// the tab's link pane (LinkSources, request 114 of stage 3), with the tabs' state and destinations its linkPaneTab reads
+// (TabsState, TabsDestination and TabType, of the navigation module; Android reads a link in the tab it was tapped in).
 // Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's names: the library's
 // categories (LibraryCategories, the app's own), a commentator's name beside its book (CommentatorNames, the
 // reader's), a tree in a pane (TreePaneFocus, Android's window has no focus keys between its panes) and a list's row
@@ -207,10 +209,18 @@ val syncDesktopReader by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/components/TreeKeys.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/DetachedCommentators.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panes/CommentatorPaneId.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/links/LinkSources.kt",
         )
     }
     from(rootDir.resolve("../SeforimApp/src/commonMain/kotlin")) {
         include("io/github/kdroidfilter/seforimapp/catalog/CatalogPresets.kt")
+    }
+    from(rootDir.resolve("../navigation/src/commonMain/kotlin")) {
+        include(
+            "io/github/kdroidfilter/seforim/tabs/TabsState.kt",
+            "io/github/kdroidfilter/seforim/tabs/TabsDestination.kt",
+            "io/github/kdroidfilter/seforim/tabs/TabTitleUpdateManager.kt",
+        )
     }
     into(layout.buildDirectory.dir("generated/desktopReader"))
 }
@@ -567,6 +577,8 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseQuotesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/NoteLinksTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/SageLinksTest.kt",
+            // A link of the texts read in the link pane of the tab it was followed in (syncDesktopReader)
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/links/LinkSourcesTest.kt",
             // The daf view: its tractates' index, a dibbur's words in the Gemara, the page's links and marks, the amudim
             // two a row, the find in its comments, the reviews' files and the layouts' folder; a book's own pages' bands,
             // layout, fit to the view's width, places and find, the pages' fits in their view (syncDesktopDaf and its
@@ -748,6 +760,8 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.test)
                 // The library's database in desktop's tests (JDBC), read by the port through a SqlDriver
                 implementation(libs.sqlDelight.driver.sqlite)
+                // The repository desktop's LinkSourcesTest mocks
+                implementation(libs.mockk)
             }
         }
         // On a device: the tokenizer parity on Android's ICU regex and normalizer, and the pack's reference searches.

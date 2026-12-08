@@ -4,6 +4,8 @@ import io.github.kdroidfilter.seforim.tabs.SearchScope
 import io.github.kdroidfilter.seforimapp.core.feedback.FeedbackGrade
 import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedback
 import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedbackStore
+import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
+import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import io.github.kdroidfilter.seforimapp.features.search.LibraryShape
 import io.github.kdroidfilter.seforimapp.features.search.SearchMarks
 import io.github.kdroidfilter.seforimapp.features.search.area.asResult
@@ -554,15 +556,31 @@ class SearchViewModel(
             }
             side(window.subList(0, at).asReversed()).asReversed() + window[at] + side(window.subList(at + 1, window.size))
         }
-        return highlighted(lines, hit.lineId, query)
+        return highlighted(linkedLines(hit.bookId, lines), hit.lineId, query)
     }
 
     /**
      * The book's lines [from]–[to] of [hit]'s passage, read as the preview goes past one of its ends (Pardes desktop's
-     * PassageReading): the query's words highlighted, as on the passage's other lines.
+     * PassageReading): the query's words highlighted and the reader's links added, as on the passage's other lines.
      */
     suspend fun passageLines(hit: SearchResult, from: Int, to: Int): List<PreviewLine> =
-        withContext(Dispatchers.IO) { highlighted(repo.getLines(hit.bookId, from, to), foundId = null, query = _state.value.executedQuery) }
+        withContext(Dispatchers.IO) {
+            highlighted(linkedLines(hit.bookId, repo.getLines(hit.bookId, from, to)), foundId = null, query = _state.value.executedQuery)
+        }
+
+    /**
+     * [lines] of the book [bookId] with the links the reader adds to its lines (Pardes desktop's linkedLines, TextLinks):
+     * a verse the Talmud quotes, a note a mark leads to, a sage's name. In the passage too, where a tap on one reads it in
+     * the link pane under it (request 114 of desktop's stage 3); the lines as read when it fails. The links are tags
+     * only: the text the highlights are reckoned on stays the same.
+     */
+    private suspend fun linkedLines(bookId: Long, lines: List<Line>): List<Line> {
+        if (!TextLinks.covers(bookId)) return lines
+        // Off the UI thread: the book's links are parsed the first time
+        return withContext(Dispatchers.IO) {
+            runSuspendCatching { TextLinks.decorate(bookId, lines) { ids -> repo.getLinesByIds(ids.toList()) } }.getOrDefault(lines)
+        }
+    }
 
     // Desktop rememberPreviewHighlights: in the found line ([foundId]), the search's own highlights (the passage closest
     // in meaning, or the query's words); in the others, the words, or nothing when the search highlights by meaning

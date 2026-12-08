@@ -104,7 +104,7 @@ class PaneDockTest {
         val moved = dock.moved(PaneIds.COMMENTS, PaneDrop(PaneSide.Left, false, 2))
         val expected = listOf(PaneIds.BOOK_DETAILS, PaneIds.TARGUM, PaneIds.COMMENTS, PaneIds.REFERENCES, PaneIds.TOPICS)
         assertEquals(expected, moved.band(PaneSide.Left, false))
-        assertEquals(listOf(PaneIds.SOURCES), moved.band(PaneSide.Bottom, false))
+        assertEquals(listOf(PaneIds.SOURCES, PaneIds.LINK_SOURCE), moved.band(PaneSide.Bottom, false))
     }
 
     @Test
@@ -167,7 +167,8 @@ class PaneDockTest {
         val left = listOf(PaneIds.BOOK_DETAILS, PaneIds.TARGUM, PaneIds.REFERENCES, rashi, PaneIds.TOPICS)
         assertEquals(left, read.band(PaneSide.Left, false))
         assertEquals(listOf(PaneIds.FIND_RESULTS), read.band(PaneSide.Right, false))
-        assertEquals(listOf(PaneIds.COMMENTS), read.band(PaneSide.Bottom, false))
+        // The link pane, which an older layout has not, at the end of its home band, under the text
+        assertEquals(listOf(PaneIds.COMMENTS, PaneIds.LINK_SOURCE), read.band(PaneSide.Bottom, false))
         assertEquals(listOf(PaneIds.SOURCES), read.band(PaneSide.Bottom, true))
         assertEquals(listOf(PaneSide.Bottom), read.outerOrder)
         assertEquals(PaneDock(), PaneDock().normalized())

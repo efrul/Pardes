@@ -113,6 +113,7 @@ import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
+import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
 import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesOriginal
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
@@ -120,6 +121,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.Island
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.components.pinchTextZoom
+import io.github.kdroidfilter.seforimapp.android.ui.reader.LINK_SOURCE_PANE
+import io.github.kdroidfilter.seforimapp.android.ui.reader.LinkSourcePane
 import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneHeader
 import io.github.kdroidfilter.seforimapp.android.ui.reader.ReaderPrefs
 import io.github.kdroidfilter.seforimapp.android.ui.reader.ReaderRailButton
@@ -133,6 +136,7 @@ import io.github.kdroidfilter.seforimapp.features.search.area.asResult
 import io.github.kdroidfilter.seforimapp.features.search.area.rememberSearchAreaShown
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.searchKey
+import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaWindows
 import io.github.kdroidfilter.seforimapp.icons.Contextual_token
 import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimlibrary.core.models.SearchResult
@@ -318,21 +322,24 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
         }
     }
 
-    // Citation links (seforim://line/<id>) in the passage preview open their line in a new tab, as in the reader
-    // (desktop rememberRefLinkUriHandler, window-wide); any other link goes to the system
+    // Citation links (seforim://line/<id>) in the passage preview are read in the tab's link pane, under the passage, as
+    // in the reader (desktop rememberRefLinkUriHandler and LinkSources, request 114 of its stage 3); a sage's name opens
+    // its page; any other link goes to the system
     val platformUri = LocalUriHandler.current
-    val refUriHandler = remember(platformUri, repo) {
+    val refUriHandler = remember(platformUri, appVm) {
         object : UriHandler {
             override fun openUri(uri: String) {
+                // Pardes desktop: a sage's name in the Mishnah or the Talmud opens its page (SageLinks)
+                SefariaWindows.sageOf(uri)?.let { sage ->
+                    SefariaWindows.openSage(appVm, sage)
+                    return
+                }
                 val lineId = uri.takeIf { it.startsWith("seforim://line/") }?.removePrefix("seforim://line/")?.toLongOrNull()
                 if (lineId == null) {
                     runCatching { platformUri.openUri(uri) }
                     return
                 }
-                scope.launch {
-                    val line = runCatching { repo.getLine(lineId) }.getOrNull() ?: return@launch
-                    openBookAt(line.bookId, line.id)
-                }
+                scope.launch { runCatching { app.linkSources.show(tabId, lineId) } }
             }
         }
     }
@@ -709,6 +716,13 @@ fun SearchScreen(tabId: String, destination: Destination.Search, wide: Boolean, 
                                 // Two fingers on the passage zoom the text, as in the books (desktop 0.6.5 e3051846)
                                 modifier = Modifier.weight(1f).pinchTextZoom { factor -> app.prefs.setTextSize(textSize * factor) },
                             )
+                        }
+                    }
+                    // Pardes desktop's link pane: the source a link of the passage was followed to, under it, half the
+                    // pane, as a book's rises from below (request 114 of its stage 3); closed, it lets the source go
+                    app.linkSources.of(tabId)?.let { source ->
+                        LinkSourcePane(source, DiacriticsMode.All, ::openBookAt, Modifier.weight(1f).fillMaxWidth().card()) {
+                            PaneHeader(LINK_SOURCE_PANE, { app.linkSources.close(tabId) })
                         }
                     }
                 }

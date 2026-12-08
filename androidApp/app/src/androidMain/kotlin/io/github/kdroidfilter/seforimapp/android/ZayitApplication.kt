@@ -18,6 +18,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.search.SearchFeedbackSink
 import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedbackStore
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafScans
+import io.github.kdroidfilter.seforimapp.features.bookcontent.links.LinkSources
 import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
 import io.github.kdroidfilter.seforimapp.features.bookcontent.references.LibraryLinks
 import io.github.kdroidfilter.seforimapp.features.pdf.PageFits
@@ -62,6 +63,9 @@ class ZayitApplication : Application() {
 
     /** Which search tabs show their tree of books (desktop's SearchTrees, in its graph there). */
     val searchTrees = SearchTrees()
+
+    /** The source a link of the texts was followed to in each tab, read in its link pane (desktop's LinkSources, in its graph). */
+    val linkSources: LinkSources by lazy { LinkSources(libraryStore.repository()) }
 
     /** Work that must outlive a screen (saving the session, writing history), never the main thread. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

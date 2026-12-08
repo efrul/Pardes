@@ -389,9 +389,11 @@ fun ReaderScreen(
         }
     }
 
-    // Citation links (seforim://line/<id>) open their line in a new tab; any other link goes to the system
+    // Citation links (seforim://line/<id>) are read in the tab's link pane, which rises from below on a phone and docks
+    // under the text on a tablet (Pardes desktop's LinkSources, request 114 of its stage 3: one tap, a touch having no
+    // Ctrl; its title opens the line in a new tab); any other link goes to the system
     val platformUri = LocalUriHandler.current
-    val uriHandler = remember(platformUri) {
+    val uriHandler = remember(platformUri, vm) {
         object : UriHandler {
             override fun openUri(uri: String) {
                 // Pardes desktop: a sage's name in the Mishnah or the Talmud opens its page (SageLinks)
@@ -405,9 +407,7 @@ fun ReaderScreen(
                     return
                 }
                 scope.launch {
-                    val repo = app.libraryStore.repository()
-                    val line = runCatching { repo.getLine(lineId) }.getOrNull() ?: return@launch
-                    runCatching { repo.getBookCore(line.bookId) }.getOrNull()?.let { nav.openBookInNewTab(it, line.id) }
+                    if (runCatching { app.linkSources.show(tabId, lineId) }.getOrDefault(false)) vm.showPane(ReaderPane.LinkSource)
                 }
             }
         }
@@ -1103,6 +1103,9 @@ private fun WideReader(
     // its stage 3)
     val topicsShown = ReaderPane.Topics in state.panes
     val showTopics = topicsShown && book != null
+    // Pardes desktop's link pane: the source a link of the text was followed to, while the tab reads one (request 114 of
+    // its stage 3), under the text beside the commentaries
+    val linkSource = app.linkSources.of(tabId)
     val shown =
         buildList {
             if (showComments) add(PaneIds.COMMENTS)
@@ -1112,6 +1115,7 @@ private fun WideReader(
             if (showTopics) add(PaneIds.TOPICS)
             if (showDetails) add(PaneIds.BOOK_DETAILS)
             if (showFindResults) add(PaneIds.FIND_RESULTS)
+            if (linkSource != null && book != null) add(PaneIds.LINK_SOURCE)
             // Pardes desktop: the commentators taken out of the commentaries pane, each in a pane of its own
             state.ownCommentators.forEach { add(commentatorPaneId(it)) }
         }
@@ -1229,6 +1233,14 @@ private fun WideReader(
                             PaneIds.FIND_RESULTS ->
                                 FindResultsPane(vm, state, Modifier.fillMaxSize()) { search ->
                                     DockedPaneHeader(FIND_RESULTS_PANE, drag, id, vm::toggleFindResults) { search() }
+                                }
+                            // Closed, it lets the tab's source go, as desktop's hide does
+                            PaneIds.LINK_SOURCE ->
+                                LinkSourcePane(linkSource, state.diacritics, actions.openBookAt, Modifier.fillMaxSize()) {
+                                    DockedPaneHeader(LINK_SOURCE_PANE, drag, id, {
+                                        app.linkSources.close(tabId)
+                                        vm.closePane(ReaderPane.LinkSource)
+                                    })
                                 }
                             else ->
                                 commentatorNameOf(id)?.let { name ->
@@ -1539,7 +1551,7 @@ private fun PhoneReader(
                     if (narrowPhone) null else ({ ZIconButton(Icons.Outlined.FindInPage, "חפש בתוך העמוד", { vm.openFind() }) }),
                 )
             }
-            PhoneBody(vm, state, textSize, actions, text, onOpenAuthor, onOpenBookAt, typing, Modifier.weight(1f))
+            PhoneBody(vm, state, textSize, actions, text, onOpenAuthor, onOpenBookAt, typing, tabId, Modifier.weight(1f))
             if (!typing) {
                 AnimatedVisibility(
                     visible = !barsHidden,
@@ -1593,7 +1605,8 @@ internal fun drawerWidthFor(screenWidthDp: Int): Dp = minOf(300, screenWidthDp -
  * Phone: the text, and under it the pane (the desktop's docks, one at a time), which moves as a bottom sheet: it slides
  * in and away, settles half open or almost to the top (a line of the text left, the one the pane is about), flung or
  * dragged by its handle or tabs, a drag down closes it, and its lists scroll it open before they scroll. It stays a
- * split, not a sheet over the text: the text above stays tappable, and the commentaries follow the line tapped.
+ * split, not a sheet over the text: the text above stays tappable, and the commentaries follow the line tapped. A link
+ * of the text tapped is read in the link pane, the source the tab [tabId] reads (LinkSources), let go once it is closed.
  */
 @Composable
 private fun PhoneBody(
@@ -1605,10 +1618,14 @@ private fun PhoneBody(
     onOpenAuthor: (Long, String) -> Unit,
     onOpenBookAt: (Long, Long?) -> Unit,
     typing: Boolean,
+    tabId: String,
     modifier: Modifier,
 ) {
+    val app = LocalContext.current.applicationContext as ZayitApplication
     val book = state.book
     val pane = state.phonePane
+    // Pardes desktop's link pane: the source a link of the text was followed to, while the tab reads one
+    val linkSource = app.linkSources.of(tabId)
     // The pane shown: the one open, or the one sliding away
     var shownPane by remember { mutableStateOf(pane) }
     if (pane != null) shownPane = pane
@@ -1637,8 +1654,15 @@ private fun PhoneBody(
                 then()
             }
         }
-        // Opened or closed by the toolbar, ✕ or Back: it slides in, or away
-        LaunchedEffect(pane != null) { slideTo(if (pane != null) place() else 0f) }
+        // Opened or closed by the toolbar, ✕ or Back: it slides in, or away; the link pane, gone, lets its source go, as
+        // desktop's hide does (its tab is the link's no more)
+        LaunchedEffect(pane != null) {
+            if (pane != null) {
+                slideTo(place())
+            } else {
+                slideTo(0f) { if (shownPane == ReaderPane.LinkSource) app.linkSources.close(tabId) }
+            }
+        }
         // Its places moved (the find bar, the window): it moves with them
         LaunchedEffect(full, half) { if (pane != null && motion?.isActive != true) share = place() }
         val flingPx = with(LocalDensity.current) { PaneFlingVelocity.toPx() }
@@ -1729,6 +1753,7 @@ private fun PhoneBody(
                         add(ReaderPane.Notes)
                         add(ReaderPane.BookInfo)
                         if (state.find.open) add(ReaderPane.FindResults)
+                        if (linkSource != null) add(ReaderPane.LinkSource)
                     }
                     val tabs: @Composable () -> Unit = { PhonePaneTabs(shown, kinds, vm::showPane, vm::closePhonePane, dragModifier) }
                     when (shown) {
@@ -1752,6 +1777,8 @@ private fun PhoneBody(
                                 state.primaryLineId?.let(vm::lineById), state.diacritics, textSize, wide = false,
                                 { actions.openBookAt(it.bookId, it.id) }, Modifier.fillMaxSize(), tabs,
                             )
+                        ReaderPane.LinkSource ->
+                            LinkSourcePane(linkSource, state.diacritics, actions.openBookAt, Modifier.fillMaxSize(), tabs)
                     }
                 }
             }
