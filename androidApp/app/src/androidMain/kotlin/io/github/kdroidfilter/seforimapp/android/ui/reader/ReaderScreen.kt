@@ -159,6 +159,7 @@ import io.github.kdroidfilter.seforimapp.core.lettersOnly
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.DictionaryLookup
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.lookupWord
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.LineTopicsPane
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_EMPTY_LINE
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_NONE_IN_BOOK
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_PANE
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_TOOLTIP
@@ -200,6 +201,7 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.isBavli
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaWindows
 import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSugyaMenu
 import io.github.kdroidfilter.seforimapp.features.sefaria.topics.rememberBookHasTopics
+import io.github.kdroidfilter.seforimapp.features.sefaria.topics.rememberLineHasTopics
 import io.github.kdroidfilter.seforimapp.icons.Article
 import io.github.kdroidfilter.seforimapp.icons.Contextual_token
 import io.github.kdroidfilter.seforimapp.icons.ColorMode
@@ -1097,8 +1099,9 @@ private fun WideReader(
     // Pardes desktop's pane of every match of the find, while the find is open, the daf's too
     val showFindResults = ReaderPane.FindResults in state.panes && state.find.open && book != null
     val showDetails = bookDetails && book != null
-    // Pardes desktop's pane of the line's topics, from Sefaria: one setting for every tab, beside the references
-    val topicsShown by app.prefs.topicsPaneShown.collectAsState()
+    // Pardes desktop's pane of the line's topics, from Sefaria: each tab its own, as the references (request 113 of
+    // its stage 3)
+    val topicsShown = ReaderPane.Topics in state.panes
     val showTopics = topicsShown && book != null
     val shown =
         buildList {
@@ -1217,7 +1220,7 @@ private fun WideReader(
                                     state.primaryLineId?.let(vm::lineById), state.diacritics, textSize, wide = true,
                                     { actions.openBookAt(it.bookId, it.id) }, Modifier.fillMaxSize(),
                                 ) {
-                                    DockedPaneHeader(TOPICS_PANE, drag, id, { app.prefs.setTopicsPaneShown(false) })
+                                    DockedPaneHeader(TOPICS_PANE, drag, id, { vm.closePane(ReaderPane.Topics) })
                                 }
                             PaneIds.BOOK_DETAILS -> {
                                 DockedPaneHeader("פרטי הספר", drag, id, { prefs.setBookDetails(false) })
@@ -1312,17 +1315,21 @@ private fun WideReader(
                             if (avail.references) vm.togglePane(ReaderPane.References) else Toast.makeText(context, NO_REFERENCES_FOR_LINE, Toast.LENGTH_SHORT).show()
                         }
                     }
-                    // Pardes desktop: the line's topics, from Sefaria (LineTopicsPane), one setting for every tab; dimmed in a book
-                    // no topic is about, as the buttons above for a line (request 105 of stage 3)
-                    val noTopics = !topicsShown && rememberBookHasTopics(book.id) == false
+                    // Pardes desktop: the line's topics, from Sefaria (LineTopicsPane), each tab its own as the references;
+                    // dimmed in a book no topic is about (request 105 of stage 3), and for a line none is about, as the
+                    // buttons above (request 113)
+                    val noTopicsInBook = !topicsShown && rememberBookHasTopics(book.id) == false
+                    val lineHasTopics = rememberLineHasTopics(state.primaryLineId?.let(vm::lineById))
+                    val noTopics = noTopicsInBook || (!topicsShown && lineHasTopics == false)
+                    val noTopicsWhy = if (noTopicsInBook) TOPICS_NONE_IN_BOOK else TOPICS_EMPTY_LINE
                     ReaderRailButton(
                         Contextual_token, TOPICS_PANE, selected = topicsShown, dimmed = noTopics,
-                        description = if (noTopics) TOPICS_NONE_IN_BOOK else TOPICS_TOOLTIP,
+                        description = if (noTopics) noTopicsWhy else TOPICS_TOOLTIP,
                     ) {
                         if (noTopics) {
-                            Toast.makeText(context, TOPICS_NONE_IN_BOOK, Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, noTopicsWhy, Toast.LENGTH_SHORT).show()
                         } else {
-                            app.prefs.setTopicsPaneShown(!topicsShown)
+                            vm.togglePane(ReaderPane.Topics)
                         }
                     }
                     if (book.hasSourceConnection) {
@@ -1823,8 +1830,11 @@ private fun PhoneToolbar(
     val isDark = c.isDark
     val originalColors by prefs.pageColorsOriginal.collectAsState()
     val dafMarksShown by prefs.dafMarksShown.collectAsState()
-    // Pardes desktop: no topics' pane in a book no topic is about (request 105 of stage 3)
-    val hasTopics = rememberBookHasTopics(book?.id) != false
+    // Pardes desktop: no topics' pane in a book no topic is about (request 105 of stage 3), nor for a line none is about
+    // (request 113)
+    val bookHasTopics = rememberBookHasTopics(book?.id) != false
+    val lineHasTopics = rememberLineHasTopics(state.primaryLineId?.let(vm::lineById)) != false
+    val hasTopics = bookHasTopics && lineHasTopics
 
     fun pane(p: ReaderPane, available: Boolean, none: String) {
         if (available || state.phonePane == p) vm.togglePhonePane(p) else Toast.makeText(context, none, Toast.LENGTH_SHORT).show()
@@ -1836,10 +1846,12 @@ private fun PhoneToolbar(
             if (book?.hasCommentaryConnection == true) add(ToolbarAction(Icons.AutoMirrored.Outlined.Comment, "מפרשים", "מפרשים", state.phonePane == ReaderPane.Commentaries, !avail.commentaries) { pane(ReaderPane.Commentaries, avail.commentaries, "אין מפרשים זמינים לפסקה זו") })
             if (book?.hasTargumConnection == true) add(ToolbarAction(Icons.Outlined.Translate, "תרגומים", "תרגומים", state.phonePane == ReaderPane.Targum, !avail.targum) { pane(ReaderPane.Targum, avail.targum, "אין תרגומים זמינים לשורה זו") })
             if (book?.hasReferencesPane == true) add(ToolbarAction(Library_books, REFERENCES, REFERENCES, state.phonePane == ReaderPane.References, !avail.references) { pane(ReaderPane.References, avail.references, NO_REFERENCES_FOR_LINE) })
-            // Pardes desktop's pane of the line's topics, from Sefaria, for every book: dimmed in a book none is about
+            // Pardes desktop's pane of the line's topics, from Sefaria, for every book: dimmed in a book none is about,
+            // and for a line none is about while it is closed
             if (book != null) {
-                add(ToolbarAction(Contextual_token, TOPICS_PANE, TOPICS_PANE, state.phonePane == ReaderPane.Topics, !hasTopics) {
-                    pane(ReaderPane.Topics, hasTopics, TOPICS_NONE_IN_BOOK)
+                val topicsOpen = state.phonePane == ReaderPane.Topics
+                add(ToolbarAction(Contextual_token, TOPICS_PANE, TOPICS_PANE, topicsOpen, !hasTopics && !topicsOpen) {
+                    pane(ReaderPane.Topics, hasTopics, if (bookHasTopics) TOPICS_EMPTY_LINE else TOPICS_NONE_IN_BOOK)
                 })
             }
             if (book?.hasSourceConnection == true) add(ToolbarAction(Icons.Outlined.Source, "מקור", "מקור", state.phonePane == ReaderPane.Sources, !avail.sources) { pane(ReaderPane.Sources, avail.sources, NO_SOURCES_FOR_LINE) })

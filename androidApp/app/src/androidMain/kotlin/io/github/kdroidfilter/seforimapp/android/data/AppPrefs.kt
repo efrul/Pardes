@@ -111,10 +111,6 @@ class AppPrefs(context: Context) {
     private val _dafScanFirstPages = MutableStateFlow(firstPagesOf(sp.getString(KEY_DAF_SCANS_FIRST_PAGES, null)))
     val dafScanFirstPages: StateFlow<Map<String, Int>> = _dafScanFirstPages.asStateFlow()
 
-    /** Pardes desktop's SefariaSettings.topicsPane: the line's topics, from Sefaria, in a pane beside the text, for every tab. */
-    private val _topicsPaneShown = MutableStateFlow(sp.getBoolean(KEY_TOPICS_PANE, false))
-    val topicsPaneShown: StateFlow<Boolean> = _topicsPaneShown.asStateFlow()
-
     /** Pardes desktop's HomeLogoSettings: the Home's big name above its search bar (request 67 of its stage 3). */
     private val _showHomeLogo = MutableStateFlow(sp.getBoolean(KEY_HOME_LOGO, true))
     val showHomeLogo: StateFlow<Boolean> = _showHomeLogo.asStateFlow()
@@ -384,11 +380,6 @@ class AppPrefs(context: Context) {
         sp.edit().putString(KEY_DAF_SCANS_FIRST_PAGES, json.encodeToString(FIRST_PAGES, pages)).apply()
     }
 
-    fun setTopicsPaneShown(shown: Boolean) {
-        _topicsPaneShown.value = shown
-        sp.edit().putBoolean(KEY_TOPICS_PANE, shown).apply()
-    }
-
     fun setShowHomeLogo(show: Boolean) {
         _showHomeLogo.value = show
         sp.edit().putBoolean(KEY_HOME_LOGO, show).apply()
@@ -601,7 +592,6 @@ class AppPrefs(context: Context) {
         _dafMarksShown.value = false
         _dafScansFolder.value = null
         _dafScanFirstPages.value = emptyMap()
-        _topicsPaneShown.value = false
         _closeTreeOnOpen.value = false
         _keepScreenOn.value = true
         _persistSession.value = true
@@ -675,7 +665,6 @@ class AppPrefs(context: Context) {
         private const val KEY_FIND_RESULTS = "find_results.shown"
         private const val KEY_PAGE_COLORS_ORIGINAL = "page_colors.original"
         private const val KEY_SEARCH_AREA = "search_panels.area"
-        private const val KEY_TOPICS_PANE = "sefaria.topicsPane"
         // Desktop's key (AppSettings' daf_marks), in a backup as on desktop
         private const val KEY_DAF_MARKS = "daf_marks"
         // Desktop's keys (DafScanSettings); not in a backup, as on desktop

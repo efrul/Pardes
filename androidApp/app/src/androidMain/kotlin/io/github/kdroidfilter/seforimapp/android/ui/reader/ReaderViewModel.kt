@@ -76,7 +76,8 @@ enum class ReaderPane(val title: String) {
     // Every match of the find, while it is open (Pardes desktop's FindResultsPane)
     FindResults(FIND_RESULTS_PANE),
 
-    // The line's topics, from Sefaria (Pardes desktop's LineTopicsPane): the phone's tab; the tablet's follows a setting
+    // The line's topics, from Sefaria (Pardes desktop's LineTopicsPane): each tab its own, as desktop's (request 113 of
+    // its stage 3)
     Topics(TOPICS_PANE),
 }
 
