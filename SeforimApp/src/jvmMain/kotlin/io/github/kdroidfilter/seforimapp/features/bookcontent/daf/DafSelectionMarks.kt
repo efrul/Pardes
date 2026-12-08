@@ -1,7 +1,6 @@
 package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import androidx.compose.ui.graphics.Color
-import io.github.kdroidfilter.seforimapp.core.settings.SettingsGroup
 import kotlinx.serialization.Serializable
 
 // Pardes (request 102 of docs/DESKTOP_STAGE3_PLAN.md, the user's word on the testers' build: "אני רוצה שבמקום הדגשה כבדה
@@ -23,11 +22,6 @@ data class DafSelectionMarks(
     val selection: SelectionMark = SelectionMark.Highlight,
     val comments: SelectionMark? = SelectionMark.Highlight,
 )
-
-/** The pages' selection marks' settings (Settings › צורת הדף). */
-object DafSelectionSettings : SettingsGroup("daf_selection") {
-    val marks by json(DafSelectionMarks())
-}
 
 /** How strong the bar beside the comments on the selected segments is, to the selection's own. */
 private const val RELATED_STRIPE_ALPHA = 0.45f

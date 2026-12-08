@@ -5,19 +5,25 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import io.github.kdroidfilter.seforimapp.android.data.SearchScope
+import io.github.kdroidfilter.seforim.tabs.SearchScope
 import io.github.kdroidfilter.seforimapp.android.search.SearchService
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
+import io.github.kdroidfilter.seforimapp.android.ui.shell.WorkspaceLink
+import io.github.kdroidfilter.seforimapp.android.ui.shell.parseWorkspaceLink
 import io.github.kdroidfilter.seforimapp.android.ui.shell.parseZayitDeepLink
+import io.github.kdroidfilter.seforimapp.features.pdf.PdfBookStore
+import io.github.kdroidfilter.seforimapp.features.pdf.pdfBookSuggestions
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.CategoryHit
 import io.github.kdroidfilter.seforimapp.features.search.domain.CategorySuggestions
 import io.github.kdroidfilter.seforimapp.features.search.domain.ScopeItem
 import io.github.kdroidfilter.seforimapp.features.search.domain.ScopeItems
+import io.github.kdroidfilter.seforimapp.features.search.domain.booksOfAuthorNamed
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.ReferenceParser
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.ReferenceResolver
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.RepositoryReferenceSource
 import io.github.kdroidfilter.seforimapp.features.search.domain.reference.ResolvedReference
+import io.github.kdroidfilter.seforimapp.features.search.domain.withTheirBooks
 import io.github.kdroidfilter.seforimapp.framework.search.LuceneLookupSearchService
 import io.github.kdroidfilter.seforimapp.framework.search.LuceneLookupSearchService.AuthorHit
 import io.github.kdroidfilter.seforimapp.framework.search.MIN_BOOK_QUERY_LENGTH
@@ -51,6 +57,8 @@ data class BookSuggestionDto(
     val exactAcronym: Boolean = false,
     // Its title typed, whole or begun, or an acronym: its author is offered too
     val namesBook: Boolean = false,
+    // A book of the author the text names, listed after the folders of their name (Pardes desktop 48702782)
+    val ofAuthor: Boolean = false,
 )
 
 @Immutable
@@ -101,6 +109,8 @@ data class SearchBarUiState(
 class SearchBarViewModel(
     private val repository: SeforimRepository,
     private val service: SearchService,
+    // Pardes desktop's PDF books, suggested by their names before the library's (MyPdfBooksSearch)
+    private val pdfBooks: PdfBookStore? = null,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SearchBarUiState())
     val uiState: StateFlow<SearchBarUiState> = _uiState.asStateFlow()
@@ -201,6 +211,8 @@ class SearchBarViewModel(
                             coroutineScope {
                                 // Books: same acronym-aware suggestions as the book tree search
                                 val booksDeferred = async(Dispatchers.Default) { bookSuggestions(lookup, q) }
+                                // The books of the author the text names, all of them (Pardes desktop 48702782)
+                                val authorBooksDeferred = async(Dispatchers.IO) { if (addingScopes) emptyList() else booksOfAuthorTyped(lookup, q) }
                                 val authorsDeferred = async(Dispatchers.IO) {
                                     if (addingScopes) return@async emptyList()
                                     catching {
@@ -221,15 +233,26 @@ class SearchBarViewModel(
                                                 .filter { it.namesBook }
                                                 .take(MAX_NAMED_BOOKS)
                                                 .flatMap { book -> index.authorsOfBook(book.book.id).map { it.copy(ofBook = book.book.title) } }
-                                            AuthorNames.withAuthorsOfBooks(byName, ofBooks, MAX_AUTHOR_SUGGESTIONS) { it.id }
+                                            // The author named by a book of theirs says so, beside its row (Pardes desktop 8157fe35)
+                                            val named = byName.withTheirBooks(ofBooks, q)
+                                            AuthorNames.withAuthorsOfBooks(named, ofBooks, MAX_AUTHOR_SUGGESTIONS) { it.id }
                                         }
                                     }.orEmpty()
                                 }
                                 val jumpsDeferred = async(Dispatchers.IO) { catching { referenceResolver.resolve(q) }.orEmpty() }
                                 val categoriesDeferred = async(Dispatchers.IO) {
-                                    CategorySuggestions.match(q, allCategories(), limit = MAX_CATEGORY_SUGGESTIONS)
+                                    categoriesNamed(q, limit = MAX_CATEGORY_SUGGESTIONS)
                                 }
-                                Suggestions(booksDeferred.await(), jumpsDeferred.await(), authorsDeferred.await(), categoriesDeferred.await())
+                                // The user's PDF books named by the text, first, with their folders in their path
+                                val pdf =
+                                    if (addingScopes || pdfBooks == null) {
+                                        emptyList()
+                                    } else {
+                                        catching { pdfBookSuggestions(q, pdfBooks.library(), MIN_BOOK_QUERY_LENGTH) }.orEmpty()
+                                            .map { BookSuggestionDto(it.book, it.path) }
+                                    }
+                                val books = pdf + authorBooksDeferred.await().withOthers(booksDeferred.await())
+                                Suggestions(books, jumpsDeferred.await(), authorsDeferred.await(), categoriesDeferred.await())
                             }
                         }
                         // An author picked while the lookup ran (a restored author tab, or "חיפוש בתוך"): their books are
@@ -298,12 +321,28 @@ class SearchBarViewModel(
     // The books (other than [book]) and categories [q] names, a few of each, offered in a book to add to its search
     private suspend fun booksAndCategoriesToAdd(q: String, book: Book): Pair<List<BookSuggestionDto>, List<CategoryHit>> {
         val books = bookSuggestions(lookup(), q).filter { it.book.id != book.id }.take(MAX_ADD_BOOK_SUGGESTIONS)
-        val categories = withContext(Dispatchers.Default) { CategorySuggestions.match(q, allCategories(), limit = MAX_ADD_CATEGORY_SUGGESTIONS) }
+        val categories = withContext(Dispatchers.Default) { categoriesNamed(q, limit = MAX_ADD_CATEGORY_SUGGESTIONS) }
         return books to categories
     }
 
-    // The library's categories with their paths, for the suggestions (the app's, read once from its catalog)
-    private suspend fun allCategories(): List<CategoryHit> = catching { service.categories().categories() }.orEmpty()
+    // The books of the author [q] names exactly, all of them, base books first (Pardes desktop 48702782, request 41 of
+    // its stage 3)
+    private suspend fun booksOfAuthorTyped(lookup: LuceneLookupSearchService?, q: String): List<BookSuggestionDto> {
+        val index = lookup ?: return emptyList()
+        return catching {
+            booksOfAuthorNamed(q, { index.suggestAuthors(it, limit = AUTHOR_NAMED_CANDIDATES) }, repository::getAuthorDetails)
+                .map { BookSuggestionDto(it, buildCategoryPathTitlesCached(it.categoryId) + it.title, ofAuthor = true) }
+        }.orEmpty()
+    }
+
+    // These books, then [others] not among them
+    private fun List<BookSuggestionDto>.withOthers(others: List<BookSuggestionDto>): List<BookSuggestionDto> {
+        val ids = mapTo(HashSet()) { it.book.id }
+        return this + others.filter { it.book.id !in ids }
+    }
+
+    // The categories [q] names, and the commentaries on a book it names by their time (Pardes desktop af94fd72)
+    private suspend fun categoriesNamed(q: String, limit: Int): List<CategoryHit> = catching { service.categories().named(q, limit) }.orEmpty()
 
     // [categoryId]'s chip, whole or in its base books alone; null for a category the library doesn't have
     private suspend fun categoryHit(categoryId: Long, baseBooksOnly: Boolean): CategoryHit? =
@@ -483,7 +522,9 @@ class SearchBarViewModel(
             val initial = if (typed.length < minTocPrefixLen) tocEntries.take(maxTocPredictive) else tocMatching(tocEntries, typed)
             if (_uiState.value.selectedScopeBook?.id != book.id) return@launch
             _uiState.value = _uiState.value.copy(
-                tocSuggestions = initial,
+                // A book the bar was put in (a results tab's, a book checked in a search's tree) lists none of its entries
+                // until typed in: its field holds the search's text (Pardes desktop 42f16a3f)
+                tocSuggestions = if (showSuggestions) initial else emptyList(),
                 tocSuggestionsVisible = showSuggestions && initial.isNotEmpty(),
                 isTocLoading = false,
             )
@@ -539,6 +580,11 @@ class SearchBarViewModel(
             }
             is SearchScope.Multi -> {
                 showMultiScope(scope)
+                return
+            }
+            // The results' tabs all let go (Pardes desktop): the bar searches the whole library again
+            SearchScope.Global -> {
+                if (_uiState.value.scopeItems.isNotEmpty()) applyScopeItems(emptyList(), showSuggestions = false)
                 return
             }
             else -> return
@@ -610,6 +656,23 @@ class SearchBarViewModel(
                 ?: restoringMultiScope
                 ?: SearchScope.Global
         }
+    }
+
+    /**
+     * A workspace's link pasted into the bar (Pardes desktop's DesktopLink, 1da53fc2): its tabs whose books the library
+     * has, titled as their tabs will be; null when it is no such link, or the library has none of its books.
+     */
+    suspend fun workspaceTarget(query: String): WorkspaceLink? {
+        val link = parseWorkspaceLink(query.trim()) ?: return null
+        val kept =
+            link.tabs.withIndex().mapNotNull { (index, destination) ->
+                when (destination) {
+                    is Destination.Book -> catching { repository.getBookCore(destination.bookId) }?.let { index to destination.copy(title = it.title) }
+                    else -> index to destination
+                }
+            }
+        if (kept.isEmpty()) return null
+        return WorkspaceLink(link.name, kept.map { it.second }, kept.indexOfFirst { it.first == link.selected }.coerceAtLeast(0))
     }
 
     /** A zayit:// link pasted into the bar opens its target instead of a search (desktop submitSearch); null otherwise. */
@@ -702,10 +765,15 @@ class SearchBarViewModel(
         private const val MAX_ADD_CATEGORY_SUGGESTIONS = 3
 
         /** [initialScope]: a results tab's bar opens where its search looked (desktop showScope at its creation). */
-        fun factory(repository: SeforimRepository, service: SearchService, initialScope: SearchScope? = null) = object : ViewModelProvider.Factory {
+        fun factory(
+            repository: SeforimRepository,
+            service: SearchService,
+            initialScope: SearchScope? = null,
+            pdfBooks: PdfBookStore? = null,
+        ) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                SearchBarViewModel(repository, service).apply { initialScope?.let(::showScope) } as T
+                SearchBarViewModel(repository, service, pdfBooks).apply { initialScope?.let(::showScope) } as T
         }
     }
 }
@@ -771,3 +839,6 @@ internal fun dedupAdjacent(parts: List<String>): List<String> {
     }
     return out
 }
+
+// Pardes desktop: the authors a text may name exactly, whose books are listed (request 41 of its stage 3)
+private const val AUTHOR_NAMED_CANDIDATES = 3

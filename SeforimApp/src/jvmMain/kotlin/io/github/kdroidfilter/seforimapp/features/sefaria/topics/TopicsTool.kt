@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforim.tabs.TabsDestination
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.revealItem
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.features.home.widgets.DefaultToolWindow
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HomeWidget
@@ -45,14 +46,20 @@ import io.github.kdroidfilter.seforimapp.features.sefaria.BackTitle
 import io.github.kdroidfilter.seforimapp.features.sefaria.ChipFlow
 import io.github.kdroidfilter.seforimapp.features.sefaria.ChipSection
 import io.github.kdroidfilter.seforimapp.features.sefaria.LocalSefariaWindow
+import io.github.kdroidfilter.seforimapp.features.sefaria.PeekSource
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaChip
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaHint
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLine
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaTopics
+import io.github.kdroidfilter.seforimapp.features.sefaria.SourcePeek
+import io.github.kdroidfilter.seforimapp.features.sefaria.SourcePeekArea
 import io.github.kdroidfilter.seforimapp.features.sefaria.SourceRow
 import io.github.kdroidfilter.seforimapp.features.sefaria.Topic
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPackHint
+import io.github.kdroidfilter.seforimapp.features.sefaria.peekSource
+import io.github.kdroidfilter.seforimapp.features.sefaria.rememberPeekClick
 import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSefaria
+import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSourcePeek
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -85,7 +92,7 @@ import java.util.UUID
 
 /**
  * Sefaria's topics: browsed in the tree Sefaria shows them in or by their first letter, or searched by name; a topic
- * opened shows its description, its sources by book (each opens in the reader) and the topics around it. A Home card
+ * opened shows its sources by book (each opens in the reader) and the topics around it. A Home card
  * and a tool window, as the dictionary's, its window opened on a topic from the reader's pane or the search.
  */
 internal object TopicsTool : HomeWidget {
@@ -142,10 +149,9 @@ internal object TopicsTool : HomeWidget {
                             book = askedBook?.takeIf { it.first == page && trail.size == 1 }?.second,
                             onBack = { trail = trail.dropLast(1) },
                             onTopic = { trail = trail + it },
-                        ) { line ->
-                            state.openTab(
-                                TabsDestination.BookContent(bookId = line.bookId, tabId = UUID.randomUUID().toString(), lineId = line.id),
-                            )
+                        ) { source ->
+                            val tabId = UUID.randomUUID().toString()
+                            state.openTab(TabsDestination.BookContent(bookId = source.bookId, tabId = tabId, lineId = source.lineId))
                         }
                     else -> TopicsBrowser(loaded, accent) { trail = listOf(it) }
                 }
@@ -281,7 +287,10 @@ private fun TopicRow(
     }
 }
 
-/** A topic's page: its description, its sources by book, and the topics around it; on [book]'s sources, all, if given. */
+/**
+ * A topic's page: its sources by book, a source clicked read below them (SourcePeek), and the topics around it; on
+ * [book]'s sources, all, if given.
+ */
 @Composable
 private fun TopicPage(
     topics: SefariaTopics,
@@ -290,7 +299,7 @@ private fun TopicPage(
     book: String?,
     onBack: () -> Unit,
     onTopic: (Int) -> Unit,
-    onOpenLine: (SefariaLine) -> Unit,
+    onOpen: (PeekSource) -> Unit,
 ) {
     val topic = topics.topics[id] ?: return BackTitle("", accent, onBack)
     val graph = LocalAppGraph.current
@@ -303,46 +312,50 @@ private fun TopicPage(
     val opened = remember(id, book) { mutableStateListOf<String>().apply { book?.let(::add) } }
     // Each page from its top, or from the book it was asked for
     val list = remember(id, book) { LazyListState() }
-    // The book asked for at the page's top once its sources are read: after the description and the count
-    LaunchedEffect(sources, book) {
-        val (heRefs, found) = sources ?: return@LaunchedEffect
-        val at =
-            heRefs
-                .mapNotNull(found::get)
-                .map { it.bookTitle }
-                .distinct()
-                .indexOf(book ?: return@LaunchedEffect)
-        if (at >= 0) list.scrollToItem(at + if (topic.description.isNotEmpty()) 2 else 1)
+    // Its sources by book, the books in the order of their first source
+    val books = remember(sources) { sources?.let { (heRefs, found) -> heRefs.mapNotNull(found::get).groupBy { it.bookTitle } } }
+    // The book asked for at the page's top once its sources are read: after the count
+    LaunchedEffect(books, book) {
+        val at = books?.keys?.indexOf(book) ?: -1
+        if (at >= 0) list.scrollToItem(at + 1)
+    }
+    val peek = rememberSourcePeek(id, onOpen)
+    // The sources listed are those the arrows go through; the book of the one read kept in view, after the count
+    val listed =
+        remember(books, opened.toList()) {
+            books.orEmpty().flatMap { (title, lines) -> if (title in opened) lines else lines.take(PER_BOOK) }
+        }
+    LaunchedEffect(peek, listed) { peek.list(listed.map { it.peekSource() }) }
+    LaunchedEffect(peek.shown) {
+        val at = books.orEmpty().keys.indexOf(peek.shown?.book)
+        if (at >= 0) list.revealItem(at + 1)
     }
     BackTitle(topic.name, accent, onBack)
-    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (topic.description.isNotEmpty()) {
-            item { Text(topic.description, fontSize = 14.sp, lineHeight = 22.sp, color = JewelTheme.globalColors.text.normal) }
-        }
-        val read = sources
-        if (read == null) {
-            item { Text(stringResource(Res.string.sefaria_loading), fontSize = 12.sp, color = JewelTheme.globalColors.text.info) }
-        } else {
-            val (heRefs, found) = read
-            val books = heRefs.mapNotNull(found::get).groupBy { it.bookTitle }
-            item {
-                Text(
-                    stringResource(Res.string.sefaria_topic_sources_in_books, heRefs.size, books.size),
-                    fontSize = 12.sp,
-                    color = JewelTheme.globalColors.text.info,
-                )
-            }
-            books.forEach { (book, bookLines) ->
-                item(key = "book-$book") {
-                    BookSources(book, bookLines, all = book in opened, accent, onMore = { opened.add(book) }, onOpenLine)
+    SourcePeekArea(peek, Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val read = sources
+            if (read == null || books == null) {
+                item { Text(stringResource(Res.string.sefaria_loading), fontSize = 12.sp, color = JewelTheme.globalColors.text.info) }
+            } else {
+                item {
+                    Text(
+                        stringResource(Res.string.sefaria_topic_sources_in_books, read.first.size, books.size),
+                        fontSize = 12.sp,
+                        color = JewelTheme.globalColors.text.info,
+                    )
+                }
+                books.forEach { (book, bookLines) ->
+                    item(key = "book-$book") {
+                        BookSources(book, bookLines, all = book in opened, accent, onMore = { opened.add(book) }, peek)
+                    }
                 }
             }
+            item { TopicNeighbours(topics, id, accent, onTopic) }
         }
-        item { TopicNeighbours(topics, id, accent, onTopic) }
     }
 }
 
-/** A book's sources of a topic: its first [PER_BOOK], or [all] of them once its "more" is clicked. */
+/** A book's sources of a topic: its first [PER_BOOK], or [all] of them once its "more" is clicked; one clicked read by [peek]. */
 @Composable
 private fun BookSources(
     book: String,
@@ -350,15 +363,16 @@ private fun BookSources(
     all: Boolean,
     accent: Color,
     onMore: () -> Unit,
-    onOpenLine: (SefariaLine) -> Unit,
+    peek: SourcePeek,
 ) {
+    val click = rememberPeekClick(peek)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(book, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
             Text("(${lines.size})", fontSize = 11.sp, color = JewelTheme.globalColors.text.info)
         }
         (if (all) lines else lines.take(PER_BOOK)).forEach { line ->
-            SourceRow(line, accent, showBook = false) { onOpenLine(line) }
+            SourceRow(line, accent, showBook = false, selected = line.id == peek.shown?.lineId) { click(line.peekSource()) }
         }
         if (!all && lines.size > PER_BOOK) {
             HoverBox(onClick = onMore) {

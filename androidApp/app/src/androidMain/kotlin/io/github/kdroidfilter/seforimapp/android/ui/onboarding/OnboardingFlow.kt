@@ -97,6 +97,13 @@ fun OnboardingFlow(onFinished: () -> Unit) {
         context.takeReadGrants(uris)
         vm.importUris(uris)
     }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        // The install service copies the folder's files, possibly after the activity is gone.
+        if (tree != null) {
+            context.takeReadGrants(listOf(tree))
+            vm.importFolder(tree)
+        }
+    }
 
     val progress = when (step) {
         OnboardingStep.Download -> {
@@ -151,9 +158,11 @@ fun OnboardingFlow(onFinished: () -> Unit) {
                         device,
                         onPick = { pickFiles.launch(arrayOf("*/*")) },
                         onUseLocal = vm::importLocalBundle,
+                        onPickFolder = { pickFolder.launch(null) },
                     )
                 }
-                OnboardingStep.Extract -> ExtractStep(install, onRetry = vm::retry, onRestart = vm::restartInstallation)
+                OnboardingStep.Extract ->
+                    ExtractStep(install, copying = vm.installer.lastRunCopies, onRetry = vm::retry, onRestart = vm::restartInstallation)
                 OnboardingStep.Profile -> {
                     val profile by vm.profile.collectAsState()
                     ProfileStep(profile, vm::setFirstName, vm::setLastName, vm::setCommunity, vm::profileNext)
@@ -316,7 +325,12 @@ internal fun Context.takeReadGrants(uris: Collection<Uri>) {
     uris.forEach { runCatching { contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
 }
 
-/** Gives back what [takeReadGrants] took: each document's grant and, for a document of a picked folder, the folder's. */
+/**
+ * Gives back what [takeReadGrants] took: each document's grant and, for a document of a picked folder, the folder's. Not
+ * the grant of a folder the app keeps, one of the user's PDF books' (PdfBookStore) or the folder of the tractates' scans
+ * (DafScans): a grant is one per folder, and that folder picked for an install or an update gave it back, and its books
+ * were gone. Blocking.
+ */
 internal fun Context.releaseReadGrants(uris: Collection<Uri>) {
     val grants = uris.flatMapTo(LinkedHashSet<Uri>()) { uri ->
         val authority = uri.authority
@@ -325,5 +339,7 @@ internal fun Context.releaseReadGrants(uris: Collection<Uri>) {
         }.getOrNull()
         listOfNotNull(uri, tree)
     }
-    grants.forEach { runCatching { contentResolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+    val app = applicationContext as? ZayitApplication
+    val kept = app?.pdfBookStore?.trees().orEmpty() + listOfNotNull(app?.dafScans?.folder?.value?.let(Uri::parse))
+    (grants - kept).forEach { runCatching { contentResolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
 }

@@ -61,6 +61,7 @@ import io.github.kdroidfilter.seforimapp.core.feedback.FeedbackGrade
 import io.github.kdroidfilter.seforimapp.core.presentation.components.FindInPageBar
 import io.github.kdroidfilter.seforimapp.core.presentation.components.rememberAppTextZoom
 import io.github.kdroidfilter.seforimapp.core.presentation.components.syncFindField
+import io.github.kdroidfilter.seforimapp.core.presentation.tabs.LocalTabSelected
 import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
 import io.github.kdroidfilter.seforimapp.core.presentation.text.highlightAnnotated
 import io.github.kdroidfilter.seforimapp.core.presentation.text.withBackground
@@ -376,6 +377,10 @@ private fun SearchResultContentMvi(
             runCatching { barFocus.requestFocus() }
         }
     }
+    // Pardes: a search run, its results take the keys, the first marked, in the tab selected (request 103 of
+    // docs/DESKTOP_STAGE3_PLAN.md: "אני רוצה שהפוקוס יהיה על התוצאה הראשונה כדי שיוכלו מיד לנווט בתוצאות")
+    val isTabSelected = LocalTabSelected.current
+    LaunchedEffect(state.searchRuns) { if (state.searchRuns > 0 && isTabSelected) runCatching { listFocus.requestFocus() } }
 
     // In a new tab
     fun openResult(result: SearchResult) = actions.onOpenResult(result, true)
@@ -387,7 +392,16 @@ private fun SearchResultContentMvi(
         val next =
             when (event.key) {
                 Key.DirectionDown -> (index + 1).coerceAtMost(items.lastIndex)
-                Key.DirectionUp -> (index - 1).coerceAtLeast(0)
+                Key.DirectionUp -> {
+                    // Pardes: up from the first result, back to the bar, its list closed for Down to come back
+                    // (request 103 of stage 3)
+                    if (index == 0) {
+                        homeSearchCallbacks.onDismissSuggestions()
+                        barFocus.requestFocus()
+                        return true
+                    }
+                    index - 1
+                }
                 Key.Enter, Key.NumPadEnter -> {
                     preview?.let { openResult(it.hit) }
                     return true
@@ -437,6 +451,8 @@ private fun SearchResultContentMvi(
                                     autoFocus = false,
                                     onTextChange = actions.onQueryChange,
                                     focusRequester = barFocus,
+                                    // Pardes: down from the bar, to the results (request 103 of stage 3)
+                                    onDownOut = { listFocus.requestFocus() },
                                     // Pardes: the search by meaning or not, at the bar's end (request 54 of stage 3)
                                     trailing = { SearchModeSwitch(state.searchMode, actions.onSearchModeChange) },
                                 )

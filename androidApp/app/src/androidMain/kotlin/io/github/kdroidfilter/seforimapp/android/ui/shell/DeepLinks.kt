@@ -2,6 +2,7 @@ package io.github.kdroidfilter.seforimapp.android.ui.shell
 
 import android.net.Uri
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
+import io.github.kdroidfilter.seforimapp.features.pdf.pdfIdOf
 import java.net.URLDecoder
 import java.net.URLEncoder
 
@@ -36,7 +37,9 @@ fun searchShareLink(query: String): String = PREFIX + HOST_SEARCH + "/" + URLEnc
  * [anchorLineId] is where the book tab is being read (desktop shares the tab's own line).
  */
 fun Destination.toShareLink(anchorLineId: Long? = null): String? = when (this) {
-    is Destination.Book -> if (bookId > 0) bookShareLink(bookId, anchorLineId?.takeIf { it > 0 } ?: lineId) else null
+    // A PDF book's tab has none: its file is on this device (Pardes desktop a57b46c3)
+    is Destination.Book ->
+        if (bookId > 0 && pdfIdOf(bookId) == null) bookShareLink(bookId, anchorLineId?.takeIf { it > 0 } ?: lineId) else null
     is Destination.Search -> query.takeIf { it.isNotBlank() }?.let(::searchShareLink)
     Destination.Home, Destination.History, Destination.Favorites, is Destination.Author -> null
 }

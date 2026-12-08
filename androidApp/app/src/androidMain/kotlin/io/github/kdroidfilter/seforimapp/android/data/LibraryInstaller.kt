@@ -39,9 +39,11 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.io.SequenceInputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.security.MessageDigest
+import java.util.Enumeration
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.exp
 
@@ -150,6 +152,9 @@ class LibraryInstaller private constructor(private val context: Context) {
     /** Whether the last run was a download (true) or a local import, for a screen that reopens on a running install. */
     val lastRunOnline: Boolean get() = lastRequest?.online ?: true
 
+    /** Whether the last run copies a library from a picked folder ([importFolder]): its screens say it copies, not unpacks. */
+    val lastRunCopies: Boolean get() = lastRequest is Request.Folder
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
 
@@ -178,6 +183,9 @@ class LibraryInstaller private constructor(private val context: Context) {
     fun importFiles(files: List<File>) {
         if (files.isNotEmpty()) begin(Request.Files(files))
     }
+
+    /** Copies the library unpacked in a folder picked with the system's picker ([LibraryFolder]) into the library's folder. */
+    fun importFolder(tree: Uri) = begin(Request.Folder(tree))
 
     /** Runs the last request again after a failure. */
     fun retry() {
@@ -256,6 +264,8 @@ class LibraryInstaller private constructor(private val context: Context) {
         class Uris(val uris: List<Uri>) : Request(false)
 
         class Files(val files: List<File>) : Request(false)
+
+        class Folder(val tree: Uri) : Request(false)
     }
 
     private fun begin(request: Request) {
@@ -287,10 +297,12 @@ class LibraryInstaller private constructor(private val context: Context) {
                 Request.Online -> installOnline(current)
                 is Request.Uris -> importOffline(request.uris.map(::pickedFromUri), current)
                 is Request.Files -> importOffline(request.files.map(::pickedFromFile), current)
+                is Request.Folder -> copyFolder(request.tree, current)
             }
             // The read grants kept on the picked files, so that the run could outlive the screen, are not needed any
             // more. A failed run keeps them for its retry.
             if (request is Request.Uris) context.releaseReadGrants(request.uris)
+            if (request is Request.Folder) context.releaseReadGrants(listOf(request.tree))
             publish(current, InstallState.Done)
         } catch (e: Throwable) {
             runCatching { discardStaged() }
@@ -539,6 +551,53 @@ class LibraryInstaller private constructor(private val context: Context) {
             }
         }
         finishInstall(current, version = version, cleanup = cleanup)
+    }
+
+    /**
+     * A library unpacked in a picked folder ([LibraryFolder.inFolder], read again: the folder may have changed since it
+     * was picked), copied file by file under the staged names, as an install from a bundle writes them: the database in
+     * chunks on a FAT32 card, whole elsewhere, whichever way it is in the folder.
+     */
+    private fun copyFolder(tree: Uri, current: InstallToken) {
+        val library = when (val found = LibraryFolder.inFolder(context, tree)) {
+            is LibraryFolder.InFolder.Library -> found
+            is LibraryFolder.InFolder.TooOld, LibraryFolder.InFolder.UnknownRelease -> throw InstallException(InstallError.Incompatible)
+            else -> throw InstallException(InstallError.IncompleteBundle)
+        }
+        prepareTarget(library.bytes)
+        val total = library.bytes
+        val meter = TransferSpeedMeter()
+        var copied = 0L
+        fun progress(written: Long) {
+            if (total <= 0 || !meter.due()) return
+            publish(current, InstallState.Extracting(((copied + written).toDouble() / total).toFloat().coerceIn(0f, 1f), online = false))
+        }
+        publish(current, InstallState.Extracting(0f, online = false))
+        val resolver = context.contentResolver
+        fun open(file: LibraryFolder.LibraryFile): InputStream =
+            resolver.openInputStream(file.uri) ?: throw IOException("Cannot open ${file.path}")
+        // The database's chunks as one stream, each opened when the one before it ends
+        val chunks = library.database.iterator()
+        val database = SequenceInputStream(
+            object : Enumeration<InputStream> {
+                override fun hasMoreElements() = chunks.hasNext()
+
+                override fun nextElement() = open(chunks.next())
+            },
+        )
+        val databaseBytes = if (library.database.all { it.size >= 0 }) library.database.sumOf { it.size } else -1L
+        database.use { input -> writeFile(input, databaseBytes, tempDbFile, current, chunked = splitDatabase, onWritten = ::progress) }
+        copied += databaseBytes.coerceAtLeast(0L)
+        for (file in library.files) {
+            val top = file.path.substringBefore('/')
+            val inside = file.path.substringAfter('/', missingDelimiterValue = "")
+            val target = (if (inside.isEmpty()) staged(top) else indexPath(top, inside)) ?: continue
+            target.parentFile?.mkdirs()
+            open(file).use { input -> writeFile(input, file.size, target, current, onWritten = ::progress) }
+            copied += file.size.coerceAtLeast(0L)
+        }
+        publish(current, InstallState.Extracting(1f, online = false))
+        finishInstall(current, library.version, cleanup = emptyList())
     }
 
     // ---------------------------------------------------------------- shared steps

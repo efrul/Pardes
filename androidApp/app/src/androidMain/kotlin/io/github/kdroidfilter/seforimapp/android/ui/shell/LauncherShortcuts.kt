@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.toPath
 import io.github.kdroidfilter.seforimapp.android.MainActivity
-import io.github.kdroidfilter.seforimapp.android.data.VisitEntry
+import io.github.kdroidfilter.seforimapp.core.history.VisitEntry
 import kotlin.math.roundToInt
 
 /**

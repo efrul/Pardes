@@ -70,6 +70,13 @@ internal object AndroidStrings {
     const val useLocalBundle = "שימוש בקבצים שנמצאו"
     const val existingLibraryFound = "נמצאה במכשיר ספרייה מותקנת (%1\$s)."
     const val useExistingLibrary = "שימוש בספרייה הקיימת"
+
+    // A folder that already holds a library is copied into the app's (LibraryFolderChoice): desktop uses it in place
+    const val libraryFolderQuestion = "מסד הנתונים כבר נמצא בתיקייה, במכשיר, בכרטיס זיכרון או בכונן חיצוני?"
+    const val libraryFolderExplain = "הוא יועתק משם לתיקייה של האפליקציה, בלי לחלץ, והתיקייה שבחרתם לא תשתנה."
+    const val libraryFolderOwn =
+        "זו התיקייה שהאפליקציה שומרת בה את הספרייה, ואין מה להעתיק ממנה לעצמה. " +
+            "ספרייה שנמצאת בה ומתאימה לגרסה הזו מוצעת במסך בחירת סוג ההתקנה."
     const val diskStreamingNote =
         "במכשיר נייד הספרייה נפרסת תוך כדי ההורדה, כך שהקובץ הדחוס (%1\$s) אינו נשמר באחסון. " +
             "נדרש מקום לספרייה עצמה, %2\$s (מסד הנתונים %3\$s ואינדקס החיפוש %4\$s), ולמרווח ביטחון של %5\$s."
@@ -77,6 +84,7 @@ internal object AndroidStrings {
     const val meteredWarning = "שימו לב: המכשיר מחובר כעת לרשת סלולרית או מוגבלת. ההורדה (%1\$s) עלולה לצרוך חבילת גלישה."
     const val reconnecting = "החיבור נקטע. מנסה להתחבר מחדש…"
     const val backgroundHint = "ניתן לצאת מהיישום: ההורדה תמשיך ברקע."
+    const val copyBackgroundHint = "ניתן לצאת מהיישום: ההעתקה תמשיך ברקע."
 
     // Where the library is kept: the phone or a memory card (LibraryLocation).
     const val fileTooLarge =

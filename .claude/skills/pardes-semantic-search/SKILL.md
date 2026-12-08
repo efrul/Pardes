@@ -1,6 +1,6 @@
 ---
 name: pardes-semantic-search
-description: Pardes desktop's open semantic search (Dicta's neodictabert-bilingual-embed, fine-tuned on the library's links, ONNX int8 + Lucene HNSW + RRF) and its model pipeline in the efrul/pardes-semantic repository (export, benchmark, fine-tuning, distillation, Kaggle runs, vector index). Use for any task on semantic or hybrid search, the embedding model, ONNX, the tokenizer parity, the benchmark or an outside evaluation set (crfh1672/search-queries), training or distilling, Kaggle or Colab GPU runs, pardes.vec.lucene, "smart find", or the common sources line above the search results (שורת מקורות משותפים), even when the request doesn't name them (e.g. "the search doesn't find by meaning", "train the model again", "why is the vector index ignored").
+description: Pardes desktop's open semantic search (one of Dicta's open models, BEREL_3.0 since pack 8 and neodictabert-bilingual-embed before, fine-tuned on the library's links, ONNX int8 + Lucene HNSW + RRF) and its model pipeline in the efrul/pardes-semantic repository (export, benchmark, fine-tuning, distillation, Kaggle runs, vector index). Use for any task on semantic or hybrid search, the embedding model, ONNX, the tokenizer parity, the benchmark or an outside evaluation set (crfh1672/search-queries), training or distilling, Kaggle or Colab GPU runs, pardes.vec.lucene, "smart find", or the common sources line above the search results (שורת מקורות משותפים), even when the request doesn't name them (e.g. "the search doesn't find by meaning", "train the model again", "why is the vector index ignored").
 ---
 
 # Pardes semantic search
@@ -79,17 +79,16 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   - **The tokenizer, not the table, is the cost:** 0.1 ms a passage in Kotlin (the pre-tokenizer's long alternation)
     against 5 µs to weigh it, so `PassagePicks` keeps the last passages' pieces. The file is mapped (0.5 MB of heap);
     `PassageTable.open` reads it whole where a runtime maps no file.
-  - **Android's unit tests did not compile on 2026-12-01**, before this change: three of desktop's tests copied there
-    name what Android's variants lack (`SessionViews`, `PendingSemanticPack.renameWaiting`,
-    `SemanticPackReleases.infoOf`). To run the others, leave those three out of `syncDesktopSemanticTests` for the run.
-    Android's `PendingSemanticPack` also drops a staged pack that can't go in, where desktop keeps it for the next
-    start: the cases of desktop's `PendingSemanticPackTest` that assert the keeping can't pass there.
-    - **One of the others fails there, and is no sign of a new fault** (2026-12-07: 66 tests on `main`, 1 failed):
-      `MeaningFacetsTest`'s case of `meaningHits`, which Android's `HybridSearchEngine` does not have
-      (`MeaningFacets`'s default answers nothing). Run the tests on the base too before blaming a change.
+  - **Android's unit tests are desktop's, and all of them pass** since Android compiles desktop's semantic files as
+    they are (2026-12-08, on `main` with the testers' line: 622 tests, 106 of them the semantic search's). A failure
+    there is a new fault. While Android had variants of its own, three of desktop's tests did not compile there
+    (2026-12-01) and `MeaningFacetsTest`'s case of `meaningHits` failed (2026-12-07).
     - **They need no emulator:** the SDK's `platform-tools`, `platforms;android-36` and `build-tools;36.0.0` (480 MB;
       the build fetches the NDK itself), then `./gradlew :app:testDebugUnitTest --tests "*features.search.semantic*"`
       in `androidApp/`, with a UTF-8 locale and a `gh` that fails first on `PATH`, as `gradle.sh` gives desktop.
+    - **One compilation a run in the container:** a run that asks for the release compile and the debug tests
+      compiles both at once in the Kotlin daemon's 2 GB, and one fails with "Not enough memory to run compilation"
+      (2026-12-08, 4 CPUs). Run `:app:compileReleaseKotlinAndroid` and `tools/check-shared-api.sh`, then the tests.
 - Gradle runs in the cloud container since `pardes-desktop-run`'s `setup.sh` gives it a mirror of Maven Central: run
   ktlint, detekt's source-set tasks and the tests through its `gradle.sh` before a push (`zayit-fidelity`, rule 4; on
   2026-12-07, from a cold build on 4 CPUs, `ktlintCheck` took 11 minutes and `:SeforimApp:jvmTest` 5 after it).
@@ -152,8 +151,12 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   `semantic-release.yml` (secret `KAGGLE_API_TOKEN`). Its title and notes are `release_notes.py`'s, which the user reads:
   "קובצי החיפוש לפי משמעות" and "גרסה N", never "חבילה"; after changing them, `semantic-notes.yml` writes them again on a
   pack already released. A cloud session cannot create releases itself ("not permitted
-  for this session type"). Releases there are always `--latest=false` (the Android release is the Latest), and few:
-  Android 0.3.0 to 0.4.1 reads only the 30 newest. The app installs a pack itself (Settings › ניהול נתונים, code in
+  for this session type"); it can start the workflow that creates one (`gh api -X POST
+  repos/efrul/Pardes/actions/workflows/<id>/dispatches -f ref=main -f 'inputs[dataset]=<the dataset>'`), and does so
+  only when the user says: so pack 8 went out on 2026-12-08, and its model from pardes-semantic's `models.yml` the same
+  way (its `RUN6_PLAN.md`, "לסשן הבא", has both commands and what to check after each). Releases there are always
+  `--latest=false` (the Android release is the Latest), and few: Android 0.3.0 to 0.4.1 reads only the 30 newest.
+  The app installs a pack itself (Settings › ניהול נתונים, code in
   `features/search/semantic/pack/`): the newest `semantic-<pack>-<library>` release (of its builds, the installed
   library's when there is one: SeforimLibrary keeps a line's id from release to release, its DELTA_UPDATE_WORKFLOW.md, so a
   pack works on every library release and is never refused for another), downloaded or imported from the release's files, unpacked beside the library and swapped in at the next start; while
@@ -185,19 +188,42 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   reads a new format is released before the first pack of that format: `semantic-release.yml` takes the first versions
   that read it (`desktop`, `android`), refuses while either has no release, and `release_notes.py` names them in the
   notes, with a credit and a licence for every model the pack started from (the manifest's `bases`).
+- **A pack of one model in format 1 goes out under the plain tag whatever its base, and the releases already out read
+  it** (pack 8, BEREL_3.0 alone, 2026-12-08). `HfTokenizer` has read every part of BEREL's tokenizer since its first
+  version (2026-10-28), and a release's `OpenModelSpec` and installer ask only for format 1, the cleaner's id, and the
+  model's id, dimension and files' sha256.
+  - **Before writing what a release does with a pack, run that release's code on it.** On 2026-12-07 pardes-semantic's
+    plan said, from reading alone, that a Pardes from before pack 6 would download such a pack and refuse it. It was
+    wrong. A release's semantic package compiles alone with pardes-semantic's `search-order/harness/OpenPack.kt`, which
+    opens a pack's two folders as the app does and searches them (its `eval-pool/results-single.md`, section 7 and
+    "לשחזור"): desktop 1.0.11 and the testers' 1.0.12-93 gave the same query vectors and the same 150 lines as `main`.
+  - **What such a release lacks is what came after it:** under pack 8, the search without a Hebrew letter left to the
+    words (`hebrewOnly`; without it the dense side answers with unrelated lines, first), and the pack's model in the
+    conditions page. The credit and the licence travel in the pack itself and in its release's notes.
+  - **The session's clone of this repository is shallow:** its history ends at 2026-11-13, where `git log` shows the
+    boundary commit as if it had changed every file. Read a file's history from GitHub's API (`gh api -X GET
+    repos/efrul/Pardes/commits -f path=<path>`).
+  - **A testers' build can come from a branch `main` does not hold:** those of 2026-12-04 were built from one with
+    107 commits `main` lacked, which itself lacked 12 of `main`'s, the fix among them, until it was merged into `main`
+    on 2026-12-08. Fetch a tag's commit by name (`git fetch --no-tags --depth 1 origin refs/tags/<tag>`), and say
+    which line a build comes from before saying what it holds.
 
 ## Android (Pardes for Android)
 
 The same model and pack run on Android (`androidApp/`, since 2026-10-28): `androidApp/docs/DEVELOPMENT.md` › Semantic
 search and `androidApp/docs/PARITY.md` › Pardes desktop's semantic search; the `zayit-android` skill covers the device.
-Desktop's files that compile there are built unchanged (`syncDesktopSemantic`), the rest are Android variants in
-`androidApp/.../android/search/semantic/` with desktop's packages and names, each with a header of its changes: after a
-change here, port it there too (the header says what differs), and run the Android unit tests, which are desktop's.
+Since 2026-12-02 Android compiles desktop's semantic files as they are (`syncDesktopSemantic`; the `zayit-android`
+skill › Sharing desktop's code), `HybridSearchEngine.kt` and `OpenModelSpec.kt` among them: a change here reaches
+Android with no port, so write it with what Android 8 has (no `Path.of`, `Files.readString` or org.json's `keySet()`;
+`androidApp/tools/check-shared-api.sh` checks the shared classes against API 26). The one Android variant left is
+`pack/SemanticPackInstaller.kt`, which follows desktop's: `androidApp/desktop-mirrors.tsv` names it, and the Android
+build stops when desktop's file changes, until the change is brought over. Run the Android unit tests, which are
+desktop's.
 - ONNX Runtime is 1.22.0 there, the first whose JNI library is 16 KB-aligned too (1.20 and 1.21 align only
   `libonnxruntime.so`), 64-bit only; the model must stay loadable by it.
-- Android's regex is ICU: no `Pattern.UNICODE_CHARACTER_CLASS` (it throws). The Android `HfTokenizer` spells out
-  Oniguruma's `\w`, `\s` and `\d`; a new tokenizer pattern class needs the same there, and the parity tests run on a
-  device (`androidInstrumentedTest`) with this repository's fixtures: `HfTokenizerParityTest` and
+- Android's regex is ICU: no `Pattern.UNICODE_CHARACTER_CLASS` (it throws). `HfTokenizer` spells out Oniguruma's
+  `\w`, `\s` and `\d` for both (`onigClasses`); a new tokenizer pattern class needs the same, and the parity tests run
+  on a device (`androidInstrumentedTest`) with this repository's fixtures: `HfTokenizerParityTest` and
   `PassageTableParityTest`, and `BerelTokenizerParityTest` and `BerelPassageTableParityTest` for a model on BEREL alone.
 
 ## Running the GPU steps

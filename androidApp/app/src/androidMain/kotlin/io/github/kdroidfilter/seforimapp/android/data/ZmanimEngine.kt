@@ -6,6 +6,8 @@ import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.HebrewDateFormatter
 import io.github.kdroidfilter.kosherkotlin.hebrewcalendar.JewishCalendar
 import io.github.kdroidfilter.kosherkotlin.util.GeoLocation
 import io.github.kdroidfilter.kosherkotlin.util.NOAACalculator
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaEarliestOpinion
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaLatestOpinion
 import io.github.kdroidfilter.seforimapp.features.zmanim.data.worldPlaces
 import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.datetime.toKotlinTimeZone
@@ -22,9 +24,9 @@ import kotlin.time.Duration.Companion.minutes
  * of the luach desktop 0.6.10 read for everyone but עדות המזרח, as in Pardes desktop:
  * - earthwidget EarthWidgetZmanimView.kt: EarthWidgetLocation, ZmanimTimes, ZmanimOpinion, computeZmanimTimes,
  *   zmanimCalendar, ohrHaChaimSunset and the conversions;
- * - earthwidget KiddushLevanaData.kt: the kiddush levana opinions;
  * - home/widgets/zmanim/ZmanimWidget.kt: computeShabbatTimes, candleLightingTime, havdalahTime, isJerusalemLocation;
  * - home/widgets/HomeWidgetsState.kt: which luach and opinions a community follows.
+ * The kiddush levana opinions are desktop's own, compiled as they are (KiddushLevanaData.kt, syncDesktopEarth).
  * Do not "fix" the methods here: each one is what the luach prints, and the times must match desktop to the minute.
  */
 
@@ -59,24 +61,6 @@ enum class ZmanimOpinion {
 
     /** אור החיים, the luach Rabbi Ovadia Yosef used: zmaniyos minutes off an ordinary sun. */
     OHR_HACHAIM,
-}
-
-/** Opinion for the earliest time to recite Kiddush Levana (Tchilas Zman). */
-enum class KiddushLevanaEarliestOpinion {
-    /** 3 days after the molad - strict opinion */
-    DAYS_3,
-
-    /** 7 days after the molad - Mechaber (Shulchan Aruch) opinion */
-    DAYS_7,
-}
-
-/** Opinion for the latest time to recite Kiddush Levana (Sof Zman). */
-enum class KiddushLevanaLatestOpinion {
-    /** Approximately 14 days, 18 hours, 22 minutes after molad - Maharil opinion */
-    BETWEEN_MOLDOS,
-
-    /** 15 days after the molad - Shulchan Aruch opinion */
-    DAYS_15,
 }
 
 // HomeWidgetsState: עדות המזרח read the אור החיים, everyone else the default zmanim (an unset community included)

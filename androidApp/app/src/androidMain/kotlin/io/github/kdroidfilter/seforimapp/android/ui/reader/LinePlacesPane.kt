@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.ui.components.EmptyHint
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.search.FilterTabs
 import io.github.kdroidfilter.seforimapp.android.ui.search.LocalResultTextScale
 import io.github.kdroidfilter.seforimapp.android.ui.search.ResultLink
@@ -39,6 +41,8 @@ import io.github.kdroidfilter.seforimapp.android.ui.search.SnippetText
 import io.github.kdroidfilter.seforimapp.android.ui.search.readingSecondary
 import io.github.kdroidfilter.seforimapp.android.ui.search.resultSp
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.revealItem
 import io.github.kdroidfilter.seforimlibrary.search.SearchEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -84,8 +88,18 @@ fun LinePlacesPane(
     }
 }
 
+// As desktop's: also the list of a topic's sources in the topics pane (TopicPlaces.kt, request 105 of stage 3), the place
+// it reads below the list [marked] and kept in view, the places shown told in their order ([onShownChange]: SourcePeek.kt)
 @Composable
-private fun ReferencesList(references: LineReferences, tabsMinBooks: Int, diacritics: DiacriticsMode, wide: Boolean, onOpen: (ReferencePlace) -> Unit) {
+internal fun ReferencesList(
+    references: LineReferences,
+    tabsMinBooks: Int,
+    diacritics: DiacriticsMode,
+    wide: Boolean,
+    onOpen: (ReferencePlace) -> Unit,
+    marked: ReferencePlace? = null,
+    onShownChange: (List<ReferencePlace>) -> Unit = {},
+) {
     val app = LocalContext.current.applicationContext as ZayitApplication
     // The search's own matching finds each passage's quote; null without the full-text index (no quote then)
     val searchEngine by produceState<SearchEngine?>(null) { value = runCatching { app.search.engine() }.getOrNull() }
@@ -94,6 +108,8 @@ private fun ReferencesList(references: LineReferences, tabsMinBooks: Int, diacri
     val books = remember(references, tab) { references.books.filter { tab == null || it.tabId == tab } }
     val listState = rememberLazyListState()
     LaunchedEffect(tab) { listState.scrollToItem(0) }
+    val shownChange by rememberUpdatedState(onShownChange)
+    LaunchedEffect(books, expanded) { shownChange(books.flatMap { if (it.key in expanded) it.places else it.places.take(1) }) }
 
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
         val compact = maxWidth < NARROW_WIDTH
@@ -101,6 +117,8 @@ private fun ReferencesList(references: LineReferences, tabsMinBooks: Int, diacri
         // column needs more room: fewer columns rather than cramped ones
         val columns = (maxWidth / (COLUMN_MIN_WIDTH * LocalResultTextScale.current)).toInt().coerceIn(1, MAX_COLUMNS)
         val rows = remember(books, columns) { books.chunked(columns) }
+        val markedRow = rows.indexOfFirst { row -> row.any { marked in it.places } }
+        LaunchedEffect(marked, markedRow) { if (markedRow >= 0) listState.revealItem(markedRow + 1) }
         // A few books, all side by side: the room is theirs, their passages read longer
         val passageLines = if (references.books.size <= columns) FEW_BOOKS_LINES else SNIPPET_LINES
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -120,6 +138,7 @@ private fun ReferencesList(references: LineReferences, tabsMinBooks: Int, diacri
                             onExpand = { expanded = if (it) expanded + book.key else expanded - book.key },
                             onOpen = onOpen,
                             modifier = Modifier.weight(1f),
+                            marked = marked,
                         )
                     }
                     // A last row short of books keeps the columns' width
@@ -142,7 +161,10 @@ private fun ReferencesHeader(references: LineReferences, tabsMinBooks: Int, tab:
     }
 }
 
-/** A book's places: its first one, the others once [expanded]; each a result row that opens the book there. */
+/**
+ * A book's places: its first one, the others once [expanded]; each a result row that opens the book there, the one
+ * [marked] lit as the search's selected result.
+ */
 @Composable
 private fun ReferenceBookView(
     book: ReferenceBook,
@@ -154,6 +176,7 @@ private fun ReferenceBookView(
     onExpand: (Boolean) -> Unit,
     onOpen: (ReferencePlace) -> Unit,
     modifier: Modifier = Modifier,
+    marked: ReferencePlace? = null,
 ) {
     val accent = Zayit.colors.accent
     val places = if (expanded) book.places else book.places.take(1)
@@ -161,7 +184,7 @@ private fun ReferenceBookView(
     val kind = book.kind.label
     Column(modifier) {
         places.forEachIndexed { index, place ->
-            ResultRow(selected = false, onClick = { onOpen(place) }) {
+            ResultRow(selected = place == marked, onClick = { onOpen(place) }) {
                 if (index == 0) {
                     ResultTitle(book.title, listOfNotNull(kind, place.place).joinToString(" · ").ifEmpty { null }, wide)
                 } else if (place.place != null) {
@@ -214,23 +237,25 @@ private val ReferenceKind.label: String?
             ReferenceKind.EinMishpat -> REFERENCES_EIN_MISHPAT
             ReferenceKind.MesoratHashas -> REFERENCES_MESORAT_HASHAS
             ReferenceKind.Reference -> null
+            ReferenceKind.More -> REFERENCES_MORE
         }
 
 private fun String.fill(vararg args: Any): String = String.format(Locale.ROOT, this, *args)
 
 // Desktop 0.6.11 strings
-internal const val REFERENCES = "מראי מקומות"
-internal const val SHOW_REFERENCES_TOOLTIP = "הצג את הספרים שמזכירים שורה זו"
-internal const val NO_REFERENCES_FOR_LINE = "אין מראי מקומות לשורה זו"
-internal const val NO_SOURCES_FOR_LINE = "אין מקורות זמינים לשורה זו"
-private const val SELECT_LINE_FOR_REFERENCES = "בחר שורה כדי לראות אילו ספרים מזכירים אותה"
-private const val SELECT_LINE_FOR_SOURCES = "בחר שורה כדי לצפות במקורות"
-private const val REFERENCES_SUMMARY = "%1\$d ספרים · %2\$d מקומות"
-private const val REFERENCES_MORE_FROM_BOOK = "עוד %1\$d מקומות מ%2\$s"
-private const val REFERENCES_ONE_MORE_FROM_BOOK = "עוד מקום אחד מ%1\$s"
-private const val REFERENCES_EIN_MISHPAT = "עין משפט"
-private const val REFERENCES_MESORAT_HASHAS = "מסורת הש״ס"
-private const val SEARCH_COLLAPSE = "הסתר"
+internal const val REFERENCES = DesktopStrings.references
+internal const val SHOW_REFERENCES_TOOLTIP = DesktopStrings.showReferencesTooltip
+internal const val NO_REFERENCES_FOR_LINE = DesktopStrings.noReferencesForLine
+internal const val NO_SOURCES_FOR_LINE = DesktopStrings.noSourcesForLine
+private const val SELECT_LINE_FOR_REFERENCES = DesktopStrings.selectLineForReferences
+private const val SELECT_LINE_FOR_SOURCES = DesktopStrings.selectLineForSources
+private const val REFERENCES_SUMMARY = DesktopStrings.referencesSummary
+private const val REFERENCES_MORE_FROM_BOOK = DesktopStrings.referencesMoreFromBook
+private const val REFERENCES_ONE_MORE_FROM_BOOK = DesktopStrings.referencesOneMoreFromBook
+private const val REFERENCES_EIN_MISHPAT = DesktopStrings.referencesEinMishpat
+private const val REFERENCES_MORE = DesktopStrings.referencesMore
+private const val REFERENCES_MESORAT_HASHAS = DesktopStrings.referencesMesoratHashas
+private const val SEARCH_COLLAPSE = DesktopStrings.searchCollapse
 
 // A column of places as wide as the pane beside the text holds it; never more than four side by side
 private val COLUMN_MIN_WIDTH = 300.dp

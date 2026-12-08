@@ -1160,6 +1160,8 @@ private fun CommentariesPagedList(
                                 )
                             },
                             onClick = { config.onCommentClick(commentary) },
+                            // Pardes: a click focuses the comment, the arrows step from it (request 110 of stage 3)
+                            modifier = Modifier.focusOnClick(LocalCommentFocus.current, commentary),
                             onLayoutWidthMeasure = { width ->
                                 if (textLayoutWidthPx == 0 && width > 0) {
                                     textLayoutWidthPx = width
@@ -1222,6 +1224,7 @@ private fun CommentaryItem(
     diacritics: DiacriticsMode,
     annotationCache: StableAnnotatedCache,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     boldScale: Float = 1.0f,
     userHighlights: List<UserHighlight> = emptyList(),
     onSecondaryClick: () -> Unit = {},
@@ -1233,7 +1236,7 @@ private fun CommentaryItem(
     val passageTint by animateFloatAsState(if (isInPassage) 1f else 0f, tween(durationMillis = 250))
     Column(
         modifier =
-            Modifier
+            modifier
                 .drawBehind {
                     if (passageTint > 0f) {
                         drawRoundRect(passageColor.copy(alpha = PASSAGE_TINT_ALPHA * passageTint), cornerRadius = CornerRadius(6.dp.toPx()))

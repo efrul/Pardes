@@ -138,14 +138,16 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import io.github.kdroidfilter.seforim.tabs.SearchScope
 import io.github.kdroidfilter.seforimapp.android.R
-import io.github.kdroidfilter.seforimapp.android.data.SearchScope
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.findActivity
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalTabSession
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.features.pdf.pdfIdOf
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.CategoryHit
 import io.github.kdroidfilter.seforimapp.features.search.domain.ScopeItem
@@ -168,30 +170,30 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 // Desktop 0.6.10 strings (composeResources/values/strings.xml).
-private const val SEARCH_TEXT_ROW = "חיפוש במאגר: %1\$s"
-private const val SEARCH_TEXT_ROW_IN_BOOK = "חיפוש בתוך %2\$s: %1\$s"
-private const val SEARCH_TEXT_ROW_IN_AUTHOR = "חיפוש בספרי %2\$s: %1\$s"
-private const val SEARCH_TEXT_ROW_IN_CATEGORY = "חיפוש בכל ספרי %2\$s: %1\$s"
+private const val SEARCH_TEXT_ROW = DesktopStrings.searchTextRow
+private const val SEARCH_TEXT_ROW_IN_BOOK = DesktopStrings.searchTextRowInBook
+private const val SEARCH_TEXT_ROW_IN_AUTHOR = DesktopStrings.searchTextRowInAuthor
+private const val SEARCH_TEXT_ROW_IN_CATEGORY = DesktopStrings.searchTextRowInCategory
 // Pardes desktop: books and categories picked, one at least in its base books alone (its chip says so)
-private const val SEARCH_TEXT_ROW_IN_SCOPE = "חיפוש ב%2\$s: %1\$s"
+private const val SEARCH_TEXT_ROW_IN_SCOPE = DesktopStrings.searchTextRowInScope
 // Pardes desktop: a category in its base books alone (the texts without their commentaries), its suggestion and its chip
-private const val CATEGORY_BASE_BOOKS_ONLY = "ספרי יסוד בלבד"
-private const val SCOPE_BASE_BOOKS_LABEL = "%1\$s (ספרי יסוד)"
-private const val SEARCH_IN_BOOK_PLACEHOLDER = "מה לחפש בספר זה? פרק, סימן או כל מילה"
-private const val ROW_ACTION_OPEN = "פתיחה"
-private const val ROW_ACTION_SEARCH_INSIDE = "חיפוש בתוך"
-private const val ROW_ACTION_SEARCH_CATEGORY = "חיפוש בקטגוריה"
-private const val ROW_ACTION_ADD_TO_SEARCH = "הוספה לחיפוש"
-private const val ROW_ACTION_SEARCH = "חיפוש"
-private const val ROW_ACTION_SEARCH_BASE = "בספרי יסוד"
-private const val ROW_ACTION_SEARCH_ALL = "בכל הספרים"
-private const val AUTOCOMPLETE_NO_RESULTS = "לא נמצאו תוצאות"
-private const val AUTOCOMPLETE_LOADING = "טוען…"
-private const val AUTHOR_BOOKS_COUNT = "%1\$d ספרים"
-private const val AUTHOR_OF_BOOK = "מחבר %1\$s"
-private const val SEARCH_CLEAR = "ניקוי"
-private const val SEARCH_ICON_DESCRIPTION = "חיפוש"
-private const val REMOVE_SELECTED_BOOK = "הסר ספר שנבחר"
+internal const val CATEGORY_BASE_BOOKS_ONLY = DesktopStrings.categoryBaseBooksOnly
+private const val SCOPE_BASE_BOOKS_LABEL = DesktopStrings.scopeBaseBooksLabel
+private const val SEARCH_IN_BOOK_PLACEHOLDER = DesktopStrings.searchInBookPlaceholder
+private const val ROW_ACTION_OPEN = DesktopStrings.rowActionOpen
+private const val ROW_ACTION_SEARCH_INSIDE = DesktopStrings.rowActionSearchInside
+private const val ROW_ACTION_SEARCH_CATEGORY = DesktopStrings.rowActionSearchCategory
+private const val ROW_ACTION_ADD_TO_SEARCH = DesktopStrings.rowActionAddToSearch
+private const val ROW_ACTION_SEARCH = DesktopStrings.rowActionSearch
+private const val ROW_ACTION_SEARCH_BASE = DesktopStrings.rowActionSearchBase
+private const val ROW_ACTION_SEARCH_ALL = DesktopStrings.rowActionSearchAll
+private const val AUTOCOMPLETE_NO_RESULTS = DesktopStrings.autocompleteNoResults
+private const val AUTOCOMPLETE_LOADING = DesktopStrings.autocompleteLoading
+private const val AUTHOR_BOOKS_COUNT = DesktopStrings.authorBooksCount
+private const val AUTHOR_OF_BOOK = DesktopStrings.authorOfBook
+private const val SEARCH_CLEAR = DesktopStrings.searchClear
+private const val SEARCH_ICON_DESCRIPTION = DesktopStrings.searchIconDescription
+private const val REMOVE_SELECTED_BOOK = DesktopStrings.removeSelectedBook
 internal const val BREADCRUMB_SEPARATOR = " > "
 
 private val REFERENCE_HINTS = listOf(
@@ -241,7 +243,7 @@ class SearchBarActions(
 )
 
 /** A row of the book-stage list; see [catBookRows] for their order. */
-private sealed interface CatBookRow {
+internal sealed interface CatBookRow {
     data class Jump(val reference: ResolvedReference) : CatBookRow
 
     data object TextSearch : CatBookRow
@@ -264,7 +266,7 @@ private sealed interface CatBookRow {
  * is no title being typed (Pardes desktop): `משנה תורה` is the category, not the first of its books, and it comes before
  * the books only an acronym names so (a library may call משנה תורה, הלכות שבת `משנה תורה`); a book's own title before it.
  */
-private fun catBookRows(
+internal fun catBookRows(
     query: String,
     jumps: List<ResolvedReference>,
     textSearch: Boolean,
@@ -274,34 +276,50 @@ private fun catBookRows(
     textSearchFirst: Boolean = false,
 ): List<CatBookRow> {
     val key = query.searchKey()
+    // The books of the author named as typed, all of them, after the categories named so (Pardes desktop 48702782)
+    val (authorBooks, listedBooks) = books.partition { it.ofAuthor }
     val (exactCategories, otherCategories) = categories.partition { it.title.searchKey() == key }
     val (exactAuthors, otherAuthors) = authors.partition { author ->
         listOfNotNull(author.name, AuthorNames.display(author.name), author.alias).any { it.searchKey() == key }
     }
-    val (namedBooks, otherBooks) = books.partition { it.exactAcronym || it.book.title.searchKey() == key }
+    val (namedBooks, otherBooks) = listedBooks.partition { it.exactAcronym || it.book.title.searchKey() == key }
     val (titledBooks, acronymBooks) = namedBooks.partition { it.book.title.searchKey() == key }
     val typedTitle =
         otherBooks.firstOrNull()?.takeIf { book ->
-            val title =
-                book.book.title
-                    .searchKey()
-                    .replace(",", "")
-            namedBooks.isEmpty() && exactCategories.isEmpty() && ' ' in key && title.startsWith(key)
+            namedBooks.isEmpty() && exactCategories.isEmpty() && ' ' in key && book.titleKey().startsWith(key)
         }
+    // A named author first, before the categories and books named so; the author of a book typed right after it
+    // (Pardes desktop dc165f70, 8157fe35)
+    val typedBooks = (titledBooks + listOfNotNull(typedTitle)).map { it.book.title }
+    val (bookAuthors, laterAuthors) = otherAuthors.partition { it.ofBook in typedBooks }
+    // The base books the text begins (שמואל: שמואל א and ב) right after the text search (Pardes desktop dc165f70)
+    val begunBooks =
+        otherBooks
+            .filter { it !== typedTitle && it.book.isBaseBook && it.titleKey().startsWith(key) }
+            .takeIf { it.size <= MAX_BEGUN_BOOKS }
+            .orEmpty()
     return buildList {
         if (textSearch && textSearchFirst) add(CatBookRow.TextSearch)
         jumps.mapTo(this) { CatBookRow.Jump(it) }
         titledBooks.mapTo(this) { CatBookRow.BookRow(it) }
         typedTitle?.let { add(CatBookRow.BookRow(it)) }
+        (exactAuthors + bookAuthors).mapTo(this) { CatBookRow.Author(it) }
         exactCategories.mapTo(this) { CatBookRow.Category(it) }
+        authorBooks.mapTo(this) { CatBookRow.BookRow(it) }
         acronymBooks.mapTo(this) { CatBookRow.BookRow(it) }
-        exactAuthors.mapTo(this) { CatBookRow.Author(it) }
         if (textSearch && !textSearchFirst) add(CatBookRow.TextSearch)
-        otherAuthors.mapTo(this) { CatBookRow.Author(it) }
+        begunBooks.mapTo(this) { CatBookRow.BookRow(it) }
+        laterAuthors.mapTo(this) { CatBookRow.Author(it) }
         otherCategories.mapTo(this) { CatBookRow.Category(it) }
-        otherBooks.filter { it !== typedTitle }.mapTo(this) { CatBookRow.BookRow(it) }
+        otherBooks.filter { it !== typedTitle && it !in begunBooks }.mapTo(this) { CatBookRow.BookRow(it) }
     }
 }
+
+// A book's title as it is compared with the text typed
+private fun BookSuggestionDto.titleKey(): String = book.title.searchKey().replace(",", "")
+
+// The most base books a text may begin for them to come before the authors and categories it names (שולחן ערוך's five)
+private const val MAX_BEGUN_BOOKS = 5
 
 /**
  * In a book, the other books and categories [query] names, to add to its search: the categories named exactly as typed
@@ -352,6 +370,10 @@ fun UnifiedSearchBar(
     // A change empties the bar as a new one starts (the Home's, once a book opened in its place)
     resetKey: Int = 0,
     onTextChange: (String) -> Unit = {},
+    // The field's focus, for a bar that gives it at once (Pardes desktop's focusRequester: the search from anywhere)
+    fieldFocus: FocusRequester? = null,
+    // At the field's end, after its clear button: the search by meaning's toggle (Pardes desktop's trailing)
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val ui by vm.uiState.collectAsState()
     val c = Zayit.colors
@@ -363,7 +385,8 @@ fun UnifiedSearchBar(
     var toc by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     var tocEditedSinceBook by rememberSaveable { mutableStateOf(false) }
     var seededQuery by rememberSaveable { mutableStateOf<String?>(null) }
-    val focusRequester = remember { FocusRequester() }
+    val ownFocus = remember { FocusRequester() }
+    val focusRequester = fieldFocus ?: ownFocus
     var resetDone by rememberSaveable { mutableStateOf(resetKey) }
     if (resetKey != resetDone) {
         SideEffect {
@@ -412,7 +435,8 @@ fun UnifiedSearchBar(
         if (seededQuery == initialText && !restoredBook) return@LaunchedEffect
         seededQuery = initialText
         if (inBook) {
-            if (toc.text != initialText) editToc(textValue(initialText))
+            // The search's text names none of the book's pages: its TOC shows once typed in (Pardes desktop 42f16a3f)
+            if (toc.text != initialText) editToc(textValue(initialText), notify = false)
         } else if (reference.text != initialText) {
             editReference(textValue(initialText))
         }
@@ -562,6 +586,11 @@ fun UnifiedSearchBar(
         // The results page keeps its bar, focused: the search sheet would stay over the results, so the keyboard goes
         if (!wide && shortScreen) hideKeyboard()
         scope.launch {
+            // Pardes desktop: a workspace's link opens a new workspace with its tabs
+            vm.workspaceTarget(q)?.let { workspace ->
+                appVm?.openWorkspaceLink(workspace)
+                return@launch
+            }
             val link = vm.deepLinkTarget(q)
             if (link != null) currentActions.openDestination(link) else currentActions.textSearch(q, barScope, extended)
         }
@@ -634,7 +663,8 @@ fun UnifiedSearchBar(
                 vm.onPickAuthor(row.hit)
                 editReference(TextFieldValue(), notify = false)
             }
-            is CatBookRow.BookRow -> if (open) {
+            // Pardes desktop: a PDF book of the user's opens by Tab too, as no search goes in it
+            is CatBookRow.BookRow -> if (open || pdfIdOf(row.suggestion.book.id) != null) {
                 vm.onOpened()
                 dismissPopup()
                 currentActions.openBook(row.suggestion.book, null)
@@ -887,6 +917,7 @@ fun UnifiedSearchBar(
                         Icon(Icons.Outlined.Close, SEARCH_CLEAR, tint = c.textSecondary, modifier = Modifier.size(16.dp))
                     }
                 }
+                trailing?.invoke()
             }
         }
 
@@ -1449,10 +1480,10 @@ private fun Message(text: String) {
 }
 
 /** What a suggestion row leads to, shown by its icon. */
-private enum class SuggestionKind { PLACE, TEXT_SEARCH, AUTHOR, BOOK, CATEGORY }
+internal enum class SuggestionKind { PLACE, TEXT_SEARCH, AUTHOR, BOOK, CATEGORY }
 
 /** One thing a suggestion row does: its keys (`↵`, `Tab`) and what it does. */
-private class RowAction(val keys: String, val label: String, val onClick: () -> Unit)
+internal class RowAction(val keys: String, val label: String, val onClick: () -> Unit)
 
 @Composable
 private fun SuggestionIcon(kind: SuggestionKind, size: androidx.compose.ui.unit.Dp) {
@@ -1480,7 +1511,7 @@ private fun SuggestionIcon(kind: SuggestionKind, size: androidx.compose.ui.unit.
  * row does already ([onClick]), so every row keeps one line.
  */
 @Composable
-private fun SuggestionRow(
+internal fun SuggestionRow(
     parts: List<String>,
     kind: SuggestionKind,
     highlighted: Boolean,

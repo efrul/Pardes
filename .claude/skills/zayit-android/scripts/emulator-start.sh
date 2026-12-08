@@ -17,7 +17,8 @@ export ANDROID_HOME ANDROID_SDK_ROOT="$ANDROID_HOME"
 
 accel="-accel off"
 [ -e /dev/kvm ] && accel="-accel on"
-# Emulator 37 refuses software emulation ("-accel off is not supported") unless it is asked for by name
+# Emulator 37 refuses software emulation (TCG) unless asked for by name: "Software CPU emulation (-accel off) is not
+# supported ... set ANDROID_I_WANT_MY_TCG=yes to force TCG software emulation"
 [ -e /dev/kvm ] || export ANDROID_I_WANT_MY_TCG=yes
 cpus=$(nproc)
 cores=$(( cpus > 4 ? 4 : (cpus > 1 ? cpus - 1 : 1) ))

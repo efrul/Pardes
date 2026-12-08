@@ -13,30 +13,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HoverBox
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.component.Icon
@@ -50,7 +43,9 @@ import seforimapp.seforimapp.generated.resources.sefaria_generation_between
 import seforimapp.seforimapp.generated.resources.sefaria_generation_tannaim
 import seforimapp.seforimapp.generated.resources.sefaria_generation_zugot
 
-// The parts the windows of Sefaria's topics and persons are made of, as the dictionary's: pills, rows lit on hover.
+// The parts the windows of Sefaria's topics and persons are made of, as the dictionary's: pills, rows lit on hover. What
+// they read is SefariaReading.kt's, kept apart for Pardes for Android, which compiles it as it is and draws these parts
+// its own way (its SefariaParts.kt).
 
 /** True in the topics' and persons' own windows (as LocalDictionaryWindow): only they take a topic or a person asked for. */
 internal val LocalSefariaWindow = staticCompositionLocalOf { false }
@@ -113,7 +108,8 @@ internal fun ChipSection(
 
 /**
  * A line of the library: its book and place in [accent], then its text, from the words around [around] when given (a
- * name, a word searched) with them bold. A click opens it.
+ * name, a word searched) with them bold. A click opens it; the one [selected], read below the list (SourcePeek.kt), is
+ * marked as the search marks its selected result.
  */
 @Composable
 internal fun SourceRow(
@@ -121,9 +117,10 @@ internal fun SourceRow(
     accent: Color,
     around: String? = null,
     showBook: Boolean = true,
+    selected: Boolean = false,
     onOpen: () -> Unit,
 ) {
-    HoverBox(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+    HoverBox(onClick = onOpen, modifier = Modifier.fillMaxWidth().then(if (selected) Modifier.selectedRow(accent) else Modifier)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 if (showBook) line.heRef.ifEmpty { line.bookTitle } else line.heRef.removePrefix(line.bookTitle).trimStart(',', ' '),
@@ -145,13 +142,22 @@ internal fun SourceRow(
     }
 }
 
+// The row read below the list, as the search's selected result: tinted, a bar at the start of the reading direction
+private fun Modifier.selectedRow(accent: Color) =
+    clip(RoundedCornerShape(10.dp))
+        .background(accent.copy(alpha = 0.10f))
+        .drawBehind {
+            val bar = 3.dp.toPx()
+            val x = if (layoutDirection == LayoutDirection.Rtl) size.width - bar else 0f
+            drawRect(accent, Offset(x, 0f), Size(bar, size.height))
+        }
+
 /** A page's title, with the way back at the start of the reading direction. */
 @Composable
 internal fun BackTitle(
     title: String,
     accent: Color,
     onBack: () -> Unit,
-    end: @Composable () -> Unit = {},
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -159,7 +165,6 @@ internal fun BackTitle(
             Icon(if (rtl) AllIconsKeys.General.ChevronRight else AllIconsKeys.General.ChevronLeft, stringResource(Res.string.sefaria_back))
         }
         Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = accent, maxLines = 1, modifier = Modifier.weight(1f))
-        end()
     }
 }
 
@@ -182,80 +187,4 @@ internal fun generationLabel(generation: String): String? {
         code.startsWith("Z") && number.isNotEmpty() -> stringResource(Res.string.sefaria_generation_zugot, number)
         else -> null
     }
-}
-
-private val TAG = Regex("<[^>]+>")
-private val ENTITY = Regex("&#?[A-Za-z0-9]+;")
-private val SPACES = Regex("\\s+")
-private const val NIKUD = "[\\u0591-\\u05C7]*"
-private const val SNIPPET_BEFORE = 60
-private const val SNIPPET_CHARS = 220
-
-/** A line's HTML as plain text: its tags and entities out, its spaces one. */
-internal fun plainText(html: String): String =
-    html
-        .replace(TAG, " ")
-        .replace(ENTITY, " ")
-        .replace(SPACES, " ")
-        .trim()
-
-/** [word], letter by letter with any nikud between, to find in a text with its nikud. */
-private fun pattern(word: String): Regex =
-    Regex(
-        word
-            .filter { it in 'א'..'ת' || it == ' ' }
-            .trim()
-            .map {
-                if (it ==
-                    ' '
-                ) {
-                    "\\s+"
-                } else {
-                    Regex.escape(it.toString())
-                }
-            }.joinToString(NIKUD),
-    )
-
-/** [text] from a little before [around] (its first place in it), [SNIPPET_CHARS] long at most; its start otherwise. */
-internal fun snippet(
-    text: String,
-    around: String?,
-): String {
-    val at = around?.takeIf { it.any { c -> c in 'א'..'ת' } }?.let { pattern(it).find(text)?.range?.first } ?: 0
-    val start = (at - SNIPPET_BEFORE).coerceAtLeast(0).let { if (it == 0) 0 else text.indexOf(' ', it).coerceIn(0, at) }
-    val piece = text.substring(start).take(SNIPPET_CHARS)
-    return (if (start > 0) "…" else "") + piece + (if (start + piece.length < text.length) "…" else "")
-}
-
-/** [text] with each place of [word] bold. */
-private fun marked(
-    text: String,
-    word: String?,
-): AnnotatedString {
-    val places = word?.takeIf { it.any { c -> c in 'א'..'ת' } }?.let { pattern(it).findAll(text).map { m -> m.range }.toList() }.orEmpty()
-    return buildAnnotatedString {
-        append(text)
-        places.forEach { addStyle(SpanStyle(fontWeight = FontWeight.Bold), it.first, it.last + 1) }
-    }
-}
-
-/** What a screen reads of Sefaria's data: [value] null when the library's folder has no file of it (SefariaPack). */
-@Immutable
-class SefariaRead<T : Any>(
-    val value: T?,
-)
-
-/**
- * The part of Sefaria's data a screen shows ([part] of it, read off the UI thread), read again when the data is put in
- * place or taken out (SefariaData.revision); null while it is read.
- */
-@Composable
-fun <T : Any> rememberSefaria(part: (SefariaData.Opened) -> T): SefariaRead<T>? {
-    val revision by SefariaData.revision.collectAsState()
-    // The part asked for when the data is read, not the one of the first composition
-    val currentPart by rememberUpdatedState(part)
-    val read by produceState<SefariaRead<T>?>(null, revision) {
-        value = SefariaRead(withContext(Dispatchers.IO) { SefariaData.current()?.let(currentPart) })
-    }
-    return read
 }

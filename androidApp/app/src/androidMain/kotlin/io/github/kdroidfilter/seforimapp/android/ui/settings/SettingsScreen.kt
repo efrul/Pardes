@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.outlined.Copyright
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,13 +54,16 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.HSpacer
 import io.github.kdroidfilter.seforimapp.android.ui.components.Island
 import io.github.kdroidfilter.seforimapp.android.ui.shell.PhoneHeader
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.settings.downloads.StartOffers
 import io.github.kdroidfilter.seforimapp.icons.BootstrapPersonLines
 import io.github.kdroidfilter.seforimapp.icons.FileArrowDown
+import io.github.kdroidfilter.seforimapp.icons.GemaraPage
 import io.github.kdroidfilter.seforimapp.icons.LucideInspectionPanel
 import io.github.kdroidfilter.seforimapp.icons.MaterialIconsDisplay_settings
 import io.github.kdroidfilter.seforimapp.icons.RadixFontRoman
 import io.github.kdroidfilter.seforimapp.icons.TablerInfoSquare
 import io.github.kdroidfilter.seforimapp.icons.TablerLicense
+import io.github.kdroidfilter.seforimapp.icons.TablerMessage
 
 /**
  * The pages of the desktop settings window, in the sidebar order and with its icons (SettingsSidebar.kt). [summary]
@@ -69,8 +74,12 @@ enum class SettingsPage(val title: String, val summary: String, val icon: ImageV
     Display("תצוגה", "צבע מבטא, תמונת רקע ומפרשים בעמוד", MaterialIconsDisplay_settings),
     Profile("פרופיל", "שם, עדה ואזור", BootstrapPersonLines),
     Fonts("גופנים", "גופני הספר, המפרשים, התרגומים והמקורות", RadixFontRoman),
+    // Pardes desktop's page of the daf view, after the fonts' as in its sidebar
+    Daf("צורת הדף", "קובצי צורת הדף של המסכתות וסימון הבחירה בדף", GemaraPage),
     // Its first card is the database updates (the app's own updates are in General, as on desktop)
     Data("ניהול נתונים", "עדכוני מסד הנתונים, מיקום הספרייה, גיבוי ואיפוס", FileArrowDown),
+    // Pardes desktop's page of the feedback, after the data's as in its sidebar
+    Feedback("משוב", "ציונים לתוצאות החיפוש ושליחת משוב לשיפור פרדס", TablerMessage),
     About("אודות", "על פרדס ותודות", TablerInfoSquare),
     Terms("תנאים", "מקורות, זכויות ורישיון", TablerLicense),
     // Android only (desktop has no such page): the full licence texts the APK must carry
@@ -113,17 +122,23 @@ private fun PageContent(page: SettingsPage, wide: Boolean) {
         SettingsPage.Display -> DisplaySettings(wide)
         SettingsPage.Profile -> ProfileSettings(wide)
         SettingsPage.Fonts -> FontsSettings(wide)
+        SettingsPage.Daf -> DafSettings(wide)
         SettingsPage.Data -> DataSettings(wide)
+        SettingsPage.Feedback -> FeedbackSettings(wide)
         SettingsPage.About -> AboutSettings(wide)
         SettingsPage.Terms -> TermsSettings(wide)
         SettingsPage.Licences -> LicencesSettings(wide)
     }
 }
 
-/** Phone: the sidebar becomes a list of pages with an icon, a summary and a chevron. */
+/**
+ * Phone: the sidebar becomes a list of pages with an icon, a summary and a chevron; a dot by the title of a page with
+ * something new to download this start (Pardes desktop's StartOffers), until its card is shown.
+ */
 @Composable
 private fun PageList(onOpen: (SettingsPage) -> Unit) {
     val c = Zayit.colors
+    val offered by StartOffers.marked.collectAsState()
     // Jelly Star: tighter margins and a smaller tile leave the summaries about 130dp instead of 100dp
     val narrow = LocalConfiguration.current.screenWidthDp < 300
     val rowPadding = if (narrow) 10.dp else 14.dp
@@ -152,7 +167,17 @@ private fun PageList(onOpen: (SettingsPage) -> Unit) {
                         Icon(p.icon, null, tint = c.accent, modifier = Modifier.size(if (narrow) 19.dp else 22.dp))
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(p.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                p.title,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = c.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (p in offered) OfferedDot()
+                        }
                         Text(p.summary, fontSize = 13.sp, lineHeight = 17.sp, color = c.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = c.textSecondary, modifier = Modifier.size(if (narrow) 18.dp else 22.dp))
@@ -165,6 +190,8 @@ private fun PageList(onOpen: (SettingsPage) -> Unit) {
 /** Tablet: the desktop settings window (sidebar on the right, page on the left, "סגור" at the bottom). */
 @Composable
 private fun WideSettings(page: SettingsPage, onPage: (SettingsPage) -> Unit, onBack: () -> Unit) {
+    // Pardes desktop: the pages with something new to download this start (StartOffers), a dot by each until its card is shown
+    val offered by StartOffers.marked.collectAsState()
     Column(Modifier.fillMaxSize().background(Zayit.colors.ground)) {
         PhoneHeader("הגדרות", onBack)
         Row(
@@ -177,7 +204,7 @@ private fun WideSettings(page: SettingsPage, onPage: (SettingsPage) -> Unit, onB
         ) {
             Island(Modifier.width(240.dp).fillMaxHeight()) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    SettingsPage.entries.forEach { p -> SidebarItem(p, p == page) { onPage(p) } }
+                    SettingsPage.entries.forEach { p -> SidebarItem(p, p == page, marked = p != page && p in offered) { onPage(p) } }
                 }
             }
             Island(Modifier.weight(1f).fillMaxHeight()) {
@@ -191,9 +218,9 @@ private fun WideSettings(page: SettingsPage, onPage: (SettingsPage) -> Unit, onB
     }
 }
 
-/** Desktop SidebarItem: accent bar, icon and label; the selected page is tinted and semibold. */
+/** Desktop SidebarItem: accent bar, icon and label; the selected page is tinted and semibold; a dot when [marked]. */
 @Composable
-private fun SidebarItem(page: SettingsPage, selected: Boolean, onClick: () -> Unit) {
+private fun SidebarItem(page: SettingsPage, selected: Boolean, marked: Boolean = false, onClick: () -> Unit) {
     val c = Zayit.colors
     Row(
         Modifier
@@ -211,5 +238,13 @@ private fun SidebarItem(page: SettingsPage, selected: Boolean, onClick: () -> Un
         Icon(page.icon, null, tint = c.text, modifier = Modifier.size(20.dp))
         HSpacer(10.dp)
         Text(page.title, fontSize = 15.sp, color = c.text, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        if (marked) OfferedDot()
     }
+}
+
+// Pardes desktop's dot by a page with something new to download this start (SettingsSidebar)
+@Composable
+private fun OfferedDot() {
+    HSpacer(6.dp)
+    Box(Modifier.size(6.dp).background(Zayit.colors.accent, CircleShape))
 }

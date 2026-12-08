@@ -1,5 +1,6 @@
 package io.github.kdroidfilter.seforimapp.features.search.semantic
 
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import io.github.kdroidfilter.seforimapp.features.search.semantic.BookLevels.ACHARONIM
 import io.github.kdroidfilter.seforimapp.features.search.semantic.BookLevels.CHAZAL
 import io.github.kdroidfilter.seforimapp.features.search.semantic.BookLevels.CONTEMPORARY
@@ -11,7 +12,6 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -203,7 +203,7 @@ class LevelPrecedenceTest {
     }
 
     @Test
-    fun `the library's levels and lines are read from the database beside its index`() {
+    fun `the library's levels and lines are read from its database, the one beside its index`() {
         val dir = createTempDirectory()
         try {
             val db = dir.resolve("seforim.db")
@@ -232,8 +232,10 @@ class LevelPrecedenceTest {
                     ps.executeBatch()
                 }
             }
-            val library = assertNotNull(LibraryLines.beside(dir.resolve("seforim.db.lucene")))
-            library.use {
+            assertEquals(db, LibraryLines.databaseBeside(dir.resolve("seforim.db.lucene")))
+            // As desktop's LibraryLines.beside opens it (Pardes for Android reads the app's own connection instead)
+            val driver = JdbcSqliteDriver("jdbc:sqlite:file:$db?mode=ro")
+            LibraryLines({ driver }, driver::close).use {
                 assertEquals(mapOf(1L to MIKRA, 2L to RISHONIM, 3L to CHAZAL, 4L to ACHARONIM), it.levels())
                 // More ids than a statement takes, and one the library hasn't
                 val lines = it.lines((1L..1000L) + 5000L)
@@ -241,8 +243,8 @@ class LevelPrecedenceTest {
                 assertEquals(3L, lines.getValue(10).bookId)
                 assertEquals("שורה 10", lines.getValue(10).text)
             }
-            assertNull(LibraryLines.beside(dir.resolve("other.db.lucene")))
-            assertNull(LibraryLines.beside(dir.resolve("seforim.db.lookup")))
+            assertNull(LibraryLines.databaseBeside(dir.resolve("other.db.lucene")))
+            assertNull(LibraryLines.databaseBeside(dir.resolve("seforim.db.lookup")))
         } finally {
             dir.toFile().deleteRecursively()
         }

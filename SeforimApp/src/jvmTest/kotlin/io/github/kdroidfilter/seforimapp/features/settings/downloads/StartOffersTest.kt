@@ -1,8 +1,7 @@
 package io.github.kdroidfilter.seforimapp.features.settings.downloads
 
 import io.github.kdroidfilter.seforimapp.features.settings.downloads.StartOffers.Found
-import io.github.kdroidfilter.seforimapp.features.settings.navigation.SettingsDestination.Daf
-import io.github.kdroidfilter.seforimapp.features.settings.navigation.SettingsDestination.Data
+import io.github.kdroidfilter.seforimapp.features.settings.navigation.SettingsDestination
 import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -20,14 +19,14 @@ class StartOffersTest {
 
     @Test
     fun `missing files open the semantic search's page at every start`() {
-        assertEquals(listOf(Data), StartOffers.pagesFor(Found(missingPack = true), offeredPack = 9, offeredDaf = 9))
+        assertEquals(listOf(SettingsDestination.Data), StartOffers.pagesFor(Found(missingPack = true), offeredPack = 9, offeredDaf = 9))
     }
 
     @Test
     fun `a newer pack than the one in use is offered once`() {
         val found = Found(installedPack = 2, newestPack = 3)
 
-        assertEquals(listOf(Data), StartOffers.pagesFor(found, offeredPack = 0, offeredDaf = 0))
+        assertEquals(listOf(SettingsDestination.Data), StartOffers.pagesFor(found, offeredPack = 0, offeredDaf = 0))
         assertEquals(emptyList(), StartOffers.pagesFor(found, offeredPack = 3, offeredDaf = 0), "offered already")
         assertEquals(emptyList(), StartOffers.pagesFor(Found(installedPack = 3, newestPack = 3), 0, 0), "the one in use")
         assertEquals(emptyList(), StartOffers.pagesFor(Found(installedPack = null, newestPack = 3), 0, 0), "a pack with no number")
@@ -35,17 +34,20 @@ class StartOffersTest {
 
     @Test
     fun `a newer release of layouts for an installed tractate is offered once, after the semantic search's page`() {
-        assertEquals(listOf(Daf), StartOffers.pagesFor(Found(newerDaf = 3), offeredPack = 0, offeredDaf = 2))
+        assertEquals(listOf(SettingsDestination.Daf), StartOffers.pagesFor(Found(newerDaf = 3), offeredPack = 0, offeredDaf = 2))
         assertEquals(emptyList(), StartOffers.pagesFor(Found(newerDaf = 3), offeredPack = 0, offeredDaf = 3))
-        assertEquals(listOf(Data, Daf), StartOffers.pagesFor(Found(missingPack = true, newerDaf = 3), 0, 0))
+        assertEquals(
+            listOf(SettingsDestination.Data, SettingsDestination.Daf),
+            StartOffers.pagesFor(Found(missingPack = true, newerDaf = 3), 0, 0),
+        )
         assertEquals(emptyList(), StartOffers.pagesFor(Found(), 0, 0))
     }
 
     @Test
     fun `Sefaria's data opens the data page while it is missing, and a newer pack once`() {
-        assertEquals(listOf(Data), StartOffers.pagesFor(Found(missingSefaria = true), 0, 0))
+        assertEquals(listOf(SettingsDestination.Data), StartOffers.pagesFor(Found(missingSefaria = true), 0, 0))
         val newer = Found(installedSefaria = 1, newestSefaria = 2)
-        assertEquals(listOf(Data), StartOffers.pagesFor(newer, 0, 0, offeredSefaria = 1))
+        assertEquals(listOf(SettingsDestination.Data), StartOffers.pagesFor(newer, 0, 0, offeredSefaria = 1))
         assertEquals(emptyList(), StartOffers.pagesFor(newer, 0, 0, offeredSefaria = 2), "offered once")
         assertEquals(emptyList(), StartOffers.pagesFor(Found(installedSefaria = 2, newestSefaria = 2), 0, 0))
         // Not installed and not offered at start (the user unticked it): nothing, even with a pack out
@@ -54,7 +56,7 @@ class StartOffersTest {
 
     @Test
     fun `a page's mark is taken once its card is shown`() {
-        assertFalse(StartOffers.take(Daf))
+        assertFalse(StartOffers.take(SettingsDestination.Daf))
     }
 
     @Test

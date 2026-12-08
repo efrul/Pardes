@@ -68,7 +68,8 @@ data class OpenModelSpec(
         fun read(dir: Path): OpenModelSpec? {
             val file = dir.resolve(FILE_NAME)
             if (!Files.isRegularFile(file)) return null
-            val json = JSONObject(Files.readString(file, StandardCharsets.UTF_8))
+            // readAllBytes, not readString (Java 11): Pardes for Android reads it on Android 8
+            val json = JSONObject(String(Files.readAllBytes(file), StandardCharsets.UTF_8))
             val format = json.optInt("format", -1)
             require(format == FORMAT || format == FORMAT_JOINT) { "$file: format $format, this app reads $FORMAT and $FORMAT_JOINT" }
             val cleaner = json.getString("cleaner")

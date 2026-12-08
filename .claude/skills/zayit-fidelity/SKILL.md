@@ -126,7 +126,7 @@ Two entries as the map has them, and a row:
 ```
 
 ```markdown
-| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/ui/home/widgets/ArrangeLayout.kt` | The Home's "arrange" action: the widgets laid out again, resized within their limits, in the dealing into rows and columns with the fewest empty cells, then the fewest rows; pressed again, another order. *Note:* It uses Android's own `WidgetPlacement` and `CellPitch` (`HomeWidget.kt`, `CellLayout.kt`), so the build cannot take desktop's file as it takes the others. | Copy of desktop 0.6.10's features/home/widgets/ArrangeLayout.kt (the same in 0.6.12), identical but for the package and a header |
+| `androidApp/app/src/androidMain/kotlin/io/github/kdroidfilter/seforimapp/android/desktop/HttpFileDownloader.kt` | `HttpFileDownloader` at desktop's name (`features.onboarding.download`): a release file's text (`downloadText`) and a file downloaded with its size and sha256 checked (`download`), through `HttpsConnectionFactory`, for DafDownloads.kt. *Note:* Desktop's, Zayit's, resumes a dropped download with Java 12's `skipNBytes` and writes its sha256 with Java 17's `HexFormat`, neither on Android 8; this one does not resume. | Pardes's own: Android's side of desktop's features/onboarding/download/HttpFileDownloader.kt |
 ```
 
 Kinds: branding hook; Pardes feature hook; Pardes feature in Zayit's file; fix of Zayit's code; licence removal;

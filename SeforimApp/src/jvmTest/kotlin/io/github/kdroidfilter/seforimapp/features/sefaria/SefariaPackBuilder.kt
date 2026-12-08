@@ -8,6 +8,8 @@ import java.util.zip.GZIPInputStream
 /**
  * Sefaria's data file (SefariaDb.SCHEMA) built from the rows scripts/sefaria_content.py writes under sefaria-data/ (their
  * rows are described there): for the tests, and for the pack's release (SefariaPackGen). The app only reads the file.
+ * None of Sefaria's own words go in, neither a topic's description nor a person's nor its Wikipedia page, the user's
+ * decision of 2026-12-04 (docs/DESKTOP_STAGE3_PLAN.md › 103–110): their columns are written empty.
  */
 internal object SefariaPackBuilder {
     /** The repository's data: sefaria-data/ beside the app's module, where Gradle runs the tests. */
@@ -33,7 +35,7 @@ internal object SefariaPackBuilder {
         SefariaData.locate = { null }
     }
 
-    /** [file] built from the repository's files in [dir]. */
+    /** [file] built from the repository's files in [dir], with the topics its review keeps (SefariaTopicReview). */
     fun buildFrom(
         dir: File,
         file: File,
@@ -43,7 +45,7 @@ internal object SefariaPackBuilder {
         file,
         pack = pack,
         dump = dump,
-        topics = read(File(dir, "topics.tsv.gz")),
+        topics = read(File(dir, "topics.tsv.gz")).let { rows -> SefariaTopicReview.read(dir)?.keep(rows) ?: rows },
         sages = read(File(dir, "sages.tsv.gz")),
         sugyot = read(File(dir, "sugyot.tsv.gz")),
         krupnik = read(File(dir, "krupnik.tsv.gz")),
@@ -79,7 +81,7 @@ internal object SefariaPackBuilder {
         }
     }
 
-    private fun read(file: File): Sequence<String> = GZIPInputStream(file.inputStream()).bufferedReader().readLines().asSequence()
+    fun read(file: File): Sequence<String> = GZIPInputStream(file.inputStream()).bufferedReader().readLines().asSequence()
 
     private class Writer(
         private val connection: Connection,
@@ -114,7 +116,7 @@ internal object SefariaPackBuilder {
             for ((index, row) in rows.withIndex()) {
                 val f = row.split('\t')
                 when (f[0]) {
-                    "T" -> topics += listOf(f[1].toInt(), f[2], f.getOrElse(3) { "" }, f.getOrElse(4) { "" })
+                    "T" -> topics += listOf(f[1].toInt(), f[2], f.getOrElse(3) { "" }, "")
                     "O" -> roots += listOf(f[1].toInt(), f[2].toInt())
                     "R" -> relations += listOf(f[1].toInt(), f[2], f[3].toInt(), index)
                     "A" -> {
@@ -149,9 +151,9 @@ internal object SefariaPackBuilder {
                                 f[1].toInt(),
                                 f[2],
                                 f.getOrElse(3) { "" },
-                                f.getOrElse(4) { "" },
+                                "",
                                 f.getOrElse(5) { "" },
-                                f.getOrElse(6) { "" },
+                                "",
                             )
                     "W" -> ambiguous += listOf(f[1].toInt(), f[2], f.getOrElse(3) { "" })
                     "R" -> relations += listOf(f[1].toInt(), f[2], f[3].toInt(), index)

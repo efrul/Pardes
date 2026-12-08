@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddLink
 import androidx.compose.material.icons.outlined.AddToQueue
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
@@ -44,6 +45,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -148,6 +150,37 @@ fun ColumnScope.WorkspaceList(state: AppUiState, appVm: AppViewModel, onDismiss:
     ) {
         Icon(Icons.Outlined.AddToQueue, null, tint = c.textSecondary, modifier = Modifier.size(18.dp))
         Text("מרחב חדש", color = c.textSecondary, fontSize = 14.sp)
+    }
+    WorkspaceLinkRow(appVm, onDismiss)
+}
+
+/**
+ * Pardes desktop's DesktopLinkRow (1da53fc2), the menu's last row: copies the shown workspace as one link, its tabs
+ * each where it is read now, to paste into the search bar later or on another device (the computer too), where it
+ * opens as a new workspace. Not shown for a workspace none of whose tabs can be linked to (a Home tab alone).
+ */
+@Composable
+private fun WorkspaceLinkRow(appVm: AppViewModel, onDismiss: () -> Unit) {
+    val c = Zayit.colors
+    val context = LocalContext.current
+    // Read as the menu opens: the tabs don't move under it
+    val link = remember(appVm) { appVm.workspaceLink() } ?: return
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable {
+                copyLink(context, link)
+                onDismiss()
+            }
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(Icons.Outlined.AddLink, null, tint = c.textSecondary, modifier = Modifier.size(18.dp))
+        // Desktop's string (desktop_copy_link)
+        Text("העתק קישור למרחב", color = c.textSecondary, fontSize = 14.sp)
     }
 }
 

@@ -1,16 +1,33 @@
 package io.github.kdroidfilter.seforimapp.android.ui.search
 
+import io.github.kdroidfilter.seforim.tabs.SearchScope
+import io.github.kdroidfilter.seforimapp.core.feedback.FeedbackGrade
+import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedback
+import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedbackStore
+import io.github.kdroidfilter.seforimapp.features.search.LibraryShape
+import io.github.kdroidfilter.seforimapp.features.search.SearchMarks
+import io.github.kdroidfilter.seforimapp.features.search.area.asResult
+import io.github.kdroidfilter.seforimapp.features.search.barFollowsMarks
+import io.github.kdroidfilter.seforimapp.features.search.domain.CommonSources
+import io.github.kdroidfilter.seforimapp.features.search.domain.takeSearchMode
+import io.github.kdroidfilter.seforimapp.features.search.domain.fartherLinesOf
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchModeEngine
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchMode
+import io.github.kdroidfilter.seforimapp.features.search.domain.CatalogOrderEngine
+import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
+import io.github.kdroidfilter.seforimapp.features.search.domain.CategoryHit
+import io.github.kdroidfilter.seforimapp.features.search.libraryTree
+import io.github.kdroidfilter.seforimapp.features.search.scopeOf
+import io.github.kdroidfilter.seforimapp.features.search.semantic.SessionViews
 import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
-import io.github.kdroidfilter.seforimapp.android.data.SearchScope
-import io.github.kdroidfilter.seforimapp.features.search.domain.CategoryHit
-import io.github.kdroidfilter.seforimapp.android.search.BookDetailsLoader
-import io.github.kdroidfilter.seforimapp.android.search.SearchEntity
-import io.github.kdroidfilter.seforimapp.android.search.SearchEntityFinder
+import io.github.kdroidfilter.seforimapp.features.search.domain.BookDetailsLoader
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntityFinder
 import io.github.kdroidfilter.seforimapp.android.search.SearchService
 import io.github.kdroidfilter.seforimapp.android.search.countFacets
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
@@ -18,6 +35,8 @@ import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.semantic.MeaningFacets
 import io.github.kdroidfilter.seforimapp.features.search.semantic.otherTabCategories
 import io.github.kdroidfilter.seforimapp.features.search.semantic.plusBooks
+import io.github.kdroidfilter.seforimapp.framework.search.CommonSource
+import io.github.kdroidfilter.seforimapp.framework.search.CommonSourcesQueries
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.Category
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
@@ -77,8 +96,14 @@ private const val CONTEXT_CHARS = 700
 /** An HTML tag, to read a line or snippet as plain text (desktop HTML_TAG). */
 internal val HTML_TAG = Regex("<[^>]+>")
 
-/** A category of the results with its hit count and its sub-categories (desktop SearchTreeCategory, without its books). */
-data class SearchTreeCategory(val category: Category, val count: Int, val children: List<SearchTreeCategory>)
+/**
+ * A category of the results with its hit count and its sub-categories (desktop SearchTreeCategory); its [books] only in
+ * Pardes desktop's tree of books (SearchTree.kt).
+ */
+data class SearchTreeCategory(val category: Category, val count: Int, val children: List<SearchTreeCategory>, val books: List<SearchTreeBook> = emptyList())
+
+/** A book of the tree of books and what the search found in it (Pardes desktop's SearchTreeBook). */
+data class SearchTreeBook(val book: Book, val count: Int)
 
 enum class SearchAvailability { Checking, Ready, IndexMissing }
 
@@ -123,8 +148,15 @@ data class SearchUiState(
     /** The library's other top categories, tabs after the tree's when the search runs by meaning (Pardes desktop). */
     val otherCategories: List<SearchTreeCategory> = emptyList(),
     val selectedCategoryIds: Set<Long> = emptySet(),
+    /**
+     * The category tabs picked above the results (Pardes desktop cebdf671): a tap picks one alone, a long press (desktop's
+     * Ctrl+click) adds one to the others or takes it out; [selectedCategoryIds] holds them with their subcategories.
+     */
+    val pickedTabs: Set<Long> = emptySet(),
     /** The books the results were narrowed to ("more from this book"). */
     val bookFilterIds: Set<Long> = emptySet(),
+    /** The books checked one by one in the tree of books, beside its categories (Pardes desktop's SearchMarks.books). */
+    val treeBookIds: Set<Long> = emptySet(),
     /** A filter (category tab, one book) is being applied over the shown results. */
     val isFiltering: Boolean = false,
     /** The scope book's TOC (the scoped search's TOC pane, tablets), its entries' hit counts and the ones checked. */
@@ -132,6 +164,14 @@ data class SearchUiState(
     val tocCounts: Map<Long, Int> = emptyMap(),
     val selectedTocIds: Set<Long> = emptySet(),
     val scrollTarget: ScrollTarget = ScrollTarget(),
+    /** The results listed in the library's order, not by relevance (Pardes desktop ce4b774d). */
+    val catalogOrder: Boolean = false,
+    /** In the library's order, the lines found by meaning alone left out of the list (Pardes desktop a37f5fa0). */
+    val fartherLines: Int = 0,
+    /** By the words alone or by meaning too (Pardes desktop e3ecf7a5): the toggle at the bar's end. */
+    val searchMode: SearchMode = SearchMode.GENERAL,
+    /** Whether the search by meaning is installed: its toggle is offered lit or not, else off with where to get it. */
+    val meaningInstalled: Boolean = false,
 )
 
 /** A book's TOC: its root entries and each entry's children (desktop TocTree). */
@@ -173,8 +213,18 @@ class SearchViewModel(
     private val service: SearchService,
     destination: Destination.Search,
     private val restore: SearchViewRestore? = null,
+    private val prefs: AppPrefs? = null,
+    // Pardes desktop: the sources the first results link to, for the area beside them; none without
+    private val commonSourcesQueries: CommonSourcesQueries? = null,
+    // Pardes desktop's feedback mode: where the grades are kept, the search keyed as the history keys it; none without
+    private val feedback: SearchFeedbackSink? = null,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(SearchUiState(query = destination.query.trim(), globalExtended = destination.globalExtended))
+    private val _state = MutableStateFlow(
+        SearchUiState(query = destination.query.trim(), globalExtended = destination.globalExtended, catalogOrder = destination.catalogOrder),
+    )
+
+    // The mode the tab chose, else the one its first search takes (the home page's toggle, else by meaning where installed)
+    private var chosenMode: SearchMode? = destination.searchMode
     val state: StateFlow<SearchUiState> = _state.asStateFlow()
 
     /** Breadcrumb pieces per line id (categories, book, TOC path), requested by the visible rows as on desktop. */
@@ -194,6 +244,52 @@ class SearchViewModel(
     private var loadMoreJob: Job? = null
     private val sessionMutex = Mutex()
     private var session: SearchSession? = null
+
+    // The session of the search shown, when its list can be shown in part (SessionViews, the hybrid search's): the
+    // category tabs filter it, with no new search and in its order (Pardes desktop cebdf671)
+    private var listed: SessionViews? = null
+
+    // The search's engine as desktop's SearchResultViewModel wraps it (Pardes desktop 2a07d54e, ce4b774d): by the words
+    // alone or by meaning too as the tab's mode says (SearchModeEngine), its list in the library's order while the tab
+    // asks for it (CatalogOrderEngine); made again for another engine (a library replaced)
+    private var wrapped: Triple<SearchEngine, SearchModeEngine, SearchEngine>? = null
+
+    private fun wrap(base: SearchEngine): Triple<SearchEngine, SearchModeEngine, SearchEngine> =
+        wrapped?.takeIf { it.first === base } ?: run {
+            val modes = SearchModeEngine(base) { _state.value.searchMode }
+            val ordered = CatalogOrderEngine(modes, { readOrNull { service.categories() }?.bookOrder().orEmpty() }) { _state.value.catalogOrder }
+            Triple(base, modes, ordered).also { wrapped = it }
+        }
+
+    /** The engine a search runs on: the service's, wrapped for the tab's mode and order; null without the index. */
+    private suspend fun engine(): SearchEngine? = service.engine()?.let { wrap(it).third }
+
+    // The engine the facets are counted on: the mode's, whose words are the lexical engine, counted cooperatively
+    // (SearchService.countFacets); a list in the library's order counts its own once
+    private suspend fun facetsEngine(): SearchEngine? = service.engine()?.let { wrap(it).second }
+
+    /**
+     * The results listed in the library's order or by relevance (Pardes desktop SetCatalogOrder): searched again, kept
+     * with the tab ([onOrderChanged]).
+     */
+    fun setCatalogOrder(catalogOrder: Boolean) {
+        if (_state.value.catalogOrder == catalogOrder) return
+        _state.update { it.copy(catalogOrder = catalogOrder) }
+        onOrderChanged?.invoke(catalogOrder, chosenMode)
+        executeSearch(report = false)
+    }
+
+    /** The search by meaning turned on or off in this tab (Pardes desktop SetSearchMode): searched again, kept with the tab. */
+    fun setSearchMode(mode: SearchMode) {
+        if (_state.value.searchMode == mode) return
+        chosenMode = mode
+        _state.update { it.copy(searchMode = mode) }
+        onOrderChanged?.invoke(_state.value.catalogOrder, mode)
+        executeSearch(report = false)
+    }
+
+    /** Told when the tab's order or mode changes, to keep them with the tab (AppViewModel.reportSearchOrder). */
+    var onOrderChanged: ((catalogOrder: Boolean, mode: SearchMode?) -> Unit)? = null
     private var tocAllowedLineIds: Set<Long> = emptySet()
     private var generation = 0
     private var currentQuery = ""
@@ -294,7 +390,9 @@ class SearchViewModel(
     }
 
     init {
-        viewModelScope.launch {
+        // Dispatched, not run at once: with the index known at once it searched before the fields below this block were
+        // set (shownSource), and the tab closed the app
+        viewModelScope.launch(Dispatchers.Main) {
             val ready = runCatching { service.isTextSearchAvailable() }.getOrDefault(false)
             _state.update { it.copy(availability = if (ready) SearchAvailability.Ready else SearchAvailability.IndexMissing) }
             if (ready && _state.value.query.isNotBlank()) {
@@ -342,12 +440,23 @@ class SearchViewModel(
 
     /** Shows a result in the preview beside the list. */
     fun selectResult(lineId: Long) {
+        shownSource.value = null
         selectedLineId.value = lineId
     }
 
-    private val selectedHit = combine(_state.map { it.results }.distinctUntilChanged(), selectedLineId) { results, id ->
-        results.firstOrNull { it.lineId == id } ?: results.firstOrNull()
+    // Pardes desktop (f5f06ac0): a source of the area shown in the preview as a result is, until a result is picked or
+    // another search runs
+    private val shownSource = MutableStateFlow<SearchResult?>(null)
+
+    /** Shows a source of the area beside the results in the preview, as a result. */
+    fun showSource(source: CommonSource) {
+        shownSource.value = source.asResult()
     }
+
+    private val selectedHit =
+        combine(_state.map { it.results }.distinctUntilChanged(), selectedLineId, shownSource) { results, id, source ->
+            source ?: results.firstOrNull { it.lineId == id } ?: results.firstOrNull()
+        }
 
     /** The selected result in its book (tablets' second pane); computed only while collected. */
     val preview: StateFlow<PassagePreview?> =
@@ -375,6 +484,37 @@ class SearchViewModel(
             .mapLatest { bookId -> bookId?.let { bookDetailsLoader.load(it) } }
             .flowOn(Dispatchers.IO)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * Pardes desktop: the sources the first results link to, for the area beside them (docs/COMMON_SOURCES_PLAN.md), in
+     * every search: read from the first page of the results shown, a tab picked too; in the library's order, those read
+     * by relevance for the same search and filters, else the library's first page. Lines of any book.
+     */
+    val commonSources: StateFlow<List<CommonSource>> =
+        _state
+            .map { s ->
+                val page = s.results.take(CommonSources.PAGE).map { it.lineId to it.bookId }
+                val scope = listOf(s.scopeBook?.id, s.scopeTocId, s.scopeAuthorName, s.scopeLabel, s.scopeBaseBooksOnly)
+                SourcesPage(page, s.catalogOrder, SourcesSearch(s.executedQuery, scope, s.globalExtended, s.searchMode, s.pickedTabs))
+            }.distinctUntilChanged()
+            .mapLatest(::readSources)
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    // The sources last read by relevance, and their search, which its library's order keeps
+    private var relevanceSources: Pair<SourcesSearch, List<CommonSource>>? = null
+
+    private suspend fun readSources(page: SourcesPage): List<CommonSource> {
+        relevanceSources?.takeIf { page.catalogOrder && it.first == page.search }?.let { return it.second }
+        val queries = commonSourcesQueries ?: return emptyList()
+        if (page.lines.isEmpty()) return emptyList()
+        val read =
+            runCatching { queries.line(page.lines) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrDefault(emptyList())
+        if (!page.catalogOrder) relevanceSources = page.search to read
+        return read
+    }
 
     /** The book or author the executed query names, for the knowledge panel; null mostly. */
     val entity: StateFlow<SearchEntity?> =
@@ -414,15 +554,26 @@ class SearchViewModel(
             }
             side(window.subList(0, at).asReversed()).asReversed() + window[at] + side(window.subList(at + 1, window.size))
         }
-        val engine = runCatching { service.engine() }.getOrNull()
-        // Desktop rememberPreviewHighlights: in the found line, the search's own highlights (the passage closest in
-        // meaning, or the query's words); in the others, the words, or nothing when the search highlights by meaning
+        return highlighted(lines, hit.lineId, query)
+    }
+
+    /**
+     * The book's lines [from]–[to] of [hit]'s passage, read as the preview goes past one of its ends (Pardes desktop's
+     * PassageReading): the query's words highlighted, as on the passage's other lines.
+     */
+    suspend fun passageLines(hit: SearchResult, from: Int, to: Int): List<PreviewLine> =
+        withContext(Dispatchers.IO) { highlighted(repo.getLines(hit.bookId, from, to), foundId = null, query = _state.value.executedQuery) }
+
+    // Desktop rememberPreviewHighlights: in the found line ([foundId]), the search's own highlights (the passage closest
+    // in meaning, or the query's words); in the others, the words, or nothing when the search highlights by meaning
+    private suspend fun highlighted(lines: List<Line>, foundId: Long?, query: String): List<PreviewLine> {
+        val engine = runCatching { engine() }.getOrNull()
         val byMeaning = engine != null && query.isNotBlank() && engine.highlightsByMeaning(query)
         return lines.map { line ->
             val text = buildAnnotatedFromHtml(line.content, PREVIEW_LAYOUT_SIZE).text
             val ranges = when {
                 engine == null || query.isBlank() -> emptyList()
-                line.id == hit.lineId -> runCatching { engine.highlights(listOf(text), query).single().ranges }
+                line.id == foundId -> runCatching { engine.highlights(listOf(text), query).single().ranges }
                     .onFailure { if (it is CancellationException) throw it }.getOrElse { engine.highlightRanges(text, query) }
                 byMeaning -> emptyList()
                 else -> engine.highlightRanges(text, query)
@@ -451,7 +602,7 @@ class SearchViewModel(
         if (widen) _state.update { it.copy(globalExtended = true) }
         setQuery(query)
         searchScope = scope
-        _state.update { it.copy(selectedCategoryIds = emptySet(), bookFilterIds = emptySet(), selectedTocIds = emptySet()) }
+        _state.update { it.copy(selectedCategoryIds = emptySet(), bookFilterIds = emptySet(), selectedTocIds = emptySet(), treeBookIds = emptySet()) }
         executeSearch()
     }
 
@@ -465,6 +616,7 @@ class SearchViewModel(
         job?.cancel()
         loadMoreJob?.cancel()
         _breadcrumbs.value = emptyMap()
+        shownSource.value = null
         scrollIndex = 0
         scrollOffset = 0
         anchorId = -1L
@@ -474,11 +626,19 @@ class SearchViewModel(
                 it.copy(
                     isLoading = true, results = emptyList(), hasMore = false, isLoadingMore = false, progressCurrent = 0, progressTotal = null,
                     baseBooksHadNoResults = false, failure = null, bookCounts = emptyMap(), tree = emptyList(), otherCategories = emptyList(), isFiltering = false,
+                    pickedTabs = emptySet(), selectedCategoryIds = emptySet(), treeBookIds = emptySet(),
                     scrollTarget = ScrollTarget(stamp = System.nanoTime()),
                 )
             }
             guard {
-                val engine = service.engine() ?: return@guard indexMissing()
+                val engine = engine() ?: return@guard indexMissing()
+                val facetsEngine = facetsEngine() ?: engine
+                // The tab's mode, else the one a new search takes: the home page's toggle once, else by meaning where
+                // it is installed (Pardes desktop takeSearchMode)
+                val meaning = service.meaningInstalled()
+                val mode = chosenMode ?: prefs?.takeSearchMode(meaning) ?: if (meaning) SearchMode.HYBRID else SearchMode.GENERAL
+                chosenMode = mode
+                _state.update { it.copy(searchMode = mode, meaningInstalled = meaning, fartherLines = 0) }
                 // The files may have been added since the screen opened (pushed from a computer, reinstall)
                 _state.update { it.copy(availability = SearchAvailability.Ready) }
                 currentQuery = q
@@ -512,7 +672,7 @@ class SearchViewModel(
                 // phone. Cancelling the search cancels them (countFacets stops between slices, never interrupting a read)
                 fun facetsAsync(baseOnly: Boolean) = searchJob.async(Dispatchers.IO) {
                     try {
-                        engine.countFacets(q, DEFAULT_NEAR, bookIds = facetsBookIds, baseBookOnly = baseOnly)
+                        facetsEngine.countFacets(q, DEFAULT_NEAR, bookIds = facetsBookIds, baseBookOnly = baseOnly)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (t: Throwable) {
@@ -532,7 +692,12 @@ class SearchViewModel(
                     first = openFirstPage(engine, q, baseOnly, bookIds = pageBookIds, lineIds = lineIds)
                 }
                 tocAllowedLineIds = lineIds.orEmpty()
+                listed = null
                 show(first, q)
+                listed = first.session as? SessionViews
+                // In the library's order, the lines found by meaning alone it leaves out (Pardes desktop a37f5fa0)
+                val farther = first.session?.let { fartherLinesOf(it) } ?: 0
+                _state.update { it.copy(fartherLines = farther) }
                 // The scoped book's TOC for its pane (desktop buildTocTreeForBook), once the first page shows: it maps
                 // every line of the book, which must not hold the results back (on a phone the pane is not even shown)
                 val tree = scopeBook?.let { b -> runCatching { tocIndex(b.id).tree }.onFailure { if (it is CancellationException) throw it }.getOrNull() }
@@ -541,6 +706,19 @@ class SearchViewModel(
                 applyFacets(withMeaningHits(facets.await(), first.session))
                 showOtherCategories(q, scope, engine)
             }
+        }
+    }
+
+    /**
+     * Where a search in the tabs picked runs (Pardes desktop scopeOfTabs): the top categories of [tabs] (in their order,
+     * each once) that are among [picked], one category or several together; null when none is picked.
+     */
+    private fun scopeOfTabs(tabs: List<Long>, picked: Set<Long>): SearchScope? {
+        val categories = (tabs + picked).distinct().filter { it in picked }
+        return when (categories.size) {
+            0 -> null
+            1 -> SearchScope.Category(categories.single())
+            else -> SearchScope.Multi(bookIds = emptyList(), categoryIds = categories)
         }
     }
 
@@ -583,28 +761,142 @@ class SearchViewModel(
     }
 
     /** Shows one top category's results only (a tab above the results), or all of them for null. */
-    fun showOnlyCategory(categoryId: Long?) {
+    /**
+     * Shows a top category's results (a tab above the results), all of them for null. A tap picks its tab alone; [add]
+     * (a long press, desktop's Ctrl+click) adds it to the tabs picked or takes it out (Pardes desktop cebdf671, 14973fee).
+     */
+    fun showOnlyCategory(categoryId: Long?, add: Boolean = false) {
         dropBeforeBook()
-        _state.update { it.copy(selectedCategoryIds = emptySet(), bookFilterIds = emptySet(), selectedTocIds = emptySet()) }
-        if (categoryId != null) {
-            // The category and its sub-categories in the tree, as desktop setCategoryChecked
-            val ids = HashSet<Long>()
-            fun collect(node: SearchTreeCategory) {
-                ids += node.category.id
-                node.children.forEach(::collect)
-            }
-            findNode(_state.value.tree, categoryId)?.let(::collect) ?: ids.add(categoryId)
-            _state.update { it.copy(selectedCategoryIds = ids) }
-        } else {
-            clearScopeIfNoFilter()
+        val picked = _state.value.pickedTabs
+        val tabs = when {
+            categoryId == null -> emptySet()
+            !add -> setOf(categoryId)
+            categoryId in picked -> picked - categoryId
+            else -> picked + categoryId
+        }
+        // Each category with its sub-categories in the tree, as desktop setCategoryChecked
+        val ids = HashSet<Long>()
+        fun collect(node: SearchTreeCategory) {
+            ids += node.category.id
+            node.children.forEach(::collect)
+        }
+        tabs.forEach { id -> findNode(_state.value.tree, id)?.let(::collect) ?: ids.add(id) }
+        _state.update { it.copy(pickedTabs = tabs, selectedCategoryIds = ids, bookFilterIds = emptySet(), selectedTocIds = emptySet(), treeBookIds = emptySet()) }
+        if (tabs.isEmpty()) clearScopeIfNoFilter()
+        // The tabs picked are the bar's categories, so that the text searched again from it is searched in them alone
+        // (Pardes desktop 4daf43fd); none clears it. Only after a search of the whole library: another scope is the
+        // reader's choice already. The bar does not take the keyboard here, which would cover the results on a phone
+        if (searchScope == SearchScope.Global) {
+            val order = (_state.value.tree + _state.value.otherCategories).map { it.category.id }
+            _scopeChanges.tryEmit(scopeOfTabs(order, tabs) ?: SearchScope.Global)
         }
         executeFilteredSearch()
+    }
+
+    /**
+     * Pardes desktop's tree of books (SearchTree.kt): the whole library's, with what the search found in each category
+     * and book, its checks the search's marks (the categories with all under them, the books one by one); null until the
+     * catalog is read.
+     */
+    val libraryTree: StateFlow<List<SearchTreeCategory>?> =
+        _state
+            .map { it.tree to it.bookCounts }
+            .distinctUntilChanged()
+            .mapLatest { (found, counts) -> readOrNull { service.categories() }?.roots?.let { roots -> libraryTree(roots, found, counts) } }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Pardes desktop: the category [id] checked in the tree of books or no longer, with all under it. */
+    fun setTreeCategory(id: Long, checked: Boolean) = viewModelScope.launch { mark { marks, shape -> marks.category(id, checked, shape) } }
+
+    /** Pardes desktop: the book [id] checked in the tree of books or no longer. */
+    fun setTreeBook(id: Long, checked: Boolean) = viewModelScope.launch { mark { marks, shape -> marks.book(id, checked, shape) } }
+
+    // The search's marks changed by [change], as the tabs' are: the list narrowed, the tabs lit, the bar following them
+    private suspend fun mark(change: (SearchMarks, LibraryShape?) -> SearchMarks) {
+        dropBeforeBook()
+        val shape = readOrNull { service.categories() }?.roots?.let(::LibraryShape)
+        val s = _state.value
+        val marks = change(SearchMarks(s.selectedCategoryIds, s.treeBookIds), shape)
+        // The tabs are the top categories of the results: lit when marked whole
+        val tabs = (s.tree + s.otherCategories).map { it.category.id }.filter { it in marks.categories }.toSet()
+        _state.update { it.copy(pickedTabs = tabs, selectedCategoryIds = marks.categories, treeBookIds = marks.books, bookFilterIds = emptySet(), selectedTocIds = emptySet()) }
+        if (marks.categories.isEmpty() && marks.books.isEmpty()) clearScopeIfNoFilter()
+        if (searchScope.barFollowsMarks()) _scopeChanges.tryEmit(shape?.scopeOf(marks) ?: scopeOf(marks.categories.toList(), marks.books.toList()) ?: SearchScope.Global)
+        executeFilteredSearch()
+    }
+
+    // Pardes desktop: feedback mode (Settings › משוב), the grades given to the results shown, which the store keeps
+    private val _grades = MutableStateFlow<Map<Long, FeedbackGrade>>(emptyMap())
+    val grades: StateFlow<Map<Long, FeedbackGrade>> = _grades.asStateFlow()
+    private val gradeWrites = Mutex()
+
+    init {
+        val sink = feedback
+        if (sink != null && prefs != null) {
+            viewModelScope.launch {
+                val queries = _state.map { it.executedQuery }.distinctUntilChanged()
+                combine(prefs.searchFeedback, queries) { on, _ -> if (on) feedbackKey() else null }
+                    .distinctUntilChanged()
+                    .collect { key ->
+                        _grades.value = if (key == null) emptyMap() else runCatching { sink.store.grades(key) }.getOrDefault(emptyMap())
+                    }
+            }
+        }
+    }
+
+    // The search the results shown are of, keyed as the history keys it; null before there are any
+    private fun feedbackKey(): String? {
+        val query = _state.value.executedQuery.takeIf { it.isNotBlank() } ?: return null
+        return feedback?.searchKey(query, searchScope, _state.value.globalExtended)
+    }
+
+    /** Gives [result] the [grade], or takes it back when it has it already: shown at once, saved in order (Pardes desktop). */
+    fun grade(
+        result: SearchResult,
+        grade: FeedbackGrade,
+    ) {
+        val sink = feedback ?: return
+        val state = _state.value
+        val key = feedbackKey() ?: return
+        val again = _grades.value[result.lineId] == grade
+        _grades.value = if (again) _grades.value - result.lineId else _grades.value + (result.lineId to grade)
+        val rank = state.results.indexOfFirst { it.lineId == result.lineId }
+        val scope = searchScope
+        viewModelScope.launch {
+            gradeWrites.withLock {
+                runCatching {
+                    if (again) {
+                        sink.store.clear(key, result.lineId)
+                    } else {
+                        sink.store.save(
+                            SearchFeedback(
+                                searchKey = key,
+                                query = state.executedQuery,
+                                lineId = result.lineId,
+                                bookId = result.bookId,
+                                grade = grade,
+                                rank = rank,
+                                scope = scope,
+                                extended = state.globalExtended,
+                                model = withContext(Dispatchers.IO) { sink.model() },
+                                gradedAt = System.currentTimeMillis(),
+                            ),
+                        )
+                    }
+                }.onFailure { if (it is CancellationException) throw it }
+            }
+        }
     }
 
     // The full results, kept while one book's are shown ("more from it"), to come back to as they were
     private class BeforeBook(val ui: SearchUiState, val session: SearchSession?, val generation: Int, val allowed: Set<Long>, val scroll: ScrollTarget)
 
     private var beforeBook: BeforeBook? = null
+
+    // Pardes desktop (a8d625e1): the tabs picked when one book's results were shown ("more from it"), and their
+    // categories: the book is shown alone, and they come back with the way back; null without
+    private var marksBeforeBook: Pair<Set<Long>, Set<Long>>? = null
 
     /** Narrows the results to one book ("more from it"), keeping the full ones to come back to. */
     fun showMoreFromBook(bookId: Long) {
@@ -620,16 +912,27 @@ class SearchViewModel(
                         .also { session = null }
                 }
             }
-            _state.update { it.copy(bookFilterIds = it.bookFilterIds + bookId) }
+            // Pardes desktop: the book alone, whatever tabs are picked: they come back with it
+            marksBeforeBook = _state.value.let { it.pickedTabs to it.selectedCategoryIds }
+            _state.update { it.copy(bookFilterIds = setOf(bookId), pickedTabs = emptySet(), selectedCategoryIds = emptySet()) }
             executeFilteredSearch()
         }
     }
 
     /** Back to the full results as they were (results, pages, tabs, place in the list): no new search. */
     fun backFromBook() {
+        // Pardes desktop: the tabs as they were before the book's results
+        val marks = marksBeforeBook
+        marksBeforeBook = null
         val saved = beforeBook ?: run {
+            // Pardes desktop (a8d625e1): a book checked alone in the tree of books, its screen one book's, comes back by
+            // its check taken off, as desktop's clearBookFilter takes the marks' books, the bar told
+            if (marks == null && _state.value.bookFilterIds.isEmpty()) {
+                viewModelScope.launch { mark { m, _ -> m.copy(books = emptySet()) } }
+                return
+            }
             // Without kept results (a search cut short): drop the book filter, one search
-            _state.update { it.copy(bookFilterIds = emptySet()) }
+            _state.update { it.copy(bookFilterIds = emptySet(), pickedTabs = marks?.first.orEmpty(), selectedCategoryIds = marks?.second.orEmpty()) }
             clearScopeIfNoFilter()
             executeFilteredSearch()
             return
@@ -658,12 +961,13 @@ class SearchViewModel(
     private fun dropBeforeBook() {
         beforeBook?.session?.let { s -> viewModelScope.launch(Dispatchers.IO + NonCancellable) { runCatching { s.close() } } }
         beforeBook = null
+        marksBeforeBook = null
     }
 
     // With no filter left, the search runs everywhere again (desktop maybeClearFiltersIfNoneChecked)
     private fun clearScopeIfNoFilter() {
         val s = _state.value
-        if (s.selectedCategoryIds.isNotEmpty() || s.bookFilterIds.isNotEmpty() || s.selectedTocIds.isNotEmpty()) return
+        if (s.selectedCategoryIds.isNotEmpty() || s.bookFilterIds.isNotEmpty() || s.selectedTocIds.isNotEmpty() || s.treeBookIds.isNotEmpty()) return
         _state.update { it.copy(scopeBook = null, scopeTocId = null, tocTree = null) }
         // Back to all the results: an author's, a category's, or the picked books' and categories' stay the searched ones
         searchScope = searchScope.takeIf { it is SearchScope.Author || it is SearchScope.Category || it is SearchScope.Multi } ?: SearchScope.Global
@@ -706,7 +1010,7 @@ class SearchViewModel(
         job = viewModelScope.launch {
             _state.update { it.copy(isLoading = true, isFiltering = it.results.isNotEmpty(), isLoadingMore = false, failure = null) }
             guard {
-                val engine = service.engine() ?: return@guard indexMissing()
+                val engine = engine() ?: return@guard indexMissing()
                 val s = _state.value
                 // "More from this book" searches that book only, even under a category tab (desktop adds the tab's
                 // books to it, so the "one book" view showed the whole category)
@@ -715,6 +1019,8 @@ class SearchViewModel(
                     bookIds += s.bookFilterIds
                 } else {
                     for (catId in s.selectedCategoryIds) bookIds += booksUnder(catId)
+                    // Pardes desktop: and the books checked one by one in the tree of books
+                    bookIds += s.treeBookIds
                 }
                 // In an author's (a category's, the picked ones') books only: those among the category tab's, all without one
                 val authorBooks = scopeBookIds()
@@ -735,12 +1041,21 @@ class SearchViewModel(
                 }
                 currentQuery = q
                 tocAllowedLineIds = emptySet()
+                // The category tabs alone, on a list that can be shown in part: its lines in them, no new search (Pardes
+                // desktop cebdf671). A category with no line in the list is searched, as before
+                val viewed = listed
+                    ?.takeIf { tocLineIds.isEmpty() && s.bookFilterIds.isEmpty() }
+                    ?.view(bookIds.takeIf { s.selectedCategoryIds.isNotEmpty() || s.treeBookIds.isNotEmpty() })
+                    ?.let { view -> First(view, withContext(Dispatchers.IO) { view.nextPage(PAGE_SIZE) }) }
+                    ?.takeIf { it.page?.hits?.isNotEmpty() == true }
                 // Chosen TOC entries and books are searched whole; a category keeps the base-books choice
-                val first = if (tocLineIds.isNotEmpty()) {
+                val first = if (viewed != null) {
+                    viewed
+                } else if (tocLineIds.isNotEmpty()) {
                     openFirstPage(engine, q, false, bookIds = null, lineIds = tocLineIds)
                 } else if (bookIds.isNotEmpty()) {
                     openFirstPage(engine, q, baseOnly && !onlyBooks, bookIds = bookIds, lineIds = null)
-                } else if (s.selectedCategoryIds.isNotEmpty() || s.bookFilterIds.isNotEmpty() || s.selectedTocIds.isNotEmpty()) {
+                } else if (s.selectedCategoryIds.isNotEmpty() || s.bookFilterIds.isNotEmpty() || s.selectedTocIds.isNotEmpty() || s.treeBookIds.isNotEmpty()) {
                     First(null, null)
                 } else {
                     openFirstPage(engine, q, baseOnly, bookIds = null, lineIds = null)
@@ -1014,10 +1329,48 @@ class SearchViewModel(
         /** The text size the preview's highlight ranges are computed at (ranges do not depend on it). */
         private const val PREVIEW_LAYOUT_SIZE = 16f
 
-        fun factory(repo: SeforimRepository, service: SearchService, destination: Destination.Search, restore: SearchViewRestore? = null) =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T = SearchViewModel(repo, service, destination, restore) as T
-            }
+        fun factory(
+            repo: SeforimRepository,
+            service: SearchService,
+            destination: Destination.Search,
+            restore: SearchViewRestore? = null,
+            prefs: AppPrefs? = null,
+            commonSources: CommonSourcesQueries? = null,
+            feedback: SearchFeedbackSink? = null,
+        ) = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                SearchViewModel(repo, service, destination, restore, prefs, commonSources, feedback) as T
+        }
     }
+}
+
+/** Pardes desktop: what the area's sources are read from (`commonSources`): the first page of the results shown, of [search]. */
+private data class SourcesPage(
+    val lines: List<Pair<Long, Long>>,
+    val catalogOrder: Boolean,
+    val search: SourcesSearch,
+)
+
+/** Pardes desktop: a search but its order: its query, where and how it runs, and the tabs picked on its results. */
+private data class SourcesSearch(
+    val query: String,
+    val scope: List<Any?>,
+    val globalExtended: Boolean,
+    val mode: SearchMode,
+    val tabs: Set<Long>,
+)
+
+/**
+ * Where a search's grades go in feedback mode (Pardes desktop's SearchResultViewModel: its feedbackStore, the history's
+ * searchKey and the semantic model in use, read once): the [store], the [searchKey] of a search, and the [model].
+ */
+class SearchFeedbackSink(
+    val store: SearchFeedbackStore,
+    val searchKey: (query: String, scope: SearchScope, globalExtended: Boolean) -> String,
+    private val readModel: () -> String?,
+) {
+    private val model by lazy { runCatching(readModel).getOrNull() }
+
+    fun model(): String? = model
 }

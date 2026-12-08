@@ -39,11 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.kdroidfilter.seforimapp.android.data.FavoriteEntry
-import io.github.kdroidfilter.seforimapp.android.data.FavoriteFolder
-import io.github.kdroidfilter.seforimapp.android.data.UserNote
-import io.github.kdroidfilter.seforimapp.android.data.VisitEntry
-import io.github.kdroidfilter.seforimapp.android.data.VisitKind
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.notes.NotesPage
@@ -51,6 +46,12 @@ import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.destination
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.annotations.BookNote
+import io.github.kdroidfilter.seforimapp.core.favorites.FavoriteEntry
+import io.github.kdroidfilter.seforimapp.core.favorites.FavoriteFolder
+import io.github.kdroidfilter.seforimapp.core.history.VisitEntry
+import io.github.kdroidfilter.seforimapp.core.history.VisitKind
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -60,7 +61,7 @@ import java.time.ZoneId
 
 // Port of desktop 0.6.10 features/home/widgets/library/LibraryWidgets.kt: the app's own lists on the Home, the
 // history, the favorites and the user's notes, each opening its entry in a new tab. They follow their stores' writes,
-// and show as many whole rows as the card holds.
+// show as many whole rows as the card holds, and are loading, not empty, until read (desktop 7f398828).
 
 private const val LIST_LIMIT = 40
 
@@ -79,7 +80,11 @@ internal object HistoryWidget : HomeWidget {
     ) {
         val store = state.app.userData.history
         val revision by store.revision.collectAsState()
-        val entries by produceState(emptyList<VisitEntry>(), revision) { value = runCatching { store.query("", LIST_LIMIT) }.getOrDefault(emptyList()) }
+        // null until read: loading, not "empty", meanwhile (a write reads it again, the former list shown until then)
+        val read by produceState<List<VisitEntry>?>(null, revision) {
+            value = runCatching { store.query("", LIST_LIMIT) }.getOrDefault(emptyList())
+        }
+        val entries = read ?: return WidgetCardLoading(modifier)
         val open = rememberOpenBookAt(state)
         ListCard(
             title = "היסטוריה",
@@ -120,10 +125,18 @@ internal object FavoritesWidget : HomeWidget {
     ) {
         val store = state.app.userData.favorites
         val revision by store.revision.collectAsState()
-        val entries by produceState(emptyList<FavoriteEntry>(), revision) { value = runCatching { store.query() }.getOrDefault(emptyList()) }
-        val folders by produceState(emptyList<FavoriteFolder>(), revision) { value = runCatching { store.folders() }.getOrDefault(emptyList()) }
+        // null until read, as the history's
+        val readEntries by produceState<List<FavoriteEntry>?>(null, revision) {
+            value = runCatching { store.query() }.getOrDefault(emptyList())
+        }
+        val readFolders by produceState<List<FavoriteFolder>?>(null, revision) {
+            value = runCatching { store.folders() }.getOrDefault(emptyList())
+        }
         // null: every favorite
         var folder by remember { mutableStateOf<Long?>(null) }
+        val entries = readEntries
+        val folders = readFolders
+        if (entries == null || folders == null) return WidgetCardLoading(modifier)
         val shown = entries.filter { folder == null || it.folderId == folder }
         val open = rememberOpenBookAt(state)
         ListCard(
@@ -186,12 +199,14 @@ internal object NotesWidget : HomeWidget {
         modifier: Modifier,
     ) {
         val c = Zayit.colors
-        val written by state.app.userData.revision.collectAsState()
-        val notes by produceState(emptyList<Pair<UserNote, String>>(), written) {
+        // Its per-book cache changes on every write: the cue to read the latest again
+        val written by state.app.userData.notes.notesByBook.collectAsState()
+        // null until read, as the history's
+        val read by produceState<List<Pair<BookNote, String>>?>(null, written) {
             // One hop off the UI thread for the notes and all their books, not one per book
             value =
                 withContext(Dispatchers.IO) {
-                    val recent = runCatching { state.app.userData.recentNotes(LIST_LIMIT) }.getOrDefault(emptyList())
+                    val recent = runCatching { state.app.userData.notes.recent(LIST_LIMIT) }.getOrDefault(emptyList())
                     // The book's name is a nicety: a note still shows, and opens, without the books DB
                     val titles =
                         recent.map { it.bookId }.distinct().associateWith { id ->
@@ -205,9 +220,11 @@ internal object NotesWidget : HomeWidget {
         val open: (Long, Long, String) -> Unit = { bookId, lineId, title -> appVm.openInNewTab(Destination.Book(bookId, lineId, title, openNotes = true), title) }
         var showAll by remember { mutableStateOf(false) }
         if (showAll && isTabInFront()) NotesPage(onOpen = open, onDismiss = { showAll = false })
+        val notes = read ?: return WidgetCardLoading(modifier)
         ListCard(title = "ההערות שלי", onShowAll = { showAll = true }, showAllLabel = "הצג את כל ההערות", empty = "אין הערות".takeIf { notes.isEmpty() }, modifier = modifier) {
-            notes.forEach { (note, bookTitle) ->
-                HoverBox(onClick = { open(note.bookId, note.lineId, bookTitle) }, modifier = Modifier.fillMaxWidth()) {
+            notes.forEach { (bookNote, bookTitle) ->
+                val note = bookNote.note
+                HoverBox(onClick = { open(bookNote.bookId, note.lineId, bookTitle) }, modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(NotebookPen, null, tint = c.accent, modifier = Modifier.padding(top = 1.dp).size(16.dp))
                         Column(Modifier.weight(1f)) {

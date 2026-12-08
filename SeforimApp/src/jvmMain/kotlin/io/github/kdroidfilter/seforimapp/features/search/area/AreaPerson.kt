@@ -59,9 +59,10 @@ import seforimapp.seforimapp.generated.resources.sefaria_topic_open_page
 import java.text.NumberFormat
 
 /**
- * A person of Sefaria's shown in full in the area beside a search's results (the design's ד): its generation and
- * description, its teachers and students, how many lines of the library mention it and in which books most, its
- * [topic] when it has one (the same id), and the way to its page in the persons' window.
+ * A person of Sefaria's shown in full in the area beside a search's results (the design's ד): its generation, its
+ * teachers and students, how many lines of the library mention it and in which books most, its [topic] when it has
+ * one (the same id), and the way to its page in the persons' window. Not Sefaria's description of it (request 104 of
+ * docs/DESKTOP_STAGE3_PLAN.md: "אני רוצה להסיר את התאור של החכם ולהשאיר את השאר").
  */
 @Composable
 internal fun ColumnScope.SageDetails(
@@ -83,16 +84,6 @@ internal fun ColumnScope.SageDetails(
         Text("· " + kinds.joinToString(" · "), fontSize = 12.sp, color = grey)
     }
     generationLabel(sage.generation)?.let { Text(it, fontSize = 12.sp, color = grey) }
-    if (sage.description.isNotEmpty()) {
-        Text(
-            sage.description,
-            fontSize = 13.sp,
-            lineHeight = 21.sp,
-            color = grey,
-            maxLines = DESCRIPTION_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
     val teachers =
         remember(sages, sage.id) {
             sages
@@ -117,7 +108,8 @@ internal fun ColumnScope.SageDetails(
     Text(stringResource(Res.string.search_area_sefaria_credit), fontSize = 11.sp, color = grey)
 }
 
-// Persons around it, each a link to its page; nothing when there are none
+// Persons around it, each a link to its page, its name as the text is, underlined under the pointer (request 104);
+// nothing when there are none
 @Composable
 private fun People(
     title: String,
@@ -125,14 +117,14 @@ private fun People(
     onOpen: (Int) -> Unit,
 ) {
     if (people.isEmpty()) return
-    val accent = JewelTheme.globalColors.outlines.focused
+    val color = JewelTheme.globalColors.text.normal
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text("$title:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = readingSecondary())
-        people.forEach { person -> ResultLink(person.name, accent, 13.sp) { onOpen(person.id) } }
+        people.forEach { person -> ResultLink(person.name, color, 13.sp) { onOpen(person.id) } }
     }
 }
 
@@ -236,7 +228,6 @@ internal fun TopicLine(
     }
 }
 
-private const val DESCRIPTION_LINES = 3
 private const val PEOPLE = 6
 private const val BARS = 4
 private val BARS_WIDTH = 360.dp

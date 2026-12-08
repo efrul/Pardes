@@ -279,8 +279,15 @@ internal fun DownloadStep(state: InstallState, onRetry: () -> Unit, onCancel: ()
     }
 }
 
+/** Desktop's OfflineFileSelectionScreen: the release's files, those already in the app's folders, or a folder with a library. */
 @Composable
-internal fun OfflineFilesStep(state: InstallState, device: DeviceState, onPick: () -> Unit, onUseLocal: () -> Unit) {
+internal fun OfflineFilesStep(
+    state: InstallState,
+    device: DeviceState,
+    onPick: () -> Unit,
+    onUseLocal: () -> Unit,
+    onPickFolder: () -> Unit,
+) {
     val c = Zayit.colors
     val busy = state.isBusy
     StepScaffold(title = DesktopStrings.onboardingFileSelection) {
@@ -299,12 +306,15 @@ internal fun OfflineFilesStep(state: InstallState, device: DeviceState, onPick: 
             CircularProgressIndicator(color = c.accent, strokeWidth = 3.dp, modifier = Modifier.size(32.dp))
         }
         AccentButton(DesktopStrings.onboardingChooseFiles, onPick, enabled = !busy)
+        LibraryFolderChoice(device.folderFound, enabled = !busy, onPick = onPickFolder)
     }
 }
 
+/** Desktop's ExtractScreen; [copying] a library from a picked folder (LibraryFolderChoice), the copy's words, not the unpacking's. */
 @Composable
-internal fun ExtractStep(state: InstallState, onRetry: () -> Unit, onRestart: () -> Unit) {
+internal fun ExtractStep(state: InstallState, copying: Boolean, onRetry: () -> Unit, onRestart: () -> Unit) {
     val c = Zayit.colors
+    val title = if (copying) DesktopStrings.libraryMoveCopying else DesktopStrings.onboardingExtractingMessage
     when {
         state is InstallState.Failed && state.error == InstallError.Incompatible -> {
             // Desktop VersionVerificationScreen, incompatible database.
@@ -316,7 +326,7 @@ internal fun ExtractStep(state: InstallState, onRetry: () -> Unit, onRestart: ()
             }
         }
         state is InstallState.Verifying || state is InstallState.Done -> {
-            StepScaffold(title = DesktopStrings.onboardingExtractingMessage) {
+            StepScaffold(title = title) {
                 if (state is InstallState.Done) {
                     Icon(OnboardingIcons.Check2Circle, contentDescription = null, tint = c.text, modifier = Modifier.padding(top = 24.dp).size(72.dp))
                     BodyText(DesktopStrings.onboardingReady)
@@ -327,7 +337,7 @@ internal fun ExtractStep(state: InstallState, onRetry: () -> Unit, onRestart: ()
             }
         }
         else -> {
-            StepScaffold(title = DesktopStrings.onboardingExtractingMessage) {
+            StepScaffold(title = title) {
                 if (state is InstallState.Failed) {
                     ErrorBanner(installErrorMessage(state), actionLabel = DesktopStrings.retryButton, onAction = onRetry)
                 }
@@ -335,7 +345,8 @@ internal fun ExtractStep(state: InstallState, onRetry: () -> Unit, onRestart: ()
                 if (state is InstallState.Extracting) {
                     BodyText("${(state.progress * 100).toInt()}%")
                 }
-                InfoBanner(DesktopStrings.onboardingExtractingDidYouKnow)
+                // Desktop's word on its compression, which a copy does not go through
+                if (!copying) InfoBanner(DesktopStrings.onboardingExtractingDidYouKnow)
             }
         }
     }

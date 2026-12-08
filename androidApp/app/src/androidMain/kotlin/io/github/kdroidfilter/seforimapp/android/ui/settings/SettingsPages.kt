@@ -51,10 +51,13 @@ import io.github.kdroidfilter.seforimapp.android.packageInfoCompat
 import io.github.kdroidfilter.seforimapp.android.ui.components.HSpacer
 import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
 import io.github.kdroidfilter.seforimapp.android.ui.theme.AccentColor
+import io.github.kdroidfilter.seforimapp.android.ui.theme.FontChoice
+import io.github.kdroidfilter.seforimapp.android.ui.theme.UserFontChoice
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFont
 import io.github.kdroidfilter.seforimapp.android.update.AppUpdateStrings
 import io.github.kdroidfilter.seforimapp.android.update.AppUpdater
+import io.github.kdroidfilter.seforimapp.core.presentation.typography.UserFonts
 import io.github.kdroidfilter.seforimapp.features.zmanim.data.worldPlaces
 
 /*
@@ -75,8 +78,9 @@ internal fun appVersion(context: Context): String = runCatching {
 // ---------------------------------------------------------------- כללי
 
 /**
- * Desktop GeneralSettingsScreen: the app header (with the update banner), then the three checkbox cards; and, Android
- * only, whether to look for a newer Pardes at every start (desktop always does).
+ * Desktop GeneralSettingsScreen: the app header (with the update banner), then the three checkbox cards and the open
+ * smart siddur's (Pardes desktop's OpenSiddurCard); and, Android only, whether to look for a newer Pardes at every start
+ * (desktop always does).
  */
 @Composable
 internal fun GeneralSettings(wide: Boolean) {
@@ -84,6 +88,7 @@ internal fun GeneralSettings(wide: Boolean) {
     val closeTree by prefs.closeTreeOnOpen.collectAsState()
     val persist by prefs.persistSession.collectAsState()
     val keepOn by prefs.keepScreenOn.collectAsState()
+    val openSiddur by prefs.openSiddur.collectAsState()
     val updateCheck by prefs.appUpdateCheck.collectAsState()
     val context = LocalContext.current
     val canUpdate = remember(context) { AppUpdater.get(context).canUpdate }
@@ -107,7 +112,18 @@ internal fun GeneralSettings(wide: Boolean) {
             keepOn,
             prefs::setKeepScreenOn,
         )
+        // Pardes desktop's settings_open_siddur and settings_open_siddur_description, but for where it opens from
+        SettingCheckCard(
+            "סידור חכם (ניסיוני)",
+            "סידור שמציג את תפילות היום לפי הנוסח, הלוח והמקום, מתוך הסידורים שבספרייה. הוא נפתח מהכלים ומווידג׳ט הלוח, " +
+                "במקום הסידור של הספרייה. הסידור ניסיוני: הכיסוי שלו חלקי וייתכנו בו טעויות, ואין לסמוך עליו לבדו. הוא בנוי על " +
+                "המנוע הפתוח SeforimOpenSiddur של אריאל דניאלי, עם תיוגים מ־Amud וטבלת קריאות מ־Hebcal.",
+            openSiddur,
+            prefs::setOpenSiddur,
+        )
         if (canUpdate) SettingCheckCard(AppUpdateStrings.autoCheckTitle, AppUpdateStrings.autoCheckDescription, updateCheck, prefs::setAppUpdateCheck)
+        // Desktop's HintsCard: the hints closed or hidden for good shown again (request 109 of stage 3)
+        HintsCard()
     }
 }
 
@@ -171,7 +187,7 @@ internal fun AppIcon(size: Int = 64) {
 // ---------------------------------------------------------------- תצוגה
 
 /**
- * Desktop DisplaySettingsScreen: accent colour, home wallpaper, compact side rails, commentators per page. The 3D
+ * Desktop DisplaySettingsScreen: accent colour, home wallpaper and big name, compact side rails, commentators per page. The 3D
  * anti-aliasing card is left out as desktop leaves it out on low-end machines: Android has no 3D views. Theme, text
  * size and nikud are not settings on desktop either (title bar and book toolbar), and stay there on Android too.
  */
@@ -180,6 +196,7 @@ internal fun DisplaySettings(wide: Boolean) {
     val prefs = appPrefs()
     val accent by prefs.accent.collectAsState()
     val wallpaper by prefs.showWallpaper.collectAsState()
+    val logo by prefs.showHomeLogo.collectAsState()
     val compact by prefs.compactRails.collectAsState()
     val maxCommentators by prefs.maxCommentatorsPerPage.collectAsState()
     SettingsColumn(wide) {
@@ -189,6 +206,13 @@ internal fun DisplaySettings(wide: Boolean) {
             "כאשר אפשרות זו מופעלת, יוצג נוף של כרם זיתים כרקע דקורטיבי בדף הבית.",
             wallpaper,
             prefs::setShowWallpaper,
+        )
+        // Pardes desktop's HomeLogoCard, after the wallpaper's card, its sibling
+        SettingCheckCard(
+            "הצג את הכיתוב הגדול של פרדס בדף הבית",
+            "כאשר אפשרות זו מופעלת, הכיתוב הגדול של פרדס מוצג מעל שורת החיפוש בדף הבית. כשהיא כבויה, שורת החיפוש עולה למעלה.",
+            logo,
+            prefs::setShowHomeLogo,
         )
         // The side rails exist only in the wide layout; a phone has its toolbar instead.
         if (wide) {
@@ -350,7 +374,7 @@ private fun NameField(label: String, value: String, onChange: (String) -> Unit, 
 
 // ---------------------------------------------------------------- גופנים
 
-/** Desktop FontsSettingsScreen: the four reader fonts, each previewed in a verse, and "איפוס לברירת מחדל". */
+/** Desktop FontsSettingsScreen: the four reader fonts and the daf's two, each previewed in a verse, and "איפוס לברירת מחדל". */
 @Composable
 internal fun FontsSettings(wide: Boolean) {
     val prefs = appPrefs()
@@ -358,11 +382,18 @@ internal fun FontsSettings(wide: Boolean) {
     val commentary by prefs.commentaryFont.collectAsState()
     val targum by prefs.targumFont.collectAsState()
     val source by prefs.sourceFont.collectAsState()
+    val dafGemara by prefs.dafGemaraFont.collectAsState()
+    val dafCommentary by prefs.dafCommentaryFont.collectAsState()
     SettingsColumn(wide) {
         FontCard("גופן לטקסט הספר", book, prefs::setBookFont)
         FontCard("גופן למפרשים", commentary, prefs::setCommentaryFont)
         FontCard("גופן לתרגומים", targum, prefs::setTargumFont)
         FontCard("גופן למקורות", source, prefs::setSourceFont)
+        // Pardes desktop: the daf's two fonts (settings_font_daf_*)
+        FontCard("גופן לגמרא בצורת הדף", dafGemara, prefs::setDafGemaraFont)
+        FontCard("גופן לרש״י ותוספות בצורת הדף", dafCommentary, prefs::setDafCommentaryFont)
+        // Pardes desktop: fonts of one's own, added from a file and offered in the lists above
+        UserFontsCard()
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
             OutlineButton("איפוס לברירת מחדל", prefs::resetFonts)
         }
@@ -370,11 +401,15 @@ internal fun FontsSettings(wide: Boolean) {
 }
 
 @Composable
-private fun FontCard(label: String, font: ZayitFont, onChange: (ZayitFont) -> Unit) {
-    val fonts = ZayitFont.entries
+private fun FontCard(label: String, font: FontChoice, onChange: (FontChoice) -> Unit) {
+    // The catalog's, then the user's (Pardes desktop's UserFonts), and the one the setting names when its file is gone
+    val added by UserFonts.shared.fonts.collectAsState()
+    val fonts: List<FontChoice> =
+        (ZayitFont.entries + added.map { UserFontChoice(it.code, ZayitFont.DefaultBook) })
+            .let { list -> if (list.any { it.code == font.code }) list else list + font }
     SettingsCard {
         LabeledControl(label, controlWidth = 190.dp) { m ->
-            ZDropdown(fonts.map { it.label }, fonts.indexOf(font), { onChange(fonts[it]) }, m, optionFonts = fonts.map { it.family })
+            ZDropdown(fonts.map { it.label }, fonts.indexOfFirst { it.code == font.code }, { onChange(fonts[it]) }, m, optionFonts = fonts.map { it.family })
         }
         PreviewBox(PREVIEW_TEXT, font.family, 20f)
     }

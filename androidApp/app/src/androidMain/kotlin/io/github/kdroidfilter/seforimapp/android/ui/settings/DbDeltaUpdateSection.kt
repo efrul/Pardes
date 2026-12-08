@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.DatabaseVersion
 import io.github.kdroidfilter.seforimapp.android.data.InstallPurpose
+import io.github.kdroidfilter.seforimapp.android.data.LibraryFolder
 import io.github.kdroidfilter.seforimapp.android.data.LibraryInstaller
 import io.github.kdroidfilter.seforimapp.android.data.LibraryStore
 import io.github.kdroidfilter.seforimapp.android.delta.DbDeltaUpdateEvents
@@ -44,6 +45,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.components.OutlineButton
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.AndroidStrings
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.formatBytes
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.libraryFolderProblem
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.releaseReadGrants
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.rememberWithNotificationPermission
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.takeReadGrants
@@ -79,7 +81,7 @@ internal fun DbDeltaUpdateSection() {
         value = withContext(Dispatchers.IO) { runCatching { service.localUpdateVersion() }.getOrNull() }
     }
     val scope = rememberCoroutineScope()
-    // Why a picked folder was not used (nothing to update from, or a library unpacked as on a computer), or null.
+    // Why a picked folder was not used (nothing to update from, or a library it holds that cannot be), or null.
     var folderError by remember { mutableStateOf<String?>(null) }
     // Android: an update from files picked on the device. A delta's patch and manifest go to the service here; the
     // parts of a full release (or a seforim.db) to the installer, in the database update flow over the app.
@@ -104,7 +106,8 @@ internal fun DbDeltaUpdateSection() {
         context.takeReadGrants(uris)
         scope.launch { updateFrom(withContext(Dispatchers.IO) { uris.map { it to displayName(context, it) } }) }
     }
-    // A whole folder (the parts of a release are many files): its update files are taken, the rest ignored.
+    // A whole folder (the parts of a release are many files): its update files are taken, the rest ignored, or the library
+    // unpacked in it, copied in whole.
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         if (tree == null) return@rememberLauncherForActivityResult
         // The folder's grant covers the files in it.
@@ -113,17 +116,34 @@ internal fun DbDeltaUpdateSection() {
             val entries = withContext(Dispatchers.IO) { folderEntries(context, tree) }
             val files = entries.filter { !it.isDirectory && (LibraryInstaller.isDeltaFileName(it.name) || LibraryInstaller.isInstallFileName(it.name)) }
             val names = entries.map { it.name }.toSet()
-            // A library unpacked as on a computer (the database beside its indexes, dictionary or catalog): the install
-            // would take the database alone and drop the rest, so the folder is refused (the copy script moves it all).
-            val unpackedLibrary = files.none { LibraryInstaller.isDeltaFileName(it.name) } &&
-                LibraryStore.DB_NAME in names && UNPACKED_LIBRARY_ITEMS.any { it in names }
+            // A library unpacked as on a computer (the database beside its indexes, dictionary or catalog), here or in
+            // desktop's library folder inside it: copied in whole (LibraryFolder, as the onboarding's LibraryFolderChoice),
+            // where an install from its files would take the database alone and drop the rest.
+            val unpackedLibrary = LibraryStore.DB_NAME in names && UNPACKED_LIBRARY_ITEMS.any { it in names }
+            val inFolder =
+                if (files.none { LibraryInstaller.isDeltaFileName(it.name) } && (unpackedLibrary || files.isEmpty())) {
+                    withContext(Dispatchers.IO) { LibraryFolder.inFolder(context, tree) }
+                } else {
+                    null
+                }
             val error = when {
+                inFolder is LibraryFolder.InFolder.Library -> null
+                inFolder != null && inFolder != LibraryFolder.InFolder.NoLibrary -> libraryFolderProblem(inFolder)
                 files.isEmpty() -> DeltaStrings.folderEmpty
-                unpackedLibrary -> DeltaStrings.folderIsLibrary
                 else -> null
             }
             folderError = error
-            if (error != null) context.releaseReadGrants(listOf(tree)) else updateFrom(files.map { it.uri to it.name })
+            when {
+                error != null -> withContext(Dispatchers.IO) { context.releaseReadGrants(listOf(tree)) }
+                inFolder is LibraryFolder.InFolder.Library -> {
+                    val installer = LibraryInstaller.get(app)
+                    installer.purpose = InstallPurpose.Update
+                    installer.reset()
+                    installer.importFolder(tree)
+                    app.manualLibraryUpdate.value = true
+                }
+                else -> updateFrom(files.map { it.uri to it.name })
+            }
         }
     }
     val pick = rememberWithNotificationPermission {

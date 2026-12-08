@@ -232,6 +232,11 @@ class SefariaDataTest {
         assertEquals("רבי עקיבא", sages.search("רבי עקיבא", 10).first().name)
         assertEquals(sages.placesOf(sages.named("רבא")!!.id).size, sages.placeCount(sages.named("רבא")!!.id))
         assertEquals("תפילה", shipped.search("תפלה", 10).first().name)
+        // The topics its review leaves out are not in it, and none of Sefaria's own words (SefariaTopicReview)
+        assertNull(shipped.named("פמיניזם"))
+        assertEquals("אלקים", shipped.named("אלוהים")?.name)
+        val words = "SELECT count(*) FROM topic WHERE description != '' UNION ALL SELECT count(*) FROM sage WHERE description || wiki != ''"
+        assertEquals(listOf(0, 0), db.rows(words) { it.getInt(1) })
         val sugyot = SefariaSugyot(db)
         assertEquals('M', sugyot.of("ברכות ב., א")?.kind)
         assertEquals('S', sugyot.of("ברכות ב:, ה")?.kind)

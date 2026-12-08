@@ -17,9 +17,9 @@ import java.io.BufferedInputStream
 import java.io.DataInputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.Paths
 import java.sql.DriverManager
 import java.util.BitSet
 import java.util.concurrent.Executors
@@ -64,7 +64,7 @@ object VectorIndexBuilder {
     /** What the commit of the vector index at [dir] says, or null when there is no index there. */
     fun readInfo(dir: Path): Info? {
         if (!Files.isDirectory(dir)) return null
-        FSDirectory.open(dir).use { directory ->
+        indexDirectory(dir).use { directory ->
             if (!DirectoryReader.indexExists(directory)) return null
             DirectoryReader.open(directory).use { reader ->
                 val data = reader.indexCommit.userData
@@ -87,7 +87,7 @@ object VectorIndexBuilder {
         dbRelease: String?,
         log: (String) -> Unit,
     ): Long {
-        val meta = Files.readString(vectorsDir.resolve("meta.txt")).trim().split(Regex("\\s+"))
+        val meta = readText(vectorsDir.resolve("meta.txt")).trim().split(Regex("\\s+"))
         val count = meta[0].toLong()
         val dimension = meta[1].toInt()
         val ids = ByteBuffer.wrap(Files.readAllBytes(vectorsDir.resolve("ids.i64"))).order(ByteOrder.LITTLE_ENDIAN)
@@ -198,12 +198,16 @@ object VectorIndexBuilder {
         }
     }
 
+    // Not Files.readString, which Android 8 lacks: Pardes for Android compiles this file, for readInfo
+    private fun readText(file: Path): String = Files.readAllBytes(file).decodeToString()
+
     @JvmStatic
     fun main(args: Array<String>) {
         val opts = args.toList().chunked(2).associate { it[0].removePrefix("--") to it.getOrElse(1) { "" } }
-        val vectors = opts["vectors"]?.let(Path::of)
-        val db = opts["db"]?.let(Path::of)
-        val out = opts["out"]?.let(Path::of)
+        // Paths.get, not Path.of, which Android 8 lacks
+        val vectors = opts["vectors"]?.let { Paths.get(it) }
+        val db = opts["db"]?.let { Paths.get(it) }
+        val out = opts["out"]?.let { Paths.get(it) }
         if (vectors == null || db == null || out == null) {
             System.err.println("usage: VectorIndexBuilder --vectors <dir> --db <seforim.db> --out <pardes.vec.lucene> [--model <id>]")
             exitProcess(2)
@@ -212,7 +216,7 @@ object VectorIndexBuilder {
             vectors
                 .resolve("embed-info.json")
                 .takeIf(Files::isRegularFile)
-                ?.let { JSONObject(Files.readString(it, StandardCharsets.UTF_8)) }
+                ?.let { JSONObject(readText(it)) }
         val model = opts["model"] ?: info?.optString("model")?.takeIf { it.isNotEmpty() }
         if (model == null) {
             System.err.println("No model id: pass --model, or keep embed-info.json next to the vectors")
@@ -220,7 +224,7 @@ object VectorIndexBuilder {
         }
         val release =
             opts["release"] ?: info?.optString("dbRelease")?.takeIf { it.isNotEmpty() }
-                ?: db.resolveSibling("release_info.txt").takeIf(Files::isRegularFile)?.let { Files.readString(it).trim() }
+                ?: db.resolveSibling("release_info.txt").takeIf(Files::isRegularFile)?.let { readText(it).trim() }
         val start = System.nanoTime()
         val n = build(vectors, db, out, model, release) { println(it) }
         println("$n vectors -> $out (model $model, release $release) in ${(System.nanoTime() - start) / 1_000_000_000}s")

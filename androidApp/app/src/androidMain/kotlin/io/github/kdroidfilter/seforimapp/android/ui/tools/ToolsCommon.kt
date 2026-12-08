@@ -83,8 +83,6 @@ import io.github.kdroidfilter.seforimapp.android.data.City
 import io.github.kdroidfilter.seforimapp.android.data.ZmanimOpinion
 import io.github.kdroidfilter.seforimapp.android.data.ZmanimTimes
 import io.github.kdroidfilter.seforimapp.android.data.computeZmanimTimes
-import io.github.kdroidfilter.seforimapp.android.data.hebrewFormatter
-import io.github.kdroidfilter.seforimapp.android.data.hebrewWeekday
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.Overlay
@@ -95,12 +93,17 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.LimudWidget
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.LuachPicker
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.WidgetOptions
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsState
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.SagesToolPage
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TopicsToolPage
 import io.github.kdroidfilter.seforimapp.android.ui.shell.LocalAppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.shell.PhoneHeader
 import io.github.kdroidfilter.seforimapp.android.ui.shell.WideBreakpoint
 import io.github.kdroidfilter.seforimapp.android.ui.shell.WindowBackScope
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewFormatter
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewWeekday
+import io.github.kdroidfilter.seforimapp.features.siddur.OpenSiddurScreen
 import io.github.kdroidfilter.seforimapp.features.zmanim.data.worldPlaces
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import kotlinx.coroutines.Dispatchers
@@ -225,6 +228,8 @@ internal val ToolKind.panelSize: DpSize?
             ToolKind.ShnayimMikra -> DpSize(320.dp, 360.dp)
             ToolKind.DailyPrayer -> DpSize(380.dp, 320.dp)
             ToolKind.Measures -> DpSize(400.dp, 400.dp)
+            ToolKind.Sages -> DpSize(560.dp, 700.dp)
+            ToolKind.Topics -> DpSize(560.dp, 680.dp)
             else -> null
         }
 
@@ -363,7 +368,11 @@ internal fun ToolContent(
     onBack: () -> Unit,
 ) {
     when (tool) {
-        ToolKind.Siddur -> SiddurTool(onBack)
+        ToolKind.Siddur -> {
+            // Pardes desktop's open smart siddur once turned on (Settings › כללי), until then the library's
+            val open by rememberToolsState().app.prefs.openSiddur.collectAsState()
+            if (open) OpenSiddurScreen(onBack) else SiddurTool(onBack)
+        }
         ToolKind.HebrewCalendar -> HebrewCalendarTool(onBack)
         ToolKind.Dictionary -> DictionaryTool(onBack)
         ToolKind.DailyStudy -> DailyStudyTool(onBack)
@@ -373,6 +382,8 @@ internal fun ToolContent(
         ToolKind.Measures -> MeasuresTool(onBack)
         ToolKind.YearCycle -> YearCycleTool(onBack)
         ToolKind.Zmanim -> ZmanimTool(onBack)
+        ToolKind.Sages -> SagesToolPage(onBack)
+        ToolKind.Topics -> TopicsToolPage(onBack)
     }
     ToolOptionsHost(rememberToolsState())
 }
