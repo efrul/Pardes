@@ -58,6 +58,13 @@ $ADB shell "mkdir -p /data/data/$P/files/library && cp /data/local/tmp/seforim.d
 $ADB shell am force-stop $P
 ```
 
+- **`release_info.txt`** goes beside the DB the same way: without it the app opens on "עדכון מסד הנתונים", with the
+  current version unknown.
+- **A fresh install still opens the setup wizard,** library or not: its end is the `onboarding_finished` preference.
+  Walk through it (the licence step needs its checkbox; the install step finds the library), or, to open the app at
+  once, write the preference while the app is stopped: a `shared_prefs/zayit_settings.xml` whose `<map>` holds
+  `<boolean name="onboarding_finished" value="true" />`, copied in, `chown`ed and `restorecon`ed like the DB. The app
+  then opens on Settings › ניהול נתונים, as on every start without a semantic pack.
 - **Index folders:** for Lucene search, copy them next to the DB the same way: `seforim.db.lucene/`, `seforim.db.lookup.lucene/`, `lexical.db`, `catalog.pb`. `adb push` handles directories.
 - **The user's route:** `androidApp/tools/push-desktop-library.sh --source DIR` pushes to external storage and `chmod`s, with no root needed. Test it on the emulator with a subset library, without root, to cover the folder permissions and renames a real phone sees. That does not cover the copy step of the user's Windows script: `push-desktop-library.ps1` stages each file in `/data/local/tmp/zayit-push` with `adb push` and copies it into place with `cat`, because adb.exe cuts a stdin stream at the first 0x1A byte. Test changes to the `.ps1` on Windows (pitfalls.md › Copying into the app's folder without root).
 - **Dev subset:** `androidApp/tools/make_subset_db.sh` builds the DB in ~1 min from the full DB. A matching subset Lucene index can be built with the desktop generator code; lucene-android.md says how.

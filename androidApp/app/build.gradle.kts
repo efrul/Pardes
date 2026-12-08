@@ -124,7 +124,7 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
 // Desktop's parity fixtures, the tokenizer's (pardes-semantic/make_parity_fixtures.py) and the passage table's
 // (highlight_table.py fixtures), read by the on-device parity tests.
 val syncParityFixtures by tasks.registering(Sync::class) {
-    from(rootDir.resolve("../SeforimApp/src/jvmTest/resources")) { include("semantic/*.gz") }
+    from(rootDir.resolve("../SeforimApp/src/jvmTest/resources")) { include("semantic/*.gz", "semantic/berel/*.gz") }
     into(layout.buildDirectory.dir("generated/parityFixtures"))
 }
 

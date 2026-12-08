@@ -20,20 +20,24 @@ import kotlin.test.assertTrue
 /**
  * The passage table in Kotlin against the Python one (pardes-semantic/pardes_semantic/passage_table.py, which the
  * table was measured with): a cut of the real table, and what it gives for lines of the base books, each against the
- * model's vector of a query of its own words (highlight_table.py fixtures).
+ * model's vector of a query of its own words (highlight_table.py fixtures). The fixtures of one model, with its
+ * tokenizer, are in the assets' folder [fixtures].
  */
-@RunWith(AndroidJUnit4::class)
-class PassageTableParityTest {
+abstract class TableParityTest(
+    private val fixtures: String,
+) {
     private val assets = InstrumentationRegistry.getInstrumentation().context.assets
     private val cacheDir = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
 
     // A fixture as the APK holds it: unzipped by AGP, or still gzipped
     private fun fixture(name: String): InputStream =
-        runCatching { assets.open("semantic/$name") }.getOrNull() ?: GZIPInputStream(assets.open("semantic/$name.gz"))
+        runCatching { assets.open("$fixtures/$name") }.getOrNull() ?: GZIPInputStream(assets.open("$fixtures/$name.gz"))
 
     // A fixture copied out to a file: the tokenizer and the table are read from files, as the app reads the pack's
     private fun file(name: String): File =
-        File(cacheDir, "parity-$name").also { file -> fixture(name).use { input -> file.outputStream().use { input.copyTo(it) } } }
+        File(cacheDir, "parity-${fixtures.replace('/', '-')}-$name").also { file ->
+            fixture(name).use { input -> file.outputStream().use { input.copyTo(it) } }
+        }
 
     private val parity = JSONObject(fixture("passage-table-parity.json").bufferedReader().use { it.readText() })
     private val cases: List<JSONObject> = parity.getJSONArray("cases").let { array -> (0 until array.length()).map(array::getJSONObject) }
@@ -92,8 +96,19 @@ class PassageTableParityTest {
     private fun JSONArray.floats(): FloatArray = FloatArray(length()) { getDouble(it).toFloat() }
 
     private companion object {
-        // tune14's, the model the fixtures' table was learnt from
+        // Of both models the fixtures' tables were learnt from
         const val DIMENSION = 384
         const val TOLERANCE = 1e-6f
     }
 }
+
+/** The table of tune14, the open model on Dicta's tokenizer (pack 7). */
+@RunWith(AndroidJUnit4::class)
+class PassageTableParityTest : TableParityTest("semantic")
+
+/**
+ * The table of a model on BEREL alone, with BEREL's tokenizer: its pieces have ids past their count (two ids name no
+ * piece), so a table sized by the count would have no row for the last ones.
+ */
+@RunWith(AndroidJUnit4::class)
+class BerelPassageTableParityTest : TableParityTest("semantic/berel")

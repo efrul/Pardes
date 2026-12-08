@@ -19,8 +19,13 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
-/** [IndependentSemanticSearch] over a vector index of its own, and [HybridSearchEngine]'s count with it. */
+/**
+ * [IndependentSemanticSearch] over a vector index of its own, and [HybridSearchEngine]'s list and count with it, a model
+ * of Hebrew alone among them.
+ */
 class HybridSearchEngineDenseTest {
     private val root = createTempDirectory().toFile()
 
@@ -179,5 +184,38 @@ class HybridSearchEngineDenseTest {
             val (words, wordsTotals) = pageThrough(engine.openSession("שבת", 5, bookIds = listOf(2L))!!)
             assertEquals((1L..400L).toList(), words)
             assertEquals(setOf(400L), wordsTotals)
+        }
+
+    @Test
+    fun `a model of Hebrew alone leaves a query without a Hebrew letter to its words`(): Unit =
+        runBlocking {
+            // The words find lines 1 to 400; by meaning, in book 1, 1000 to 1010
+            val dir = index((1000L..1010L).map { Line(it, 1, (it - 970).toInt()) })
+            var loads = 0
+            val engine =
+                HybridSearchEngine(
+                    Numbered(400),
+                    dir,
+                    { id, _ -> LineHit(1, "", id, 0, "", 0f, "") },
+                    semanticConfigured = true,
+                    library = null,
+                    hebrewOnly = true,
+                    openSemantic = {
+                        loads++
+                        IndependentSemanticSearch(dir, Query, hybridWeight = 3.0)
+                    },
+                )
+            // The words' whole list, in the results and in a book's smart find, and their highlights: no model is loaded
+            val (words, wordsTotals) = pageThrough(engine.openSession("shabbat 39", 5)!!)
+            assertEquals((1L..400L).toList(), words)
+            assertEquals(setOf(400L), wordsTotals)
+            assertFalse(engine.highlightsByMeaning("shabbat 39"))
+            assertEquals((1L..10L).toList(), engine.semanticFind("shabbat 39", 1, 10))
+            assertEquals(0, loads)
+            // One Hebrew letter, and the model reads the query
+            assertTrue(engine.highlightsByMeaning("shabbat שבת"))
+            val (fused, _) = pageThrough(engine.openSession("שבת", 5)!!)
+            assertEquals((1L..150L).toSet() + (1000L..1010L), fused.toSet())
+            assertEquals(1, loads)
         }
 }

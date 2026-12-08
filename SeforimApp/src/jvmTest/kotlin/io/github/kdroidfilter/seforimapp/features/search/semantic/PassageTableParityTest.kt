@@ -18,10 +18,12 @@ import kotlin.test.assertTrue
  * table was measured with): a cut of the real table, and what it gives for lines of the base books, each against the
  * model's vector of a query of its own words (highlight_table.py fixtures). A passage's pieces, how close the table
  * holds it and the passages left to the model must be the same here, or the app highlights other passages than those
- * measured, without any error.
+ * measured, without any error. The fixtures of one model, with its tokenizer, are in [fixtures].
  */
-class PassageTableParityTest {
-    private val dir: Path = Path.of(javaClass.getResource("/semantic/passage-table-parity.json.gz")!!.toURI()).parent
+abstract class TableParityTest(
+    fixtures: String,
+) {
+    private val dir: Path = Path.of(javaClass.getResource("$fixtures/passage-table-parity.json.gz")!!.toURI()).parent
     private val parity = JSONObject(gunzip(dir.resolve("passage-table-parity.json.gz")).toString(StandardCharsets.UTF_8))
     private val cases: List<JSONObject> = parity.getJSONArray("cases").let { array -> (0 until array.length()).map(array::getJSONObject) }
     private val tokenizer = HfTokenizer.fromFile(dir.resolve("tokenizer.json.gz"))
@@ -92,8 +94,17 @@ class PassageTableParityTest {
     private fun JSONArray.floats(): FloatArray = FloatArray(length()) { getDouble(it).toFloat() }
 
     private companion object {
-        // tune14's, the model the fixtures' table was learnt from
+        // Of both models the fixtures' tables were learnt from
         const val DIMENSION = 384
         const val TOLERANCE = 1e-6f
     }
 }
+
+/** The table of tune14, the open model on Dicta's tokenizer (pack 7). */
+class PassageTableParityTest : TableParityTest("/semantic")
+
+/**
+ * The table of a model on BEREL alone, with BEREL's tokenizer: its pieces have ids past their count (two ids name no
+ * piece), so a table sized by the count would have no row for the last ones.
+ */
+class BerelPassageTableParityTest : TableParityTest("/semantic/berel")

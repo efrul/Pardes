@@ -19,15 +19,17 @@ import kotlin.test.assertTrue
 
 /**
  * The open model's cleaner and tokenizer in Kotlin against the Python ones (the corpus is embedded in Python, the
- * queries in Kotlin): the cases are written by pardes-semantic/make_parity_fixtures.py with the tokenizers library.
+ * queries in Kotlin): the cases are written by pardes-semantic/make_parity_fixtures.py with the tokenizers library, in
+ * the assets' folder [fixtures].
  */
-@RunWith(AndroidJUnit4::class)
-class HfTokenizerParityTest {
+abstract class TokenizerParityTest(
+    private val fixtures: String,
+) {
     private val assets = InstrumentationRegistry.getInstrumentation().context.assets
 
     // A fixture as the APK holds it: unzipped by AGP, or still gzipped
     private fun fixture(name: String): InputStream =
-        runCatching { assets.open("semantic/$name") }.getOrNull() ?: GZIPInputStream(assets.open("semantic/$name.gz"))
+        runCatching { assets.open("$fixtures/$name") }.getOrNull() ?: GZIPInputStream(assets.open("$fixtures/$name.gz"))
 
     // HfTokenizer reads a file, as the app reads the pack's: the asset copied out
     private val tokenizer: HfTokenizer =
@@ -81,3 +83,14 @@ class HfTokenizerParityTest {
         const val DOCUMENT_MAX_TOKENS = 512
     }
 }
+
+/** Dicta's tokenizer, the open model's. */
+@RunWith(AndroidJUnit4::class)
+class HfTokenizerParityTest : TokenizerParityTest("semantic")
+
+/**
+ * BEREL's tokenizer (Dicta's BEREL_3.0, Apache 2.0) on the same texts: its normalizer (NFD, two replacements) and
+ * pre-tokenizer are not Dicta's.
+ */
+@RunWith(AndroidJUnit4::class)
+class BerelTokenizerParityTest : TokenizerParityTest("semantic/berel")

@@ -10,7 +10,7 @@ first. Since 2026-11-05 the model is its own repository, https://github.com/efru
 evaluations and Kaggle runs, and the trained models as its releases (`models.yml`). It holds this repository as its
 `pardes` submodule, for the tools that check the model against the app's code. Add it to the session (`add_repo`)
 for any model work; the paths of the model's scripts below are in it. Here, `semantic-model/` keeps only `NOTICE.md`
-and the packs' `release_notes.py`. Read `docs/COMMON_SOURCES_PLAN.md` before building the common sources line above the results. Everything is open: Dicta's model (CC BY 4.0), ONNX Runtime, Lucene. Never use Zayit's semantic package or its
+and the packs' `release_notes.py`. Read `docs/COMMON_SOURCES_PLAN.md` before building the common sources line above the results. Its parts are open: Dicta's models (CC BY 4.0, and Apache 2.0 for BEREL), ONNX Runtime, Lucene. What Pardes makes of them and releases (the trained models, the packs) is CC BY-NC 4.0, for no commercial use, since 2026-12-07 (the user's decision; pardes-semantic's `CLAUDE.md`, The models' licences): a pack names it in its manifest (`license`). Since 2026-12-08 (the user's decision) what was released before is offered under it too: `release_notes.py` writes the notes of a pack that names none, one from before, as offered under it, with the licence it was released under and that a copy received under that one keeps it (`semantic-notes.yml` with `all` writes every pack's notes again, a trial staying a trial), and pardes-semantic's `model-licence.yml` issues an earlier model again. Never say an earlier licence was taken back. Never use Zayit's semantic package or its
 model for Pardes; the app loads the legacy model only when `SEFORIM_MODEL_DIR` points at it, for a local comparison.
 
 The app side lives in Zayit's code, so the `zayit-fidelity` skill's rules hold for every change: written as the
@@ -34,7 +34,14 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   `passageTable`): its header names the id of the model it was learnt from, the app refuses any other (and then weighs
   every passage by the model, as without a table), and the installer checks its sha256. A new model, tokenizer or
   cleaner is a new table: `highlight_table.py passages`, `train`, `export`, then `fixtures` into
-  `SeforimApp/src/jvmTest/resources/semantic/` and `PassageTableParityTest` (desktop, and Android on a device).
+  `SeforimApp/src/jvmTest/resources/semantic/` (a model on BEREL: `semantic/berel/`, beside BEREL's tokenizer) and
+  `PassageTableParityTest` or `BerelPassageTableParityTest` (desktop, and Android on a device).
+  - **A table has a row for a piece's id, not for its place in the vocabulary:** BEREL's tokenizer names 127,998 pieces
+    by ids up to 127,999 (ids 24 and 473 name none), and a table sized by the count had no row for the last
+    (`highlight_table.py train` sizes it by the largest id since 2026-12-07; `PassageTable.kt` takes the size from
+    the file). Nearly every piece of BEREL's vocabulary is in the library (121,379, against 63,958 of Dicta's), so
+    its table is 47 MB against tune14's 25. The same rule (0.15, 5) fits it: pardes-semantic's
+    `eval-pool/results-single.md`, section 5.
 
 ## Pitfalls already solved
 
@@ -77,9 +84,17 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
     `SemanticPackReleases.infoOf`). To run the others, leave those three out of `syncDesktopSemanticTests` for the run.
     Android's `PendingSemanticPack` also drops a staged pack that can't go in, where desktop keeps it for the next
     start: the cases of desktop's `PendingSemanticPackTest` that assert the keeping can't pass there.
-- Gradle can't resolve the Kotlin plugin through the plugins portal in the cloud container: compile the semantic
-  package with a standalone kotlinc (`kotlin-compiler-embeddable` from Maven Central) plus SeforimLibrary's
-  `search/` types, and let the PR's CI run Gradle.
+    - **One of the others fails there, and is no sign of a new fault** (2026-12-07: 66 tests on `main`, 1 failed):
+      `MeaningFacetsTest`'s case of `meaningHits`, which Android's `HybridSearchEngine` does not have
+      (`MeaningFacets`'s default answers nothing). Run the tests on the base too before blaming a change.
+    - **They need no emulator:** the SDK's `platform-tools`, `platforms;android-36` and `build-tools;36.0.0` (480 MB;
+      the build fetches the NDK itself), then `./gradlew :app:testDebugUnitTest --tests "*features.search.semantic*"`
+      in `androidApp/`, with a UTF-8 locale and a `gh` that fails first on `PATH`, as `gradle.sh` gives desktop.
+- Gradle runs in the cloud container since `pardes-desktop-run`'s `setup.sh` gives it a mirror of Maven Central: run
+  ktlint, detekt's source-set tasks and the tests through its `gradle.sh` before a push (`zayit-fidelity`, rule 4; on
+  2026-12-07, from a cold build on 4 CPUs, `ktlintCheck` took 11 minutes and `:SeforimApp:jvmTest` 5 after it).
+  pardes-semantic's harness still compiles the semantic package with a standalone kotlinc (`search-order/build.sh`:
+  `kotlin-compiler-embeddable` from Maven Central plus SeforimLibrary's `search/` types), which needs no Gradle.
 - A new index: `check_vectors.py`, then `eval-100/harness/IndexCheck.kt` + `check_index.py`, then every evaluation
   through `Eval.kt`/`Cands.kt` and `eval-real/level_order.py` (BENCHMARK.md, section 7). The HNSW graph misses about a
   quarter of the exact first ten in searches over all books with short queries (0.99 over the base books): known, not
@@ -181,8 +196,9 @@ change here, port it there too (the header says what differs), and run the Andro
 - ONNX Runtime is 1.22.0 there, the first whose JNI library is 16 KB-aligned too (1.20 and 1.21 align only
   `libonnxruntime.so`), 64-bit only; the model must stay loadable by it.
 - Android's regex is ICU: no `Pattern.UNICODE_CHARACTER_CLASS` (it throws). The Android `HfTokenizer` spells out
-  Oniguruma's `\w`, `\s` and `\d`; a new tokenizer pattern class needs the same there, and `HfTokenizerParityTest` runs
-  on a device (`androidInstrumentedTest`) with this repository's fixtures.
+  Oniguruma's `\w`, `\s` and `\d`; a new tokenizer pattern class needs the same there, and the parity tests run on a
+  device (`androidInstrumentedTest`) with this repository's fixtures: `HfTokenizerParityTest` and
+  `PassageTableParityTest`, and `BerelTokenizerParityTest` and `BerelPassageTableParityTest` for a model on BEREL alone.
 
 ## Running the GPU steps
 
@@ -192,9 +208,9 @@ Or `colab.ipynb`. Measure every candidate with `embed_corpus.py --corpus` + `eva
 the same benchmark, and on the real searches with `push pool` (`pardes-semantic/eval-pool/`), before choosing; export the
 chosen one with its `--hybrid-dense-weight`.
 
-The next run (teacher 3 and student 3: one teacher on Chavruta and the dictionary, judged by `eval-crfh/`) is planned in
-`pardes-semantic/RUN3_PLAN.md`, with its commands; `eval-pool/kernel_spec.py` takes the last `pool.json` out of the pool
-kernel's script (`kaggle kernels pull`).
+The runs are planned, with their commands and what each decided, in pardes-semantic's `RUN<n>_PLAN.md`: read the
+newest first (`RUN6_PLAN.md`, the week of 2026-12-05: one model on BEREL in 384 dimensions, pack 8, and its "לסשן הבא").
+`eval-pool/kernel_spec.py` takes the last `pool.json` out of the pool kernel's script (`kaggle kernels pull`).
 
 Kaggle pitfalls already met:
 - The Kaggle account's name never goes into this public repository, its workflows or their logs (it was scrubbed from
@@ -207,6 +223,23 @@ Kaggle pitfalls already met:
   one zip named `<name>.zip.bin` (kept as is), downloaded from the file list, renamed to `.zip`.
 - transformers warns of an "incorrect regex pattern" in the model's tokenizer: a false alarm here (52k library lines
   and the benchmark's queries tokenize identically to Dicta's `tokenizer.json`, which the app's queries use).
+- **A run stuck in the queue** (every evening of the week of 2026-12-05): a run still queued ten minutes after its
+  push, with a GPU place free, mostly never starts, and the same run pushed again starts within a minute. Delete it
+  (`kaggle kernels delete -y <user>/<slug>`) and push again (one run took five pushes). Only the status Kaggle reports
+  (`kaggle_run.py status`: queued or running) tells a queued run from one that started: a script that pushes a run
+  again by itself asks for the status, and only until the run is running. One that took an empty log for a queued run
+  deleted a push that, by the quota's count, had been running for 12 minutes. At most two GPU runs, queued ones
+  included: a third push is refused.
+- **`--quota-cap` sees only the hours already used:** Kaggle reports 0 hours held while runs are going. Before a push,
+  add by hand the `--hours` of every run that is running or queued.
+- **Asking for a run's status is rate limited** (429 after two hours of asking every three minutes; it answered again
+  some hours later): ask every ten minutes at most, and no more once the run is running. `kaggle kernels files
+  <user>/<slug> --page-size 200` answers when the status does not, and lists a finished run's output files (nothing
+  while it runs). A run's log (`kaggle kernels logs <user>/<slug>`, or the `.log` file of its output) is JSON, a record
+  for each line printed; for a run still going the command returned nothing on 2026-12-07, through the 46 minutes of
+  a run. Its paths name the account, so mask every print of it, in Python too.
+- **`kaggle kernels list --mine` prints the account's display name** (the `author` column), which masking the user
+  name does not cover: cut that column, or don't run it.
 
 ## Saving the working data
 
