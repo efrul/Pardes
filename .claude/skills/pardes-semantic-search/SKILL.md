@@ -1,6 +1,6 @@
 ---
 name: pardes-semantic-search
-description: Pardes desktop's open semantic search (Dicta's neodictabert-bilingual-embed, fine-tuned on the library's links, ONNX int8 + Lucene HNSW + RRF) and its model pipeline in the efrul/pardes-semantic repository (export, benchmark, fine-tuning, distillation, Kaggle runs, vector index). Use for any task on semantic or hybrid search, the embedding model, ONNX, the tokenizer parity, the benchmark or an outside evaluation set (crfh1672/search-queries), training or distilling, Kaggle or Colab GPU runs, pardes.vec.lucene, "smart find", or the common sources line above the search results (שורת מקורות משותפים), even when the request doesn't name them (e.g. "the search doesn't find by meaning", "train the model again", "why is the vector index ignored").
+description: Pardes desktop's open semantic search (one of Dicta's open models, BEREL_3.0 since pack 8 and neodictabert-bilingual-embed before, fine-tuned on the library's links, ONNX int8 + Lucene HNSW + RRF) and its model pipeline in the efrul/pardes-semantic repository (export, benchmark, fine-tuning, distillation, Kaggle runs, vector index). Use for any task on semantic or hybrid search, the embedding model, ONNX, the tokenizer parity, the benchmark or an outside evaluation set (crfh1672/search-queries), training or distilling, Kaggle or Colab GPU runs, pardes.vec.lucene, "smart find", or the common sources line above the search results (שורת מקורות משותפים), even when the request doesn't name them (e.g. "the search doesn't find by meaning", "train the model again", "why is the vector index ignored").
 ---
 
 # Pardes semantic search
@@ -152,8 +152,12 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   `semantic-release.yml` (secret `KAGGLE_API_TOKEN`). Its title and notes are `release_notes.py`'s, which the user reads:
   "קובצי החיפוש לפי משמעות" and "גרסה N", never "חבילה"; after changing them, `semantic-notes.yml` writes them again on a
   pack already released. A cloud session cannot create releases itself ("not permitted
-  for this session type"). Releases there are always `--latest=false` (the Android release is the Latest), and few:
-  Android 0.3.0 to 0.4.1 reads only the 30 newest. The app installs a pack itself (Settings › ניהול נתונים, code in
+  for this session type"); it can start the workflow that creates one (`gh api -X POST
+  repos/efrul/Pardes/actions/workflows/<id>/dispatches -f ref=main -f 'inputs[dataset]=<the dataset>'`), and does so
+  only when the user says: so pack 8 went out on 2026-12-08, and its model from pardes-semantic's `models.yml` the same
+  way (its `RUN6_PLAN.md`, "לסשן הבא", has both commands and what to check after each). Releases there are always
+  `--latest=false` (the Android release is the Latest), and few: Android 0.3.0 to 0.4.1 reads only the 30 newest.
+  The app installs a pack itself (Settings › ניהול נתונים, code in
   `features/search/semantic/pack/`): the newest `semantic-<pack>-<library>` release (of its builds, the installed
   library's when there is one: SeforimLibrary keeps a line's id from release to release, its DELTA_UPDATE_WORKFLOW.md, so a
   pack works on every library release and is never refused for another), downloaded or imported from the release's files, unpacked beside the library and swapped in at the next start; while
@@ -185,6 +189,24 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   reads a new format is released before the first pack of that format: `semantic-release.yml` takes the first versions
   that read it (`desktop`, `android`), refuses while either has no release, and `release_notes.py` names them in the
   notes, with a credit and a licence for every model the pack started from (the manifest's `bases`).
+- **A pack of one model in format 1 goes out under the plain tag whatever its base, and the releases already out read
+  it** (pack 8, BEREL_3.0 alone, 2026-12-08). `HfTokenizer` has read every part of BEREL's tokenizer since its first
+  version (2026-10-28), and a release's `OpenModelSpec` and installer ask only for format 1, the cleaner's id, and the
+  model's id, dimension and files' sha256.
+  - **Before writing what a release does with a pack, run that release's code on it.** On 2026-12-07 pardes-semantic's
+    plan said, from reading alone, that a Pardes from before pack 6 would download such a pack and refuse it. It was
+    wrong. A release's semantic package compiles alone with pardes-semantic's `search-order/harness/OpenPack.kt`, which
+    opens a pack's two folders as the app does and searches them (its `eval-pool/results-single.md`, section 7 and
+    "לשחזור"): desktop 1.0.11 and the testers' 1.0.12-93 gave the same query vectors and the same 150 lines as `main`.
+  - **What such a release lacks is what came after it:** under pack 8, the search without a Hebrew letter left to the
+    words (`hebrewOnly`; without it the dense side answers with unrelated lines, first), and the pack's model in the
+    conditions page. The credit and the licence travel in the pack itself and in its release's notes.
+  - **The session's clone of this repository is shallow:** its history ends at 2026-11-13, where `git log` shows the
+    boundary commit as if it had changed every file. Read a file's history from GitHub's API (`gh api -X GET
+    repos/efrul/Pardes/commits -f path=<path>`).
+  - **The testers' builds of 2026-12-04 are not on `main`:** their branch has 107 commits `main` lacks, and lacked
+    12 of `main`'s on 2026-12-08, the fix among them. Fetch a tag's commit by name (`git fetch --no-tags --depth 1
+    origin refs/tags/<tag>`), and say which line a build comes from before saying what it holds.
 
 ## Android (Pardes for Android)
 

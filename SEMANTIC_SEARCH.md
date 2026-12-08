@@ -3,8 +3,9 @@
 # החיפוש הסמנטי של פרדס למחשב
 
 החיפוש הסמנטי של הפורק הזה מוצא קטעים לפי משמעות, לא רק לפי מילים, ומשלב את זה עם החיפוש הרגיל. הוא בנוי כולו מרכיבים פתוחים:
-המודל [neodictabert-bilingual-embed](https://huggingface.co/dicta-il/neodictabert-bilingual-embed) של דיקטה (CC BY 4.0), שאומן אצלנו על הקישורים שבספרייה,
-ONNX Runtime ו־Lucene. אין בו שום דבר מחבילת החיפוש הסמנטי הסגורה של זית או מהמודל שלה.
+מודל פתוח של דיקטה שאומן אצלנו על הקישורים שבספרייה ועל שאלות, ONNX Runtime ו־Lucene. מגרסה 8 של הקבצים (2026-12-08) המודל הוא
+[BEREL_3.0](https://huggingface.co/dicta-il/BEREL_3.0) (Apache 2.0), ולפניה [neodictabert-bilingual-embed](https://huggingface.co/dicta-il/neodictabert-bilingual-embed) (CC BY 4.0).
+אין בו שום דבר מחבילת החיפוש הסמנטי הסגורה של זית או מהמודל שלה.
 
 - איך המודל נבנה, מאומן ונמדד, והמודלים עצמם: הריפו [pardes-semantic](https://github.com/efrul/pardes-semantic)
 - התוצאות: [BENCHMARK.md](https://github.com/efrul/pardes-semantic/blob/main/BENCHMARK.md) שבו
