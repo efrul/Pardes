@@ -3,6 +3,7 @@ package io.github.kdroidfilter.seforimapp.core.e2e
 import io.github.kdroidfilter.seforim.tabs.TabsEvents
 import io.github.kdroidfilter.seforimapp.features.home.widgets.encodeLayout
 import io.github.kdroidfilter.seforimapp.features.home.widgets.homeWidgets
+import io.github.kdroidfilter.seforimapp.features.home.widgets.withHomeParts
 import io.github.santimattius.structured.annotations.StructuredScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +46,7 @@ object E2eTabOpenScenario {
         val ui = withContext(Dispatchers.Main) { Thread.currentThread() }
         val sampler = StallSampler(ui)
         try {
-            settings.setHomeWidgetsLayout(encodeLayout(homeWidgets))
+            settings.setHomeWidgetsLayout(encodeLayout(withHomeParts(homeWidgets, logoShown = true)))
             window.tabsViewModel.onEvent(TabsEvents.OnAdd)
             sc.step("t0-first-home", 10_000)
             sampler.start()

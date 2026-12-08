@@ -10,6 +10,7 @@ import io.github.kdroidfilter.seforimapp.features.home.widgets.earth.EarthWidget
 import io.github.kdroidfilter.seforimapp.features.home.widgets.encodeLayout
 import io.github.kdroidfilter.seforimapp.features.home.widgets.sky.SkyWidget
 import io.github.kdroidfilter.seforimapp.features.home.widgets.solarsystem.SolarSystemWidget
+import io.github.kdroidfilter.seforimapp.features.home.widgets.withHomeParts
 
 /**
  * The Filament widgets (the Earth, the sky, the solar system), which only render in a real window: each alone on the
@@ -40,7 +41,8 @@ object E2eFilamentScenario {
             } ?: widgets.flatMap { widget -> widget.spans(all).map { widget to it } }
         try {
             shots.forEachIndexed { i, (widget, span) ->
-                settings.setHomeWidgetsLayout(encodeLayout(listOf(WidgetPlacement(widget, CellRect(0, 0, span.w, span.h)))))
+                val layout = withHomeParts(listOf(WidgetPlacement(widget, CellRect(0, 0, span.w, span.h))), logoShown = true)
+                settings.setHomeWidgetsLayout(encodeLayout(layout))
                 // Numbered: a size listed twice (to watch it settle) keeps every export
                 sc.step("f${i.toString().padStart(2, '0')}-${widget.id}-${span.w}x${span.h}", settle)
             }

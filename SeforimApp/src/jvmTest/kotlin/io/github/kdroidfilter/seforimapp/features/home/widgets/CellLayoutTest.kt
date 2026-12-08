@@ -163,8 +163,8 @@ class CellLayoutTest {
         for (gridWidth in listOf(670, 750, 850, 1000)) {
             val at = CellPitch(gridWidth.dp)
             // The Limud and Measures cards' height follows the limudim / opinions picked: it grows past their minSpan
-            // (see LimudSizeTest, MeasuresTest)
-            for (widget in availableHomeWidgets.filterNot { it.id == "limud" || it.id == "measures" }) {
+            // (see LimudSizeTest, MeasuresTest); the shortcuts' follows the lines they wrap to (see HomePartsTest)
+            for (widget in availableHomeWidgets.filterNot { it.id == "limud" || it.id == "measures" || it.id == "home_shortcuts" }) {
                 for (w in widget.minSpan.w..minOf(widget.maxSpan.w, HOME_GRID_COLUMNS)) {
                     assertEquals(widget.minSpan.h, widget.minRows(w, at), "${widget.id} $w columns at $gridWidth dp would be clipped")
                 }
