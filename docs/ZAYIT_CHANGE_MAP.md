@@ -779,8 +779,8 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/settings/AppSettings.kt`
 
-- **Change:** modified, +330 −0 lines. Feature: Daf view, Two pages side by side, Library location, Semantic search packs, Feedback mode, the open
-  smart siddur, The Home's big name shown or hidden.
+- **Change:** modified, +338 −0 lines. Feature: Daf view, Two pages side by side, Library location, Semantic search packs, Feedback mode, the open
+  smart siddur, The Home's big name shown or hidden, The last view kept.
 - **What:**
   - **Daf view:** flows and getters/setters for its zoom (`daf_page_zoom`, 0.3 to 4, browser-like `DAF_ZOOM_LEVELS`;
     a size since request 73 of the list after the public release, 1 a row of pages 1000 dp wide, `PageFit.kt`, under
@@ -823,6 +823,8 @@ The entries of this section by kind:
     `IsraeliPrayerCustom`'s name), after Zayit's three siddur preferences. Both are portable.
   - **The Home's big name:** `HomeLogoSettings.shown`'s key among `PORTABLE_KEYS`, as the wallpaper's (request 67 of
     stage 3), with a comment marked "Pardes:".
+  - **The last view:** `isLastViewDaf` and `setLastViewDaf` (`last_view_daf`, false by default), the view last chosen in a
+    tab, the daf or not, which a book opened anew opens in.
   - Imports: `PreferencesSettings`, `flow.update`, `UUID`, `Preferences`, `OpenSiddurSwitch`, `HomeLogoSettings`.
 - **Why:** Zayit keeps every preference here with its flow, so Pardes's features keep theirs here too (`8d3825e7` and
   the daf commits, `58586e1a`, `cb0f0a27`, `90f8a24a`, `ddf604d8`). The siddur's switch is the one preference here
@@ -1351,9 +1353,9 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/BookContentViewModel.kt`
 
-- **Change:** modified, +98 −11 lines. Feature: Daf view, Scan view, PDF books, Commentators in their own panes,
+- **Change:** modified, +118 −11 lines. Feature: Daf view, Scan view, PDF books, Commentators in their own panes,
   Commentator selection kept, Reader's default commentators, Find results pane, A book's own pages, Sefaria's content,
-  The search's area pane.
+  The search's area pane, The last view kept.
 - **What:**
   - `onEvent` handles `ToggleDafView` and `ToggleScanView` (flip `dafView` and `scanView`, one at a time: the
     text, the daf and the scan are a tractate's three views), `DetachCommentator`, `ReattachCommentator` and
@@ -1391,6 +1393,11 @@ The entries of this section by kind:
     comment marked "Pardes:" and its import, after `ToggleTopics`.
   - `ToggleTopics` turns `SefariaSettings.topicsPane` (the pane of the line's topics), with a comment marked "Pardes:"
     and its import.
+  - `ToggleDafView` and `ToggleScanView` keep the view chosen (`appSettings.setLastViewDaf`). `openInLastView`: a book opened
+    anew (`loadBook` on a book change, `OpenBookAtLine` on another book, `loadBookById` at a line, and `init` for a tab with no
+    saved state of its own, `persistedBookId` null) opens in the daf as `opensInDaf` says (the view last chosen, always or never), a
+    tractate's daf or a book's own pages (a book with neither shows its text: the panel shows a daf only where there is one),
+    and in its text otherwise, out of the scan when it opens in the daf; a tab restored keeps its own `dafView`.
 - **Why:** as for `BookContentEvent.kt` (`4efa3e3c`, `d85afee7`, `831ad272`, `3c6bae9b`, `49b456d4`); a PDF book
   opens in the reading screen as the library's books do, "בדומה להצגת גמרא סרוקה" (request 45), its contents are
   searched as theirs (request 53, "למה אין חיפוש בתוכן עניינים?"), and the search bar opens it (request 54). The topics' pane is one setting for every tab, as the find results'.
@@ -2804,8 +2811,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/commonMain/composeResources/values/strings.xml`
 
-- **Change:** modified, +564 −1 lines. Feature: every Pardes feature with interface text.
-- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 519 Hebrew strings added in twenty-five blocks,
+- **Change:** modified, +571 −1 lines. Feature: every Pardes feature with interface text.
+- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 525 Hebrew strings added in twenty-five blocks,
   several under a comment naming their feature:
   - library location and move: `library_location_*` (18), `library_move_*` (14), `library_problem_*` (10),
     `library_install_*` (3, the last the library found in the folder chosen for the install);
@@ -2814,6 +2821,7 @@ alone. Every entry below that says "Search in categories" is part of that revers
     rows and the publication's, with what each means, and what the settings' feedback page says of what waits; the
     page's name in the sidebar, `settings_category_feedback`, after Zayit's `settings_category_data`; and under a comment, after `onboarding_library_folder_*`, the
     onboarding's step: `onboarding_feedback_*` (7);
+  - the daf's opening choice, a book opened anew: `daf_open_*` (6, with its comment);
   - the daf view: `daf_layouts_*` (19), `daf_update_*` (2), `daf_review_*` (5), `daf_download_*` (6), `daf_import_*` (4), `daf_view` and
     `daf_view_tooltip`, `daf_marks` and `daf_marks_tooltip` (the marks' button), `daf_missing`, `daf_missing_hint`,
     `daf_amud_missing` and
@@ -2928,6 +2936,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
     name and its button's in the search's end bar, `search_area_pane` ("על החיפוש"), and the button's tooltip,
     `search_area_pane_tooltip` (what the pane shows, and that it is dragged to any side, sized and opened in a window of
     its own).
+  - when a book opens in the daf, under a comment before the selection's card: `daf_open_title`, `daf_open_description`,
+    `daf_open_label`, `daf_open_last`, `daf_open_always`, `daf_open_never`.
 - **Why:** Zayit keeps every interface text here, in Hebrew (`AGENTS.md`), so Pardes's features do too. Pardes's own
   texts that replace Zayit's (the app's name, the about texts) are not here but in the brand overlay
   (`branding/pardes/composeResources`).
@@ -4149,14 +4159,15 @@ library). The hooks in Zayit's files are in `BookContentView.kt`, `BookContentPa
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/daf/DafSettingsScreen.kt`
 
-- **Feature:** Daf view, A book's own pages.
-- **Size:** 31 lines.
+- **Feature:** Daf view, A book's own pages, The last view kept.
+- **Size:** 33 lines.
 - **What:** `DafSettingsScreen`, Settings › צורת הדף: the layouts' card (`DafLayoutsCard`), the scans' card
   (`DafScansCard`, request 48), and the card of the other books' own pages, an experiment (`BookDafCard`). The page had the switches of
   the unsure lines and of the review mode until 2026-11-12, when the review went into the menu for good and the
   marks to the button beside the daf, and under the card the link to the folder of the reader's reviews, which is in
   Settings › משוב since that day; the daf's two fonts stay among the fonts (the user's word of 2026-11-11).
   Since 2026-11-24 `DafSelectionCard` stands between the scans' card and the books' pages' (request 102 of stage 3).
+  Since 2026-12-01 `DafOpenCard` comes first: when a book opened anew opens in the daf.
 - **Reached from:** `SettingsNavHost.kt` (`SettingsDestination.Daf`), from `SettingsSidebar.kt`'s item.
 - **Follows:** Zayit's settings screens (a scrolling column of cards with the same paddings).
 - **Tests:** none of the screen; `DafLayoutsCardUiTest` covers its first card; the second and the third, tried in the app.
@@ -11318,6 +11329,34 @@ its book or category is found in one field as the search's bar finds them, with 
 - **Reached from:** the JVM tests.
 - **Follows:** `LearningSplitCardUiTest` (the card drawn with its data, `runDesktopComposeUiTest`).
 - **Tests:** it is one (UI).
+
+### The last view kept
+
+A book opened anew, from the Home, the tree, a search, a link or the study plans, opens in its daf (צורת הדף), a
+tractate's or a book's own pages, when the daf was the view last chosen in a tab, always, or never, as Settings › צורת הדף
+says (2026-12-01); a tab restored keeps its own view. Hooks: `BookContentViewModel.kt`, `AppSettings.kt`,
+`DafSettingsScreen.kt`, `strings.xml`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/daf/DafOpenCard.kt`
+
+- **Feature:** The last view kept.
+- **Size:** 93 lines.
+- **What:** `DafOpenMode` (the view last chosen, always, never), `DafOpenSettings` (`daf_open`: `mode`, none set read as the
+  view last chosen), `opensInDaf` (as the mode says: `AppSettings.isLastViewDaf`, true or false), and `DafOpenCard`, Settings ›
+  צורת הדף's card "פתיחה בצורת הדף": "כשזו הבחירה האחרונה", "תמיד" or "אף פעם" (`StyleChoice`, as the selection's card).
+- **Reached from:** `DafSettingsScreen.kt`, `BookContentViewModel.kt` (`openInLastView`).
+- **Follows:** `DafSelectionCard.kt`.
+- **Tests:** `DafOpenSettingsTest`.
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/settings/daf/DafOpenSettingsTest.kt`
+
+- **Feature:** The last view kept.
+- **Size:** 43 lines.
+- **What:** by default a book opens in the daf only when the daf was the view last chosen; always, whatever it was, after
+  a restart too; never, as its text, even when the daf was the view last chosen.
+- **Reached from:** the JVM tests.
+- **Follows:** `HomeBackgroundSettingsTest`'s settings on a `PropertiesSettings`.
+- **Tests:** it is one (unit).
 
 ### One marking in every popup
 
