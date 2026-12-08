@@ -36,6 +36,7 @@ import io.github.kdroidfilter.seforimapp.features.search.SearchAnywhereKeysCard
 import io.github.kdroidfilter.seforimapp.features.settings.general.GeneralSettingsEvents
 import io.github.kdroidfilter.seforimapp.features.settings.general.GeneralSettingsState
 import io.github.kdroidfilter.seforimapp.features.settings.general.GeneralSettingsViewModel
+import io.github.kdroidfilter.seforimapp.features.settings.hints.HintsCard
 import io.github.kdroidfilter.seforimapp.features.settings.siddur.OpenSiddurCard
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimapp.framework.update.InstallInfo
@@ -152,6 +153,9 @@ private fun GeneralSettingsView(
 
             // Pardes: the line of keys under the search from anywhere, for who hid it there
             SearchAnywhereKeysCard()
+
+            // Pardes: the hints hidden for good, shown again (request 109 of stage 3)
+            HintsCard()
         }
     }
 }

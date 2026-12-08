@@ -2,7 +2,6 @@ package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import io.github.kdroidfilter.seforimapp.features.pdf.PdfOutlineEntry
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
-import java.io.File
 
 // Pardes (request 52 of docs/DESKTOP_STAGE3_PLAN.md): "בתיקייה אישית של גמרות, לקבוע לכל מסכת באיזה עמוד בקובץ נמצא
 // דף ב", in a file of the tractate with pages before its daf ב., or of several tractates joined (request 43).
@@ -15,7 +14,7 @@ import java.io.File
  * ([firstByName]), else 0.
  */
 data class ScanSource(
-    val file: File,
+    val file: ScanFile,
     val fit: ScanFit = ScanFit.EXACT,
     val personal: Boolean = false,
     val first: Int = 0,
@@ -28,7 +27,7 @@ data class ScanSource(
 
 /** The key of the first page set for [tractate] in [file], by the file's name: a folder moved keeps it. */
 internal fun firstPageKey(
-    file: File,
+    file: ScanFile,
     tractate: String,
 ): String = "${file.name}$KEY_SEPARATOR$tractate"
 

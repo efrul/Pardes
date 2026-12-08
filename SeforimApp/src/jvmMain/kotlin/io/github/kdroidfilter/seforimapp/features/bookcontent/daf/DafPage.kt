@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
@@ -370,6 +371,7 @@ internal fun DafAmudText(
     val currentOnContextWord by rememberUpdatedState(onContextWord)
     val currentOnMenu by rememberUpdatedState(onMenu)
     val currentOnPress by rememberUpdatedState(onPress)
+    val haptic = LocalHapticFeedback.current
     val unsureInk = if (markUnsure) ink.copy(alpha = ink.alpha * UNSURE_INK) else null
     // Each run's text as laid out, and where it is (the page's pixels): what the pointer is on
     val results = remember(layout, k) { arrayOfNulls<TextLayoutResult>(layout.runs.size) }
@@ -447,6 +449,30 @@ internal fun DafAmudText(
                 clicks = if (change.uptimeMillis - lastClickAt < viewConfiguration.doubleTapTimeoutMillis && near) clicks + 1 else 1
                 lastClickAt = change.uptimeMillis
                 lastClickAt2 = at
+                // A finger scrolls the page, taps and selects after a long press (touchGesture), as a text's words are
+                // on a touch screen, where a drag that selects from its first move would leave the page no way to scroll
+                if (isTouch) {
+                    val selectFrom = word ?: nearestIn(null, at)
+                    val gesture = touchGesture(change, haptic)
+                    when {
+                        gesture == TouchGesture.LONG_PRESS && selectFrom != null -> {
+                            currentOnRange(DafRange(selectFrom, selectFrom))
+                            followDrag(change) { position ->
+                                nearestIn(layout.amud.lines[selectFrom.line].c, position)?.let { currentOnRange(DafRange(selectFrom, it)) }
+                            }
+                        }
+                        gesture == TouchGesture.TAP && word != null ->
+                            when (clicks) {
+                                1 -> {
+                                    currentOnRange(null)
+                                    currentOnWordClick(word, false)
+                                }
+                                2 -> currentOnRange(DafRange(word, word))
+                                else -> currentOnRange(layout.amud.lineRangeOf(word))
+                            }
+                    }
+                    return@awaitEachGesture
+                }
                 val withModifier = down.keyboardModifiers.isCtrlPressed || down.keyboardModifiers.isMetaPressed
                 val extend = down.keyboardModifiers.isShiftPressed && currentRange != null && word != null
                 if (extend) currentOnRange(DafRange(currentRange!!.anchor, word!!))
@@ -487,6 +513,7 @@ internal fun DafAmudText(
                             fontWeight = if (run.isBig) FontWeight.Bold else null,
                             color = ink,
                             textDirection = TextDirection.Rtl,
+                            textMotion = dafTextMotion,
                         )
                     }
                 val text =

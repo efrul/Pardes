@@ -10,9 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -33,6 +31,7 @@ import io.github.kdroidfilter.seforimapp.core.presentation.components.SharedIcon
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.NavigationState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.TreeKeyRow
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.TreeNode
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.WideTreeRows
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.rememberTreeKeys
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.revealItem
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.treeKeys
@@ -217,18 +216,10 @@ fun CategoryBookTreeView(
         VerticallyScrollableContainer(
             scrollState = listState as ScrollableState,
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize().padding(end = 16.dp),
-            ) {
-                items(
-                    items = treeItems,
-                    key = { it.id },
-                ) { item ->
-                    Box(modifier = Modifier.padding(start = (item.level * 16).dp)) {
-                        item.content()
-                    }
-                }
+            // Pardes: a row a line, the tree scrolled sideways, and the row it cuts shown on past its end, as IntelliJ's
+            // trees (request 108 of stage 3)
+            WideTreeRows(listState, treeItems, { it.id }, { (it.level * 16).dp }, focusedId, Modifier.padding(end = 16.dp)) {
+                it.content()
             }
         }
     }
@@ -381,13 +372,8 @@ fun SearchResultCategoryTreeView(
 
     Box(modifier = modifier.fillMaxSize().treeKeys(keys, listState, remember(items) { items.map(TreeItem::keyRow) })) {
         VerticallyScrollableContainer(scrollState = listState as ScrollableState) {
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                items(items, key = { it.id }) { node ->
-                    Box(modifier = Modifier.fillMaxWidth().padding(start = (node.level * 12).dp)) {
-                        node.content()
-                    }
-                }
-            }
+            // Pardes: as the book tree's rows (request 108 of stage 3)
+            WideTreeRows(listState, items, { it.id }, { (it.level * 12).dp }, keys.shown) { it.content() }
         }
 
         // Loader overlay while applying filters, with fast fade

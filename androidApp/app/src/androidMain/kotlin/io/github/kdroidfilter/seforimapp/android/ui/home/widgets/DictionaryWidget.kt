@@ -33,6 +33,8 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
@@ -56,14 +60,17 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.data.Dictionary
 import io.github.kdroidfilter.seforimapp.android.data.DictionaryEntry
 import io.github.kdroidfilter.seforimapp.android.data.DictionaryIndex
-import io.github.kdroidfilter.seforimapp.android.data.DictionarySource
-import io.github.kdroidfilter.seforimapp.android.data.KleiKodeshPack
-import io.github.kdroidfilter.seforimapp.android.data.RelatedWord
-import io.github.kdroidfilter.seforimapp.android.data.RelationKind
-import io.github.kdroidfilter.seforimapp.android.data.lookup
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
+import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetSettings
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.DictionarySource
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.KleiKodeshPack
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.RelatedWord
+import io.github.kdroidfilter.seforimapp.features.home.widgets.library.RelationKind
+import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -74,17 +81,17 @@ import kotlinx.coroutines.withContext
 // book from there. The tool page shows the same card full size. With Pardes desktop's dictionaries of Klei Kodesh's data,
 // and the word's synonyms and other spellings above the results and in its entry, a tap looking one up.
 
-private const val HOME_DICTIONARY_ALL = "כל המילונים"
-private const val HOME_DICTIONARY_NOT_FOUND = "המילה לא נמצאה"
-private const val HOME_DICTIONARY_LOADING = "טוען את המילונים…"
-private const val HOME_DICTIONARY_RANDOM = "מילה אקראית"
-private const val HOME_DICTIONARY_BACK = "חזרה לחיפוש"
-private const val HOME_DICTIONARY_FAILED = "חלק מהמילונים לא נטענו"
-private const val HOME_DICTIONARY_RETRY = "לנסות שוב"
-private const val HOME_DICTIONARY_OPTIONS_TITLE = "המילונים לחיפוש"
+private const val HOME_DICTIONARY_ALL = DesktopStrings.homeDictionaryAll
+private const val HOME_DICTIONARY_NOT_FOUND = DesktopStrings.homeDictionaryNotFound
+private const val HOME_DICTIONARY_LOADING = DesktopStrings.homeDictionaryLoading
+private const val HOME_DICTIONARY_RANDOM = DesktopStrings.homeDictionaryRandom
+private const val HOME_DICTIONARY_BACK = DesktopStrings.homeDictionaryBack
+private const val HOME_DICTIONARY_FAILED = DesktopStrings.homeDictionaryFailed
+private const val HOME_DICTIONARY_RETRY = DesktopStrings.homeDictionaryRetry
+private const val HOME_DICTIONARY_OPTIONS_TITLE = DesktopStrings.homeDictionaryOptionsTitle
 private const val HOME_DICTIONARY_NONE = "אין בספרייה את %1\$s"
-private const val HOME_DICTIONARY_SYNONYMS = "נרדפות:"
-private const val HOME_DICTIONARY_SPELLINGS = "כתיב אחר:"
+private const val HOME_DICTIONARY_SYNONYMS = DesktopStrings.homeDictionarySynonyms
+private const val HOME_DICTIONARY_SPELLINGS = DesktopStrings.homeDictionarySpellings
 
 internal object DictionarySettings : WidgetSettings(DictionaryWidget.id) {
     /** The dictionaries searched, ticked in the options page. */
@@ -149,22 +156,25 @@ internal fun DictionaryCard(
     // Read on first use (the field focused, a dictionary or a random word asked for), not as soon as the Home shows
     var wanted by remember { mutableStateOf(readNow) }
     var attempt by remember { mutableIntStateOf(0) }
-    val read by produceState(DictionaryIndex.cached(needed), needed, wanted, attempt) {
+    // Pardes: read again once Sefaria's pack is put in place or taken out, for Krupnik's entries
+    val sefaria by SefariaData.revision.collectAsState()
+    val read by produceState(DictionaryIndex.cached(needed), needed, wanted, attempt, sefaria) {
         // Another choice's map would show this one's dictionaries as failed while they're read
         value = DictionaryIndex.cached(needed)
         if (wanted || value != null) {
             // The library folder and the database's stamp are file system calls: not on the UI thread
-            value = withContext(Dispatchers.IO) { DictionaryIndex.read(app.libraryStore.repository(), app.assets, app.cacheDir, app.libraryStore.databaseFile, needed) }
+            value = withContext(Dispatchers.IO) { DictionaryIndex.read(app.libraryStore.repository(), app.cacheDir, app.libraryStore.databaseFile, needed) }
         }
     }
     val failed = needed.filter { read != null && it !in read.orEmpty() }
     val pool = remember(read, needed) { needed.flatMap { read?.get(it).orEmpty() } }
     var query by remember { mutableStateOf("") }
-    val results = remember(pool, query) { lookup(pool, query) }
+    // A word of a text is found without the letters before it too (Pardes desktop b7cb9529)
+    val results = remember(pool, query) { lookupAsRead(pool, query) }
     var opened by remember { mutableStateOf<DictionaryEntry?>(null) }
     // Klei Kodesh's synonyms and spellings, read with the first dictionary
     val pack by produceState<KleiKodeshPack?>(null, read != null) {
-        if (read != null) value = withContext(Dispatchers.IO) { KleiKodeshPack.shipped(app.assets) }
+        if (read != null) value = withContext(Dispatchers.IO) { KleiKodeshPack.shipped }
     }
     val related = remember(pack, query) { pack?.related(query).orEmpty() }
     val pickWord: (String) -> Unit = { word ->
@@ -174,6 +184,21 @@ internal fun DictionaryCard(
     val open = rememberOpenBookAt(state)
     // Android's Back leaves an entry for the search, as its arrow does
     BackHandler(enabled = opened != null) { opened = null }
+    // The tool page (desktop's dictionary window): the word the reader's "פתח במילון" handed in, once, else its field
+    // ready to type in (Pardes desktop 4540fe11, 491750e4)
+    val field = remember { FocusRequester() }
+    if (readNow) {
+        LaunchedEffect(DictionaryLookup.word) {
+            val asked = DictionaryLookup.word
+            if (asked != null) {
+                pickWord(asked)
+                wanted = true
+                DictionaryLookup.word = null
+            } else if (query.isEmpty()) {
+                runCatching { field.requestFocus() }
+            }
+        }
+    }
 
     PanelCard(modifier) {
         Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -200,6 +225,7 @@ internal fun DictionaryCard(
                 // Enter reads the first entry found
                 onSubmit = { results.firstOrNull()?.let { opened = it } },
                 onFocus = { wanted = true },
+                focus = field,
             )
             // The word typed, as Klei Kodesh relates it to others: one tapped is looked up instead
             if (related.isNotEmpty() && read != null) RelatedWords(related, pickWord)
@@ -231,6 +257,7 @@ private fun SearchField(
     onChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onFocus: () -> Unit,
+    focus: FocusRequester,
 ) {
     val c = Zayit.colors
     val shape = RoundedCornerShape(8.dp)
@@ -250,7 +277,7 @@ private fun SearchField(
                 cursorBrush = SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-                modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocus() },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) onFocus() },
             )
         }
         if (query.isNotEmpty()) {
@@ -271,7 +298,12 @@ private fun DictionaryOptionsPage(state: HomeWidgetsState) {
         Dictionary.entries.forEach { dictionary ->
             val ticked = dictionary in options.shown
             // The search needs one dictionary at least
-            val from = if (dictionary.source == DictionarySource.BOOK) dictionary.bookTitle else "${dictionary.bookTitle} · כלי קודש"
+            val from =
+                when {
+                    dictionary.source == DictionarySource.BOOK -> dictionary.bookTitle
+                    dictionary == Dictionary.KRUPNIK -> "${dictionary.bookTitle} · ספריא"
+                    else -> "${dictionary.bookTitle} · כלי קודש"
+                }
             OptionCheckRow(dictionary.label, from, ticked, enabled = !ticked || options.shown.size > 1) { on ->
                 state[DictionarySettings.shown] = (if (on) options.shown + dictionary else options.shown - dictionary).toSet()
             }

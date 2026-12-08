@@ -1,10 +1,8 @@
 package io.github.kdroidfilter.seforimapp.features.sefaria
 
 import androidx.compose.runtime.Immutable
-import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
 import io.github.kdroidfilter.seforimapp.features.search.domain.searchKey
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPack
-import io.github.kdroidfilter.seforimapp.framework.database.LibraryLocation
 import io.github.kdroidfilter.seforimapp.framework.search.titles.BookTitleIndex
 import io.github.kdroidfilter.seforimapp.framework.search.titles.TitleAuthor
 import io.github.kdroidfilter.seforimapp.framework.search.titles.TitleText
@@ -23,9 +21,9 @@ import java.io.File
  * replaced or taken out ([close], [changed]); none when the folder has no file of it (SefariaPack offers it).
  */
 object SefariaData {
-    /** The app's settings, given once the app's graph is made (main.kt): where the library is. */
+    /** The library's folder, given once the app's graph is made (main.kt); none before. */
     @Volatile
-    var appSettings: AppSettings? = null
+    var libraryDir: () -> File? = { null }
 
     private val _revision = MutableStateFlow(0)
 
@@ -37,7 +35,7 @@ object SefariaData {
 
     // Where the data's file is: beside the library; a test puts its own
     @Volatile
-    internal var locate: () -> File? = { appSettings?.let { fileIn(LibraryLocation.currentDir(it)) } }
+    internal var locate: () -> File? = { libraryDir()?.let(::fileIn) }
 
     /** The data of one file: its persons and topics read once, a line's read by its heRef. */
     class Opened internal constructor(
@@ -80,13 +78,15 @@ object SefariaData {
     }
 }
 
-/** A topic of Sefaria's with a Hebrew [name]: its [others] names and its Hebrew [description], empty when it has none. */
+/**
+ * A topic of Sefaria's with a Hebrew [name], and its [others] names. Not its description, Sefaria's own words, which
+ * Pardes shows none of (the user's decision of 2026-12-04, docs/DESKTOP_STAGE3_PLAN.md › 103–110).
+ */
 @Immutable
 data class Topic(
     val id: Int,
     val name: String,
     val others: List<String>,
-    val description: String,
 )
 
 /** How Sefaria relates one topic to another (its intra-topic link types, as the R rows name them). */
@@ -142,6 +142,14 @@ class SefariaTopics internal constructor(
             .distinct()
             .mapNotNull { topics[it] }
             .sortedByDescending { sourceCount(it.id) }
+
+    /** Whether any of the lines [heRefs] is about a topic (a book's lines, BookTopics). Reads the file. */
+    fun anyOf(heRefs: List<String>): Boolean =
+        heRefs.chunked(CHUNK).any { chunk ->
+            // Every chunk as long, its first line again, for one statement prepared once
+            val args = Array(CHUNK) { chunk.getOrElse(it) { chunk.first() } }
+            db.rows(ANY_TOPIC, *args) { true }.isNotEmpty()
+        }
 
     /** The first lines of topic [id]'s sources, in Sefaria's order (the curated first, then by its rank). Reads the file. */
     fun sourcesOf(id: Int): List<String> = db.rows(TOPIC_SOURCES, id) { it.getString(1) }
@@ -208,6 +216,14 @@ class SefariaTopics internal constructor(
     companion object {
         private const val NAMED_CANDIDATES = 5
 
+        // SQLite's limit of a statement's variables is 999 in older builds
+        private const val CHUNK = 500
+
+        // A line about a topic, among [CHUNK] lines named
+        private val ANY_TOPIC =
+            "SELECT 1 FROM line l WHERE EXISTS (SELECT 1 FROM topic_line t WHERE t.line = l.id) AND l.heref IN (" +
+                List(CHUNK) { "?" }.joinToString(",") + ") LIMIT 1"
+
         // A line's topics, every one of its rows (a source of its own or a line of a source's range), in Sefaria's order
         private const val LINE_TOPICS = "SELECT t.topic FROM topic_line t JOIN line l ON l.id = t.line WHERE l.heref = ? ORDER BY t.ord"
 
@@ -220,9 +236,9 @@ class SefariaTopics internal constructor(
             val counts = HashMap<Int, Int>()
             val topics =
                 db
-                    .rows("SELECT id, name, others, description, sources FROM topic") { row ->
-                        counts[row.getInt(1)] = row.getInt(5)
-                        Topic(row.getInt(1), row.getString(2), row.getString(3).names(), row.getString(4))
+                    .rows("SELECT id, name, others, sources FROM topic") { row ->
+                        counts[row.getInt(1)] = row.getInt(4)
+                        Topic(row.getInt(1), row.getString(2), row.getString(3).names())
                     }.associateBy { it.id }
             val kinds = TopicRelation.entries.associateBy { it.code }
             val out = HashMap<Int, MutableList<Pair<TopicRelation, Int>>>()
@@ -240,18 +256,17 @@ class SefariaTopics internal constructor(
 }
 
 /**
- * A person Sefaria finds mentioned in the library's lines: its Hebrew [name], its [others] names, its [description],
- * its [generation] as Sefaria codes it (T3: the Tannaim's third, A5/A6: the Amoraim's fifth or sixth, Z: the Zugot) and
- * its Hebrew Wikipedia page ([wiki]).
+ * A person Sefaria finds mentioned in the library's lines: its Hebrew [name], its [others] names and its [generation] as
+ * Sefaria codes it (T3: the Tannaim's third, A5/A6: the Amoraim's fifth or sixth, Z: the Zugot). Not its description nor
+ * its Wikipedia page, which Pardes shows neither of (the user's decision of 2026-12-04, docs/DESKTOP_STAGE3_PLAN.md ›
+ * 103–110).
  */
 @Immutable
 data class Sage(
     val id: Int,
     val name: String,
     val others: List<String>,
-    val description: String,
     val generation: String,
-    val wiki: String,
 )
 
 /** A name Sefaria could not tell between persons ([options]): רבן גמליאל, of Yavneh, the elder or Rabbi's son. */
@@ -363,16 +378,9 @@ class SefariaSages internal constructor(
             val counts = HashMap<Int, Int>()
             val sages =
                 db
-                    .rows("SELECT id, name, others, description, generation, wiki, places FROM sage") { row ->
-                        counts[row.getInt(1)] = row.getInt(7)
-                        Sage(
-                            row.getInt(1),
-                            row.getString(2),
-                            row.getString(3).names(),
-                            row.getString(4),
-                            row.getString(5),
-                            row.getString(6),
-                        )
+                    .rows("SELECT id, name, others, generation, places FROM sage") { row ->
+                        counts[row.getInt(1)] = row.getInt(5)
+                        Sage(row.getInt(1), row.getString(2), row.getString(3).names(), row.getString(4))
                     }.associateBy { it.id }
             val ambiguous =
                 db

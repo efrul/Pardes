@@ -65,8 +65,10 @@ class SemanticPackManager private constructor(private val app: ZayitApplication)
             val progress: Float,
         ) : Work
 
-        /** Unpacked and checked, waiting for the next start. */
-        data object Ready : Work
+        /** Unpacked and checked, waiting for the next start; [pack] its number, when its manifest gave one. */
+        data class Ready(
+            val pack: Int? = null,
+        ) : Work
 
         data class Failed(
             val problem: Throwable,
@@ -99,8 +101,8 @@ class SemanticPackManager private constructor(private val app: ZayitApplication)
 
     init {
         scope.launch {
-            val ready = PendingSemanticPack.read(markerDir) != null
-            _state.update { it.copy(startFailure = PendingSemanticPack.takeFailure(markerDir), work = if (ready) Work.Ready else it.work) }
+            val waiting = PendingSemanticPack.read(markerDir)?.let { Work.Ready(SemanticPackInstaller.stagedInfo(it.libraryDir)?.pack) }
+            _state.update { it.copy(startFailure = PendingSemanticPack.takeFailure(markerDir), work = waiting ?: it.work) }
         }
     }
 
@@ -114,15 +116,19 @@ class SemanticPackManager private constructor(private val app: ZayitApplication)
             // Without a library the card asks for it, and offers no pack
             if (!hasLibrary) return@launch
             val available =
-                runSuspendCatching { releases.newest(InstalledPack.libraryVersion(dir)) }
+                runSuspendCatching { releases.newest(LibraryStore.version(dir)) }
                     .map { pack -> pack?.let { Available.Pack(it) } ?: Available.NoneYet }
                     .getOrElse {
                         Log.w(TAG, "No pack list: ${it.message}")
                         Available.Unreachable
                     }
             _state.update { it.copy(available = available) }
-            // An earlier pack of the same model and index: the newest comes as a small update of it, when it has one
+            // A pack installed with no number, from folders that held no manifest: not offered again when it is the newest
             val newest = (available as? Available.Pack)?.pack
+            if (newest != null && installed is InstalledPack.InUse && installed.pack == null) {
+                releases.infoOf(newest)?.let { info -> _state.update { it.copy(installed = InstalledPack.named(dir, installed, info)) } }
+            }
+            // An earlier pack of the same model and index: the newest comes as a small update of it, when it has one
             newest?.let { updateOf(it, installed) }?.let { update ->
                 _state.update { if (it.available == available) it.copy(available = Available.Pack(newest, update)) else it }
             }
@@ -213,9 +219,9 @@ class SemanticPackManager private constructor(private val app: ZayitApplication)
         source: SemanticPackInstaller.Source,
         progress: (read: Long, total: Long) -> Work,
     ) {
-        installer.stage(source, markerDir) { read, total -> _state.update { it.copy(work = progress(read, total)) } }
+        val staged = installer.stage(source, markerDir) { read, total -> _state.update { it.copy(work = progress(read, total)) } }
         installer.schedule(markerDir)
-        _state.update { it.copy(work = Work.Ready) }
+        _state.update { it.copy(work = Work.Ready(staged.info?.pack)) }
     }
 
     /** A file the system's picker gave: its name and size from the provider, read when the pack is unpacked. */

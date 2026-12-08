@@ -26,6 +26,11 @@ class SefariaPackGen {
         val dir = File(out).apply { mkdirs() }
         val db = File(dir, "${SefariaPack.DB_NAME}.build")
         SefariaPackBuilder.buildFrom(SefariaPackBuilder.repositoryData, db, number, dump)
+        // The topics of a new export that no reviewer has put in either list yet, which the pack leaves out
+        val topics = SefariaPackBuilder.read(File(SefariaPackBuilder.repositoryData, "topics.tsv.gz"))
+        SefariaTopicReview.read(SefariaPackBuilder.repositoryData)?.unreviewed(topics)?.takeIf { it.isNotEmpty() }?.let {
+            println("Sefaria's topics left out until reviewed: ${it.joinToString()}")
+        }
         assertEquals(number, assertNotNull(SefariaDb.open(db)).use { it.pack })
         val gz = File(dir, SefariaPack.FILE_NAME)
         gz.outputStream().use { file -> best(file).use { zip -> db.inputStream().use { it.copyTo(zip) } } }

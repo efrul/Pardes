@@ -77,8 +77,10 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.features.home.widgets.ResizeEdge
 
 // Port of desktop 0.6.10 features/home/widgets/WidgetFrame.kt for touch: a long press opens the widget's menu (desktop's
 // right click), as a bottom sheet on a phone and a menu on a tablet's grid. In edit mode, on the grid, a "−" badge on
@@ -86,10 +88,10 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 // side and corner. The compact page of a phone (Android only) puts its controls around the widget instead, never over
 // it: [EditHeader] above, [RowsGrabber] below.
 
-internal const val HOME_WIDGETS_EDIT = "עריכת ווידג'טים"
-internal const val HOME_WIDGETS_REMOVE = "הסרת הווידג'ט"
-internal const val HOME_WIDGETS_RESIZE = "שינוי גודל"
-internal const val HOME_WIDGETS_OPTIONS = "אפשרויות…"
+internal const val HOME_WIDGETS_EDIT = DesktopStrings.homeWidgetsEdit
+internal const val HOME_WIDGETS_REMOVE = DesktopStrings.homeWidgetsRemove
+internal const val HOME_WIDGETS_RESIZE = DesktopStrings.homeWidgetsResize
+internal const val HOME_WIDGETS_OPTIONS = DesktopStrings.homeWidgetsOptions
 
 // Desktop's home_widgets_gallery_hint, its part on moving
 private const val HOME_WIDGETS_MOVE = "גררו ווידג'ט בדף כדי להזיז אותו"

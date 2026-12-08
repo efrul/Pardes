@@ -20,7 +20,8 @@ object SemanticPackPrompt {
 
     /** Whether this start opens the settings on the card. It reads the library's folder: off the UI thread. */
     fun shouldOpen(appSettings: AppSettings): Boolean =
-        appSettings.isSemanticPackPromptEnabled() &&
+        semanticSearchRuns &&
+            appSettings.isSemanticPackPromptEnabled() &&
             needsPack(LibraryLocation.currentDir(appSettings), PendingSemanticPack.read())
 
     /** The library at [libraryDir] is there and its semantic search is off, with no pack [pending] for the next start. */

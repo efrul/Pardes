@@ -5,6 +5,7 @@ sqlDelight = "2.3.2"
 kotlinx-coroutines = "1.10.2"
 kotlinx-serialization = "1.10.0"
 kotlinx-datetime = "0.7.1"
+kotlinx-collections-immutable = "0.5.2"
 kermit = "2.1.0"
 jsoup = "1.22.1"
 compose-bom = "2026.03.00"
@@ -15,6 +16,11 @@ zmanim = "2.5.0"
 # Same as desktop (its zmanim engine); resolves the androidJvm artifact kosherkotlin-android.
 kosherkotlin = "4.0.1"
 hebrew-numerals = "0.2.6"
+# Same as desktop: the @StructuredScope on the scopes of its files Android compiles as they are (its jvm artifact).
+structured-coroutines = "1.1.1"
+# Same as desktop: the @Inject and @SingleIn on the classes of its files Android compiles as they are (its jvm artifact),
+# annotations only: Android builds those objects itself, without Metro's compiler plugin.
+metro = "1.4.5"
 # Same versions as the desktop app (zstd-jni is added as its Android AAR in app/build.gradle.kts).
 zstd-jni = "1.5.7-10"
 commons-compress = "1.28.0"
@@ -22,15 +28,20 @@ commons-compress = "1.28.0"
 # two Android libraries are both 16 KB aligned: 1.20 and 1.21 align libonnxruntime.so but not their JNI library,
 # libonnxruntime4j_jni.so (4 KB), and 1.17 to 1.19 neither, which the devices with 16 KB pages refuse. Same Java API.
 onnxruntime = "1.22.0"
+# Pardes desktop's PDF books (pdf/): PDFium, as desktop's are read with it (Nucleus's binding there), through
+# PdfiumAndroidKt: its pages, its bookmarks and its text's characters. Its libraries are 16 KB aligned.
+pdfiumandroid = "2.0.3"
 # Unit tests of the semantic port on the JVM: Android's org.json is a stub there.
 json = "20250517"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlinx-serialization-protobuf = { module = "org.jetbrains.kotlinx:kotlinx-serialization-protobuf", version.ref = "kotlinx-serialization" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "kotlinx-collections-immutable" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 sqlDelight-driver-android = { module = "app.cash.sqldelight:android-driver", version.ref = "sqlDelight" }
@@ -50,6 +61,8 @@ core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
 zmanim = { module = "com.kosherjava:zmanim", version.ref = "zmanim" }
 kosherkotlin = { module = "io.github.kdroidfilter:kosherkotlin", version.ref = "kosherkotlin" }
 hebrew-numerals = { module = "io.github.kdroidfilter:hebrewnumerals", version.ref = "hebrew-numerals" }
+structured-coroutines-annotations = { module = "io.github.santimattius:structured-coroutines-annotations", version.ref = "structured-coroutines" }
+metro-runtime = { module = "dev.zacsweers.metro:runtime", version.ref = "metro" }
 zstd-jni = { module = "com.github.luben:zstd-jni", version.ref = "zstd-jni" }
 # A SQLite of its own (3.49) with extension loading: the multiplex VFS for a library split on a FAT32 card.
 requery-sqlite = { module = "com.github.requery:sqlite-android", version = "3.49.0" }
@@ -57,6 +70,7 @@ requery-sqlite = { module = "com.github.requery:sqlite-android", version = "3.49
 androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version = "2.6.2" }
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commons-compress" }
 onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
+pdfiumandroid = { module = "io.legere:pdfiumandroid", version.ref = "pdfiumandroid" }
 json = { module = "org.json:json", version.ref = "json" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 androidx-test-runner = { module = "androidx.test:runner", version = "1.7.0" }

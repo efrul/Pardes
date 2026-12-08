@@ -87,7 +87,8 @@ class OnnxEmbeddingProvider(
         val tensorMask = OnnxTensor.createTensor(env, mask)
         try {
             session.run(mapOf("input_ids" to tensorIds, "attention_mask" to tensorMask)).use { result ->
-                val value = outputName?.let { result.get(it).orElseThrow() } ?: result[0]
+                // get(), as orElseThrow() (Java 10) is not on Android 8, where Pardes for Android runs it
+                val value = outputName?.let { result.get(it).get() } ?: result[0]
 
                 @Suppress("UNCHECKED_CAST")
                 val output = (value.value as Array<FloatArray>).toList()

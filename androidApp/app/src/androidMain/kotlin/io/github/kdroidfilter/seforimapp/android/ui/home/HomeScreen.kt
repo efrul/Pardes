@@ -88,7 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.R
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.CatalogAccess
+import io.github.kdroidfilter.seforimapp.android.data.LibraryCatalog
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.components.Island
@@ -109,6 +109,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.AccentColor
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolPanelHost
 import io.github.kdroidfilter.seforimapp.android.ui.tools.opensAsPanel
+import io.github.kdroidfilter.seforimapp.core.catalog.CatalogAccess
 import io.github.kdroidfilter.seforimapp.icons.Library as LibraryIcon
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
@@ -135,11 +136,13 @@ fun HomeScreen(
     val app = LocalContext.current.applicationContext as ZayitApplication
     val repo = remember { app.libraryStore.repository() }
     val showWallpaper by app.prefs.showWallpaper.collectAsState()
+    // Pardes desktop: the big name above the search bar, shown or hidden (request 67 of its stage 3)
+    val logoShown by app.prefs.showHomeLogo.collectAsState()
     val c = Zayit.colors
     // On a tablet the small tools open over the Home as a panel at their desktop window's size
     var panel by rememberSaveable { mutableStateOf<ToolKind?>(null) }
     val state = rememberHomeWidgetsState(openTool = { tool -> opensAsPanel(tool, wide).also { if (it) panel = tool } })
-    val layoutRaw by state.layout.store.homeWidgetsLayoutFlow.collectAsState()
+    val layoutRaw by state.layout.appSettings.homeWidgetsLayoutFlow.collectAsState()
     val widgets = remember(layoutRaw) { decodeLayout(layoutRaw) }
     val scrollState = rememberScrollState()
     // Where the search bar stands on the page, however far it is scrolled (its place in the window plus the scroll):
@@ -181,11 +184,13 @@ fun HomeScreen(
             ) {
                 // Scrolls with the page instead of floating over the widgets
                 FullWidthSection(gapAfter = 4.dp) { CatalogRow(app, repo, onOpenBook, onOpenBookAt) }
-                FullWidthSection(gapAfter = 4.dp) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        // Desktop: half the page, 320 to 450 dp; a phone keeps its sides
-                        val logoWidth = (pageWidth * 0.5f).coerceIn(minOf(320.dp, pageWidth * 0.78f), 450.dp)
-                        LogoImage(Modifier.width(logoWidth).aspectRatio(1556f / 715f))
+                if (logoShown) {
+                    FullWidthSection(gapAfter = 4.dp) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            // Desktop: half the page, 320 to 450 dp; a phone keeps its sides
+                            val logoWidth = (pageWidth * 0.5f).coerceIn(minOf(320.dp, pageWidth * 0.78f), 450.dp)
+                            LogoImage(Modifier.width(logoWidth).aspectRatio(1556f / 715f))
+                        }
                     }
                 }
                 FullWidthSection(gapAfter = 4.dp) {
@@ -411,7 +416,7 @@ private data class CatalogItem(val label: String, val bookId: Long? = null, val 
 
 private data class CatalogMenu(val label: String, val items: List<CatalogItem>)
 
-/** The catalog row's dropdowns as last built, for the catalog they were built from ([CatalogAccess.load] keeps it). */
+/** The catalog row's dropdowns as last built, for the catalog they were built from ([LibraryCatalog.load] keeps it). */
 private class BuiltCatalog(val access: CatalogAccess, val menus: List<CatalogMenu>)
 
 @Volatile
@@ -434,7 +439,7 @@ private fun CatalogRow(
                 // The library folder and the catalog's stamp are file system calls, and the dropdowns' few hundred
                 // entries are built with them: none of it on the UI thread, busy with the Home's first frames
                 withContext(Dispatchers.IO) {
-                    val access = CatalogAccess.load(app.libraryStore)
+                    val access = LibraryCatalog.load(app.libraryStore)
                     builtCatalog?.takeIf { it.access === access }?.menus
                         ?: catalogs.mapNotNull { catalogMenu(access, it) }.also { builtCatalog = BuiltCatalog(access, it) }
                 }

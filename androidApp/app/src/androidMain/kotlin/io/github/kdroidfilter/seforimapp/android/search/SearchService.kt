@@ -5,10 +5,11 @@ import android.util.Log
 import io.github.kdroidfilter.seforimapp.android.data.LibraryStore
 import io.github.kdroidfilter.seforimapp.features.search.semantic.HybridSearchEngine
 import io.github.kdroidfilter.seforimapp.features.search.semantic.IndependentSemanticSearch
-import io.github.kdroidfilter.seforimapp.features.search.semantic.LibraryLines
+import io.github.kdroidfilter.seforimapp.features.search.semantic.WordsEngine
 import io.github.kdroidfilter.seforimapp.features.search.semantic.VectorIndexBuilder
 import io.github.kdroidfilter.seforimapp.framework.search.AcronymFrequencyCache
 import io.github.kdroidfilter.seforimapp.framework.search.LuceneLookupSearchService
+import io.github.kdroidfilter.seforimapp.framework.search.PardesLexicon
 import io.github.kdroidfilter.seforimapp.framework.search.RepositorySnippetSourceProvider
 import io.github.kdroidfilter.seforimlibrary.search.LineHit
 import io.github.kdroidfilter.seforimlibrary.search.LuceneSearchEngine
@@ -16,6 +17,7 @@ import io.github.kdroidfilter.seforimlibrary.search.SearchEngine
 import io.github.kdroidfilter.seforimlibrary.search.SearchFacets
 import io.github.kdroidfilter.seforimlibrary.search.SnippetProvider
 import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
@@ -58,6 +60,15 @@ class SearchService(private val store: LibraryStore) {
     /** The library's categories with their paths and books, read once from its catalog (the bar's, every search's). */
     suspend fun categories(): LibraryCategories = LibraryCategories.load(store)
 
+    /**
+     * Whether the search by meaning is installed and runs here: its pack beside the library (Pardes desktop's
+     * InstalledPack, the model and its vector index) on a device that can run the model. File system checks: off the
+     * main thread.
+     */
+    suspend fun meaningInstalled(): Boolean =
+        SemanticSearchSupport.supported &&
+            withContext(Dispatchers.IO) { runCatching { IndependentSemanticSearch.isAvailable(File(store.libraryDir, TEXT_INDEX).toPath()) }.getOrDefault(false) }
+
     /** Cheap check (no Lucene class is loaded) that the full-text index is installed. */
     suspend fun isTextSearchAvailable(): Boolean = withContext(Dispatchers.IO) { isIndex(File(store.libraryDir, TEXT_INDEX)) }
 
@@ -81,8 +92,10 @@ class SearchService(private val store: LibraryStore) {
         mutex.withLock {
             val dir = store.libraryDir
             // Pardes's dictionary (PardesLexicon): rebuilt in the background after a library install or update, before
-            // the key is read, so the first search after the build reopens the engine with it
-            val dictionary = PardesLexicon.dictionaryFor(File(dir, DICTIONARY), File(dir, TEXT_INDEX))
+            // the key is read, so the first search after the build reopens the engine with it; lexical.db until then
+            val lexical = File(dir, DICTIONARY).toPath()
+            val dictionary =
+                PardesLexicon.dictionaryFor(lexical, File(dir, TEXT_INDEX).toPath()).takeIf { Files.isRegularFile(it) } ?: lexical
             val key = libraryKey(dir)
             opened?.let { if (it.key == key) return@withLock it }
             // The library was replaced (reinstall, files pushed from a computer): drop handles on the old files.
@@ -93,7 +106,7 @@ class SearchService(private val store: LibraryStore) {
             val engine = if (isIndex(text)) {
                 // The repository is looked up per page: the installer closes and reopens it when it replaces the library.
                 val snippets = SnippetProvider { lines -> RepositorySnippetSourceProvider(store.repository()).getSnippetSources(lines) }
-                withSemanticSearch(LuceneSearchEngine(text.toPath(), snippets, dictionaryPath = dictionary.toPath()), text)
+                withSemanticSearch(LuceneSearchEngine(text.toPath(), snippets, dictionaryPath = dictionary), text)
             } else {
                 null
             }
@@ -119,12 +132,13 @@ class SearchService(private val store: LibraryStore) {
     /**
      * Desktop's withSemanticSearch: [lexical] fused with Pardes's semantic search, which loads its model when the first
      * search asks for it and searches by the words alone without its pack ([HybridSearchEngine]); [lexical] itself on a
-     * device that cannot run the model. A line only the meaning finds is read from the library as desktop reads it.
+     * device that cannot run the model. A line only the meaning finds is read from the library as desktop reads it; the
+     * books' levels and the lines' texts through the app's connection (android/desktop/LibraryLinesBeside.kt).
      */
     private fun withSemanticSearch(lexical: LuceneSearchEngine, indexDir: File): SearchEngine {
         if (!SemanticSearchSupport.supported) return lexical
         val titles = HashMap<Long, String>()
-        return HybridSearchEngine(lexical, indexDir.toPath(), LibraryLines { store.driver() }) { lineId, query ->
+        return HybridSearchEngine(lexical, indexDir.toPath()) { lineId, query ->
             val repository = store.repository()
             repository.getLine(lineId)?.let { line ->
                 // Desktop reads getBook(id).title for each line found: its row and four more tables. The row alone, once a book
@@ -177,7 +191,7 @@ suspend fun SearchEngine.countFacets(query: String, near: Int, bookIds: Collecti
     withContext(Dispatchers.IO) {
         val job = coroutineContext.job
         // The facets are the words' alone, the hybrid's too (HybridSearchEngine.computeFacets)
-        val engine = (this@countFacets as? HybridSearchEngine)?.lexicalEngine ?: this@countFacets
+        val engine = (this@countFacets as? WordsEngine)?.words ?: this@countFacets
         if (engine is LuceneSearchEngine) {
             engine.computeFacetsCancellable(query, near, bookIds = bookIds, baseBookOnly = baseBookOnly) { !job.isActive }
         } else {

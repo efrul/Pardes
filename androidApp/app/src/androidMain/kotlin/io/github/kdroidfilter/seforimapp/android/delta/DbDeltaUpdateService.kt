@@ -115,9 +115,9 @@ internal object DeltaStrings {
     const val availableDetail = "עדכון מצטבר של מסד הנתונים: %1\$s להורדה, במקום הורדת המאגר המלא."
     const val resumeDetail = "עדכון קודם של מסד הנתונים לא הושלם. ניתן להמשיך מהמקום שבו נעצר."
     const val download = "הורד עכשיו" // update_download_action
-    const val resume = "המשך" // db_update_continue
+    const val resume = DesktopStrings.dbUpdateContinue // db_update_continue
     const val cancel = "ביטול"
-    const val preparing = "מתכונן להורדה..." // db_update_preparing_download
+    const val preparing = DesktopStrings.dbUpdatePreparingDownload // db_update_preparing_download
     const val downloading = "מוריד את העדכון…"
     const val extracting = "מחלץ את העדכון…"
     const val verifying = "בודק את מסד הנתונים הקיים…"
@@ -143,10 +143,6 @@ internal object DeltaStrings {
             "אפשר לעדכן את הספרייה בעדכון מלא (הורדה, או קובצי ‎.part של המאגר המלא)."
     const val fromFolder = "עדכון מתיקייה"
     const val folderEmpty = "בתיקייה שנבחרה אין קובצי עדכון או קובצי מאגר."
-    const val folderIsLibrary =
-        "בתיקייה שנבחרה יש ספרייה שלמה שאינה ארוזה (seforim.db לצד אינדקסי החיפוש, lexical.db או catalog.pb), " +
-            "ועדכון מתיקייה היה לוקח ממנה רק את מסד הנתונים, בלי החיפוש והקטלוג. כדי להעביר ספרייה כזו מהמחשב הריצו את " +
-            "סקריפט ההעתקה (push-desktop-library), או עדכנו מקובצי ‎.part של המאגר המלא."
     const val readingFiles = "בודק את הקבצים שנבחרו…"
     const val copying = "מעתיק את העדכון…"
     const val noManifest = "לא נבחר קובץ ‎.manifest.json של עדכון מצטבר."

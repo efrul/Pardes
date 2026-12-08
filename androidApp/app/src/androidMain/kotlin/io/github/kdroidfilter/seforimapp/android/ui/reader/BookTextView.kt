@@ -32,11 +32,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.UserHighlight
-import io.github.kdroidfilter.seforimapp.android.data.UserNote
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox
 import io.github.kdroidfilter.seforimapp.android.ui.components.pinchTextZoom
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.annotations.UserHighlight
+import io.github.kdroidfilter.seforimapp.core.annotations.UserNote
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.CommentAnchorIndex
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.SelectedPassage
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.commentAnchorIndex
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.shouldExtendToNext
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.shouldPlaceAltHeadingsInsideBar
+import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.shouldUseThickBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -79,17 +85,18 @@ fun BookText(
     val c = Zayit.colors
     val bookId = state.book.id
     LaunchedEffect(bookId) {
-        app.userData.loadHighlights(bookId)
-        app.userData.loadNotes(bookId)
+        app.userData.highlights.loadBook(bookId)
+        app.userData.notes.loadBook(bookId)
     }
-    val highlightsByBook by app.userData.highlightsByBook.collectAsState()
-    val notesByBook by app.userData.notesByBook.collectAsState()
+    val highlightsByBook by app.userData.highlights.highlightsByBook.collectAsState()
+    val notesByBook by app.userData.notes.notesByBook.collectAsState()
     val highlightsByLine = remember(highlightsByBook, bookId) { highlightsByBook[bookId].orEmpty().groupBy { it.lineId } }
     val notesByLine = remember(notesByBook, bookId, state.noteDraft) {
         val saved = notesByBook[bookId].orEmpty().groupBy { it.lineId }
         // The draft's range is underlined at once, before it is saved (desktop)
         val d = state.noteDraft ?: return@remember saved
-        saved + (d.lineId to (saved[d.lineId].orEmpty() + UserNote(DRAFT_NOTE_ID, bookId, d.lineId, "", "", 0L, d.startOffset, d.endOffset)))
+        val transient = UserNote(id = DRAFT_NOTE_ID, lineId = d.lineId, startOffset = d.startOffset, endOffset = d.endOffset, note = "")
+        saved + (d.lineId to (saved[d.lineId].orEmpty() + transient))
     }
     val targum by produceState(emptyMap<String, String>(), bookId, state.shnayimMikra) {
         value = if (state.shnayimMikra) loadShnayimMikraTargum(app, bookId) else emptyMap()
@@ -97,7 +104,7 @@ fun BookText(
     val charCounts by vm.charCounts.collectAsState()
     // Where this book's commentary anchors lead, read off the main thread once per book (desktop 0.6.12)
     val anchorIndex by produceState(CommentAnchorIndex.EMPTY, bookId) {
-        value = withContext(Dispatchers.IO) { commentAnchorIndex(app.assets, bookId) }
+        value = withContext(Dispatchers.IO) { commentAnchorIndex(bookId) }
     }
 
     // The visible lines' connections (desktop prefetch of the viewport, debounced)
@@ -284,10 +291,11 @@ fun BookText(
                     val selected = line.id in state.selectedLineIds
                     val thick = shouldUseThickBar(line.id, state.primaryLineId, state.isTocEntrySelection)
                     val next = vm.lines[index + 1]?.id
-                    val extend = selected && next != null && next in state.selectedLineIds && shouldUseThickBar(next, state.primaryLineId, state.isTocEntrySelection) == thick
+                    val nextThick = shouldUseThickBar(next ?: -1, state.primaryLineId, state.isTocEntrySelection)
+                    val extend = shouldExtendToNext(selected, next, state.selectedLineIds, thick, nextThick)
                     val prevSelected = vm.lines[index - 1]?.id?.let { it in state.selectedLineIds } == true
                     val headings = state.altToc.lineHeadings[line.id].orEmpty()
-                    val headingsInBar = selected && prevSelected && headings.isNotEmpty()
+                    val headingsInBar = shouldPlaceAltHeadingsInsideBar(selected, prevSelected, headings.isNotEmpty())
                     val barColor = if (thick) c.accent else c.panelBorder
                     val marked = state.markedRange?.contains(line.lineIndex) == true
                     val tap: (Boolean) -> Unit = { ctrl ->

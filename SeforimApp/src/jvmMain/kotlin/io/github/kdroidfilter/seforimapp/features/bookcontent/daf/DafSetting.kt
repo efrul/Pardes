@@ -306,7 +306,7 @@ private class AmudSetter(
                     }
                 }
             }
-        val style = TextStyle(fontFamily = family, fontSize = with(density) { size.toSp() })
+        val style = TextStyle(fontFamily = family, fontSize = with(density) { size.toSp() }, textMotion = dafTextMotion)
         val result = measurer.measure(text, style, softWrap = false, maxLines = 1, layoutDirection = LayoutDirection.Rtl, density = density)
         return result.multiParagraph.getLineRight(0) - result.multiParagraph.getLineLeft(0)
     }

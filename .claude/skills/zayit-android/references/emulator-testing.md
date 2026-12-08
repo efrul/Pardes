@@ -75,6 +75,11 @@ $ADB shell am force-stop $P
 - **Tapping:** `emu-tap.py` beats coordinates. It finds Compose `Text` and `contentDescription` through uiautomator, so it survives layout changes and works with Hebrew labels. Use `--list` to see what is tappable.
 - **Scrolling:** `adb shell input swipe 540 1600 540 600 300` (lists); a horizontal swipe for pagers.
 - **Long-press** (line actions in the reader): `adb shell input swipe X Y X Y 800`.
+- **A drag after a long press** (a tablet's reader panes by their titles, a commentator's name out of the commentaries):
+  `adb shell input draganddrop X1 Y1 X2 Y2 20000` holds the system's long-press time at the first point, moves in a
+  straight line for the time given, then lifts. To see the drag while the finger is down (the card, the place marked),
+  run it in the background with a long time and take frames from about 11 s on (`adb exec-out screencap -p`, three 2 s
+  apart): the call that takes them starts some seconds after the drag does (2026-12-03).
 - **Back:** `adb shell input keyevent KEYCODE_BACK`.
 - **Typing Hebrew.** `adb shell input text` can't type Hebrew. Install the ADBKeyBoard test IME once per AVD:
   ```bash
@@ -147,6 +152,11 @@ Long-press a line for the line actions (copy, link, note, "סמן" colours).
 | Tablet | `wm size 1920x1200; wm density 240` | 1280dp: wide desktop-like layout (≥840dp). Not 2560x1600: at that many pixels the SwiftShader renderer crashed qemu twice (segfault after "Failed to find ColorBuffer") |
 
 All are `adb shell` commands. After a size change, Android may show "Viewing full screen", so dismiss it first. The activity is recreated; check that state (open tabs, scroll position) survives. Always reset the size at the end; the next person expects a phone.
+
+On the Android 8.0 AVD (`pardes26`) the app kept its old layout after `wm size` (2026-12-03): restart it (`am force-stop`, `am start`). Its screenshots stay the emulator's 1080×2400, with a smaller tablet drawn inside them: `wm size 1200x1920; wm density 200` (a 960dp tablet, wide layout) is drawn at 0.9 with 336 px above and below, so a point (x, y) of the screenshot, in the image's own pixels, is `input tap` (x/0.9, (y−336)/0.9).
+
+`wm size 1920x1200; wm density 240` (1280dp) is drawn there at 0.5625 with 862 px above and below: crop it with
+`convert shot.png -crop 1080x675+0+862 +repage`, and a point (x, y) of the crop is `input tap` (x × 1.7778, y × 1.7778).
 
 ## A full "screenshot everything" pass
 

@@ -1,17 +1,40 @@
 package io.github.kdroidfilter.seforimapp.android.ui.reader
 
+import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
+import io.github.kdroidfilter.seforimapp.core.presentation.text.normalizeQueryForHebrew
+import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.SelectedPassage
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.CommentatorSelection
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.DetachedCommentators
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.LineConnectionsSnapshot
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.TocFilterResult
+import io.github.kdroidfilter.seforimapp.features.bookcontent.state.listedCommentators
 import android.util.Log
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import io.github.kdroidfilter.seforim.htmlparser.CommentAnchor
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
-import io.github.kdroidfilter.seforimapp.android.data.CommentatorSelection
 import io.github.kdroidfilter.seforimapp.android.data.SqlVariableLimit
-import io.github.kdroidfilter.seforimapp.android.search.BookDetailsLoader
-import io.github.kdroidfilter.seforimapp.android.search.SearchEntity
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.BookFindMatches
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.altTocIdOfSearchMatch
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.buildTocFilter
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.findInBook
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.queryNarrows
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.toSearchTocEntry
+import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.withAlt
+import io.github.kdroidfilter.seforimapp.features.search.domain.BookDetailsLoader
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
+import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TOPICS_PANE
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafFound
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafPrinted
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.bookDafFound
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.MEANING_LIMIT
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.withComments
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.withMeaningComments
 import io.github.kdroidfilter.seforimlibrary.core.models.AltTocEntry
 import io.github.kdroidfilter.seforimlibrary.core.models.AltTocStructure
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
@@ -22,6 +45,7 @@ import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
 import io.github.kdroidfilter.seforimlibrary.dao.repository.CommentaryWithText
 import io.github.kdroidfilter.seforimlibrary.dao.repository.LineReference
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +72,16 @@ enum class ReaderPane(val title: String) {
     Sources("מקורות"),
     Notes("הערות"),
     BookInfo("פרטי הספר"),
+
+    // Every match of the find, while it is open (Pardes desktop's FindResultsPane)
+    FindResults(FIND_RESULTS_PANE),
+
+    // The line's topics, from Sefaria (Pardes desktop's LineTopicsPane): the phone's tab; the tablet's follows a setting
+    Topics(TOPICS_PANE),
 }
+
+/** A tablet's commentators in panes of their own at most (desktop's are eight, in a window wider than a tablet). */
+const val MAX_OWN_COMMENTATORS = 3
 
 /** A request to bring a line into view; [top] puts it at the top (a TOC jump), else only when hidden. */
 data class ScrollRequest(val index: Int, val lineId: Long, val top: Boolean, val stamp: Long = System.nanoTime())
@@ -88,12 +121,26 @@ data class FindState(
     val smart: Boolean = false,
     val resultsSmart: Boolean = false,
     val byMeaning: Boolean = false,
+    /**
+     * Pardes desktop's find on the daf: the Gemara's matches with those of the comments printed on it, in the daf's
+     * order (DafFindComments: each line index a place in that order), for the query [dafResultsQuery]; and the comments
+     * found by meaning, marked whole.
+     */
+    val dafResults: BookFindMatches? = null,
+    val dafResultsQuery: String = "",
+    val dafComments: Set<Long> = emptySet(),
 ) {
     /** The query highlighted in the text and the panes: the typed one, from 2 letters, while the bar is open. */
     val activeQuery: String get() = if (open && query.trim().length >= 2) query else ""
 
     /** The smart find's lines once known for the query shown: only they are lit (null while they are computed). */
     val smartLines: BookFindMatches? get() = results?.takeIf { smart && resultsSmart && resultsQuery == query }
+
+    /** The daf's matches of the query shown, once known (null while they are worked out). */
+    val dafMatches: BookFindMatches? get() = dafResults?.takeIf { dafResultsQuery == query && query.isNotEmpty() }
+
+    /** The find as its bar counts it over the daf: the daf's matches in its results' place. */
+    fun onDaf(): FindState = copy(results = dafMatches, resultsQuery = if (dafMatches != null) query else "")
 }
 
 /** Which lines a pane shows the links of: the primary line (its section when it heads one), or a manual multi-selection. */
@@ -147,11 +194,27 @@ data class ReaderUiState(
     val altToc: AltTocUi = AltTocUi(),
     /** Line panes open on a tablet (desktop's independent toggles). */
     val panes: Set<ReaderPane> = emptySet(),
+    /**
+     * The commentators taken out of the commentaries pane to panes of their own, a tablet's, by name, in the order they
+     * were taken out (Pardes desktop's detachedCommentators, 1.0.4 to 1.0.6, kept by DetachedCommentators): the tab
+     * keeps them from book to book, where the same name is another book.
+     */
+    val ownCommentators: List<String> = emptyList(),
     /** The pane a phone shows under the text (one at a time). */
     val phonePane: ReaderPane? = null,
     val showToc: Boolean = true,
     val showTree: Boolean = false,
     val shnayimMikra: Boolean = false,
+    /** A tractate shown as its Vilna page in the text's place (Pardes desktop's daf view, DafView). */
+    val dafShown: Boolean = false,
+    /** Where the daf opens: the text's place when it was turned on (desktop's openAt). */
+    val dafOpenAt: Long? = null,
+    /** A tractate shown as its scan in place of its text or its daf (Pardes desktop's scan view, DafScanReader). */
+    val scanShown: Boolean = false,
+    /** Where the scan opens: the text's or the daf's place when it was turned on. */
+    val scanOpenAt: Long? = null,
+    /** The comment a tap on its own words selected on the daf, whose commentary the daf's button opens (desktop's DafPlace). */
+    val dafComment: Long? = null,
     /** Lines (by index) of a passage to read, tinted, with an end mark (desktop MarkedRange). */
     val markedRange: IntRange? = null,
     val diacritics: DiacriticsMode = DiacriticsMode.All,
@@ -277,12 +340,12 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             }
         }
         viewModelScope.launch {
-            app.userData.diacriticsChanges.collect { id -> if (id == _state.value.rootCategory?.id) refreshDiacritics() }
+            app.userData.categoryDisplay.categoryChanges.collect { id -> if (id == _state.value.rootCategory?.id) refreshDiacritics() }
         }
     }
 
     private suspend fun load() {
-        val book = repository.getBookCore(bookId) ?: run {
+        val book = repository.getBookCore(bookId)?.withLinkedPanes() ?: run {
             _state.update { it.copy(loading = false) }
             return
         }
@@ -293,8 +356,11 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             chain.add(0, c)
             catId = c.parentId
         }
-        val diacritics = chain.firstOrNull()?.let { DiacriticsMode.fromStored(app.userData.categoryDiacritics(it.id)) } ?: DiacriticsMode.All
+        val diacritics = chain.firstOrNull()?.let { app.userData.categoryDisplay.getDiacritics(it.id) } ?: DiacriticsMode.All
+        // The book's own, else the reader's default, set on it or on a book beside it (Pardes desktop 24f7c58e: also when it
+        // shows none), else the library's
         val commentators = app.prefs.commentatorSelection(bookId)
+            ?: runCatching { app.userData.commentatorDefaults.of(bookId) }.getOrNull()
             ?: CommentatorSelection(remembered = runCatching { repository.getDefaultCommentatorIdsForBook(bookId).toSet() }.getOrDefault(emptySet()))
         val requested = destination.lineId?.let { repository.getLine(it) }?.takeIf { it.bookId == bookId }
         // Opened plainly: the first TOC leaf's first line is selected (desktop loadBookData), its section when it heads one.
@@ -393,7 +459,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             if (!loadedChunks.add(c)) continue
             val start = c * CHUNK
             val loaded = try {
-                repository.getLines(bookId, start, start + CHUNK - 1)
+                readChunk(start)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -408,6 +474,32 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
         }
     }
 
+    /**
+     * The lines of the chunk that starts at [start], with the links Pardes adds to the texts (the verses the Talmud quotes,
+     * the marks of the notes, the sages' names: Pardes desktop's TextLinks, as its LinesPagingSource adds them to each
+     * page it loads), off the main thread.
+     */
+    private suspend fun readChunk(start: Int): List<Line> {
+        val read = repository.getLines(bookId, start, start + CHUNK - 1)
+        return withContext(Dispatchers.IO) {
+            if (TextLinks.covers(bookId)) TextLinks.decorate(bookId, read) { ids -> repository.getLinesByIds(ids.toList()) } else read
+        }
+    }
+
+    /**
+     * This book with the panes its links allow where its flags say none: the library's חברותא and its notes have links
+     * both ways and no flag, so that the notes could not be opened as commentaries on חברותא, nor the Gemara as its
+     * source (Pardes desktop e4a35b2d, LibraryLinks.connectionsOf, once a book).
+     */
+    private suspend fun Book.withLinkedPanes(): Book {
+        if (hasCommentaryConnection && hasSourceConnection) return this
+        val linked = app.libraryLinks.connectionsOf(id)
+        return copy(
+            hasCommentaryConnection = hasCommentaryConnection || linked.commentedOn,
+            hasSourceConnection = hasSourceConnection || linked.comments,
+        )
+    }
+
     /** [index]'s chunk read now, and the next one when [index] is in its second half (the screen goes on into it). */
     private suspend fun loadChunksNow(index: Int, totalLines: Int) {
         val chunk = index / CHUNK
@@ -416,7 +508,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             if (c * CHUNK >= max(1, totalLines) || !loadedChunks.add(c)) continue
             val start = c * CHUNK
             val loaded = try {
-                repository.getLines(bookId, start, start + CHUNK - 1)
+                readChunk(start)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -442,7 +534,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             val start = c * CHUNK
             if ((max(start, from)..min(start + CHUNK - 1, last)).any { lines[it] == null }) {
                 val loaded = try {
-                    repository.getLines(bookId, start, start + CHUNK - 1)
+                    readChunk(start)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -665,6 +757,19 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
         updateCommentators { if (checked) it.groupChecked(group, members) else it.groupUnchecked(group, members) }
     }
 
+    /** Sets the commentators the book shows as the reader's default for it and for the books beside it (Pardes desktop). */
+    fun setCommentatorsDefault() = launchSafely("Commentators default") {
+        app.userData.commentatorDefaults.set(bookId, _state.value.commentators)
+    }
+
+    /**
+     * Lets go of the reader's default the book takes: the books that took it open with the library's own again. What
+     * the book shows now stays, so that setting it again brings the same default back.
+     */
+    fun clearCommentatorsDefault() = launchSafely("Commentators default cleared") {
+        app.userData.commentatorDefaults.clear(bookId)
+    }
+
     private fun updateCommentators(change: (CommentatorSelection) -> CommentatorSelection) {
         _state.update { s ->
             val commentators = change(s.commentators)
@@ -728,7 +833,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
     private suspend fun placeLinks(kind: LinePlaces, lineIds: List<Long>): List<LineReference> {
         val key = kind to lineIds
         synchronized(placeLinksCache) { placeLinksCache[key] }?.let { return it }
-        val links = linePlaceLinks(kind, repository, lineIds)
+        val links = linePlaceLinks(kind, repository, lineIds, app.libraryLinks)
         synchronized(placeLinksCache) { placeLinksCache[key] = links }
         return links
     }
@@ -778,6 +883,23 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
 
     fun closePane(pane: ReaderPane) = _state.update { s -> s.copy(panes = s.panes - pane, phonePane = if (s.phonePane == pane) null else s.phonePane) }
 
+    /** The commentator [name] taken out of the commentaries pane to a pane of its own beside the text. */
+    fun detachCommentator(name: String) = _state.update { s ->
+        if (s.ownCommentators.size >= MAX_OWN_COMMENTATORS) {
+            s
+        } else {
+            s.copy(ownCommentators = DetachedCommentators.detach(s.ownCommentators, name))
+        }
+    }
+
+    /** The commentator [name] back in the commentaries pane (desktop's commentator_reattach). */
+    fun reattachCommentator(name: String) =
+        _state.update { s -> s.copy(ownCommentators = DetachedCommentators.reattach(s.ownCommentators, name)) }
+
+    /** The commentators the tab showed in panes of their own, [names], given back to a reader opened in it. */
+    fun restoreOwnCommentators(names: List<String>) =
+        _state.update { it.copy(ownCommentators = DetachedCommentators.names(names).take(MAX_OWN_COMMENTATORS)) }
+
     fun toggleToc() = _state.update { it.copy(showToc = !it.showToc) }
 
     fun toggleTree() = _state.update { it.copy(showTree = !it.showTree) }
@@ -785,6 +907,181 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
     fun setTree(visible: Boolean) = _state.update { it.copy(showTree = visible) }
 
     fun toggleShnayimMikra() = _state.update { it.copy(shnayimMikra = !it.shnayimMikra && it.book?.isChumash == true) }
+
+    /**
+     * Pardes desktop's daf view: the tractate shown as its Vilna page in the text's place, opened where the text is; or
+     * its text again, where the daf was ([setDafPlace]: "מעבר בין צורת הדף לטקסט באותו מקום").
+     */
+    fun toggleDaf() {
+        val s = _state.value
+        if (!s.dafShown) {
+            dafPlace = null
+            // Pardes desktop: the daf in the scan's place, at the amud the scan rested on
+            val at = (if (s.scanShown) scanPlace else null) ?: s.placeLineId ?: s.primaryLineId
+            _state.update { it.copy(dafShown = true, scanShown = false, dafOpenAt = at, find = it.find.copy(current = null)) }
+            return
+        }
+        _state.update { it.copy(dafShown = false, dafComment = null, find = it.find.copy(current = null)) }
+        val place = dafPlace ?: return
+        launchSafely("text at the daf's place") {
+            val line = repository.getLine(place)?.takeIf { it.bookId == bookId } ?: return@launchSafely
+            ensureLoaded(line.lineIndex)
+            _state.update { it.copy(scrollRequest = ScrollRequest(line.lineIndex, line.id, top = true)) }
+        }
+    }
+
+    // Where the daf rests: the Gemara's segment at its top, for the text to open there
+    private var dafPlace: Long? = null
+
+    /**
+     * Pardes desktop's scan view: the tractate shown as its scan in place of its text or its daf (one of the three at a
+     * time), opened where the tab is; or its text again, at the amud the scan rested on ([setScanPlace]).
+     */
+    fun toggleScan() {
+        val s = _state.value
+        if (!s.scanShown) {
+            scanPlace = null
+            val at = (if (s.dafShown) dafPlace else null) ?: s.placeLineId ?: s.primaryLineId
+            _state.update {
+                it.copy(scanShown = true, dafShown = false, dafComment = null, scanOpenAt = at, find = it.find.copy(current = null))
+            }
+            return
+        }
+        _state.update { it.copy(scanShown = false) }
+        val place = scanPlace ?: return
+        launchSafely("text at the scan's place") {
+            val line = repository.getLine(place)?.takeIf { it.bookId == bookId } ?: return@launchSafely
+            ensureLoaded(line.lineIndex)
+            _state.update { it.copy(scrollRequest = ScrollRequest(line.lineIndex, line.id, top = true)) }
+        }
+    }
+
+    /** The scan rests on the amud whose first line is [lineId]: the breadcrumb follows it, and the text or the daf opens there. */
+    fun setScanPlace(lineId: Long) {
+        scanPlace = lineId
+        followPlace(lineId)
+    }
+
+    // Where the scan rests: the first line of the amud at its top, for the text or the daf to open there
+    private var scanPlace: Long? = null
+
+    // What the daf prints besides the Gemara, while it is shown (its comments, their places and books), and the
+    // comments' text as the find read it
+    private var dafPrinted: DafPrinted? = null
+    private val dafTexts = ConcurrentHashMap<Long, String>()
+    private var dafFindJob: Job? = null
+
+    /** The books of the comments the daf prints (its find's results pane reads their contents), none without the daf. */
+    fun dafBooks(): Set<Long> = dafPrinted?.books.orEmpty()
+
+    /** The connections of the book's lines [lineIds] (their commentators by group), for a book's own pages (BookDafView). */
+    suspend fun connectionsOf(lineIds: List<Long>): Map<Long, LineConnectionsSnapshot> = lineConnections.load(lineIds)
+
+    /** The daf shows its comments so ([printed]), or no longer: its find goes over them too (Pardes desktop). */
+    fun setDafPrinted(printed: DafPrinted?) {
+        if (printed === dafPrinted) return
+        if (printed?.comments != dafPrinted?.comments) dafTexts.clear()
+        dafPrinted = printed
+        recomputeDafFind()
+    }
+
+    /**
+     * Pardes desktop's find on the daf (rememberDafFound): once the Gemara's matches of the query are known, those with
+     * the comments the daf prints, in the daf's order; by meaning, each commentary's lines its search finds.
+     */
+    private fun recomputeDafFind() {
+        dafFindJob?.cancel()
+        val s = _state.value
+        val f = s.find
+        val printed = dafPrinted
+        val gemara = f.results?.takeIf { f.open && f.resultsQuery == f.query && f.query.isNotEmpty() }
+        if (!s.dafShown || printed == null || gemara == null) {
+            if (f.dafResults != null) {
+                _state.update { it.copy(find = it.find.copy(dafResults = null, dafResultsQuery = "", dafComments = emptySet())) }
+            }
+            return
+        }
+        val query = f.query
+        val smart = f.resultsSmart
+        dafFindJob = viewModelScope.launch {
+            val found = runCatching {
+                val engine = app.search.engine()
+                when {
+                    // Pardes desktop's book daf: the commentators shown on its pages searched in their books (BookDafFind)
+                    printed.pagesOf != null ->
+                        engine?.let { bookDafFound(gemara, query, smart, printed, repository, it) } ?: DafFound(gemara, gemara)
+                    smart && engine != null ->
+                        withMeaningComments(gemara, printed, query) { book ->
+                            withContext(Dispatchers.Default) { engine.semanticFind(query, book, MEANING_LIMIT) }
+                        }
+                    else -> DafFound(gemara, withComments(gemara, printed, query, dafTexts, repository::getLinesByIds))
+                }
+            }.getOrElse { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "find on the daf", e)
+                null
+            } ?: return@launch
+            _state.update {
+                if (it.find.query == query && it.find.resultsQuery == query) {
+                    it.copy(find = it.find.copy(dafResults = found.matches, dafResultsQuery = query, dafComments = found.comments))
+                } else {
+                    it
+                }
+            }
+        }
+    }
+
+    // The daf's match to step from without a current one: the first at the daf's top or below it, as the text's find
+    // goes from the line at its top
+    private fun dafStart(matches: BookFindMatches): Int {
+        val printed = dafPrinted ?: return 0
+        val (amud, top) = dafPlace?.let(printed.places::get) ?: return 0
+        val at = matches.lineIds.indexOfFirst { id -> printed.places[id]?.let { (a, y) -> a > amud || (a == amud && y >= top) } ?: true }
+        return if (at < 0) matches.lineIds.size else at
+    }
+
+    /** The comment a tap on its own words selected on the daf, or none (a tap on the Gemara). */
+    fun setDafComment(commentId: Long?) = _state.update { if (it.dafComment == commentId) it else it.copy(dafComment = commentId) }
+
+    /** The daf rests on the segment [lineId] at its top: the breadcrumb follows it, and the text opens there. */
+    fun setDafPlace(lineId: Long) {
+        dafPlace = lineId
+        followPlace(lineId)
+    }
+
+    /** The line [lineId] of the book selected, as a tap on it selects it (a word tapped on the daf's page). */
+    fun selectLineById(lineId: Long) {
+        viewModelScope.launch {
+            repository.getLine(lineId)?.takeIf { it.bookId == bookId }?.let {
+                selectLineInternal(it, toggle = false)
+                clearPassage()
+            }
+        }
+    }
+
+    /**
+     * A passage the daf selected ([comments] on the Gemara line [lineId]), as Pardes desktop's selectDafPassage: their
+     * commentators shown in the commentaries pane, as when checked in its list; then the passage, as a tap on one in the
+     * text selects it (its line too), which the pane brings in view. The pane is not opened for it.
+     */
+    fun selectDafPassage(
+        lineId: Long,
+        comments: Set<Long>,
+        commentBooks: Set<Long>,
+    ) {
+        launchSafely("daf passage on $lineId") {
+            val line = repository.getLine(lineId)?.takeIf { it.bookId == bookId } ?: return@launchSafely
+            val listed = lineConnections.of(lineId).commentatorGroups.listedCommentators()
+            val shown = _state.value.commentators.shownOf(listed)
+            val missing = commentBooks.filter { it in listed && it !in shown }
+            if (missing.isNotEmpty()) updateSelectedCommentators(shown + missing, listed)
+            // Anchors of its own: a daf passage is none of the text's (the Bavli's text has no anchors)
+            val anchors = comments.mapTo(HashSet()) { CommentAnchor(DAF_PASSAGE, it.toInt()) }
+            if (_state.value.needsLineSelectionFor(line.id)) selectLineInternal(line, toggle = false)
+            val passage = SelectedPassage(lineId, anchors, comments, commentBooks)
+            _state.update { it.copy(selectedPassage = passage).withPassageOfItsSelection(previous = it) }
+        }
+    }
 
     /** Loads the book-details pane's data once (desktop BookDetailsLoader). */
     fun requestDetails() {
@@ -815,19 +1112,21 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
         return true
     }
 
-    // ---- Diacritics (desktop CategoryDisplaySettingsUseCase, per root category) ----
+    // ---- Diacritics (desktop CategoryDisplaySettingsUseCase, per root category, in its CategoryDisplaySettingsStore) ----
 
     fun cycleDiacritics() {
         val s = _state.value
         val root = s.rootCategory ?: return
-        val next = s.diacritics.next(s.book?.hasTeamim == true)
-        _state.update { it.copy(diacritics = next) }
-        launchSafely("Diacritics of ${root.id}") { app.userData.setCategoryDiacritics(root.id, next.stored) }
+        launchSafely("Diacritics of ${root.id}") {
+            val next = app.userData.categoryDisplay.cycleDiacritics(root.id, s.book?.hasTeamim == true)
+            _state.update { it.copy(diacritics = next) }
+        }
     }
 
     private suspend fun refreshDiacritics() {
         val root = _state.value.rootCategory ?: return
-        _state.update { it.copy(diacritics = DiacriticsMode.fromStored(app.userData.categoryDiacritics(root.id))) }
+        val diacritics = app.userData.categoryDisplay.getDiacritics(root.id)
+        _state.update { it.copy(diacritics = diacritics) }
     }
 
     // ---- TOC (desktop TocUseCase) ----
@@ -1036,12 +1335,54 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
      */
     fun openFind(query: String? = null, focus: Boolean = true) {
         _state.update { it.copy(find = it.find.copy(open = true, query = query ?: it.find.query, focusRequest = it.find.focusRequest + if (focus) 1 else 0)) }
+        // Pardes desktop: the results pane with the find, as the user left it
+        if (app.prefs.findResultsShown.value && ReaderPane.FindResults !in _state.value.panes) showPane(ReaderPane.FindResults)
         recomputeFind()
     }
 
     fun closeFind() {
         findJob?.cancel()
         _state.update { it.copy(find = it.find.copy(open = false, current = null)) }
+        closePane(ReaderPane.FindResults)
+    }
+
+    /** Pardes desktop's results pane of the find (FindResultsSettings): shown or hidden while a find is open, for every tab. */
+    fun toggleFindResults() {
+        val shown = ReaderPane.FindResults !in _state.value.panes
+        app.prefs.setFindResultsShown(shown)
+        if (shown) showPane(ReaderPane.FindResults) else closePane(ReaderPane.FindResults)
+    }
+
+    /** A line of the results pane ([lineIndex]): its first match, the text taken to it (Pardes desktop's BookFindHub.goTo). */
+    /**
+     * Pardes desktop's sugya marked (SugyaMenu, its OpenBookAtLine with a last line): the lines of book [book] from
+     * [first] to [last] (line indexes) tinted as a reading's range, the first ([firstLineId]) selected at the top.
+     */
+    fun markPassage(
+        book: Long,
+        firstLineId: Long,
+        first: Int,
+        last: Int,
+    ) {
+        if (book != bookId || last < first) return
+        ensureLoaded(first)
+        _state.update { it.copy(markedRange = first..last, scrollRequest = ScrollRequest(first, firstLineId, top = true)) }
+        viewModelScope.launch { repository.getLine(firstLineId)?.let { selectLineInternal(it, toggle = false) } }
+    }
+
+    fun goToFindLine(lineIndex: Int) {
+        val f = _state.value.find
+        // Pardes desktop: on the daf, its matches, in its order (DafFindComments); the daf goes to the match itself
+        if (_state.value.dafShown) {
+            val daf = f.dafMatches ?: return
+            val match = daf.nextAfterLine(lineIndex - 1, forward = true)?.takeIf { it.lineIndex == lineIndex } ?: return
+            _state.update { it.copy(find = it.find.copy(current = match)) }
+            return
+        }
+        val matches = f.results?.takeIf { f.resultsQuery == f.query } ?: return
+        val match = matches.nextAfterLine(lineIndex - 1, forward = true)?.takeIf { it.lineIndex == lineIndex } ?: return
+        ensureLoaded(match.lineIndex)
+        _state.update { it.copy(find = it.find.copy(current = match), scrollRequest = ScrollRequest(match.lineIndex, match.lineId, top = false)) }
     }
 
     fun setFindQuery(query: String) {
@@ -1101,7 +1442,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
                 if (smart) {
                     engine?.let { findSmartMatchesInBook(it, repository::getLinesByIds, bookId, query) } ?: BookFindMatches.Empty
                 } else {
-                    findInBook(engine, repository::getLinesByIds, { a, b -> repository.getLines(bookId, a, b) }, bookId, query, narrowing)
+                    findInBook(engine ?: NoTextIndex, repository::getLinesByIds, { a, b -> repository.getLines(bookId, a, b) }, bookId, query, narrowing)
                 }
             }.getOrElse { e ->
                 if (e is CancellationException) throw e
@@ -1111,6 +1452,7 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
             _state.update {
                 if (it.find.query == query && it.find.smart == smart) it.copy(find = it.find.copy(results = matches, resultsQuery = query, resultsSmart = smart)) else it
             }
+            recomputeDafFind()
         }
     }
 
@@ -1126,6 +1468,21 @@ class ReaderViewModel(private val app: ZayitApplication, private val destination
                 delay(50)
                 waited += 50
                 f = _state.value.find
+            }
+            // Pardes desktop: on the daf, its matches with the comments printed on it, from its top; the daf goes to them
+            if (_state.value.dafShown) {
+                while (f.dafMatches == null && f.open && waited < FIND_WAIT_MS) {
+                    delay(50)
+                    waited += 50
+                    f = _state.value.find
+                }
+                val daf = f.dafMatches ?: return@launch
+                val top = dafStart(daf)
+                val match = f.current?.takeIf { it in daf }?.let { daf.next(it, forward) }
+                    ?: daf.nextAfterLine(if (forward) top - 1 else top, forward)
+                    ?: return@launch
+                _state.update { it.copy(find = it.find.copy(current = match)) }
+                return@launch
             }
             val matches = f.results?.takeIf { f.resultsQuery == f.query } ?: return@launch
             val match = f.current?.takeIf { it in matches }?.let { matches.next(it, forward) }
@@ -1187,3 +1544,6 @@ internal fun ReaderUiState.withPassageOfItsSelection(previous: ReaderUiState): R
     val isStale = passage.lineId != primaryLineId || (selectionChanged && passage == previous.selectedPassage)
     return if (isStale) copy(selectedPassage = null) else this
 }
+
+// The anchors' commentator of a passage the daf selected (Pardes desktop's DAF_PASSAGE)
+private const val DAF_PASSAGE = "daf"

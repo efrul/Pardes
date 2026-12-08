@@ -11,8 +11,13 @@ tools and the code did when it was written.
 - **Only the Change map check runs on a push to a branch.** Lint and tests run in CI on a pull request to `main`.
   So run them here before every push: `.claude/skills/pardes-desktop-run/scripts/gradle.sh --continue
   :SeforimApp:jvmTest ktlintCheck :SeforimApp:detektJvmMainSourceSet :SeforimApp:detektJvmTestSourceSet` (the wrapper
-  sets the locale and keeps Zayit's private packages out; detekt below). A cold build gets through Maven Central's 429
-  with the mirror that `pardes-desktop-run`'s `setup.sh` installs.
+  sets the locale, gives `--console=plain` itself and keeps Zayit's private packages out; detekt below). A cold build
+  gets through Maven Central's 429 with the mirror that `pardes-desktop-run`'s `setup.sh` installs.
+- **One change a commit, while another waits in the tree** (a change built but not yet seen in the app): commit the
+  finished one through an index of its own, so that nothing of the other goes in: `GIT_INDEX_FILE=<tmp> git read-tree
+  HEAD`, `git update-index --cacheinfo 100644,$(git hash-object -w <file>),<file>` for each of its files (`--remove`
+  for a deleted one), `GIT_INDEX_FILE=<tmp> git commit`, then `git reset -q` so that the real index sees the new HEAD.
+  `check_change_map.py --committed` then judges the commit alone.
 - **The check needs the base commit.** In a shallow clone it fails with `git diff … exit 128`:
   `git fetch --depth=1 origin <the base's sha>` first.
 - **ktlint:**
@@ -32,6 +37,11 @@ tools and the code did when it was written.
   - A chain of four `.` or `?.` on one line is refused ("Expected newline before '.'", `chain-method-continuation`),
     whatever its length: name a part of it in a `val` of its own, as the code around does.
   - `gradle.sh` passes `--console=plain` itself: given it again, Gradle prints its help and builds nothing.
+  - **A Compose rule that misreads a design is suppressed with its reason in the KDoc.** `content-slot-reused` fears
+    one slot moved between two places; `WideTreeRows` draws a row and its cut past the pane's end at once, each a row
+    of its own, so it takes `@Suppress("ktlint:compose:content-slot-reused")` (2026-12-04). The reason goes at the
+    KDoc's end: an end-of-line comment between a KDoc and its declaration is refused ("an EOL comment may not be
+    preceded by a KDoc"). detekt's own rules are never suppressed (below).
 - **detekt** (60-line methods, 6 parameters, 15 functions a file) is met by splitting, never by suppressing: a small
   class in place of a seventh parameter or a sixth destructured value, a second file for a second concern.
 - **`detekt` checks nothing of SeforimApp.** Its `detekt` task is NO-SOURCE (a multiplatform module); its source
@@ -55,6 +65,12 @@ tools and the code did when it was written.
   an `&&` added to Zayit's `BreadcrumbPopupContent` took it from 15 to 17 (2026-11-22). Move such a step into a shared
   helper (`PopupMarking.reveal`, `markOnPointer` over the list's items) rather than inline it. A file at 15 functions
   takes its new one into a second file for a second concern (`PopupMarking.kt`, `StudySourceField.kt`).
+- **A Zayit function at a limit takes the value from the state it already reads.** `TabsContent`'s
+  `rememberSearchShellActions` is 60 lines exactly: the results' keys of request 103 (2026-12-04) first passed the
+  searches run through it, one line too many; the count went into the screen's own `SearchUiState` (`searchRuns`),
+  which the screen reads anyway. And `MatchingDeclarationName` names a file after its one object: a settings group
+  and the composables that read it go in a file named after the group (`HintSettings.kt`, as
+  `SearchAnywhereSettings.kt`), not split in two for a file's name.
 - **Kotlin, as it bit:**
   - a constructor or function that ends in a lambda parameter keeps it last, or every caller's trailing lambda binds
     to the new parameter (`FeedbackSource(database) { … }`);
@@ -255,9 +271,34 @@ tools and the code did when it was written.
   `ComposePatches` took a third patch, `SelectionDrawPatch`). A crash inside Compose is read in its sources of the
   version built (`foundation-desktop-<version>-sources.jar` from Maven Central's mirror) and reproduced in a UI test
   first: 300 random drags over a plain right-to-left list never crashed, one text laid over a line did at once.
+- **`produceState(initial, key)` keeps the last value across a change of its key** until the producer sets the new
+  one: the topics' button read a book's "has topics" so, and in a tab that opened a book of none after Berakhot it
+  showed Berakhot's answer (2026-12-04). A value of an input is `remember(input)`'d, set by a `LaunchedEffect` of the
+  same key (`BookTopics.kt`).
+- **A test file Android builds as it is holds no desktop-only API.** Desktop's `KeyEvent(Key, KeyEventType, …)`
+  constructor is not in Android's Compose, and `TabSwitcherTest` is synced to Android (`syncDesktopTabs`): the
+  arrows' tests that build key events are a file of their own, desktop's only (`TabSwitcherStepTest`, 2026-12-04).
+- **Shift with the wheel is not turned sideways by the window on Linux** (the Tao window, 2026-12-04): a sideways
+  scroller takes it itself, on the `Initial` pass, and leaves a wheel that turns sideways already to the list
+  (`WideTreeRows.shiftWheel`).
+- **A double click on a row whose first click changes the layout misses** (the source read in place below its list,
+  2026-12-04): the list gave its space below to the source, the row clicked moved from under the pointer, and the
+  second click fell on another row or on the passage, so neither Compose's double click nor a time check in the row's
+  click saw it. The area around the list sees the press first, on the `Initial` pass, and takes a second press within
+  the double tap's time and the touch slop of the press whose click showed the source as the double click, consuming
+  it (`SourcePeek.press`, `Modifier.peekPresses`). Try a double click in the app whenever a click moves things.
+- **Leaving the daf on a comment opens the comment's commentary** (`BookContentView`'s `LaunchedEffect(showsDaf)`,
+  request 87): every new way out of the daf takes that road too, as request 106's "טקסט" button does from a daf
+  opened from Rashi. It is the rule, not a bug of the new way: say so in the report.
 
 ## Data and settings
 
+- **What a released data file stops carrying is written empty, its column kept** (Sefaria's descriptions and Wikipedia
+  pages, 2026-12-04): the apps already installed read the file of the same format and query those columns, so a column
+  dropped would leave them unable to open a new pack. The builder writes `""`, the reader stops selecting it, and the
+  format's number stays. A list that chooses what goes in (the topics' review) is applied to the rows before the build,
+  a row left out taking those that point at it (its lines, its root, relations both ways), and a test fails on a row of
+  a new export that no list names, so that nothing comes in unread.
 - **The user DB has no migrations** (`Schema.create`, every table `CREATE TABLE IF NOT EXISTS`): what a released
   table lacks goes in a table of its own, keyed by the first's id, which a user DB of before simply gets
   (`study_plan_more`, request 64 of stage 3). A column added to such a table before its release still meets the
@@ -282,7 +323,45 @@ tools and the code did when it was written.
 - Another app's database (an installed Zayit's settings, Otzaria's history) is opened read-only (`open_mode=1`) and
   never written; what was read from it is remembered by hashes in Pardes's own database (`OtherAppLedger`).
 - **androidApp compiles some desktop files as they are** (`androidApp/app/build.gradle.kts`, its `Sync` lists). A
-  change to one of them must still compile there, with no desktop-only import.
+  change to one of them must still compile there, with no desktop-only import, and must call nothing Android 8.0 (API
+  26) lacks. Android compiles against its newest SDK, so a newer call builds and only fails when it runs, often inside a
+  `runCatching` that hides it, and Lint leaves these sources out: desktop's `PardesLexicon` called `Stream.toList` (API
+  34), and Android 13 searched without Pardes's dictionary, with nothing in the log (2026-12-03); `DafLayout` read a
+  file's head with `InputStream.readNBytes` (API 33). Write such calls with what Java 8 has (`listDirectoryEntries`,
+  `RandomAccessFile.readFully`), and run `androidApp/tools/check-shared-api.sh` after an Android release build: it
+  checks every class Android compiles from outside androidApp/ (CI runs it before every Android release).
+- **A desktop file split for Android** (what Android can run in a file of its own, CLAUDE.md › Pardes, the Android
+  app) moves its declarations word for word, and then (2026-12-03, the find's rows and a PDF book's contents):
+  - a file left with one top-level declaration takes its name: ktlint's `filename` rule and detekt's
+    `MatchingDeclarationName` fail otherwise. `PdfOutline.kt`, its entry gone to `PdfOutlineEntry.kt`, became
+    `PdfOutlines.kt` (`git mv`, and its map entry's heading with it);
+  - a script that drops the imports a move left unused keeps `getValue` and `setValue`: a `by` delegate calls them
+    without naming them. The find's split dropped them from two files, and only the compile said so;
+  - a test that mocks (`mockk`, which Android's tests have not) keeps its mocked cases, and its others go to a test
+    of their own beside it, which Android runs as it is (`FindRowsTest` beside `FindResultsTest`);
+  - desktop's `ktlintCheck` and its detekt source sets judge the split's names: run them before the Android build;
+  - `androidApp/desktop-mirrors.tsv` is in sections, each under its comment: edit its rows in place. A script that
+    sorted the whole file dropped the headings (twice: again on 2026-12-04). `recordDesktopMirrors` records the rows
+    the file has: a new follower's row is written by hand at its sorted place in its section, its blob the desktop
+    file's `git hash-object`;
+  - a desktop settings file that also draws (Jewel's banner and card in `HintSettings.kt`, 2026-12-04) keeps the
+    settings, and its drawing goes to a file of its own (`HintBanner.kt`), which Android draws again: the settings are
+    then shared, and Android's drawing is a follower in the mirrors;
+  - logic that reads what only desktop has (Nucleus's `PdfReaderState`) takes it as a function instead, and the call
+    stays in desktop's file: `PdfFind.run(pageCount, query, pageChars)`, which desktop's `PdfFindBar.kt` gives the
+    binding's text layout and Android its PDFium reader (2026-12-03, a PDF book's find). A data class kept in a file
+    Android cannot compile (`PdfFindListing` in `BookFindHub.kt`) goes to a file of its own with it;
+  - a body moved out of a longer one may now fit beside its signature: ktlint then wants it there (`First line of body
+    expression fits on same line as function signature`), within the 140 columns.
+  - a script that gives the new file the old file's imports whose names it finds in the moved text takes a member's
+    name for an import's: the open siddur's book (`SiddurItems.kt`, 2026-12-03) was given Compose's `size`, `key` and
+    `type` and Jewel's `Text` for `stack.size`, `section.key`, its anchor's `type` and `BookItem.Text`. Read the list
+    before writing it: an import of Jewel's in a file Android compiles fails only in Android's build.
+- **A Zayit file Android compiles as it is** needs no copy for what D8 backports: `Math.ceilDiv` (Android 15) in his
+  `LimudCycles` runs on Android 8 as D8's code, and `androidApp/tools/check-shared-api.sh` dexes the shared classes as
+  the APK does, so a backported call passes and a missing one fails. A class-path resource his file reads
+  (`getResourceAsStream`, his `limud/limud.pb`) is read from the APK as on desktop once `DesktopJavaResources` puts it
+  among the variant's Java resources, which the unit tests read too (2026-12-03).
 
 ## The change map
 
@@ -326,8 +405,9 @@ tools and the code did when it was written.
   the library alone (`getBookCore`). A PDF book's id needs the fallback on both (`?: pdfBooks.asBook`): without the
   second, a PDF book picked in a tab's search bar named the tab by its id and left it on the home page (2026-11-15).
 - **What a binding lacks, its native library may have.** Nucleus's PDFium binding reads no bookmarks, but the
-  libpdfium it ships and loads exports all of PDFium's C API: `PdfOutline.kt` calls `fpdf_doc.h` through the Foreign
-  Function API (final in JDK 25), in the library the binding loaded (`SymbolLookup.loaderLookup()`). Its pitfalls
+  libpdfium it ships and loads exports all of PDFium's C API: `PdfOutlines.kt` (`PdfOutline.kt` until 2026-12-03)
+  calls `fpdf_doc.h` through the Foreign Function API (final in JDK 25), in the library the binding loaded
+  (`SymbolLookup.loaderLookup()`). Its pitfalls
   (2026-11-14):
   - the binding's loader and its PDFium thread are `internal`: call PDFium once the binding has opened a document,
     which also readies it (`FPDF_InitLibrary`);

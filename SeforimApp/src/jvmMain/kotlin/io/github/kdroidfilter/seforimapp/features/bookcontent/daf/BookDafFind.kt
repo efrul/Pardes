@@ -2,7 +2,9 @@ package io.github.kdroidfilter.seforimapp.features.bookcontent.daf
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import io.github.kdroidfilter.seforimapp.core.presentation.text.normalizeQueryForHebrew
 import io.github.kdroidfilter.seforimapp.features.bookcontent.find.foundLines
 import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.BookFindMatches
@@ -23,16 +25,13 @@ private const val BASES_CHUNK = 500
 // The find's shortest query, as the text's
 private const val MIN_QUERY = 2
 
-// A commentator's lines found by meaning, as many as the text's
-private const val MEANING_LIMIT = 60
-
 /**
  * While a book's pages are shown, the find on them searches their commentators ([own]: the one beside the text first,
- * then the bands' in their order), told to the reader through the daf's [control] as a tractate's comments are.
+ * then the bands' in their order), told to the reader ([onPrintedChange]: the daf's control) as a tractate's comments are.
  */
 @Composable
 internal fun FindInCommentators(
-    control: DafControl,
+    onPrintedChange: (DafPrinted?) -> Unit,
     bookId: Long,
     own: BookDafCommentators,
 ) {
@@ -41,9 +40,10 @@ internal fun FindInCommentators(
             val shown = own.shown.orEmpty()
             (listOfNotNull(own.beside?.takeIf { it in shown }) + shown).toSet()
         }
-    DisposableEffect(control, bookId, books) {
-        control.printed = DafPrinted(emptyMap(), emptyMap(), books, pagesOf = bookId)
-        onDispose { control.printed = null }
+    val currentOnPrintedChange by rememberUpdatedState(onPrintedChange)
+    DisposableEffect(bookId, books) {
+        currentOnPrintedChange(DafPrinted(emptyMap(), emptyMap(), books, pagesOf = bookId))
+        onDispose { currentOnPrintedChange(null) }
     }
 }
 

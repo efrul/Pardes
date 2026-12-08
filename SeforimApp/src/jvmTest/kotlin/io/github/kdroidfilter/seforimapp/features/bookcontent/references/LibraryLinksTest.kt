@@ -1,5 +1,6 @@
 package io.github.kdroidfilter.seforimapp.features.bookcontent.references
 
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import io.github.kdroidfilter.seforimlibrary.core.models.Category
 import io.github.kdroidfilter.seforimlibrary.core.models.ConnectionType
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
@@ -15,6 +16,9 @@ import kotlin.test.assertTrue
 class LibraryLinksTest {
     private val file = Files.createTempFile("library-links", ".db")
     private val connection: Connection = DriverManager.getConnection("jdbc:sqlite:$file")
+
+    // What LibraryLinks reads through, a connection of its own as LibraryReader's
+    private val driver = JdbcSqliteDriver("jdbc:sqlite:$file")
 
     init {
         connection.createStatement().use { statement ->
@@ -41,6 +45,7 @@ class LibraryLinksTest {
 
     @AfterTest
     fun close() {
+        driver.close()
         connection.close()
         Files.deleteIfExists(file)
     }
@@ -61,7 +66,7 @@ class LibraryLinksTest {
     fun aLinesLinksAreThoseThatStartFromItAndThoseThatReachIt() {
         link(11, 21, ConnectionType.OTHER)
         link(31, 11, ConnectionType.RELATED)
-        val found = LibraryLinks.linked(connection, listOf(11L))
+        val found = LibraryLinks.linked(driver, listOf(11L))
         assertEquals(listOf(21L, 31L), found.map { it.line.id })
         assertEquals(listOf(ConnectionType.OTHER, ConnectionType.RELATED), found.map { it.connectionType })
         assertTrue(found.all { it.fromLineId == 11L })
@@ -72,7 +77,7 @@ class LibraryLinksTest {
         assertEquals("ובשכבך", verse.line.content)
         assertEquals("דברים ו, ז", verse.line.heRef)
         assertEquals(7, verse.line.lineIndex)
-        assertTrue(LibraryLinks.anyLinked(connection, listOf(11L)))
+        assertTrue(LibraryLinks.anyLinked(driver, listOf(11L)))
     }
 
     @Test
@@ -81,11 +86,11 @@ class LibraryLinksTest {
         link(11, 31, ConnectionType.REFERENCE)
         link(11, 32, ConnectionType.EIN_MISHPAT)
         link(32, 11, ConnectionType.MESORAT_HASHAS)
-        assertTrue(LibraryLinks.linked(connection, listOf(11L)).isEmpty())
-        assertFalse(LibraryLinks.anyLinked(connection, listOf(11L)))
+        assertTrue(LibraryLinks.linked(driver, listOf(11L)).isEmpty())
+        assertFalse(LibraryLinks.anyLinked(driver, listOf(11L)))
         link(11, 21, ConnectionType.QUOTATION)
         link(11, 31, ConnectionType.MISHNAH_IN_TALMUD)
-        assertEquals(listOf(21L, 31L), LibraryLinks.linked(connection, listOf(11L)).map { it.line.id })
+        assertEquals(listOf(21L, 31L), LibraryLinks.linked(driver, listOf(11L)).map { it.line.id })
     }
 
     @Test
@@ -94,13 +99,13 @@ class LibraryLinksTest {
         link(21, 11, ConnectionType.QUOTATION)
         link(12, 21, ConnectionType.OTHER)
         link(11, 12, ConnectionType.RELATED)
-        val found = LibraryLinks.linked(connection, listOf(11L, 12L))
+        val found = LibraryLinks.linked(driver, listOf(11L, 12L))
         assertEquals(listOf(21L), found.map { it.line.id })
         // Lines linked to one another only have nothing to list
         connection.createStatement().use { it.executeUpdate("DELETE FROM link WHERE targetLineId = 21 OR sourceLineId = 21") }
-        assertTrue(LibraryLinks.linked(connection, listOf(11L, 12L)).isEmpty())
-        assertFalse(LibraryLinks.anyLinked(connection, listOf(11L, 12L)))
-        assertTrue(LibraryLinks.anyLinked(connection, listOf(11L)))
+        assertTrue(LibraryLinks.linked(driver, listOf(11L, 12L)).isEmpty())
+        assertFalse(LibraryLinks.anyLinked(driver, listOf(11L, 12L)))
+        assertTrue(LibraryLinks.anyLinked(driver, listOf(11L)))
     }
 
     @Test
@@ -111,27 +116,27 @@ class LibraryLinksTest {
         link(11, 31, ConnectionType.OTHER)
         link(11, 21, ConnectionType.COMMENTARY)
         // דברים is under category 20, בית יוסף under 30
-        val verses = LibraryLinks.linkedIn(connection, listOf(20L), listOf(11L, 12L))
+        val verses = LibraryLinks.linkedIn(driver, listOf(20L), listOf(11L, 12L))
         assertEquals(setOf(11L, 12L), verses.keys)
         assertEquals(listOf(21L), verses.getValue(11).map { it.id })
         assertEquals("ובשכבך", verses.getValue(12).single().content)
-        assertEquals(listOf(31L), LibraryLinks.linkedIn(connection, listOf(30L), listOf(11L)).getValue(11).map { it.id })
-        assertTrue(LibraryLinks.linkedIn(connection, listOf(40L), listOf(11L)).isEmpty())
-        assertTrue(LibraryLinks.linkedIn(connection, emptyList(), listOf(11L)).isEmpty())
+        assertEquals(listOf(31L), LibraryLinks.linkedIn(driver, listOf(30L), listOf(11L)).getValue(11).map { it.id })
+        assertTrue(LibraryLinks.linkedIn(driver, listOf(40L), listOf(11L)).isEmpty())
+        assertTrue(LibraryLinks.linkedIn(driver, emptyList(), listOf(11L)).isEmpty())
         // A commentary's link alone is none
-        assertTrue(LibraryLinks.linkedIn(connection, listOf(20L), listOf(32L)).isEmpty())
-        assertEquals(setOf(1L, 3L), LibraryLinks.booksIn(connection, listOf(10L, 30L)))
-        assertTrue(LibraryLinks.booksIn(connection, emptyList()).isEmpty())
+        assertTrue(LibraryLinks.linkedIn(driver, listOf(20L), listOf(32L)).isEmpty())
+        assertEquals(setOf(1L, 3L), LibraryLinks.booksIn(driver, listOf(10L, 30L)))
+        assertTrue(LibraryLinks.booksIn(driver, emptyList()).isEmpty())
     }
 
     @Test
     fun theLinesBeforeALineInItsBook() {
         val second = Line(id = 32, bookId = 3, lineIndex = 4, content = "", heRef = null)
-        assertEquals(listOf(31L), LibraryLinks.idsBefore(connection, second, 10))
-        assertTrue(LibraryLinks.idsBefore(connection, second.copy(lineIndex = 0), 10).isEmpty())
-        assertTrue(LibraryLinks.idsBefore(connection, second, 0).isEmpty())
+        assertEquals(listOf(31L), LibraryLinks.idsBefore(driver, second, 10))
+        assertTrue(LibraryLinks.idsBefore(driver, second.copy(lineIndex = 0), 10).isEmpty())
+        assertTrue(LibraryLinks.idsBefore(driver, second, 0).isEmpty())
         // ברכות's two lines, at 0 and 1
-        assertEquals(listOf(11L), LibraryLinks.idsBefore(connection, Line(id = 12, bookId = 1, lineIndex = 1, content = ""), 1))
+        assertEquals(listOf(11L), LibraryLinks.idsBefore(driver, Line(id = 12, bookId = 1, lineIndex = 1, content = ""), 1))
     }
 
     @Test
@@ -142,15 +147,15 @@ class LibraryLinksTest {
                 "INSERT INTO line VALUES (41, 4, 0, '<b>(1)</b> הערה ראשונה ארוכה', null), (42, 4, 1, '<b>(2)</b> שנייה', null)",
             )
         }
-        assertEquals(mapOf(3L to 4L), LibraryLinks.booksWithNotes(connection))
+        assertEquals(mapOf(3L to 4L), LibraryLinks.booksWithNotes(driver))
         link(31, 41, ConnectionType.COMMENTARY)
         link(31, 42, ConnectionType.COMMENTARY)
         link(31, 11, ConnectionType.OTHER)
         assertEquals(
             mapOf(31L to listOf(41L to "<b>(1)</b> הער", 42L to "<b>(2)</b> שני")),
-            LibraryLinks.linkedStarts(connection, 4, listOf(31L, 32L), 14),
+            LibraryLinks.linkedStarts(driver, 4, listOf(31L, 32L), 14),
         )
-        assertTrue(LibraryLinks.linkedStarts(connection, 4, emptyList(), 14).isEmpty())
+        assertTrue(LibraryLinks.linkedStarts(driver, 4, emptyList(), 14).isEmpty())
     }
 
     @Test
@@ -159,19 +164,19 @@ class LibraryLinksTest {
         link(11, 31, ConnectionType.COMMENTARY)
         link(31, 21, ConnectionType.OTHER)
         link(11, 12, ConnectionType.COMMENTARY)
-        assertEquals(BookConnections(commentedOn = true, comments = false), LibraryLinks.bookConnections(connection, 1))
-        assertEquals(BookConnections(commentedOn = false, comments = true), LibraryLinks.bookConnections(connection, 3))
-        assertEquals(BookConnections.NONE, LibraryLinks.bookConnections(connection, 2))
+        assertEquals(BookConnections(commentedOn = true, comments = false), LibraryLinks.bookConnections(driver, 1))
+        assertEquals(BookConnections(commentedOn = false, comments = true), LibraryLinks.bookConnections(driver, 3))
+        assertEquals(BookConnections.NONE, LibraryLinks.bookConnections(driver, 2))
         // A targum's link makes a book one that comments, not one commented on in the commentaries pane
         link(21, 32, ConnectionType.TARGUM)
-        assertEquals(BookConnections.NONE, LibraryLinks.bookConnections(connection, 2))
-        assertTrue(LibraryLinks.bookConnections(connection, 3).comments)
+        assertEquals(BookConnections.NONE, LibraryLinks.bookConnections(driver, 2))
+        assertTrue(LibraryLinks.bookConnections(driver, 3).comments)
     }
 
     @Test
     fun noLinesNoLinks() {
-        assertTrue(LibraryLinks.linked(connection, emptyList()).isEmpty())
-        assertFalse(LibraryLinks.anyLinked(connection, emptyList()))
+        assertTrue(LibraryLinks.linked(driver, emptyList()).isEmpty())
+        assertFalse(LibraryLinks.anyLinked(driver, emptyList()))
     }
 
     @Test
@@ -179,7 +184,7 @@ class LibraryLinksTest {
         link(11, 21, ConnectionType.OTHER)
         link(11, 31, ConnectionType.RELATED)
         link(11, 32, ConnectionType.OTHER)
-        val more = LibraryLinks.linked(connection, listOf(11L))
+        val more = LibraryLinks.linked(driver, listOf(11L))
         val reference = more.first { it.line.id == 31L }.copy(connectionType = ConnectionType.REFERENCE)
         val references =
             groupReferences(

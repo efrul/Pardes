@@ -65,14 +65,11 @@ import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.data.JewishDay
-import io.github.kdroidfilter.seforimapp.android.data.KiddushLevanaEarliestOpinion
-import io.github.kdroidfilter.seforimapp.android.data.KiddushLevanaLatestOpinion
 import io.github.kdroidfilter.seforimapp.android.data.LibraryLookup
 import io.github.kdroidfilter.seforimapp.android.data.SiddurData
 import io.github.kdroidfilter.seforimapp.android.data.SiddurNusach
 import io.github.kdroidfilter.seforimapp.android.data.SiddurPart
 import io.github.kdroidfilter.seforimapp.android.data.SiddurSection
-import io.github.kdroidfilter.seforimapp.android.data.moladInfo
 import io.github.kdroidfilter.seforimapp.android.data.nextDay
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.components.EmptyHint
@@ -88,6 +85,9 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberMinute
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsState
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaEarliestOpinion
+import io.github.kdroidfilter.seforimapp.earthwidget.KiddushLevanaLatestOpinion
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.moladInfo
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import kotlinx.coroutines.Dispatchers
@@ -353,7 +353,7 @@ private var siddurInLibrary: Pair<SeforimRepository, Boolean>? = null
 
 /** Desktop: the screen stays awake while the siddur is shown (the General setting, on by default). */
 @Composable
-private fun KeepScreenOn() {
+internal fun KeepScreenOn() {
     val view = LocalView.current
     val app = view.context.applicationContext as ZayitApplication
     val keepOn by app.prefs.keepScreenOn.collectAsState()

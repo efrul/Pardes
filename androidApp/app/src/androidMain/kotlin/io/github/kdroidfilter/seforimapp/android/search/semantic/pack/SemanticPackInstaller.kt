@@ -514,10 +514,7 @@ internal class SemanticPackInstaller(
             throw damaged().apply { initCause(e) }
         }
 
-    private fun stagedInfo(): PackInfo? {
-        val file = File(stagingDir, "${SemanticPack.MODEL_DIR}/${SemanticPack.INFO_NAME}")
-        return if (file.isFile) PackInfo.parseOrNull(file.readText()) else null
-    }
+    private fun stagedInfo(): PackInfo? = stagedInfo(libraryDir)
 
     /** The staged model checked as IndependentSemanticSearch opens it, with the index it goes with, [indexDir]. */
     private fun verify(
@@ -687,6 +684,12 @@ internal class SemanticPackInstaller(
         private const val MAX_INFO_BYTES = 1L shl 20
 
         fun stagingDirOf(libraryDir: File) = File(libraryDir, STAGING_DIR_NAME)
+
+        /** What the pack staged beside [libraryDir] holds, as its manifest said, or null when it carries none. */
+        fun stagedInfo(libraryDir: File): PackInfo? {
+            val file = File(stagingDirOf(libraryDir), "${SemanticPack.MODEL_DIR}/${SemanticPack.INFO_NAME}")
+            return if (file.isFile) PackInfo.parseOrNull(file.readText()) else null
+        }
 
         fun unpackedEstimate(bundleBytes: Long): Long = (bundleBytes * UNPACK_RATIO).toLong()
 

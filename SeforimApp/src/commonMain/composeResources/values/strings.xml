@@ -1271,6 +1271,9 @@
     <string name="daf_scan_missing_hint">פרדס מחפש את הסריקה בתיקייה של גמרות סרוקות שבוחרים בהגדרות › צורת הדף, ובסריקות של אוצריא שבמחשב. בתיקייה יש קובץ PDF לכל מסכת, בשם המסכת, שבו כל עמוד הוא עמוד של הגמרא, מ־ב. והלאה.</string>
     <string name="daf_scan_choose">בחירת תיקייה של גמרות סרוקות…</string>
     <string name="daf_scan_failed">הסריקה לא נפתחה: %1$s</string>
+    <!-- Pardes: the tractate's text, with its daf and its scan in the end bar's views (request 106 of stage 3, BookViewButtons) -->
+    <string name="daf_text">טקסט</string>
+    <string name="daf_text_tooltip">המסכת כטקסט, במקום צורת הדף או הסריקה</string>
     <!-- Pardes: where the tractates' scans are looked for, in Settings › צורת הדף (request 48, DafScansCard) -->
     <string name="daf_scans_title">סריקות הגמרא</string>
     <string name="daf_scans_description">הסריקות שהכפתור ״סריקה״ מציג במקום הטקסט או צורת הדף. בתיקייה שבוחרים יש קובץ PDF לכל מסכת, בשם המסכת (למשל ברכות.pdf), בתיקייה עצמה או בתיקיות שבתוכה, שבו כל עמוד הוא עמוד של הגמרא, מ־ב. והלאה. פרדס מחפש קודם בתיקייה הזאת, ואחר כך בסריקות של אוצריא שבמחשב.</string>
@@ -1322,6 +1325,11 @@
     <string name="search_anywhere_keys_hide">אל תציג עוד</string>
     <string name="settings_search_anywhere_keys">הצג את מקשי הפתיחה מתחת לשורת החיפוש</string>
     <string name="settings_search_anywhere_keys_description">מתחת לשורת החיפוש שנפתחת ב־Ctrl+L כתוב באילו מקשים נפתח מה שנמצא: בלשונית הזו, בלשונית חדשה או בחלון חדש. מי שכבר מכיר את המקשים יכול להסתיר את השורה, מכאן או בלחיצה על "אל תציג עוד" שבסופה.</string>
+    <!-- Pardes: a hint closed by its ✕ until the next start or hidden for good, and the card that shows them again (request 109 of stage 3, HintBanner) -->
+    <string name="hint_hide">אל תציג עוד</string>
+    <string name="hint_close">סגירה עד ההפעלה הבאה</string>
+    <string name="settings_hints">הצג הערות הסבר</string>
+    <string name="settings_hints_description">הערות הסבר קצרות מופיעות במקומות שיש בהם מה לדעת, כמו בכתיבת הערה ובעמודים של ספר שלא נבחרו לו מפרשים. כל אחת נסגרת ב־✕ עד ההפעלה הבאה, או ב״אל תציג עוד״ לתמיד. סימון כאן מחזיר את כולן.</string>
     <!-- Pardes: the search by meaning turned on or off at the search bar's end (request 54 of stage 3, SearchModeSwitch) -->
     <string name="search_mode_hybrid_missing">החיפוש לפי משמעות לא מותקן. אפשר להוריד אותו בהגדרות › ניהול נתונים</string>
     <!-- Pardes: every match of a book's find in a pane beside the text (request 55 of stage 3, FindResultsPane) -->
@@ -1359,7 +1367,14 @@
     <string name="sefaria_topics_tooltip">הצג את הנושאים של שורה זו, מספריא</string>
     <string name="sefaria_topics_select_line">בחר שורה כדי לראות את הנושאים שלה</string>
     <string name="sefaria_topics_empty_line">אין נושאים לשורה זו</string>
+    <string name="sefaria_topics_none_in_book">אין נושאים בספר זה</string>
+    <string name="sefaria_topic_no_other_sources">אין לנושא זה מקורות נוספים</string>
     <string name="sefaria_topics_line_count">%1$s · %2$d נושאים</string>
+    <string name="sefaria_peek_count">%1$d מתוך %2$d</string>
+    <string name="sefaria_peek_previous">המקור הקודם (חץ למעלה)</string>
+    <string name="sefaria_peek_next">המקור הבא (חץ למטה)</string>
+    <string name="sefaria_peek_open">פתח בלשונית ›</string>
+    <string name="sefaria_peek_close">סגור את התצוגה (Escape)</string>
     <string name="sefaria_sages_credit">מתוך האזכורים של ספריא</string>
     <string name="sefaria_sages_search_hint">חיפוש חכם</string>
     <string name="sefaria_sages_none_found">לא נמצא חכם בשם הזה</string>
@@ -1370,7 +1385,6 @@
     <string name="sefaria_sage_mentioned">נזכר ב־%1$d שורות בספרייה</string>
     <string name="sefaria_sage_all">הכל</string>
     <string name="sefaria_sage_ambiguous">ספריא לא קבעה מי מהם נזכר כאן: %1$d אפשרויות</string>
-    <string name="sefaria_sage_wiki">בוויקיפדיה</string>
     <string name="sefaria_generation_tannaim">התנאים, דור %1$s</string>
     <string name="sefaria_generation_amoraim">האמוראים, דור %1$s</string>
     <string name="sefaria_generation_zugot">הזוגות, זוג %1$s</string>

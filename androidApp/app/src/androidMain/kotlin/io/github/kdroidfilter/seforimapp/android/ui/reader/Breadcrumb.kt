@@ -349,7 +349,8 @@ private fun Modifier.combinedClickableCompat(onClick: () -> Unit, onLongClick: (
  */
 fun copyText(context: Context, text: String) {
     try {
-        copyLink(context, text)
+        // Cut of the spaces at its ends, which a selection begun at a word's gap takes (Pardes desktop 221cc696)
+        copyLink(context, text.trim())
     } catch (_: RuntimeException) {
         Toast.makeText(context, "הקטע ארוך מדי להעתקה", Toast.LENGTH_LONG).show()
         return

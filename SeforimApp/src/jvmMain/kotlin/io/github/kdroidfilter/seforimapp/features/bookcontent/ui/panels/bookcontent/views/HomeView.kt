@@ -301,6 +301,8 @@ data class HomeSearchCallbacks(
     val onOpenAuthor: (AuthorHit) -> Unit = {},
     // The bar's field opened (a new tab's): empty, as Zayit's; null where it opens where its search looked (results)
     val onNewBarOpened: (() -> Unit)? = null,
+    // Pardes: the bar's list closed, for the keys back in the bar from the results to go down again (request 103)
+    val onDismissSuggestions: () -> Unit = {},
 )
 
 /**
@@ -543,6 +545,8 @@ internal fun UnifiedSearchBar(
     focusRequester: FocusRequester? = null,
     // Pardes: at the field's end, after its clear button: the search by meaning's toggle (request 54 of stage 3)
     trailing: (@Composable () -> Unit)? = null,
+    // Pardes: Down with no list open, the keys going under the bar (the results page's, request 103 of stage 3)
+    onDownOut: (() -> Unit)? = null,
 ) {
     // Keep state outside the sections so it persists across their recompositions
     val scope = rememberCoroutineScope()
@@ -730,6 +734,7 @@ internal fun UnifiedSearchBar(
         isBookLoading = searchUi.isReferenceLoading && !isTocInTopBar,
         isTocLoading = searchUi.isTocLoading && isTocInTopBar,
         trailing = trailing,
+        onDownOut = onDownOut,
         // Tab on a book: the bar's book if it is the first, else one more searched with the others
         onPickBook = { picked ->
             // Pardes: a PDF book of the user's has no text to search in, and Tab opens it (request 54)
@@ -1656,6 +1661,8 @@ private fun SearchBar(
     isTocLoading: Boolean = false,
     // Pardes: at the field's end, after its clear button (request 54 of stage 3)
     trailing: (@Composable () -> Unit)? = null,
+    // Pardes: Down with no list open (request 103 of stage 3)
+    onDownOut: (() -> Unit)? = null,
 ) {
     // Suggestion state is shared across all tabs via the single SearchHomeViewModel, but every
     // open tab stays composed. A Popup renders in its own window and escapes the layout(0,0) trick
@@ -2026,6 +2033,12 @@ private fun SearchBar(
                                     // up from none the last (2026-11-20)
                                     if (total > 0) focusedIndex = (focusedIndex.coerceAtLeast(if (step > 0) -1 else 0) + step).mod(total)
                                 }
+                                true
+                            }
+
+                            // Pardes: with no list open, Down leaves the bar (request 103 of stage 3)
+                            ev.key == Key.DirectionDown && onDownOut != null -> {
+                                if (ev.type == KeyEventType.KeyDown) onDownOut()
                                 true
                             }
 

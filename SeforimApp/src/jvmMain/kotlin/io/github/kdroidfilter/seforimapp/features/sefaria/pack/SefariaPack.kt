@@ -9,7 +9,6 @@ import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaDb
 import io.github.kdroidfilter.seforimapp.features.settings.downloads.StartOffers
 import io.github.kdroidfilter.seforimapp.features.settings.navigation.SettingsDestination
-import io.github.kdroidfilter.seforimapp.framework.database.LibraryLocation
 import io.github.santimattius.structured.annotations.StructuredScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -279,7 +278,7 @@ class SefariaDownloads(
     companion object {
         /** The downloads into the library's folder (SefariaData's, read when asked), one for the app. */
         val shared: SefariaDownloads by lazy {
-            SefariaDownloads(dir = { SefariaData.appSettings?.let(LibraryLocation::currentDir) })
+            SefariaDownloads(dir = { SefariaData.libraryDir() })
         }
     }
 }

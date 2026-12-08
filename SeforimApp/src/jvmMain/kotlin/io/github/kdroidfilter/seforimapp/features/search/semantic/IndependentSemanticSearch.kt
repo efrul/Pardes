@@ -37,7 +37,7 @@ class IndependentSemanticSearch(
     /** The weight of these dense hits in [HybridSearchEngine]'s RRF (the model's, [OpenModelSpec.hybridDenseWeight]). */
     val hybridWeight: Double = 1.0,
 ) : Closeable {
-    private val directory: FSDirectory = FSDirectory.open(indexDir)
+    private val directory: FSDirectory = indexDirectory(indexDir)
     private val reader: DirectoryReader = DirectoryReader.open(directory)
     private val searcher: IndexSearcher = IndexSearcher(reader)
 

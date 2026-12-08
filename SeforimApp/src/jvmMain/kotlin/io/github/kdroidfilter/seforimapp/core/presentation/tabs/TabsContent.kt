@@ -467,6 +467,7 @@ internal fun rememberHomeSearchCallbacks(
                 scope.launch { searchHomeViewModel.openAuthor(author, tabId) }
             },
             onClearAuthor = searchHomeViewModel::onClearAuthor,
+            onDismissSuggestions = searchHomeViewModel::dismissSuggestions,
             onPickCategory = searchHomeViewModel::onPickCategory,
             onClearCategory = searchHomeViewModel::onClearCategory,
             onAddScope = searchHomeViewModel::onAddScope,

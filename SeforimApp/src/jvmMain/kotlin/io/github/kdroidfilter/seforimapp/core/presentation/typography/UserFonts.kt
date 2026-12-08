@@ -1,15 +1,9 @@
 package io.github.kdroidfilter.seforimapp.core.presentation.typography
 
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.platform.Font
-import io.github.vinceglb.filekit.FileKit
-import io.github.vinceglb.filekit.filesDir
-import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.jetbrains.skia.FontMgr
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -51,14 +45,19 @@ class UserFonts(
         val hebrew: Boolean,
     )
 
-    /** [source] copied into the folder as a font, under a name of its own; throws when it is not a font that loads. */
-    fun add(source: File): Added {
-        require(source.extension.lowercase() in EXTENSIONS) { "Not a TTF or OTF file" }
-        val typeface = FontMgr.default.makeFromFile(source.path) ?: throw IllegalArgumentException("Not a font")
-        val hebrew = typeface.getUTF32Glyph(ALEF) != 0.toShort()
+    /**
+     * [source] copied into the folder as a font, under a name of its own ([name], the name of the file picked: [source]'s
+     * own, unless [source] is a copy of it); throws when it is not a font that loads.
+     */
+    fun add(
+        source: File,
+        name: String = source.name,
+    ): Added {
+        require(File(name).extension.lowercase() in EXTENSIONS) { "Not a TTF or OTF file" }
+        val hebrew = fontDraws(source, ALEF) ?: throw IllegalArgumentException("Not a font")
         dir.mkdirs()
         // Another font of the same file name keeps its own: -2, -3…
-        val target = generateSequence(1) { it + 1 }.map { n -> File(dir, nameFor(source, n)) }.first { !it.exists() }
+        val target = generateSequence(1) { it + 1 }.map { n -> File(dir, nameFor(File(name), n)) }.first { !it.exists() }
         source.copyTo(target)
         _fonts.value = read()
         // Named as the lists name it
@@ -75,7 +74,7 @@ class UserFonts(
     /** The family of a user font's [code]; null for a code that is not one, or whose file is gone. */
     fun familyFor(code: String): FontFamily? {
         val file = fileOf(code)?.takeIf { it.isFile } ?: return null
-        return families.getOrPut(code) { FontFamily(Font(file, FontWeight.Normal)) }
+        return families.getOrPut(code) { fontFamilyOf(file) }
     }
 
     /** [code]'s font as the lists show it: one of the folder's, or one a setting names whose file is gone. */
@@ -122,7 +121,7 @@ class UserFonts(
     private fun read(): List<UserFont> {
         val named =
             files().map { file ->
-                val name = runCatching { FontMgr.default.makeFromFile(file.path)?.familyName }.getOrNull()
+                val name = runCatching { fontFamilyName(file) }.getOrNull()
                 file to (name?.ifBlank { null } ?: file.nameWithoutExtension)
             }
         // Fonts of one family's name are told apart by their files' names
@@ -153,7 +152,7 @@ class UserFonts(
         fun isUserCode(code: String): Boolean = code.startsWith(CODE_PREFIX)
 
         /** The app's own, in its data folder. */
-        val shared: UserFonts by lazy { UserFonts(File(FileKit.filesDir.path, "fonts")) }
+        val shared: UserFonts by lazy { UserFonts(userFontsDir()) }
 
         /** [shared], or null where the app's data folder is not known (FileKit not set up: a test). */
         fun sharedOrNull(): UserFonts? = runCatching { shared }.getOrNull()

@@ -5,7 +5,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import io.github.kdroidfilter.seforimapp.catalog.CatalogPresets
 import io.github.kdroidfilter.seforimapp.core.settings.SettingsGroup
-import io.github.kdroidfilter.seforimapp.features.bookcontent.state.BookContentState
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import kotlinx.serialization.Serializable
@@ -188,13 +187,6 @@ internal fun hasBookDaf(book: Book): Boolean {
         .collectAsState()
     val printed = rememberDafTractate(book) != null
     return enabled && !printed && book.hasCommentaryConnection
-}
-
-/** Whether the tab of [uiState] shows a book's own pages. */
-@Composable
-internal fun showsBookDaf(uiState: BookContentState): Boolean {
-    val book = uiState.navigation.selectedBook ?: return false
-    return uiState.content.dafView && hasBookDaf(book)
 }
 
 /** The style [book]'s pages are set in: its own when it has one, else every book's. */

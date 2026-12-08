@@ -423,7 +423,8 @@ fun CommentsPane(
     diacritics: DiacriticsMode,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier) {
+    // Pardes: its comments focused by a click, the arrows stepping from one, the text following (request 110 of stage 3)
+    CommentFocusArea(uiState, onEvent, modifier) {
         LineCommentsView(
             uiState = uiState,
             onEvent = onEvent,
@@ -443,7 +444,8 @@ fun DetachedCommentatorPane(
     diacritics: DiacriticsMode,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier) {
+    // Its comments focused by a click, as in the commentaries pane (request 110 of stage 3)
+    CommentFocusArea(uiState, onEvent, modifier) {
         DetachedCommentatorView(
             uiState = uiState,
             onEvent = onEvent,

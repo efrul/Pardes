@@ -25,8 +25,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -39,13 +37,14 @@ import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.core.presentation.text.highlightAnnotated
 import java.text.NumberFormat
 import java.util.Locale
 
 // Pieces shared by the results page, its preview and its knowledge panel, and by the reader's places panes: desktop
 // 0.6.11 SearchResultScreen.kt's card(), readingSecondary(), ResultLink, ResultRow, ResultTitle, SnippetText,
-// LocalResultTextScale and categoriesAndPlace, core/presentation/text HebrewSearch.kt's diacritic-insensitive matching
-// (find within the results) and Highlighting.kt's withBackground.
+// LocalResultTextScale and categoriesAndPlace. The find within the results is desktop's highlightAnnotated
+// (Highlighting.kt, compiled as it is).
 
 /** Desktop SearchStatusLine count: grouped digits (NumberFormat.getIntegerInstance). */
 internal fun formatCount(n: Long): String = NumberFormat.getIntegerInstance(Locale.US).format(n)
@@ -148,7 +147,7 @@ internal fun SnippetText(snippet: String, findQuery: String, wide: Boolean, maxL
     val findHighlight = c.accent.copy(alpha = 0.12f)
     val display = remember(snippet, size, ink, wide, findQuery, findHighlight) {
         val html = if (wide) snippet else compactSnippet(snippet)
-        buildAnnotatedFromHtml(html, size, boldColor = ink).highlightMatches(findQuery, findHighlight)
+        highlightAnnotated(buildAnnotatedFromHtml(html, size, boldColor = ink), findQuery, findHighlight)
     }
     Text(
         text = display,
@@ -168,73 +167,6 @@ internal fun categoriesAndPlace(pieces: List<String>?, bookTitle: String): Pair<
     if (pieces == null || bookIndex < 0) return "" to null
     val place = pieces.drop(bookIndex + 1).filter { it.isNotBlank() }.joinToString(", ").ifBlank { null }
     return pieces.take(bookIndex).joinToString(" › ") to place
-}
-
-/** A copy of this text with a [color] background over each of [ranges]. */
-internal fun AnnotatedString.withBackground(ranges: List<IntRange>, color: Color): AnnotatedString {
-    if (ranges.isEmpty()) return this
-    val builder = AnnotatedString.Builder()
-    builder.append(this)
-    for (r in ranges) {
-        val start = r.first.coerceIn(0, length)
-        val end = (r.last + 1).coerceAtMost(length)
-        if (end > start) builder.addStyle(SpanStyle(background = color), start, end)
-    }
-    return builder.toAnnotatedString()
-}
-
-private fun isNikudOrTeamim(c: Char): Boolean = c.code in 0x0591..0x05AF || c.code in 0x05B0..0x05BD || c.code == 0x05C1 || c.code == 0x05C2 || c.code == 0x05C7
-
-private fun replaceFinalsWithBase(text: String): String =
-    text.replace('ך', 'כ').replace('ם', 'מ').replace('ן', 'נ').replace('ף', 'פ').replace('ץ', 'צ')
-
-/** Desktop normalizeQueryForHebrew: no teamim or nikud, maqaf as a space, no geresh or gershayim, base letters, lower case. */
-private fun normalizeQueryForHebrew(raw: String): String {
-    if (raw.isBlank()) return ""
-    var s = raw.trim()
-    s = s.replace("[֑-֯]".toRegex(), "")
-    s = s.replace("[ְֱֲֳִֵֶַָׇֹֻּֽׁׂ]".toRegex(), "")
-    s = s.replace('־', ' ').replace("״", "").replace("׳", "")
-    return replaceFinalsWithBase(s).lowercase()
-}
-
-/**
- * Every diacritic-insensitive occurrence of [query] in [text], as ranges of [text] (desktop findAllMatchesOriginal):
- * what find within the results steps through and highlights.
- */
-internal fun findAllMatches(text: String, query: String): List<IntRange> {
-    val q = normalizeQueryForHebrew(query)
-    if (q.length < 2) return emptyList()
-    val plain = StringBuilder(text.length)
-    val map = IntArray(text.length)
-    var count = 0
-    for (i in text.indices) {
-        val ch = text[i]
-        if (!isNikudOrTeamim(ch) && ch != '״' && ch != '׳') {
-            plain.append(ch)
-            map[count++] = i
-        }
-    }
-    if (count == 0) return emptyList()
-    val search = replaceFinalsWithBase(plain.toString()).lowercase()
-    val out = ArrayList<IntRange>()
-    var from = 0
-    while (from <= search.length - q.length) {
-        val idx = search.indexOf(q, startIndex = from)
-        if (idx == -1) break
-        val start = map[idx.coerceIn(0, count - 1)]
-        val end = map[(idx + q.length - 1).coerceIn(0, count - 1)] + 1
-        if (end > start) out += start until end
-        from = idx + q.length
-    }
-    return out
-}
-
-/** Desktop highlightAnnotated: [query]'s matches (from 2 letters) on a [color] background. */
-internal fun AnnotatedString.highlightMatches(query: String?, color: Color): AnnotatedString {
-    val q = query?.trim().orEmpty()
-    if (q.length < 2) return this
-    return withBackground(findAllMatches(text, q), color)
 }
 
 /** Shown in place of the results when the library has no full-text index (Android only: it is never built here). */

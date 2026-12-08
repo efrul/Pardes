@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,13 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
-import io.github.kdroidfilter.seforimapp.features.search.domain.searchKey
 import io.github.kdroidfilter.seforimapp.features.search.readingSecondary
-import io.github.kdroidfilter.seforimapp.features.sefaria.Sage
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
-import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaSages
-import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaTopics
-import io.github.kdroidfilter.seforimapp.features.sefaria.Topic
 import io.github.kdroidfilter.seforimapp.features.sefaria.generationLabel
 import io.github.kdroidfilter.seforimapp.features.sefaria.topics.TopicDetails
 import io.github.kdroidfilter.seforimapp.framework.search.CommonSource
@@ -136,50 +130,6 @@ fun SearchArea(
         }
     }
 }
-
-/** The person and the topic of Sefaria's a query names, with the data they are read from. */
-@Immutable
-internal class SefariaNamed(
-    val sages: SefariaSages,
-    val topics: SefariaTopics,
-    val sage: Sage?,
-    val topic: Topic?,
-) {
-    /** Whether the query names a person or a topic of Sefaria's. */
-    val any: Boolean get() = sage != null || topic != null
-
-    companion object {
-        /** What [query] names in Sefaria's data; null without the data (SefariaPack). Reads the file: off the UI thread. */
-        fun of(query: String): SefariaNamed? {
-            val data = SefariaData.current() ?: return null
-            val sages = data.sages
-            val topics = data.topics
-            return SefariaNamed(sages, topics, sages.named(query), topics.named(query)?.takeIf { topics.sourceCount(it.id) > 0 })
-        }
-    }
-}
-
-// What the query names: Zayit's book or author, then Sefaria's person and topic
-private fun facetsOf(
-    query: String,
-    entity: SearchEntity?,
-    named: SefariaNamed?,
-): List<Facet> =
-    buildList {
-        when (entity) {
-            is SearchEntity.BookEntity -> {
-                val title = entity.book.title
-                add(Facet(FacetKind.BOOK, entity.book.id, listOf(title), byTitle = title.searchKey() == query.searchKey()))
-            }
-            is SearchEntity.AuthorEntity -> {
-                val details = entity.details
-                add(Facet(FacetKind.AUTHOR, details.id, listOf(details.name, AuthorNames.display(details.name)) + details.aliases))
-            }
-            null -> Unit
-        }
-        named?.sage?.let { add(Facet(FacetKind.SAGE, it.id.toLong(), listOf(it.name) + it.others)) }
-        named?.topic?.let { add(Facet(FacetKind.TOPIC, it.id.toLong(), listOf(it.name) + it.others)) }
-    }
 
 // A card of the passage's pane, as Zayit's panel of a book or an author
 @Composable
@@ -298,9 +248,6 @@ private fun pillOf(
                 }
             }
     }
-
-// The kinds Zayit's panel shows
-private val ZAYIT_KINDS = setOf(FacetKind.BOOK, FacetKind.AUTHOR)
 
 // What the query names takes this share of the width beside the sources, as docked under the results
 private const val NAMED_SHARE = 0.46f

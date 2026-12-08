@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FindInPage
 import androidx.compose.material.icons.outlined.Link
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -87,6 +89,7 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.semantics.Role
@@ -98,10 +101,15 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kdroidfilter.seforimapp.android.ZayitApplication
+import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.DictionaryLookup
+import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.lookupWord
 import io.github.kdroidfilter.seforimapp.android.ui.shell.WindowBackScope
 import io.github.kdroidfilter.seforimapp.android.ui.shell.isTabInFront
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.core.annotations.HighlightColors
+import io.github.kdroidfilter.seforimapp.core.hasPunctuation
 import io.github.kdroidfilter.seforimapp.icons.NotebookPen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -112,14 +120,21 @@ import kotlin.math.roundToInt
 
 /**
  * The actions of desktop's text context menu (features/bookcontent/BookContentScreen.kt BookTextMenus), in its order.
- * [mainOnly] ones are not offered in the panes, as desktop.
+ * [mainOnly] ones are not offered in the panes, as desktop. Pardes desktop's: the copy of the words alone, "פתח במילון",
+ * and the copy with source of a commentary or targum, which cites its own book and lines.
  */
 enum class SelectionAction(val label: String, val icon: ImageVector, val mainOnly: Boolean = false) {
     Copy("העתקה", Icons.Outlined.ContentCopy),
     CopyWithoutNikud("העתק ללא ניקוד", Icons.Outlined.ContentCopy),
-    CopyWithSource("העתק עם מקור", Icons.Outlined.ContentCopy, mainOnly = true),
+
+    /** The words alone: no nikud, teamim or punctuation (Pardes desktop 7c69559a, 14973fee). */
+    CopyLettersOnly("העתק טקסט בלבד", Icons.Outlined.ContentCopy),
+    CopyWithSource("העתק עם מקור", Icons.Outlined.ContentCopy),
     CopyLink("העתק קישור לקטע זה", Icons.Outlined.Link, mainOnly = true),
     SearchDatabase("חפש במאגר", Icons.Outlined.Search),
+
+    /** The word, or the few, in the dictionary's tool page, lit for what the dictionaries have (Pardes desktop a28cd709). */
+    OpenInDictionary("פתח במילון", Icons.Outlined.Translate),
     FindInPage("חפש בעמוד", Icons.Outlined.FindInPage),
     AddNote("הוסף הערה", NotebookPen, mainOnly = true),
     ReportError("דווח על טעות", Icons.Outlined.ReportProblem, mainOnly = true),
@@ -129,12 +144,17 @@ enum class SelectionAction(val label: String, val icon: ImageVector, val mainOnl
 
     /** Touch stand-in for Ctrl+click: taps add or remove lines. */
     MultiSelect("בחירה מרובה", Icons.Outlined.SelectAll, mainOnly = true),
+
+    /** The passage beside the search results: its book opened at the line (Pardes desktop's PassageReading, a5d9d1ec). */
+    OpenBook("פתח ספר", Icons.AutoMirrored.Outlined.MenuBook),
 }
 
 /**
  * What a selectable area offers: [main] for the book's text, else a pane column; [canCopyWithoutNikud] decides
  * desktop's condition (the book has diacritics, they are shown and the selection holds some); [onAction] gets the
- * selected text; [onHighlight] a palette colour ([Color.Transparent] clears).
+ * selected text; [onHighlight] a palette colour ([Color.Transparent] clears). A text not in a book open (the passage
+ * beside the search results) offers [only] those actions, and no highlight without [highlights]. [items] are rows of
+ * their own after "הוסף הערה" (Pardes desktop's sugya of the line, SugyaMenu).
  */
 @Stable
 class SelectionMenuSpec(
@@ -143,7 +163,26 @@ class SelectionMenuSpec(
     val onAction: (SelectionAction, String) -> Unit,
     val onHighlight: (Color, String) -> Unit,
     val canOpenInPlace: Boolean = false,
+    val only: Set<SelectionAction>? = null,
+    val highlights: Boolean = true,
+    val items: (String) -> List<SelectionItem> = { emptyList() },
 )
+
+/** A row of the selection's sheet that is no [SelectionAction]: its [label], its [icon], what a tap does. */
+class SelectionItem(
+    val label: String,
+    val icon: ImageVector,
+    val onClick: () -> Unit,
+)
+
+/**
+ * Whether "פתח במילון" is offered for [text] (a word or a few, [lookupWord]), and lit: the dictionaries have it or one of
+ * its words ([DictionaryLookup.entryOf]). Null: not offered.
+ */
+internal fun dictionaryLit(
+    app: ZayitApplication,
+    text: String,
+): Boolean? = lookupWord(text)?.let { DictionaryLookup.entryOf(app, it) != null }
 
 /**
  * Copies reach the system clipboard as plain text. A selection's copy otherwise carries the text's spans (the letter
@@ -160,7 +199,8 @@ internal class PlainTextClipboard(private val real: Clipboard) : Clipboard {
 private fun ClipEntry.plain(): ClipEntry {
     val data = clipData
     val text = if (data.itemCount > 0) data.getItemAt(0).text else null
-    return if (text == null) this else ClipEntry(ClipData.newPlainText(data.description.label, text.toString()))
+    // Cut of the spaces at its ends, which a selection begun at a word's gap takes (Pardes desktop 221cc696)
+    return if (text == null) this else ClipEntry(ClipData.newPlainText(data.description.label, text.toString().trim()))
 }
 
 /** A SelectionContainer whose copies are plain text ([PlainTextClipboard]), for justified text outside [SelectableArea]. */
@@ -676,7 +716,7 @@ private fun BoxScope.SelectionBar(
             .padding(horizontal = 2.dp),
     ) {
         if (palette) {
-            (HighlightPalette + Color.Transparent).forEach { color ->
+            HighlightColors.allWithClear.forEach { color ->
                 Box(
                     Modifier.size(swatch, 44.dp).clickable(role = Role.Button) { act { spec.onHighlight(color, it) } },
                     contentAlignment = androidx.compose.ui.Alignment.Center,
@@ -692,7 +732,7 @@ private fun BoxScope.SelectionBar(
         } else {
             BarButton(Icons.Outlined.ContentCopy, "העתקה") { act { spec.onAction(SelectionAction.Copy, it) } }
             // Desktop's highlighter beside "highlight" (0.6.8 c33a13ee)
-            BarButton(Highlighter, "סמן") { palette = true }
+            if (spec.highlights) BarButton(Highlighter, "סמן") { palette = true }
             if (spec.main) BarButton(NotebookPen, "הוסף הערה") { act { spec.onAction(SelectionAction.AddNote, it) } }
             BarButton(Icons.Outlined.MoreHoriz, "עוד") { act(onMore) }
         }
@@ -739,14 +779,34 @@ private fun SelectionSheet(text: String, spec: SelectionMenuSpec, onDismiss: () 
                     fontSize = 15.sp,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
                 )
+                // The dictionaries read once a selection short enough is made, so that their item says what they have
+                val app = LocalContext.current.applicationContext as ZayitApplication
+                val lit = dictionaryLit(app, text)
+                LaunchedEffect(lit != null) { if (lit != null) runCatching { DictionaryLookup.read(app) } }
+                val items = remember(text, spec) { spec.items(text) }
                 SelectionAction.entries.forEach { action ->
-                    val shown = when (action) {
-                        SelectionAction.CopyWithoutNikud -> spec.canCopyWithoutNikud(text)
-                        SelectionAction.OpenInPlace -> spec.canOpenInPlace
-                        else -> spec.main || !action.mainOnly
+                    // The rows of their own between the note and the report, as desktop's line menu has them
+                    if (action == SelectionAction.ReportError) {
+                        items.forEach { item ->
+                            SheetRow(item.icon, item.label) {
+                                onDismiss()
+                                item.onClick()
+                            }
+                        }
+                    }
+                    val shown = when {
+                        spec.only != null && action !in spec.only -> false
+                        action == SelectionAction.CopyWithoutNikud -> spec.canCopyWithoutNikud(text)
+                        // Only where there is punctuation: nikud and teamim alone the copy without nikud takes out
+                        action == SelectionAction.CopyLettersOnly -> text.isNotBlank() && hasPunctuation(text)
+                        action == SelectionAction.OpenInDictionary -> lit != null
+                        action == SelectionAction.OpenInPlace -> spec.canOpenInPlace
+                        // The passage beside the search results' alone, which asks for it
+                        action == SelectionAction.OpenBook -> spec.only != null
+                        else -> spec.only != null || spec.main || !action.mainOnly
                     }
                     if (shown) {
-                        SheetRow(action.icon, action.label) {
+                        SheetRow(action.icon, action.label, enabled = action != SelectionAction.OpenInDictionary || lit == true) {
                             onDismiss()
                             spec.onAction(action, text)
                         }
@@ -754,11 +814,11 @@ private fun SelectionSheet(text: String, spec: SelectionMenuSpec, onDismiss: () 
                 }
                 // "סמן" and its six swatches (about 310dp in a row); on a narrower phone (Jelly Star) the swatches take a
                 // row of their own and shrink to share it, rather than the last ones being cut off
-                BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
+                if (spec.highlights) BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
                     val stacked = maxWidth < 320.dp
                     val dot = if (stacked) ((maxWidth - 8.dp * 5) / 6).coerceIn(24.dp, 34.dp) else 34.dp
                     val swatches: @Composable () -> Unit = {
-                        (HighlightPalette + Color.Transparent).forEach { col ->
+                        HighlightColors.allWithClear.forEach { col ->
                             val clear = col == Color.Transparent
                             Box(
                                 Modifier.size(dot).clip(CircleShape).background(if (clear) c.selectedRow else col).clickable(role = Role.Button) {

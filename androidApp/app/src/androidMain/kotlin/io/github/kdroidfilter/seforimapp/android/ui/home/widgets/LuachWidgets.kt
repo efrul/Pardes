@@ -45,27 +45,30 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.kdroidfilter.seforimapp.android.data.Limud
-import io.github.kdroidfilter.seforimapp.android.data.LimudGroup
-import io.github.kdroidfilter.seforimapp.android.data.LimudItem
-import io.github.kdroidfilter.seforimapp.android.data.LibraryPlace
-import io.github.kdroidfilter.seforimapp.android.data.LuachEvent
-import io.github.kdroidfilter.seforimapp.android.data.LuachMolad
-import io.github.kdroidfilter.seforimapp.android.data.TefilaLine
 import io.github.kdroidfilter.seforimapp.android.data.computeZmanimTimes
 import io.github.kdroidfilter.seforimapp.android.data.countdown
 import io.github.kdroidfilter.seforimapp.android.data.hebrewDateOf
-import io.github.kdroidfilter.seforimapp.android.data.hebrewWeekday
-import io.github.kdroidfilter.seforimapp.android.data.limudOfDay
-import io.github.kdroidfilter.seforimapp.android.data.moladInfo
-import io.github.kdroidfilter.seforimapp.android.data.nextZmanim
 import io.github.kdroidfilter.seforimapp.android.data.resolvePlace
-import io.github.kdroidfilter.seforimapp.android.data.tefilaOfDay
-import io.github.kdroidfilter.seforimapp.android.data.upcomingEvents
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZCheckRow
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.rememberSiddurInLibrary
+import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
+import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
+import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetSettings
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.LibraryPlace
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.Limud
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.LimudGroup
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.LimudItem
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.LuachEvent
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.MoladInfo
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.TefilaLine
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewWeekday
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.limudOfDay
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.moladInfo
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.nextZmanim
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.tefilaOfDay
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.upcomingEvents
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.time.LocalDate
@@ -106,8 +109,8 @@ internal object LimudWidget : HomeWidget {
     // The limudim shown, as saved: read by the grid for the card's height as well as by the card
     private var shown by mutableStateOf(LimudSettings.shown.default)
 
-    override fun applySettings(store: HomeWidgetStore) {
-        shown = store[LimudSettings.shown]
+    override fun applySettings(appSettings: AppSettings) {
+        shown = appSettings[LimudSettings.shown]
     }
 
     /** Tall enough for every limud picked, never one hidden for want of room. */
@@ -490,7 +493,7 @@ internal object MoladWidget : HomeWidget {
 
 @Composable
 internal fun MoladPanel(
-    molad: LuachMolad,
+    molad: MoladInfo,
     now: Date,
     zone: TimeZone,
     modifier: Modifier = Modifier,

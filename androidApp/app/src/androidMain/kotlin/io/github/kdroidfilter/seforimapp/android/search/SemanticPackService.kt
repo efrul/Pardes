@@ -14,6 +14,7 @@ import androidx.core.app.ServiceCompat
 import io.github.kdroidfilter.seforimapp.android.showForegroundImmediately
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.formatBytes
 import io.github.kdroidfilter.seforimapp.android.ui.settings.SemanticPackStrings
+import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.InstalledPack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -52,7 +53,9 @@ class SemanticPackService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (observer == null) observer = scope.launch { manager.state.collect { onWork(it.work) } }
+        if (observer == null) {
+            observer = scope.launch { manager.state.collect { onWork(it.work, replacing = it.installed is InstalledPack.InUse) } }
+        }
         return START_NOT_STICKY
     }
 
@@ -66,7 +69,11 @@ class SemanticPackService : Service() {
         super.onDestroy()
     }
 
-    private fun onWork(work: SemanticPackManager.Work) {
+    // [replacing]: files in use wait for the restart to give way to these, named by their number as the card names them
+    private fun onWork(
+        work: SemanticPackManager.Work,
+        replacing: Boolean,
+    ) {
         when (work) {
             is SemanticPackManager.Work.Downloading, is SemanticPackManager.Work.Unpacking -> {
                 val now = System.currentTimeMillis()
@@ -77,7 +84,15 @@ class SemanticPackService : Service() {
                     notificationManager().notify(NOTIFICATION_ID, progressNotification(work))
                 }
             }
-            SemanticPackManager.Work.Ready -> stop(resultNotification(SemanticPackStrings.ready))
+            is SemanticPackManager.Work.Ready -> {
+                val text =
+                    when {
+                        !replacing -> SemanticPackStrings.ready
+                        work.pack != null -> SemanticPackStrings.readyVersion.format(work.pack)
+                        else -> SemanticPackStrings.readyNew
+                    }
+                stop(resultNotification(text))
+            }
             is SemanticPackManager.Work.Failed -> stop(resultNotification(SemanticPackStrings.failedNotification))
             SemanticPackManager.Work.Idle -> stop(null)
         }

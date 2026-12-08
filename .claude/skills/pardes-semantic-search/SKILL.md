@@ -204,22 +204,27 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   - **The session's clone of this repository is shallow:** its history ends at 2026-11-13, where `git log` shows the
     boundary commit as if it had changed every file. Read a file's history from GitHub's API (`gh api -X GET
     repos/efrul/Pardes/commits -f path=<path>`).
-  - **The testers' builds of 2026-12-04 are not on `main`:** their branch has 107 commits `main` lacks, and lacked
-    12 of `main`'s on 2026-12-08, the fix among them. Fetch a tag's commit by name (`git fetch --no-tags --depth 1
-    origin refs/tags/<tag>`), and say which line a build comes from before saying what it holds.
+  - **A testers' build can come from a branch `main` does not hold:** those of 2026-12-04 were built from one with
+    107 commits `main` lacked, which itself lacked 12 of `main`'s, the fix among them, until it was merged into `main`
+    on 2026-12-08. Fetch a tag's commit by name (`git fetch --no-tags --depth 1 origin refs/tags/<tag>`), and say
+    which line a build comes from before saying what it holds.
 
 ## Android (Pardes for Android)
 
 The same model and pack run on Android (`androidApp/`, since 2026-10-28): `androidApp/docs/DEVELOPMENT.md` › Semantic
 search and `androidApp/docs/PARITY.md` › Pardes desktop's semantic search; the `zayit-android` skill covers the device.
-Desktop's files that compile there are built unchanged (`syncDesktopSemantic`), the rest are Android variants in
-`androidApp/.../android/search/semantic/` with desktop's packages and names, each with a header of its changes: after a
-change here, port it there too (the header says what differs), and run the Android unit tests, which are desktop's.
+Since 2026-12-02 Android compiles desktop's semantic files as they are (`syncDesktopSemantic`; the `zayit-android`
+skill › Sharing desktop's code), `HybridSearchEngine.kt` and `OpenModelSpec.kt` among them: a change here reaches
+Android with no port, so write it with what Android 8 has (no `Path.of`, `Files.readString` or org.json's `keySet()`;
+`androidApp/tools/check-shared-api.sh` checks the shared classes against API 26). The one Android variant left is
+`pack/SemanticPackInstaller.kt`, which follows desktop's: `androidApp/desktop-mirrors.tsv` names it, and the Android
+build stops when desktop's file changes, until the change is brought over. Run the Android unit tests, which are
+desktop's.
 - ONNX Runtime is 1.22.0 there, the first whose JNI library is 16 KB-aligned too (1.20 and 1.21 align only
   `libonnxruntime.so`), 64-bit only; the model must stay loadable by it.
-- Android's regex is ICU: no `Pattern.UNICODE_CHARACTER_CLASS` (it throws). The Android `HfTokenizer` spells out
-  Oniguruma's `\w`, `\s` and `\d`; a new tokenizer pattern class needs the same there, and the parity tests run on a
-  device (`androidInstrumentedTest`) with this repository's fixtures: `HfTokenizerParityTest` and
+- Android's regex is ICU: no `Pattern.UNICODE_CHARACTER_CLASS` (it throws). `HfTokenizer` spells out Oniguruma's
+  `\w`, `\s` and `\d` for both (`onigClasses`); a new tokenizer pattern class needs the same, and the parity tests run
+  on a device (`androidInstrumentedTest`) with this repository's fixtures: `HfTokenizerParityTest` and
   `PassageTableParityTest`, and `BerelTokenizerParityTest` and `BerelPassageTableParityTest` for a model on BEREL alone.
 
 ## Running the GPU steps

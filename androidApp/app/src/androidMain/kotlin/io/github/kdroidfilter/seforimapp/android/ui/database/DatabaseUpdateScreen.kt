@@ -270,6 +270,7 @@ fun DatabaseUpdateScreen(reason: DatabaseUpdateReason, onDone: () -> Unit, onExi
                     }
                     OfflineStep(
                         install,
+                        copying = installer.lastRunCopies,
                         pickedFiles = pickedFiles,
                         localBundleFound = localBundle.isNotEmpty(),
                         onPick = {
@@ -478,10 +479,14 @@ private fun DeltaStep(state: DbDeltaUpdateState, onBack: () -> Unit, onRetry: ()
     }
 }
 
-/** Desktop OfflineUpdateScreen: picking the files, then the extraction, errors with "חזור" / "נסה שוב". */
+/**
+ * Desktop OfflineUpdateScreen: picking the files, then the extraction, errors with "חזור" / "נסה שוב". [copying]: a library
+ * copied from a folder picked in Settings (LibraryFolder), the copy's words where the extraction's are.
+ */
 @Composable
 private fun OfflineStep(
     state: InstallState,
+    copying: Boolean,
     pickedFiles: Int,
     localBundleFound: Boolean,
     onPick: () -> Unit,
@@ -494,9 +499,10 @@ private fun OfflineStep(
         when (state) {
             is InstallState.Extracting -> {
                 StepIllustration(Unarchive, wideSize = 192.dp, phoneSize = 140.dp)
-                BodyText(DesktopStrings.dbUpdateExtracting)
+                BodyText(if (copying) DesktopStrings.libraryMoveCopying else DesktopStrings.dbUpdateExtracting)
                 BodyText("${(state.progress * 100).toInt()}%")
-                Text(AndroidStrings.backgroundHint, color = c.textSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
+                val hint = if (copying) AndroidStrings.copyBackgroundHint else AndroidStrings.backgroundHint
+                Text(hint, color = c.textSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
             }
             InstallState.Verifying -> {
                 StepIllustration(Unarchive, wideSize = 192.dp, phoneSize = 140.dp)

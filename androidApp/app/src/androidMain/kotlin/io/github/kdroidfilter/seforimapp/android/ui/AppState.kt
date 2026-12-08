@@ -11,11 +11,19 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import com.kdroid.gematria.converter.toHebrewNumeral
+import io.github.kdroidfilter.seforim.tabs.SearchScope
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.SavedSession
-import io.github.kdroidfilter.seforimapp.android.data.SearchScope
 import io.github.kdroidfilter.seforimapp.android.data.SessionStore
+import io.github.kdroidfilter.seforimapp.android.ui.reader.PaneDock
+import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
+import io.github.kdroidfilter.seforimapp.android.ui.shell.WorkspaceLink
+import io.github.kdroidfilter.seforimapp.android.ui.shell.toShareLink
+import io.github.kdroidfilter.seforimapp.android.ui.shell.workspaceShareLink
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
+import io.github.kdroidfilter.seforimapp.features.search.domain.SearchMode
+import io.github.kdroidfilter.seforimapp.framework.desktop.TabSplit
+import io.github.kdroidfilter.seforimapp.framework.desktop.TabSplits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -23,17 +31,23 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.util.UUID
+import kotlin.math.abs
 
 /** What a tab shows: the desktop TabsDestination (Home, BookContent, Search, History, Favorites). */
 @Serializable
@@ -71,6 +85,10 @@ sealed interface Destination {
         val id: String = UUID.randomUUID().toString(),
         val scope: SearchScope = SearchScope.Global,
         val globalExtended: Boolean = false,
+        /** The results listed in the library's order (Pardes desktop ce4b774d), kept with the tab. */
+        val catalogOrder: Boolean = false,
+        /** By the words alone or by meaning too (Pardes desktop 2a07d54e); null: the default the search takes. */
+        val searchMode: SearchMode? = null,
     ) : Destination
 
     /** Full visit-history page (desktop TabsDestination.History, the chrome://history equivalent). */
@@ -132,6 +150,12 @@ data class TabState(
     val searchScrollIndex: Int = 0,
     val searchScrollOffset: Int = 0,
     val searchAnchorId: Long = -1L,
+    /** Pardes desktop's dafView: the tab's tractate shown as its Vilna page, reopened so. */
+    val dafShown: Boolean = false,
+    /** Pardes desktop's scanView: the tab's tractate shown as its scan, reopened so. */
+    val scanShown: Boolean = false,
+    /** Pardes desktop's detachedCommentators: the commentators the tab shows in panes of their own, by name. */
+    val detachedCommentators: List<String> = emptyList(),
 )
 
 /** Full-screen routes that sit above the tabbed browser (the desktop opens these as windows). */
@@ -158,6 +182,10 @@ enum class ToolKind(val title: String) {
     Measures("ממיר מידות"),
     YearCycle("מעגל השנה"),
     Zmanim("זמני היום"),
+
+    // Pardes desktop's tools of Sefaria's data (features/sefaria/), after the Home's widgets as its gallery orders them
+    Sages("חכמים"),
+    Topics("נושאים"),
 }
 
 data class AppUiState(
@@ -177,7 +205,7 @@ data class AppUiState(
     val activeWorkspace: Workspace? get() = workspaces.firstOrNull { it.id == activeWorkspaceId }
 
     companion object {
-        const val HOME_TITLE = "דף הבית"
+        const val HOME_TITLE = DesktopStrings.home
     }
 }
 
@@ -252,6 +280,19 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
     private val homeOwners = HashMap<String, TabViewModelOwner>()
     private val tabStates = HashMap<String, TabState>()
     private val dormant = HashMap<String, WorkspaceSnapshot>()
+
+    /** Each workspace's two tabs side by side, as each desktop window's (Pardes desktop's TabSplits, request 59). */
+    val splits = TabSplits()
+
+    // Each workspace's reader panes as a tablet docked them, by its id, as each desktop window's (Pardes desktop's
+    // request ב)
+    private val paneDocks = MutableStateFlow<Map<String, PaneDock>>(emptyMap())
+
+    /** The shown workspace's reader panes, where its tablet's reader docks them. */
+    val paneDock: StateFlow<PaneDock> =
+        combine(_state.map { it.activeWorkspaceId }, paneDocks) { id, docks -> docks[id] ?: PaneDock() }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.Eagerly, PaneDock())
     private val closedTabs = HashMap<String, ArrayDeque<ClosedTab>>()
     private val restoredIds = HashSet<String>()
 
@@ -295,6 +336,9 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
     /** Navigates the selected tab (desktop replaceCurrentTabWithNewTabId: fresh ViewModels, same place and pin). */
     fun openInCurrentTab(destination: Destination, title: String) {
         val current = state.value.selectedTab
+        // The commentators the tab shows in panes of their own stay, by name, in a book opened in it (Pardes desktop's
+        // DetachedCommentators: Rashi stays in his pane from Bereshit to Shemot)
+        val detached = tabStates[current.id]?.detachedCommentators.orEmpty().takeIf { destination is Destination.Book }.orEmpty()
         owners[current.id]?.viewModelStore?.clear()
         tabStates.remove(current.id)
         restoredIds.remove(current.id)
@@ -305,6 +349,7 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
             s.copy(tabs = tabs, overlays = s.overlays.filterNot { it == Overlay.Tabs })
         }
         onOpened(current.id, destination)
+        if (detached.isNotEmpty()) reportDetachedCommentators(current.id, detached)
     }
 
     /** A tab opened from another one lands next to it, on the "+" side, and remembers its opener (desktop openTab). */
@@ -512,6 +557,63 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
         }
     }
 
+    // ---- Two tabs side by side (Pardes desktop's split view, request 59: core/presentation/tabs/TabSplitView.kt) ----
+
+    /** The workspace's pair while its two tabs stand next to each other, shown or not. */
+    fun splitOf(s: AppUiState = state.value): TabSplit? = splits.of(s.activeWorkspaceId, s.tabs.map { it.id })
+
+    /** The pair shown now: while one of its two is the tab selected (desktop's shownSplit). */
+    fun shownSplit(s: AppUiState = state.value): TabSplit? = splitOf(s)?.takeIf { s.selectedTab.id in it }
+
+    /**
+     * The tab [tabId] shown beside the tab selected: moved next to it when it is not, the two split half and half, the
+     * selected one still selected (desktop's splitBeside, Chrome's "Add tab to split view").
+     */
+    fun splitBeside(tabId: String) {
+        val s = state.value
+        val at = s.selectedIndex
+        val from = s.tabs.indexOfFirst { it.id == tabId }
+        if (from < 0 || from == at) return
+        if (abs(at - from) > 1) moveTab(from, if (from > at) at + 1 else at - 1)
+        splits.split(s.activeWorkspaceId, s.selectedTab.id, tabId)
+        changed()
+    }
+
+    /** A new tab, its Home, opened beside the tab selected and split with it, the new one selected (desktop's splitWithNewTab). */
+    fun splitWithNewTab() {
+        val s = state.value
+        val selected = s.selectedTab.id
+        val tab = homeTab()
+        mutate { st ->
+            val tabs = st.tabs.toMutableList()
+            val at = constrained(tabs, false, st.selectedIndex + 1)
+            tabs.add(at, tab)
+            st.copy(tabs = tabs, selectedIndex = at, overlays = st.overlays.filterNot { it == Overlay.Tabs })
+        }
+        splits.split(s.activeWorkspaceId, selected, tab.id)
+    }
+
+    /** The workspace's tabs shown one at a time again. */
+    fun endSplit() {
+        splits.end(state.value.activeWorkspaceId)
+        changed()
+    }
+
+    /** The left one's share of the width, between a quarter and three quarters. */
+    fun setSplitRatio(ratio: Float) {
+        splits.setRatio(state.value.activeWorkspaceId, ratio)
+        changed()
+    }
+
+    /** The shown workspace's reader panes docked anew (a pane dragged to another place). */
+    fun setPaneDock(dock: PaneDock) {
+        val id = state.value.activeWorkspaceId
+        val normalized = dock.normalized()
+        if (paneDocks.value[id] == normalized) return
+        paneDocks.update { it + (id to normalized) }
+        changed()
+    }
+
     /** The plain title a screen gives its tab. */
     fun updateTabTitle(tabId: String, title: String) = updateTab(tabId) { it.copy(title = title) }
 
@@ -556,6 +658,14 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
         recordSearch(q, scope, globalExtended)
     }
 
+    /** Search tab [tabId]'s order and mode, kept with the tab (Pardes desktop's SearchPersistedState.catalogOrder, searchMode). */
+    fun reportSearchOrder(tabId: String, catalogOrder: Boolean, searchMode: SearchMode?) {
+        updateTab(tabId) { t ->
+            val d = t.destination as? Destination.Search
+            t.copy(destination = d?.copy(catalogOrder = catalogOrder, searchMode = searchMode) ?: t.destination)
+        }
+    }
+
     /** Where the results of search tab [tabId] stand: its category tab and its place in the list (desktop onScroll). */
     fun reportSearchView(tabId: String, categoryIds: Set<Long>, index: Int, offset: Int, anchorId: Long) {
         val old = tabStates[tabId] ?: TabState()
@@ -592,6 +702,48 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
 
     /** The line the reader of [tabId] stands at, when known. */
     fun anchorOf(tabId: String): Long? = tabStates[tabId]?.anchorLineId?.takeIf { it > 0 }
+
+    /** Whether the book tab [tabId] shows its tractate as its daf (Pardes desktop: each tab keeps its own view). */
+    fun dafShownOf(tabId: String): Boolean = tabStates[tabId]?.dafShown == true
+
+    /** The book tab [tabId] shows its tractate as its daf, or its text: kept for the session and for reopening it. */
+    fun reportDafShown(
+        tabId: String,
+        shown: Boolean,
+    ) {
+        val old = tabStates[tabId] ?: TabState()
+        if (old.dafShown == shown) return
+        tabStates[tabId] = old.copy(dafShown = shown)
+        changed()
+    }
+
+    /** Whether the book tab [tabId] shows its tractate as its scan (Pardes desktop: each tab keeps its own view). */
+    fun scanShownOf(tabId: String): Boolean = tabStates[tabId]?.scanShown == true
+
+    /** The book tab [tabId] shows its tractate as its scan, or not: kept for the session and for reopening it. */
+    fun reportScanShown(
+        tabId: String,
+        shown: Boolean,
+    ) {
+        val old = tabStates[tabId] ?: TabState()
+        if (old.scanShown == shown) return
+        tabStates[tabId] = old.copy(scanShown = shown)
+        changed()
+    }
+
+    /** The commentators the book tab [tabId] shows in panes of their own (Pardes desktop: each tab keeps its own). */
+    fun detachedCommentatorsOf(tabId: String): List<String> = tabStates[tabId]?.detachedCommentators.orEmpty()
+
+    /** The commentators the book tab [tabId] shows in panes of their own: kept for the session and for reopening it. */
+    fun reportDetachedCommentators(
+        tabId: String,
+        names: List<String>,
+    ) {
+        val old = tabStates[tabId] ?: TabState()
+        if (old.detachedCommentators == names) return
+        tabStates[tabId] = old.copy(detachedCommentators = names)
+        changed()
+    }
 
     fun ownerFor(tabId: String): ViewModelStoreOwner = owners.getOrPut(tabId) { TabViewModelOwner(app) }
 
@@ -693,6 +845,44 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
         mutate { st -> st.copy(workspaces = st.workspaces.filterNot { it.id == id }) }
     }
 
+    /**
+     * Pardes desktop's "העתק קישור למרחב" (1da53fc2): the shown workspace as one link, each tab where it is read now (a
+     * book at the line at the top of its screen, a search with the words it last ran); null when none can be linked to.
+     */
+    fun workspaceLink(): String? {
+        val s = state.value
+        val links = s.tabs.map { withAnchor(it.destination, tabStates[it.id]).toShareLink() }
+        return workspaceShareLink(s.activeWorkspace?.name ?: workspaceName(1), links, s.selectedIndex)
+    }
+
+    /**
+     * A workspace's link pasted into a search bar ([link], its tabs those whose books the library has, titled): a new
+     * workspace with those tabs, which the app switches to, as to one made in the menu. A link without a name gets the
+     * next default one, and so does one whose name a workspace here has already: the first is named alike everywhere.
+     */
+    fun openWorkspaceLink(link: WorkspaceLink) {
+        if (link.tabs.isEmpty()) return
+        val s = state.value
+        val name =
+            link.name.takeIf { it.isNotBlank() && s.workspaces.none { workspace -> workspace.name == it } }
+                ?: workspaceName(s.workspaces.size + 1)
+        val workspace = Workspace(UUID.randomUUID().toString(), name)
+        val tabs =
+            link.tabs.map { destination ->
+                Tab(destination = destination, title = (destination as? Destination.Book)?.title ?: (destination as? Destination.Search)?.query.orEmpty())
+            }
+        putDormant()
+        mutate { st ->
+            st.copy(
+                workspaces = st.workspaces + workspace,
+                activeWorkspaceId = workspace.id,
+                tabs = tabs,
+                selectedIndex = link.selected.coerceIn(0, tabs.lastIndex),
+                overlays = st.overlays.filterNot { it == Overlay.Tabs },
+            )
+        }
+    }
+
     fun moveWorkspace(from: Int, to: Int) {
         mutate { s ->
             if (from !in s.workspaces.indices || to !in s.workspaces.indices || from == to) return@mutate s
@@ -704,6 +894,31 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
      * Moves a tab to the end of another workspace with its reading state, under a new id (desktop moveTabToDesktop).
      * The last tab stays.
      */
+    /**
+     * Pardes desktop's "שכפל לשונית" (170a4b5b, as Chrome's "Duplicate"): a copy of the tab at [index] with its reading
+     * state, beside it on the + side, selected and pinned as it is. A book's copy opens where the tab is read now (the
+     * line at the top of its screen), with no passage, notes or Shnayim Mikra of its own; a search's runs as the tab's.
+     */
+    fun duplicateTab(index: Int) {
+        val tab = state.value.tabs.getOrNull(index) ?: return
+        val newId = UUID.randomUUID().toString()
+        val saved = tabStates[tab.id]
+        saved?.let { tabStates[newId] = it }
+        val destination =
+            when (val d = tab.destination) {
+                is Destination.Book ->
+                    d.copy(lineId = saved?.anchorLineId?.takeIf { it > 0 } ?: d.lineId, endLineId = null, shnayimMikra = false, openNotes = false)
+                else -> d
+            }
+        val copy = tab.copy(id = newId, destination = destination, openerId = tab.id, generation = 0)
+        mutate { s ->
+            val tabs = s.tabs.toMutableList()
+            val at = constrained(tabs, pinned = tab.pinned, index = index + 1)
+            tabs.add(at, copy)
+            s.copy(tabs = tabs, selectedIndex = at, overlays = s.overlays.filterNot { it == Overlay.Tabs })
+        }
+    }
+
     fun moveTabToWorkspace(index: Int, workspaceId: String) {
         val s = state.value
         val tab = s.tabs.getOrNull(index) ?: return
@@ -729,6 +944,8 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
             activeWorkspaceId = s.activeWorkspaceId,
             snapshots = snapshots,
             tabStates = tabStates.filterKeys { it in ids },
+            splits = s.workspaces.mapNotNull { w -> splits.saved(w.id)?.let { w.id to it } }.toMap(),
+            paneDocks = paneDocks.value.filterKeys { id -> s.workspaces.any { it.id == id } },
         )
     }
 
@@ -755,6 +972,8 @@ class AppViewModel(application: Application, private val handle: SavedStateHandl
         val activeId = saved.activeWorkspaceId.takeIf { id -> workspaces.any { it.id == id } } ?: workspaces.first().id
         tabStates.clear()
         tabStates.putAll(saved.tabStates)
+        saved.splits.forEach { (id, split) -> splits.restore(id, split) }
+        paneDocks.value = saved.paneDocks.mapValues { (_, dock) -> dock.normalized() }
         dormant.clear()
         saved.snapshots.filterKeys { it != activeId && workspaces.any { w -> w.id == it } }.forEach { (id, snap) -> dormant[id] = snap }
         val active = saved.snapshots[activeId]

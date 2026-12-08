@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.features.search.ResultLink
@@ -40,8 +39,8 @@ import seforimapp.seforimapp.generated.resources.sefaria_topic_sources_in_books
 import seforimapp.seforimapp.generated.resources.sefaria_topics_credit
 
 /**
- * The topic of Sefaria's a search's query names, as the area beside its results shows it (SearchArea): its
- * description, its count of sources, the books most of them are in, the topics around it and the way to its page.
+ * The topic of Sefaria's a search's query names, as the area beside its results shows it (SearchArea): its count of
+ * sources, the books most of them are in, the topics around it and the way to its page.
  */
 @Composable
 internal fun ColumnScope.TopicDetails(
@@ -75,16 +74,6 @@ internal fun ColumnScope.TopicDetails(
         Icon(Contextual_token, contentDescription = null, tint = grey, modifier = Modifier.size(20.dp))
         Text(topic.name, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = JewelTheme.globalColors.text.normal)
         Text(stringResource(Res.string.sefaria_topic_card_kind), fontSize = 12.sp, color = grey)
-    }
-    if (topic.description.isNotEmpty()) {
-        Text(
-            topic.description,
-            fontSize = 13.sp,
-            lineHeight = 21.sp,
-            color = grey,
-            maxLines = DESCRIPTION_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
     val windows = graph.sefariaWindows
     if (books.isNotEmpty()) TopicBooks(topics.sourceCount(topic.id), books) { book -> windows.openTopic(topic.id, book) }
@@ -126,6 +115,5 @@ private fun ColumnScope.TopicBooks(
     }
 }
 
-private const val DESCRIPTION_LINES = 4
 private const val TOP_BOOKS = 5
 private const val RELATED = 6

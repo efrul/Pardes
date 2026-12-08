@@ -39,20 +39,40 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforim.htmlparser.CommentAnchor
 import io.github.kdroidfilter.seforim.htmlparser.buildAnnotatedFromHtml
-import io.github.kdroidfilter.seforimapp.android.data.UserHighlight
-import io.github.kdroidfilter.seforimapp.android.data.UserNote
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
+import io.github.kdroidfilter.seforimapp.core.annotations.UserHighlight
+import io.github.kdroidfilter.seforimapp.core.annotations.UserNote
+import io.github.kdroidfilter.seforimapp.core.presentation.text.CurrentFindMatchColor
+import io.github.kdroidfilter.seforimapp.core.presentation.text.DiacriticsMode
+import io.github.kdroidfilter.seforimapp.core.presentation.text.applyUserHighlights
+import io.github.kdroidfilter.seforimapp.core.presentation.text.drawNoteUnderlines
+import io.github.kdroidfilter.seforimapp.core.presentation.text.findAllMatchesOriginal
+import io.github.kdroidfilter.seforimapp.core.presentation.text.forEachRowSpan
+import io.github.kdroidfilter.seforimapp.core.presentation.text.highlightAnnotatedWithCurrent
+import io.github.kdroidfilter.seforimapp.core.presentation.text.noteDisplayRanges
+import io.github.kdroidfilter.seforimapp.core.presentation.text.withBackground
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.AnchorTarget
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.CommentSegment
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.SelectedPassage
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.at
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.commentSegments
+import io.github.kdroidfilter.seforimapp.features.bookcontent.segments.passageOf
+import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaWindows.SAGE_LINK
 
 /** Line height of the reader's text, as a multiple of the text size. */
 const val READER_LINE_HEIGHT = 1.65f
@@ -91,14 +111,22 @@ fun buildHtmlAnnotation(
         imageContentBuilder = readerImageBuilder(dark),
         anchorCommentators = anchorCommentators,
     )
-    return HtmlAnnotation(text, inline)
+    return HtmlAnnotation(text.withNamesUnderlined(), inline)
 }
 
 /**
- * Desktop's selection bar logic (views/SelectionBarLogic.kt): the primary line, and every line of a manual
- * selection, get the thick bar; the other lines of a TOC section a thin one.
+ * The sages' names of the text (SageLinks' links) underlined always: Pardes desktop underlines them only under the
+ * pointer (request 104 of docs/DESKTOP_STAGE3_PLAN.md), which a finger has none of to show that a name opens its page
+ * (the user's approval of 2026-12-04).
  */
-fun shouldUseThickBar(lineId: Long, primaryLineId: Long?, isTocEntrySelection: Boolean): Boolean = lineId == primaryLineId || !isTocEntrySelection
+internal fun AnnotatedString.withNamesUnderlined(): AnnotatedString {
+    val names = getLinkAnnotations(0, length).filter { (it.item as? LinkAnnotation.Url)?.url?.startsWith(SAGE_LINK) == true }
+    if (names.isEmpty()) return this
+    return buildAnnotatedString {
+        append(this@withNamesUnderlined)
+        names.forEach { addStyle(SpanStyle(textDecoration = TextDecoration.Underline), it.start, it.end) }
+    }
+}
 
 /** Desktop selectionBar modifier: a bar in the start slot, the line's full height, reaching the next selected line. */
 fun Modifier.selectionBar(isSelected: Boolean, extendToNext: Boolean, color: Color, isPrimary: Boolean): Modifier = drawBehind {

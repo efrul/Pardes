@@ -59,7 +59,6 @@ import io.github.kdroidfilter.seforimapp.android.data.aliyaPlace
 import io.github.kdroidfilter.seforimapp.android.data.aliyaRange
 import io.github.kdroidfilter.seforimapp.android.data.aliyosOf
 import io.github.kdroidfilter.seforimapp.android.data.mikraWeek
-import io.github.kdroidfilter.seforimapp.android.data.parshaPlace
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
 import io.github.kdroidfilter.seforimapp.android.ui.components.EmptyHint
 import io.github.kdroidfilter.seforimapp.android.ui.components.LoadingBox
@@ -71,6 +70,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberOpenInL
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsState
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.theme.ZayitFonts
+import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.parshaPlace
 import io.github.kdroidfilter.seforimlibrary.core.text.HebrewTextUtils
 import kotlinx.coroutines.launch
 
