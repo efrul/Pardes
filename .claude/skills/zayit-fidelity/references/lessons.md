@@ -491,12 +491,18 @@ A session cannot delete a release. Tell the user which pre-releases can go once 
 The public release is the same run on `main` after the stage's pull request merges, without `quick`, with the
 changelog's section kept. Its slow build is the Apple Silicon Mac's native image, on a GitHub runner of 7 GB where
 GraalVM spends most of its time in the garbage collector: 2 h 06 for 1.0.7, 2 h 54 for 1.0.9, and for 1.0.10's code
-anywhere from 2 h 01 to 3 h 25, or an `OutOfMemoryError` after 3 h 21 (CI of efrul/Pardes#47, 2026-11-22). The others
-take under 45 minutes. A build had 180 minutes until 1.0.10 (efrul/Pardes#47 gives 300). When that Mac cannot make
-it, `without_mac_arm64` publishes the rest at once, without `latest-mac.yml` (installed Macs keep their version), and
-`add_mac_arm64: desktop-<x.y.z>-<run>` builds that Mac from the release's own commit and adds it with the Macs'
-feed; the workflow's definition comes from the ref the run is dispatched on (1.0.10's from the branch with the 300
-minutes). Before a release, look at the time CI's Mac build took on the same code.
+anywhere from 2 h 01 to 3 h 25, or an `OutOfMemoryError` after 3 h 21 (CI of efrul/Pardes#47, 2026-11-22). By
+2026-12-08 the image had 239,486 methods, and of CI's last five builds that ran to their end two passed, in 3 h 55 and
+4 h 39, and three failed: an `OutOfMemoryError` after 4 h 50 twice (2026-11-30, and efrul/Pardes#67's head), and once
+"The native image process failed due to a compilation problem" after 3 h 37, on code that differs from that head by
+two documents alone. Neither of the two lines efrul/Pardes#67 merged had failed, and the merge added three methods:
+the runner's memory, not the change. The log names no cause for the compilation problem: its report (`svm_err_*.md`)
+stays on the runner. The others take under 45 minutes. A build had 180 minutes until 1.0.10 (efrul/Pardes#47 gives
+300). When that Mac cannot make it, `without_mac_arm64` publishes the rest at once, without `latest-mac.yml`
+(installed Macs keep their version), and `add_mac_arm64: desktop-<x.y.z>-<run>` builds that Mac from the release's own
+commit and adds it with the Macs' feed; the workflow's definition comes from the ref the run is dispatched on
+(1.0.10's from the branch with the 300 minutes). Before a release, look at the time CI's Mac build took on the same
+code.
 
 ## What the user asked to be done again
 
