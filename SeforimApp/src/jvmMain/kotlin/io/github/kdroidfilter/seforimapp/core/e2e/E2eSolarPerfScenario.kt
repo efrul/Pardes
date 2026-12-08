@@ -7,6 +7,7 @@ import io.github.kdroidfilter.seforimapp.features.home.widgets.decodeLayout
 import io.github.kdroidfilter.seforimapp.features.home.widgets.encodeLayout
 import io.github.kdroidfilter.seforimapp.features.home.widgets.solarsystem.SolarSystemSettings
 import io.github.kdroidfilter.seforimapp.features.home.widgets.solarsystem.SolarSystemWidget
+import io.github.kdroidfilter.seforimapp.features.home.widgets.withHomeParts
 import io.github.kdroidfilter.seforimapp.framework.platform.PlatformInfo
 import kotlinx.coroutines.delay
 import java.io.File
@@ -38,7 +39,8 @@ object E2eSolarPerfScenario {
         try {
             // The user's own Home, as it runs behind the full window; the solar system alone if it isn't on it
             if (decodeLayout(savedLayout).none { it.widget == SolarSystemWidget }) {
-                settings.setHomeWidgetsLayout(encodeLayout(listOf(WidgetPlacement(SolarSystemWidget, CellRect(0, 0, 9, 3)))))
+                val layout = withHomeParts(listOf(WidgetPlacement(SolarSystemWidget, CellRect(0, 0, 9, 3))), logoShown = true)
+                settings.setHomeWidgetsLayout(encodeLayout(layout))
             }
             delay(3000)
             val state = E2e.homeWidgets ?: error("no Home widgets")

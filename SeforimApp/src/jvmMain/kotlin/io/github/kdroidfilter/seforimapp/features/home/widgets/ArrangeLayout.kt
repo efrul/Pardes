@@ -45,6 +45,8 @@ internal fun List<WidgetPlacement>.arranged(
     random: Random? = null,
 ): List<WidgetPlacement> {
     if (isEmpty()) return this
+    // Pardes: the page's parts kept where the user placed them, the cards arranged under them (HomeParts.kt)
+    if (any { it.widget.id in HOME_PART_IDS }) return arrangedKeepingParts(pitch, random)
     // Pardes: more widgets than the search's tables hold are arranged in groups (ArrangeInGroups.kt)
     if (size > MAX_ARRANGED_AT_ONCE) return arrangedInGroups(pitch, random)
     // The order rows and columns keep where the cost ties

@@ -3,6 +3,7 @@ package io.github.kdroidfilter.seforimapp.core.e2e
 import io.github.kdroidfilter.seforim.tabs.TabsDestination
 import io.github.kdroidfilter.seforimapp.features.home.widgets.decodeLayout
 import io.github.kdroidfilter.seforimapp.features.home.widgets.encodeLayout
+import io.github.kdroidfilter.seforimapp.features.home.widgets.withHomeParts
 import io.github.kdroidfilter.seforimapp.framework.di.AppGraph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -44,7 +45,7 @@ object E2eMemoryScenario {
                     val (w, h) = span.second
                     placement.copy(cell = placement.cell.copy(w = w, h = h))
                 }
-        settings.setHomeWidgetsLayout(encodeLayout(layout))
+        settings.setHomeWidgetsLayout(encodeLayout(withHomeParts(layout, logoShown = true)))
         return { settings.setHomeWidgetsLayout(saved) }
     }
 
