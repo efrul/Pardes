@@ -67,6 +67,39 @@ class StudyTrackingTest {
     }
 
     @Test
+    fun `statistics count each kind, the share of the goal kept, and the streaks`() {
+        val outcomes =
+            listOf(
+                DayOutcome.DONE,
+                DayOutcome.DONE,
+                DayOutcome.REST,
+                DayOutcome.DONE,
+                DayOutcome.MISSED,
+                DayOutcome.PAUSED,
+                DayOutcome.DONE,
+                DayOutcome.DONE,
+                DayOutcome.PENDING,
+            )
+        val stats = studyStats(outcomes)
+        assertEquals(5, stats.done)
+        assertEquals(1, stats.missed)
+        // 5 of 6 counted days
+        assertEquals(83, stats.ratePercent)
+        // Rest, pause and today's pending day do not end a run
+        assertEquals(3, stats.bestStreak)
+        assertEquals(2, stats.currentStreak)
+    }
+
+    @Test
+    fun `a partly done or unreported day ends a run and a plan without counted days has no share`() {
+        assertEquals(0, studyStats(listOf(DayOutcome.DONE, DayOutcome.PARTIAL)).currentStreak)
+        assertEquals(0, studyStats(listOf(DayOutcome.DONE, DayOutcome.UNREPORTED)).currentStreak)
+        assertEquals(1, studyStats(listOf(DayOutcome.DONE, DayOutcome.UNREPORTED)).bestStreak)
+        assertNull(studyStats(listOf(DayOutcome.REST, DayOutcome.NOT_YET, DayOutcome.PENDING)).ratePercent)
+        assertNull(studyStats(emptyList()).ratePercent)
+    }
+
+    @Test
     fun `a pause is a period from a day up to another left out, open while it has no end`() {
         val pause = PausePeriod(LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 13))
         assertTrue(LocalDate.of(2026, 11, 10) in pause)
@@ -95,6 +128,58 @@ class StudyTrackingTest {
         assertEquals(TrackingMode.FULL, trackingOn(TrackingMode.POSITIVE, changes, today.minusDays(2)))
         assertEquals(TrackingMode.NEGATIVE, trackingOn(TrackingMode.POSITIVE, changes, today))
         assertEquals(TrackingMode.POSITIVE, trackingOn(TrackingMode.POSITIVE, emptyList(), today))
+    }
+
+    @Test
+    fun `a filter lists the days of its kind, and missing is the days not done or not reported`() {
+        fun listed(filter: HistoryFilter) = DayOutcome.entries.filter { filter.matches(it) }
+        assertEquals(DayOutcome.entries, listed(HistoryFilter.ALL))
+        assertEquals(listOf(DayOutcome.DONE), listed(HistoryFilter.DONE))
+        assertEquals(listOf(DayOutcome.PARTIAL), listed(HistoryFilter.PARTIAL))
+        assertEquals(listOf(DayOutcome.MISSED), listed(HistoryFilter.NOT_DONE))
+        assertEquals(listOf(DayOutcome.MISSED, DayOutcome.UNREPORTED), listed(HistoryFilter.MISSING))
+    }
+
+    @Test
+    fun `a day paused alone is a pause of one day, joined to the ones it meets`() {
+        val one = withDayPaused(emptyList(), today, true)
+        assertEquals(listOf(PausePeriod(today, today.plusDays(1))), one)
+        assertEquals(one, withDayPaused(one, today, true))
+        val joined = withDayPaused(one, today.plusDays(1), true)
+        assertEquals(listOf(PausePeriod(today, today.plusDays(2))), joined)
+        val apart = withDayPaused(joined, today.plusDays(5), true)
+        assertEquals(listOf(PausePeriod(today, today.plusDays(2)), PausePeriod(today.plusDays(5), today.plusDays(6))), apart)
+        // The day between fills the gap
+        val gap = withDayPaused(withDayPaused(apart, today.plusDays(3), true), today.plusDays(4), true)
+        assertEquals(listOf(PausePeriod(today, today.plusDays(2)), PausePeriod(today.plusDays(3), today.plusDays(6))), gap)
+    }
+
+    @Test
+    fun `a day taken out of a pause splits it, and out of an open one leaves it open after the day`() {
+        val long = listOf(PausePeriod(today, today.plusDays(10)))
+        assertEquals(
+            listOf(PausePeriod(today, today.plusDays(3)), PausePeriod(today.plusDays(4), today.plusDays(10))),
+            withDayPaused(long, today.plusDays(3), false),
+        )
+        assertEquals(listOf(PausePeriod(today.plusDays(1), today.plusDays(10))), withDayPaused(long, today, false))
+        assertEquals(listOf(PausePeriod(today, today.plusDays(9))), withDayPaused(long, today.plusDays(9), false))
+        assertEquals(emptyList(), withDayPaused(listOf(PausePeriod(today, today.plusDays(1))), today, false))
+        val open = listOf(PausePeriod(today.minusDays(4), null))
+        assertEquals(
+            listOf(PausePeriod(today.minusDays(4), today.minusDays(2)), PausePeriod(today.minusDays(1), null)),
+            withDayPaused(open, today.minusDays(2), false),
+        )
+        // A day that was not paused stays so
+        assertEquals(long, withDayPaused(long, today.minusDays(2), false))
+    }
+
+    @Test
+    fun `the days between two are taken in the list's order, whichever was chosen first`() {
+        val days = (0L..5L).map { today.plusDays(it) }
+        assertEquals(days.subList(1, 4), daysBetween(days, days[1], days[3]))
+        assertEquals(days.subList(1, 4), daysBetween(days, days[3], days[1]))
+        assertEquals(listOf(days[2]), daysBetween(days, days[2], days[2]))
+        assertEquals(emptyList(), daysBetween(days, days[2], today.plusDays(9)))
     }
 
     @Test

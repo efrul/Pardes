@@ -5,6 +5,7 @@ import io.github.kdroidfilter.seforimapp.core.study.DayReport
 import io.github.kdroidfilter.seforimapp.core.study.PlanBookRef
 import io.github.kdroidfilter.seforimapp.core.study.StudyClock
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlan
+import io.github.kdroidfilter.seforimapp.core.study.StudyStats
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.Category
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
@@ -21,7 +22,7 @@ import java.time.LocalDateTime
  * where it holds, the next day of study's; whether its book or category is in this library ([found]).
  *
  * The daily portion's upgrade: [startIndex], where the plan starts in [units] (cut to the plan's range), what the user
- * [report]ed for the day.
+ * [report]ed for the day, the plan's [history] day by day and its [stats].
  */
 @Immutable
 internal data class ShownPlan(
@@ -34,8 +35,12 @@ internal data class ShownPlan(
     val found: Boolean = book != null,
     val startIndex: Int = 0,
     val report: DayReport? = null,
+    val history: List<HistoryDay> = emptyList(),
+    val stats: StudyStats? = null,
     val day: LocalDate? = null,
     val isToday: Boolean = true,
+    val unitsBefore: Long = 0,
+    val notes: Map<LocalDate, String> = emptyMap(),
 )
 
 /** [plan]'s book in this library: by its id while it has the same title, else by its title. */
@@ -91,7 +96,7 @@ internal fun markDay(
  * stage 3: the ones the user chose, else its own by its base books), its units by its unit, cut to where the plan starts
  * and ends, the day's part reckoned from the goals the plan had, its pauses and its first day ([PlanCalendar]): of the days
  * of study for a part a day, of its period for one of several days, every day of which shows it. With the [reports] of the
- * plan's days, as of [now]. A plan's units are taken from [unitsRead] when they were read already, and kept there.
+ * plan's days, its history and its statistics as of [now]. A plan's units are taken from [unitsRead] when they were read already, and kept there.
  */
 internal suspend fun SeforimRepository.shownPlan(
     plan: StudyPlan,
@@ -100,6 +105,7 @@ internal suspend fun SeforimRepository.shownPlan(
     reports: Map<LocalDate, DayReport> = emptyMap(),
     now: LocalDateTime = LocalDateTime.now(),
     clock: StudyClock = StudyClock.Midnight,
+    notes: Map<LocalDate, String> = emptyMap(),
     unitsRead: MutableMap<PlanUnitsKey, PlanUnits> = HashMap(),
 ): ShownPlan {
     val missing = ShownPlan(plan, null, UnitName("יחידה", "יחידות"), emptyList(), DayPart.Finished, found = false)
@@ -135,6 +141,7 @@ internal suspend fun SeforimRepository.shownPlan(
         part as? DayPart.Part
             ?: (dayPartFrom(startIndex, range.size, goal, plan.restart, unitsBefore, partNumber, studyDay = true) as? DayPart.Part)
                 .takeIf { part == DayPart.Rest || part == DayPart.NotYet || part == DayPart.Paused }
+    val history = historyOf(plan, calendar, reports, now, range.size, startIndex, today)
     return ShownPlan(
         plan = plan,
         book = book,
@@ -147,6 +154,10 @@ internal suspend fun SeforimRepository.shownPlan(
         report = reports[markDay(plan, shownDay)],
         day = shownDay,
         isToday = shownDay == today,
+        unitsBefore = unitsBefore,
+        notes = notes,
+        history = history,
+        stats = statsOf(history),
     )
 }
 

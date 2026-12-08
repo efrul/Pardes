@@ -18,8 +18,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.kdroidfilter.seforimapp.core.study.DayOutcome
 import io.github.kdroidfilter.seforimapp.core.study.DayReport
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlan
+import io.github.kdroidfilter.seforimapp.core.study.StudyStats
 import io.github.kdroidfilter.seforimapp.core.study.TrackingMode
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimapp.testAppGraph
@@ -137,20 +139,24 @@ class StudyCardUiTest {
         }
 
     @Test
-    fun `a day's mark goes round done, partly, not done`() =
+    fun `a day's mark goes round done, partly, not done, and the run, the share and the history show`() =
         runDesktopComposeUiTest(width = 420, height = 360) {
             val reported = mutableListOf<Pair<Long, DayReport?>>()
+            val viewed = mutableListOf<Long>()
+            val history = listOf(HistoryDay(CalendarDay(start, true, false, 5, 0, 0), null, DayOutcome.DONE))
             var report by mutableStateOf<DayReport?>(null)
             setContent {
-                val full =
+                val withStats =
                     plans[0].copy(
                         plan = plans[0].plan.copy(tracking = TrackingMode.FULL),
+                        stats = StudyStats(done = 9, missed = 1, currentStreak = 4, bestStreak = 6),
+                        history = history,
                         report = report,
                     )
                 IntUiTheme(isDark = false) {
                     CompositionLocalProvider(LocalAppGraph provides testAppGraph(), LocalLayoutDirection provides LayoutDirection.Rtl) {
                         StudyCard(
-                            plans = listOf(full),
+                            plans = listOf(withStats),
                             today = true,
                             onOpen = {},
                             onEdit = {},
@@ -160,14 +166,18 @@ class StudyCardUiTest {
                                 reported += plan.id to next
                                 report = next
                             },
+                            onHistory = { viewed += it.id },
                         )
                     }
                 }
             }
+            onNodeWithText("רצף 4 · עמידה ביעד 90%").assertIsDisplayed()
             repeat(4) {
                 onNodeWithTag("study-mark-1").performClick()
                 waitForIdle()
             }
+            onNodeWithTag("study-history-1").performClick()
+            waitForIdle()
             assertEquals(
                 listOf<Pair<Long, DayReport?>>(
                     1L to DayReport.DONE,
@@ -177,6 +187,7 @@ class StudyCardUiTest {
                 ),
                 reported,
             )
+            assertEquals(listOf(1L), viewed)
         }
 
     @Test

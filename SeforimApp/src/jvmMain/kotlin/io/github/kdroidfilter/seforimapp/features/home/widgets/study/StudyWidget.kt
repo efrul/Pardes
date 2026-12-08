@@ -80,6 +80,11 @@ private val editing = WeakHashMap<HomeWidgetsState, MutableState<StudyPlan?>>()
 
 internal val HomeWidgetsState.editedPlan: MutableState<StudyPlan?> get() = editing.getOrPut(this) { mutableStateOf(null) }
 
+// The plan whose history is open from each Home (a window's), as the edited one is
+private val viewing = WeakHashMap<HomeWidgetsState, MutableState<StudyPlan?>>()
+
+internal val HomeWidgetsState.viewedPlan: MutableState<StudyPlan?> get() = viewing.getOrPut(this) { mutableStateOf(null) }
+
 /** The user's study plans: the day's part of each, a tick once it is learnt, a click to learn it. */
 internal object StudyWidget : HomeWidget {
     override val id = "study_plans"
@@ -111,7 +116,17 @@ internal object StudyWidget : HomeWidget {
                         store.plans().map {
                             val now = state.studyNow(it.dayChange)
                             val clock = state.studyClock(it.dayChange)
-                            graph.repository.shownPlan(it, day, inIsrael, store.reportsOf(it.id), now, clock, unitsRead)
+                            graph.repository
+                                .shownPlan(
+                                    it,
+                                    day,
+                                    inIsrael,
+                                    store.reportsOf(it.id),
+                                    now,
+                                    clock,
+                                    store.notesOf(it.id),
+                                    unitsRead,
+                                )
                         }
                     }.getOrNull() ?: emptyList()
                 }
@@ -125,6 +140,7 @@ internal object StudyWidget : HomeWidget {
             plans = shown,
             today = day == LocalDate.now(),
             onReport = { plan, report -> scope.launch { store.setReport(plan.id, markDay(plan, dayOf(plan)), report) } },
+            onHistory = { state.viewedPlan.value = it },
             onOpen = { plan ->
                 val part = plan.held
                 if (plan.found && part != null) {
@@ -159,6 +175,8 @@ internal object StudyWidget : HomeWidget {
     override fun Detached(state: HomeWidgetsState) {
         val edited by state.editedPlan
         edited?.let { plan -> StudyPlanEditor(plan, state, onClose = { state.editedPlan.value = null }) }
+        val viewed by state.viewedPlan
+        viewed?.let { plan -> StudyHistoryWindow(plan, state, onClose = { state.viewedPlan.value = null }) }
     }
 }
 
@@ -172,6 +190,7 @@ internal fun StudyCard(
     onNew: () -> Unit,
     modifier: Modifier = Modifier,
     onReport: (StudyPlan, DayReport?) -> Unit = { _, _ -> },
+    onHistory: (StudyPlan) -> Unit = {},
 ) {
     val accent = rememberAccentColor(JewelTheme.isDark)
     val info = JewelTheme.globalColors.text.info
@@ -193,7 +212,7 @@ internal fun StudyCard(
             }
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 plans.forEach { plan ->
-                    PlanRow(plan, today && plan.isToday, accent, onOpen, onEdit, onReport)
+                    PlanRow(plan, today && plan.isToday, accent, onOpen, onEdit, onReport, onHistory)
                 }
             }
             HoverBox(onClick = onNew, modifier = Modifier.testTag("study-new-plan")) {
@@ -218,6 +237,7 @@ private fun PlanRow(
     onOpen: (ShownPlan) -> Unit,
     onEdit: (StudyPlan) -> Unit,
     onReport: (StudyPlan, DayReport?) -> Unit,
+    onHistory: (StudyPlan) -> Unit,
 ) {
     val info = JewelTheme.globalColors.text.info
     val part = plan.part
@@ -261,6 +281,7 @@ private fun PlanRow(
                 )
                 Text(partText(plan), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(metaText(plan, isDone, today), fontSize = 12.sp, color = info, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                statsText(plan)?.let { Text(it, fontSize = 12.sp, color = info, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 if (part is DayPart.Part && !isDone) {
                     Box(
                         Modifier
@@ -275,11 +296,22 @@ private fun PlanRow(
                 }
             }
         }
-        IconButton(
-            onClick = { onEdit(plan.plan) },
-            modifier = Modifier.size(24.dp).alpha(if (hovered) 1f else 0f).testTag("study-edit-${plan.plan.id}"),
-        ) {
-            Icon(AllIconsKeys.Actions.Edit, contentDescription = "עריכת התוכנית", tint = info)
+        // The history and the edit button, small and shown on hover, stacked so they take no width beside the card
+        Column {
+            if (plan.history.isNotEmpty()) {
+                IconButton(
+                    onClick = { onHistory(plan.plan) },
+                    modifier = Modifier.size(24.dp).alpha(if (hovered) 1f else 0f).testTag("study-history-${plan.plan.id}"),
+                ) {
+                    Icon(AllIconsKeys.Vcs.History, contentDescription = "היסטוריית ביצוע", tint = info)
+                }
+            }
+            IconButton(
+                onClick = { onEdit(plan.plan) },
+                modifier = Modifier.size(24.dp).alpha(if (hovered) 1f else 0f).testTag("study-edit-${plan.plan.id}"),
+            ) {
+                Icon(AllIconsKeys.Actions.Edit, contentDescription = "עריכת התוכנית", tint = info)
+            }
         }
     }
 }
@@ -320,4 +352,11 @@ private fun metaText(
         isDone -> "$pace · ${if (today && daily) "סיימת להיום" else "סומן"}"
         else -> "$pace · $which ${part.day}"
     }
+}
+
+/** "רצף 5 · עמידה ביעד 92%": the run of days the goal was reached and the share kept; null while no day has been counted. */
+private fun statsText(plan: ShownPlan): String? {
+    val stats = plan.stats ?: return null
+    val rate = stats.ratePercent ?: return null
+    return "רצף ${stats.currentStreak} · עמידה ביעד $rate%"
 }

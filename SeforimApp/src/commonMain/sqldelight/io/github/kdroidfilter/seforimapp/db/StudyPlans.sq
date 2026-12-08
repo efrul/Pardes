@@ -156,6 +156,14 @@ CREATE TABLE IF NOT EXISTS study_plan_day (
     dayChange INTEGER NOT NULL
 );
 
+-- A note the user wrote on a day of a plan; a day with none has no row.
+CREATE TABLE IF NOT EXISTS study_plan_note (
+    planId INTEGER NOT NULL,
+    day INTEGER NOT NULL,
+    note TEXT NOT NULL,
+    PRIMARY KEY (planId, day)
+);
+
 selectMeta:
 SELECT * FROM study_plan_meta;
 
@@ -183,6 +191,9 @@ INSERT OR IGNORE INTO study_plan_pause(planId, fromDay, untilDay) VALUES (:planI
 
 closePause:
 UPDATE study_plan_pause SET untilDay = :untilDay WHERE planId = :planId AND untilDay IS NULL;
+
+savePause:
+INSERT OR REPLACE INTO study_plan_pause(planId, fromDay, untilDay) VALUES (:planId, :fromDay, :untilDay);
 
 deletePause:
 DELETE FROM study_plan_pause WHERE planId = :planId AND fromDay = :fromDay;
@@ -231,3 +242,15 @@ INSERT OR REPLACE INTO study_plan_day(planId, dayChange) VALUES (:planId, :dayCh
 
 deleteDayChange:
 DELETE FROM study_plan_day WHERE planId = :planId;
+
+selectNotesOf:
+SELECT * FROM study_plan_note WHERE planId = :planId;
+
+saveNote:
+INSERT OR REPLACE INTO study_plan_note(planId, day, note) VALUES (:planId, :day, :note);
+
+deleteNote:
+DELETE FROM study_plan_note WHERE planId = :planId AND day = :day;
+
+deleteNotesOf:
+DELETE FROM study_plan_note WHERE planId = :planId;
