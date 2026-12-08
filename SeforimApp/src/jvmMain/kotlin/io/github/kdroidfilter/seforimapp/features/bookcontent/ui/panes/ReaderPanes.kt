@@ -47,6 +47,7 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.BookContentEvent
 import io.github.kdroidfilter.seforimapp.features.bookcontent.BookTextMenus
 import io.github.kdroidfilter.seforimapp.features.bookcontent.find.FindResultsPane
 import io.github.kdroidfilter.seforimapp.features.bookcontent.find.FindResultsSettings
+import io.github.kdroidfilter.seforimapp.features.bookcontent.links.TabLinkSourcePane
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.BookContentState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.DetachedCommentators
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.LayoutState
@@ -68,7 +69,6 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.notes.No
 import io.github.kdroidfilter.seforimapp.features.search.area.SearchAreaPane
 import io.github.kdroidfilter.seforimapp.features.search.area.rememberSearchAreaShown
 import io.github.kdroidfilter.seforimapp.features.search.rememberSearchTreeToggle
-import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaSettings
 import io.github.kdroidfilter.seforimapp.features.sefaria.topics.LineTopicsPane
 import io.github.kdroidfilter.seforimapp.framework.desktop.DesktopSession
 import io.github.kdroidfilter.seforimapp.framework.desktop.DockSizes
@@ -88,6 +88,7 @@ import seforimapp.seforimapp.generated.resources.book_list
 import seforimapp.seforimapp.generated.resources.commentaries
 import seforimapp.seforimapp.generated.resources.commentator_pane
 import seforimapp.seforimapp.generated.resources.find_results_pane
+import seforimapp.seforimapp.generated.resources.link_source_pane
 import seforimapp.seforimapp.generated.resources.links
 import seforimapp.seforimapp.generated.resources.notes_pane
 import seforimapp.seforimapp.generated.resources.references
@@ -198,7 +199,7 @@ sealed class ReaderPane(
         navigation = false,
     )
 
-    // Pardes: the topics of the line, from Sefaria (LineTopicsPane): one setting for every tab, beside the references
+    // Pardes: the topics of the line, from Sefaria (LineTopicsPane): each tab its own, beside the references
     data object Topics : ReaderPane(
         "topics",
         Res.string.sefaria_topics_pane,
@@ -215,6 +216,16 @@ sealed class ReaderPane(
         Res.string.search_area_pane,
         SatellitePlacement.Docked(DockSide.Left, order = 4, extent = 340.dp),
         toggle = BookContentEvent.ToggleSearchArea,
+        navigation = false,
+    )
+
+    // Pardes: the source a link of the texts was followed to, read beside the text or a search's results of the tab it
+    // was clicked in rather than in a new tab (request 114 of stage 3, LinkSourcePane): while the tab reads one
+    data object LinkSource : ReaderPane(
+        "link-source",
+        Res.string.link_source_pane,
+        SatellitePlacement.Docked(DockSide.Left, order = 5, extent = 340.dp),
+        toggle = BookContentEvent.ToggleLinkSource,
         navigation = false,
     )
 
@@ -262,6 +273,7 @@ sealed class ReaderPane(
                 FindResults,
                 Topics,
                 SearchArea,
+                LinkSource,
             )
         }
 
@@ -590,18 +602,19 @@ private fun selectedTabDemand(
                 val findResults = rememberFindResultsShown(tabId)
                 // Pardes: a search's tree of books, shown in the tab it was asked for in (request 97 of stage 3)
                 val searchTree = LocalAppGraph.current.searchTrees.isShown(tabId)
-                val topics by LocalAppGraph.current.appSettings
-                    .flow(SefariaSettings.topicsPane)
-                    .collectAsState()
                 // Pardes: the area beside a search's results, while its search names something or links to sources
                 val area = (destination as? TabsDestination.Search)?.let { rememberSearchAreaShown(session.ownerOf(tabId), it) } == true
+                // Pardes: the source a link of the tab's text or results was followed to (request 114 of stage 3)
+                val linkSources = LocalAppGraph.current.linkSources
                 PaneDemand(
                     tabId,
                     desiredPanes(uiState, isSearch = destination is TabsDestination.Search, bookDetails = bookDetails, searchTree) +
                         findResultsPane(uiState, findResults && destination !is TabsDestination.Search) +
-                        topicsPane(uiState, topics) +
-                        searchAreaPane(uiState, area),
-                    viewModel::onEvent,
+                        topicsPane(uiState) +
+                        searchAreaPane(uiState, area) +
+                        setOfNotNull(ReaderPane.LinkSource.takeIf { linkSources.of(tabId) != null }),
+                    // Pardes: the link pane closed from the dock lets its source go, which is the tab's in LinkSources
+                    { event -> if (event == BookContentEvent.ToggleLinkSource) linkSources.close(tabId) else viewModel.onEvent(event) },
                     uiState.layout,
                 )
             }
@@ -740,7 +753,7 @@ private fun writeBack(
         ReaderPane.Comments, ReaderPane.Sources -> layout.contentSplitState.positionPercentage = ratio
         // Never planned (see plannedExtents): their size is the dock's own
         ReaderPane.BookDetails, ReaderPane.References, ReaderPane.FindResults, ReaderPane.Topics, ReaderPane.SearchArea,
-        is ReaderPane.Commentator,
+        ReaderPane.LinkSource, is ReaderPane.Commentator,
         -> Unit
     }
 }
@@ -754,7 +767,7 @@ private fun ReaderPane.position(layout: LayoutState): Float =
         ReaderPane.Targum -> layout.targumSplitState.positionPercentage
         ReaderPane.Comments, ReaderPane.Sources -> layout.contentSplitState.positionPercentage
         ReaderPane.BookDetails, ReaderPane.References, ReaderPane.FindResults, ReaderPane.Topics, ReaderPane.SearchArea,
-        is ReaderPane.Commentator,
+        ReaderPane.LinkSource, is ReaderPane.Commentator,
         -> 0f
     }
 
@@ -897,6 +910,7 @@ private fun BookPaneBody(
                 if (search != null) {
                     SearchAreaPane(owner, search, onHide = { onEvent(BookContentEvent.ToggleSearchArea) }, modifier = modifier)
                 }
+            ReaderPane.LinkSource -> TabLinkSourcePane(destination.tabId, diacritics, onEvent, modifier)
             ReaderPane.Targum, ReaderPane.Comments, ReaderPane.Sources -> {
                 val book = uiState.navigation.selectedBook ?: return@BookTextMenus
                 val connections = tabUi.connections(book.id)
@@ -1060,11 +1074,9 @@ private fun findResultsPane(
     shown: Boolean,
 ): Set<ReaderPane> = if (shown && isBookTextShown(uiState)) setOf(ReaderPane.FindResults) else emptySet()
 
-/** Pardes: the pane of the line's topics, from Sefaria, asked for ([shown]) and only while a book is on screen. */
-private fun topicsPane(
-    uiState: BookContentState,
-    shown: Boolean,
-): Set<ReaderPane> = if (shown && isBookTextShown(uiState)) setOf(ReaderPane.Topics) else emptySet()
+/** Pardes: the pane of the line's topics, from Sefaria, asked for in the tab and only while a book is on screen. */
+private fun topicsPane(uiState: BookContentState): Set<ReaderPane> =
+    if (uiState.content.showTopics && isBookTextShown(uiState)) setOf(ReaderPane.Topics) else emptySet()
 
 /** Pardes: the pane of the area beside a search's results, while it is [shown] and the tab shows the results, no book. */
 private fun searchAreaPane(

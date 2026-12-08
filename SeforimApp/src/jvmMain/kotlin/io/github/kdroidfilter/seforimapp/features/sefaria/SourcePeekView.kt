@@ -168,9 +168,12 @@ private fun PeekHeader(
     }
 }
 
-/** The passage around [source]: its line at full strength with a bar on its side, the others faded; a click opens one. */
+/**
+ * The passage around [source]: its line at full strength with a bar on its side, the others faded; a click opens one.
+ * The tab's link pane draws its source so too (LinkSourcePane, request 114 of stage 3).
+ */
 @Composable
-private fun ColumnScope.PeekPassage(
+internal fun ColumnScope.PeekPassage(
     source: PeekSource,
     lines: List<SefariaLine>,
     diacritics: DiacriticsMode,

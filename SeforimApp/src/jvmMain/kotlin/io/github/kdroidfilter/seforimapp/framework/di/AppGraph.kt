@@ -93,6 +93,9 @@ abstract class AppGraph : ViewModelGraph {
 
     // Pardes: which search tabs show their tree of books (request 97 of stage 3)
     abstract val searchTrees: io.github.kdroidfilter.seforimapp.features.search.SearchTrees
+
+    // Pardes: the source a link of the texts was followed to in each tab, read in its link pane (request 114 of stage 3)
+    abstract val linkSources: io.github.kdroidfilter.seforimapp.features.bookcontent.links.LinkSources
     abstract val desktopManager: DesktopManager
     abstract val sessionManager: SessionManager
     abstract val googleDriveSync: GoogleDriveSync

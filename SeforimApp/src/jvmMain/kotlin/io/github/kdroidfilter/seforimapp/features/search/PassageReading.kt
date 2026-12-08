@@ -50,6 +50,7 @@ import io.github.kdroidfilter.seforimapp.core.deeplink.bookShareLink
 import io.github.kdroidfilter.seforimapp.core.hasPunctuation
 import io.github.kdroidfilter.seforimapp.core.lettersOnly
 import io.github.kdroidfilter.seforimapp.core.presentation.utils.rememberCopyToClipboard
+import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.installedQuoteLinks
 import io.github.kdroidfilter.seforimapp.features.home.widgets.library.DictionaryLookup
 import io.github.kdroidfilter.seforimapp.features.home.widgets.library.DictionaryReadFor
 import io.github.kdroidfilter.seforimapp.features.home.widgets.library.lookupWord
@@ -57,10 +58,13 @@ import io.github.kdroidfilter.seforimapp.framework.desktop.LocalOpenWindow
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import io.github.kdroidfilter.seforimlibrary.core.text.HebrewTextUtils
+import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import io.github.santimattius.structured.annotations.StructuredScope
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.ui.component.ContextMenuItemOption
@@ -195,7 +199,26 @@ internal fun rememberPassageReading(preview: SearchResultViewModel.PassagePrevie
     val repository = LocalAppGraph.current.repository
     val scope = rememberCoroutineScope()
     return remember(preview, repository) {
-        PassageReading(preview.lines, scope) { from, to -> repository.getLines(preview.hit.bookId, from, to) }
+        // More of the book with its links, as the passage's first lines (SearchResultViewModel's previewFlow)
+        PassageReading(preview.lines, scope) { from, to ->
+            repository.linkedLines(preview.hit.bookId, repository.getLines(preview.hit.bookId, from, to))
+        }
+    }
+}
+
+/**
+ * [lines] of the book [bookId] with the links the reader adds to its lines (installedQuoteLinks, as ContentUseCase): a
+ * verse the Talmud quotes, a note a mark leads to, a sage's name. In the passage too, where a click on one reads it in
+ * the link pane of the search's tab (request 114 of docs/DESKTOP_STAGE3_PLAN.md); the lines as read when it fails.
+ */
+internal suspend fun SeforimRepository.linkedLines(
+    bookId: Long,
+    lines: List<Line>,
+): List<Line> {
+    val quoteLinks = installedQuoteLinks?.takeIf { it.covers(bookId) } ?: return lines
+    // Off the UI thread: the book's links are parsed the first time
+    return withContext(Dispatchers.IO) {
+        runSuspendCatching { quoteLinks.decorate(bookId, lines, this@linkedLines::getLinesByIds) }.getOrDefault(lines)
     }
 }
 

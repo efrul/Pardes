@@ -32,8 +32,8 @@ import io.github.kdroidfilter.seforimapp.features.pdf.PageFitButton
 import io.github.kdroidfilter.seforimapp.features.pdf.PageSpreadsButton
 import io.github.kdroidfilter.seforimapp.features.pdf.showsPrintedPages
 import io.github.kdroidfilter.seforimapp.features.search.SearchAreaPaneButton
-import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaSettings
 import io.github.kdroidfilter.seforimapp.features.sefaria.topics.rememberBookHasTopics
+import io.github.kdroidfilter.seforimapp.features.sefaria.topics.rememberLineHasTopics
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimapp.framework.platform.PlatformInfo
 import io.github.kdroidfilter.seforimapp.icons.*
@@ -294,15 +294,23 @@ fun EndVerticalBar(
                     )
                 }
 
-                // Pardes: the line's topics, from Sefaria (LineTopicsPane), one setting for every tab; disabled in a
-                // book no topic is about, as the buttons above for a line (request 105 of stage 3)
-                val topicsShown by LocalAppGraph.current.appSettings
-                    .flow(SefariaSettings.topicsPane)
-                    .collectAsState()
-                val noTopics = !topicsShown && rememberBookHasTopics(selectedBook.id) == false
+                // Pardes: the line's topics, from Sefaria (LineTopicsPane), each tab its own as the references (request
+                // 113 of stage 3); disabled in a book no topic is about (request 105), and for a line none is about, as
+                // the buttons above
+                val topicsShown = uiState.content.showTopics
+                val noTopicsInBook = !topicsShown && rememberBookHasTopics(selectedBook.id) == false
+                val lineHasTopics = rememberLineHasTopics(selectedLine)
+                val noTopicsForLine = !topicsShown && selectedLine != null && lineHasTopics == false
+                val noTopics = noTopicsInBook || noTopicsForLine
                 SelectableIconButtonWithToolip(
                     toolTipText =
-                        stringResource(if (noTopics) Res.string.sefaria_topics_none_in_book else Res.string.sefaria_topics_tooltip),
+                        stringResource(
+                            when {
+                                noTopicsInBook -> Res.string.sefaria_topics_none_in_book
+                                noTopicsForLine -> Res.string.sefaria_topics_empty_line
+                                else -> Res.string.sefaria_topics_tooltip
+                            },
+                        ),
                     onClick = { onEvent(BookContentEvent.ToggleTopics) },
                     isSelected = topicsShown,
                     icon = Contextual_token,

@@ -2,6 +2,8 @@ package io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -77,8 +79,18 @@ internal fun <T> WideTreeRows(
     val wheelStep = with(LocalDensity.current) { WHEEL_STEP.toPx() }
     BoxWithConstraints(modifier.fillMaxSize().shiftWheel(wide.sideways, wheelStep)) {
         val viewport = constraints.maxWidth
-        HorizontallyScrollableContainer(scrollState = wide.sideways, modifier = Modifier.fillMaxSize()) {
-            LazyColumn(state = listState, modifier = Modifier.fillMaxHeight().listWidth { maxOf(viewport, widest.value) }) {
+        // The list owns its horizontalScroll: this container only draws the scrollbar, reversed in a right-to-left tree
+        // (request 111), as Compose's own scrollbar is there and Jewel's is not, so that its thumb stands where the rows
+        // in view are and moves their way; the container's own scroll would reverse the rows with it
+        HorizontallyScrollableContainer(
+            scrollState = wide.sideways as ScrollableState,
+            modifier = Modifier.fillMaxSize(),
+            reverseLayout = LocalLayoutDirection.current == LayoutDirection.Rtl,
+        ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxHeight().horizontalScroll(wide.sideways).listWidth { maxOf(viewport, widest.value) },
+            ) {
                 items(rows, key = key) { item ->
                     val id = key(item)
                     Box(Modifier.oneLine(viewport) { wide.measured(id, it) }.hoverOf(wide, id).padding(start = indent(item))) {

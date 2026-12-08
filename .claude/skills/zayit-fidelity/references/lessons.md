@@ -115,6 +115,16 @@ tools and the code did when it was written.
 
 - `VerticallyScrollableContainer(scrollState)` scrolls its content itself. An inner `verticalScroll` on the same state
   fails with "measured with an infinity maximum height".
+- **Jewel's horizontal scrollbar is not mirrored in a right-to-left layout** (Compose's own is). In the book tree its
+  thumb stood on the side away from the rows in view and moved against them (request 111, 2026-12-08). Give the list
+  its own `horizontalScroll(state)` and Jewel's `HorizontallyScrollableContainer` the same state as a `ScrollableState`
+  (the overload that does not scroll its content) with `reverseLayout` in RTL: the container then draws the bar alone.
+  Reversing the container's own scroll would reverse the rows with the bar.
+- **A text shown outside the reader goes without what the reader adds to its lines.** The search's preview read its
+  lines with `repository.getLines` alone, so the Talmud's verses, which `ContentUseCase` links (`installedQuoteLinks`),
+  were plain text there, and a link pane meant for "the search's results too" had nothing to open in a Talmud result
+  (request 114, 2026-12-08). A new place that shows a book's lines goes through the same decoration
+  (`PassageReading.kt`'s `linkedLines`), off the UI thread.
 - **`remember` does not outlive a rebuilt screen.** A step of the install wizard that reloads, or a tab dragged to
   another window, comes back empty. What must stay goes in a small `ViewModel` of the window's store
   (`viewModel(viewModelStoreOwner = LocalWindowViewModelStoreOwner.current, key = …)`) or in the tab's persisted state.

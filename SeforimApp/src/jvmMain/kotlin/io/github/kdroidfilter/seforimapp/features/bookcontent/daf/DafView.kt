@@ -229,6 +229,8 @@ class DafControl(
     /**
      * With a comment of Rashi or Tosafot selected by a click on it, selects the comment read after it ([forward]) or
      * before it, and brings it into view; false when none is, for the arrows to step through the Gemara as in the text.
+     * First, the rest of the comment or the segment selected, where the view cuts it, is shown, a page at a time
+     * (request 112 of stage 3): true then too.
      */
     suspend fun stepComment(forward: Boolean): Boolean = step(forward)
 
@@ -494,6 +496,8 @@ private fun DafPages(
     val stepping = remember { Mutex() }
     val currentPassage by rememberUpdatedState(selectedPassage)
     val currentIndex by rememberUpdatedState(index)
+    val currentLine by rememberUpdatedState(lineId)
+    val currentTocSelection by rememberUpdatedState(isTocEntrySelection)
     // Pardes (request 44 of stage 3): where the pointer zooms the pages, and the place their list keeps for it
     val pivot = remember { ZoomPivot() }
     val anchor = remember { ZoomAnchor() }
@@ -569,6 +573,22 @@ private fun DafPages(
 
         fun amudOfItem(item: Int): Int = rows?.rows?.getOrNull(item)?.first ?: item
 
+        // Where the line of the library [id] is printed in the list: from its first place (its item and the pixels down
+        // it) to its last's end. Two amudim a row, a segment going on from the right one to the left one's top: to the
+        // row's end
+        fun spanOf(id: Long): Pair<Pair<Int, Float>, Pair<Int, Float>>? {
+            val (amud, top) = currentPlaces[id] ?: return null
+            val index = itemOfAmud(amud)
+            val (lastAmud, bottom) = currentIndex?.ends?.get(id) ?: (amud to top)
+            val end =
+                if (lastAmud != amud && itemOfAmud(lastAmud) == index) {
+                    index to Float.MAX_VALUE
+                } else {
+                    itemOfAmud(lastAmud) to titleHeight + bottom * currentPerPoint
+                }
+            return (index to titleHeight + top * currentPerPoint) to end
+        }
+
         // Brings the line of the library [id] into view by the least scroll, a little inside the view (revealSpan): from
         // below, its end at the view's bottom, not its top at the view's top (request 80, docs/DESKTOP_STAGE3_PLAN.md);
         // [always], its top a little below the view's top
@@ -576,22 +596,21 @@ private fun DafPages(
             id: Long,
             always: Boolean,
         ) {
-            val (amud, top) = currentPlaces[id] ?: return
-            val index = itemOfAmud(amud)
-            val y = titleHeight + top * currentPerPoint
+            val (start, end) = spanOf(id) ?: return
             if (always) {
-                listState.scrollToItem(index, (y - titleHeight).toInt().coerceAtLeast(0))
+                listState.scrollToItem(start.first, (start.second - titleHeight).toInt().coerceAtLeast(0))
                 return
             }
-            val (lastAmud, bottom) = currentIndex?.ends?.get(id) ?: (amud to top)
-            // Two amudim a row, a segment going on from the right one to the left one's top: to the row's end
-            val end =
-                if (lastAmud != amud && itemOfAmud(lastAmud) == index) {
-                    index to Float.MAX_VALUE
-                } else {
-                    itemOfAmud(lastAmud) to titleHeight + bottom * currentPerPoint
-                }
-            listState.revealSpan(index to y, end, margin = titleHeight)
+            listState.revealSpan(start, end, margin = titleHeight)
+        }
+
+        // Request 112 (docs/DESKTOP_STAGE3_PLAN.md): the rest of what is read, the comment a click on itself selected or
+        // else the tab's segment, shown before the arrows step on from it, a page at a time: its end below the view going
+        // [forward], or its start above it going back; false when there is none to show (in view, or out of it)
+        suspend fun showRest(forward: Boolean): Boolean {
+            val id = focused?.takeIf { currentPassage?.targetLineIds == setOf(it) } ?: currentLine.takeUnless { currentTocSelection }
+            val (start, end) = id?.let(::spanOf) ?: return false
+            return listState.showRestOfSpan(start, end, forward, page = viewportHeight * PAGE_STEP, margin = titleHeight)
         }
 
         // Opens at the Gemara's segment [id]: the line it begins on at the view's very top (an amud's first line: the
@@ -614,6 +633,7 @@ private fun DafPages(
         }
         control.toLine = { id -> reveal(id, always = false) }
         control.step = step@{ forward ->
+            if (!stepping.isLocked && showRest(forward)) return@step true
             val from = focused ?: return@step false
             // One step at a time: a key held down waits for the selection it asked for
             if (!stepping.tryLock()) return@step true
@@ -651,7 +671,6 @@ private fun DafPages(
 
         // Where the daf is: the Gemara's segment read at the view's top, whether the tab's line is in view, and the
         // comment a click on itself selected
-        val currentLine by rememberUpdatedState(lineId)
         control.where = where@{
             val comments = currentIndex ?: return@where null
             val first = amudOfItem(listState.firstVisibleItemIndex)
@@ -886,6 +905,43 @@ internal suspend fun LazyListState.revealSpan(
             if (room > 0) scrollBy(-room)
         }
     }
+}
+
+/**
+ * Scrolls on through a span of the list ([start] to [end], as [revealSpan]'s) that the view cuts: toward its end when that
+ * is below the view going [forward], toward its start when that is above it going back, a [page] at most, to [margin]
+ * inside the view; true when it scrolled. Not for a span out of the view, nor at the list's end: the arrows step on then
+ * (request 112 of docs/DESKTOP_STAGE3_PLAN.md: "המעבר בתצוגת בצורת הדף עם החיצים עובר קטע גם כאשר החלק הנוכחי מוסתר
+ * בחלקו וכך מפספסים חלקים").
+ */
+internal suspend fun LazyListState.showRestOfSpan(
+    start: Pair<Int, Float>,
+    end: Pair<Int, Float>,
+    forward: Boolean,
+    page: Float,
+    margin: Float,
+): Boolean {
+    val info = layoutInfo
+    val shown = info.visibleItemsInfo
+    if (shown.isEmpty()) return false
+
+    // A place in the view's pixels: above or below the view for an item out of it
+    fun at(place: Pair<Int, Float>): Float =
+        shown.firstOrNull { it.index == place.first }?.let { it.offset + minOf(place.second, it.size.toFloat()) }
+            ?: if (place.first < shown.first().index) Float.NEGATIVE_INFINITY else Float.POSITIVE_INFINITY
+
+    val top = at(start)
+    val bottom = at(end)
+    val viewTop = info.viewportStartOffset.toFloat()
+    val viewEnd = info.viewportEndOffset.toFloat()
+    if (top >= viewEnd || bottom <= viewTop) return false
+    val shift =
+        when {
+            forward && bottom > viewEnd + 1f -> minOf(page, bottom - viewEnd + margin)
+            !forward && top < viewTop - 1f -> -minOf(page, viewTop + margin - top)
+            else -> return false
+        }
+    return scrollBy(shift) != 0f
 }
 
 /** A page up or down moves this much of the view. */

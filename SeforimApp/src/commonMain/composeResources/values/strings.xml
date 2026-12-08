@@ -1375,6 +1375,8 @@
     <string name="sefaria_peek_next">המקור הבא (חץ למטה)</string>
     <string name="sefaria_peek_open">פתח בלשונית ›</string>
     <string name="sefaria_peek_close">סגור את התצוגה (Escape)</string>
+    <string name="link_source_pane">מקור הקישור</string>
+    <string name="link_source_none">לחיצה על קישור בטקסט תציג כאן את מקורו</string>
     <string name="sefaria_sages_credit">מתוך האזכורים של ספריא</string>
     <string name="sefaria_sages_search_hint">חיפוש חכם</string>
     <string name="sefaria_sages_none_found">לא נמצא חכם בשם הזה</string>

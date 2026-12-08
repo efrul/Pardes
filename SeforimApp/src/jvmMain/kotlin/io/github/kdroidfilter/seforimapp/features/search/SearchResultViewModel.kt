@@ -812,7 +812,8 @@ class SearchResultViewModel(
                 hit?.let {
                     PassagePreview(
                         hit = it,
-                        lines = runSuspendCatching { passageContext(it) }.getOrDefault(emptyList()),
+                        // Pardes: with the links the reader adds to the lines (request 114 of stage 3)
+                        lines = runSuspendCatching { repository.linkedLines(it.bookId, passageContext(it)) }.getOrDefault(emptyList()),
                         book = bookDetails(it.bookId),
                     )
                 }

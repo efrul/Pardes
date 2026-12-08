@@ -35,7 +35,6 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.altTocIdO
 import io.github.kdroidfilter.seforimapp.features.search.SearchPanelsSettings
 import io.github.kdroidfilter.seforimapp.features.search.domain.BookDetailsLoader
 import io.github.kdroidfilter.seforimapp.features.search.domain.SearchEntity
-import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaSettings
 import io.github.kdroidfilter.seforimapp.framework.desktop.DesktopManager
 import io.github.kdroidfilter.seforimapp.framework.di.AppScope
 import io.github.kdroidfilter.seforimapp.framework.session.SessionManager
@@ -672,13 +671,16 @@ class BookContentViewModel(
                 BookContentEvent.ToggleFindResults ->
                     appSettings[FindResultsSettings.shown] = !appSettings[FindResultsSettings.shown]
 
-                // Pardes: the line's topics' pane, one setting for every tab (LineTopicsPane)
+                // Pardes: the line's topics' pane, each tab its own as the references' (LineTopicsPane, request 113)
                 BookContentEvent.ToggleTopics ->
-                    appSettings[SefariaSettings.topicsPane] = !appSettings[SefariaSettings.topicsPane]
+                    stateManager.updateContent { copy(showTopics = !showTopics) }
 
                 // Pardes: the pane of the area beside a search's results, one setting for every search tab (SearchAreaPane)
                 BookContentEvent.ToggleSearchArea ->
                     appSettings[SearchPanelsSettings.area] = !appSettings[SearchPanelsSettings.area]
+
+                // Pardes: the link pane's source is the window's (LinkSources), whose panes take this first (request 114)
+                BookContentEvent.ToggleLinkSource -> Unit
 
                 BookContentEvent.CycleDiacritics ->
                     cycleDiacriticsForCurrentCategory()
@@ -861,7 +863,7 @@ class BookContentViewModel(
                         val persisted = persistedBeforeLoad ?: persistedStore.get(tabId)?.bookContent
                         val shouldEnsureSelectionForPanes =
                             persisted?.let {
-                                it.showCommentaries || it.showTargum || it.showSources || it.showReferences
+                                it.showCommentaries || it.showTargum || it.showSources || it.showReferences || it.showTopics
                             } == true
                         // Restaurer la sélection multi-ligne ou simple
                         val selectedLineIds = persisted?.selectedLineIds?.takeIf { it.isNotEmpty() }
