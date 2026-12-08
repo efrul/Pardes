@@ -46,7 +46,8 @@ class HomeWidgetsState internal constructor(
     /** The user's own region, whatever location is picked on the globe. */
     val userInIsrael get() = user.inIsrael
 
-    private val userLocation =
+    // The user's own place, whatever location is picked on the globe: Pardes's study plans change their day by its sun
+    internal val userLocation =
         EarthWidgetLocation(
             latitude = user.userPlace.lat,
             longitude = user.userPlace.lng,
