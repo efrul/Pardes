@@ -14,7 +14,9 @@ import java.nio.file.Path
 import java.sql.DriverManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class PardesLexiconTest {
     private val dir: Path = Files.createTempDirectory("pardes-lexicon")
@@ -144,5 +146,115 @@ class PardesLexiconTest {
         // A spelling the dictionary has stays with its own base: גדר isn't a form of גודר, nor the reverse
         assertEquals(listOf("גודר", "גודרימ"), forms(fixed, "גודר"))
         assertEquals(listOf("גדר"), forms(fixed, "גדר"))
+    }
+
+    @Test
+    fun theNamesOfGodTakePrefixesThatMakeNoOtherWord() {
+        val forms = PardesLexicon.divineNameForms()
+        // The censored spellings with their prefixes and suffixes, and a plain one with prefixes lexical.db lacks
+        assertEquals(PardesLexicon.DivineName("אלהים", censored = true), forms["והאלקים"])
+        assertEquals(PardesLexicon.DivineName("אלהים", censored = true), forms["לאלוקינו"])
+        assertEquals(PardesLexicon.DivineName("יהוה", censored = true), forms["ליקו\"ק"])
+        assertEquals(PardesLexicon.DivineName("אלהים", censored = false), forms["שהאלהים"])
+        assertEquals(PardesLexicon.DivineName("יהוה", censored = false), forms["שיי"])
+        // Not robbery, nor כי האי, nor two letters before יי, nor the article before the Name
+        listOf("שידוד", "בשידוד", "כיי", "שמיי", "בליי", "היי", "הבידוד", "היהוה").forEach { assertEquals(null, forms[it], it) }
+    }
+
+    /**
+     * The Name with a form of its own that loses its י (מיהוה), Elohim, the name אליקים, ידוד as lexical.db files it
+     * (under נדד), אלדים as a base of its own, and כליי, a form of כלי; the lines hold the censored spellings, and אלדם,
+     * which reads as אלדים without its י.
+     */
+    private fun namesLibrary() {
+        DriverManager.getConnection("jdbc:sqlite:$lexical").use { c ->
+            c.createStatement().use { st ->
+                (
+                    schema +
+                        listOf(
+                            "INSERT INTO base VALUES (1, 'יהוה'), (2, 'אלהים'), (3, 'אליקים'), (4, 'נדד'), (5, 'אלדים'), (6, 'כלי')",
+                            "INSERT INTO surface VALUES (1, 'יהוה', 1, NULL), (2, 'מיהוה', 1, NULL), (3, 'אלהים', 2, NULL), " +
+                                "(4, 'האלהים', 2, NULL), (5, 'אליקים', 3, NULL), (6, 'נדד', 4, NULL), (7, 'ידוד', 4, NULL), " +
+                                "(8, 'אלדים', 5, NULL), (9, 'כלי', 6, NULL), (10, 'כליי', 6, NULL)",
+                        )
+                ).forEach { st.execute(it) }
+            }
+        }
+        IndexWriter(FSDirectory.open(index), IndexWriterConfig(StandardAnalyzer())).use { w ->
+            listOf(
+                "ויאמר אלקים",
+                "אלקים אלהים",
+                "האלקים",
+                "אליקים",
+                "ידוד",
+                "יקוק",
+                "יקו\"ק",
+                "מהוה",
+                "אלדים",
+                "אלדם",
+                "כליי",
+                "שידוד",
+                "וירא א-להים",
+            ).forEach { text ->
+                w.addDocument(Document().apply { add(TextField("text", HebrewTextUtils.normalizeHebrew(text), Field.Store.NO)) })
+            }
+        }
+    }
+
+    @Test
+    fun theNamesOfGodAreFormsOfTheirBasesWhateverTheirSpelling() {
+        namesLibrary()
+        val fixed = PardesLexicon.dictionaryFor(lexical, index)
+        PardesLexicon.awaitBuild(60_000)
+        // Elohim reaches its censored spellings, and what א-להים leaves after the hyphen; אלקים is no longer אליקים
+        val elohim = forms(fixed, "אלהים")
+        assertTrue(elohim.containsAll(listOf("אלקימ", "האלקימ", "אלדימ", "להימ")), elohim.toString())
+        assertEquals(elohim, forms(fixed, "אלקים"))
+        assertEquals(elohim, forms(fixed, "אלדים"))
+        // A name's forms get no defective spellings, which would keep אלדים a base of its own
+        assertFalse("אלדמ" in elohim, elohim.toString())
+        assertFalse("אלקימ" in forms(fixed, "אליקים"))
+        // The Name reaches ידוד (no longer נדד's) and יקוק, and no longer הוה's forms
+        val name = forms(fixed, "יהוה")
+        assertTrue(name.containsAll(listOf("ידוד", "יקוק", "יקו\"ק")), name.toString())
+        assertFalse("מהוה" in name || "שידוד" in name || "כליי" in name, name.toString())
+        assertEquals(name, forms(fixed, "ידוד"))
+        assertFalse("ידוד" in forms(fixed, "נדד"))
+        // A plain spelling lexical.db files under another word stays there
+        assertEquals(listOf("כלי", "כליי"), forms(fixed, "כליי").sorted())
+    }
+
+    /**
+     * The Name, with forms in more lines than ידוד: לה', מה׳, which the index reads as the word מה, and ה׳, which it reads
+     * as ה; ידוד under נדד.
+     */
+    private fun orderLibrary() {
+        DriverManager.getConnection("jdbc:sqlite:$lexical").use { c ->
+            c.createStatement().use { st ->
+                (
+                    schema +
+                        listOf(
+                            "INSERT INTO base VALUES (1, 'יהוה'), (2, 'נדד')",
+                            "INSERT INTO surface VALUES (1, 'יהוה', 1, NULL), (2, 'לה''', 1, NULL), (3, 'מה׳', 1, NULL), " +
+                                "(4, 'ה׳', 1, NULL), (5, 'נדד', 2, NULL), (6, 'ידוד', 2, NULL)",
+                        )
+                ).forEach { st.execute(it) }
+            }
+        }
+        IndexWriter(FSDirectory.open(index), IndexWriterConfig(StandardAnalyzer())).use { w ->
+            listOf("לה'", "לה'", "לה'", "מה זה", "מה זה", "מה זה", "מה זה", "ה׳ אחד", "ה׳ אחד", "ידוד", "יהוה", "יהוה").forEach { text ->
+                w.addDocument(Document().apply { add(TextField("text", HebrewTextUtils.normalizeHebrew(text), Field.Store.NO)) })
+            }
+        }
+    }
+
+    @Test
+    fun theNamesOwnSpellingsComeFirstAndTheirFormsWithAGereshLast() {
+        orderLibrary()
+        val fixed = PardesLexicon.dictionaryFor(lexical, index)
+        PardesLexicon.awaitBuild(60_000)
+        // The own spellings first, by their lines (יהוה in two, ידוד in one), the other forms after them by theirs (ה׳ is
+        // ה in two), and מה׳, which the index reads as מה (in four lines), last: the search keeps a word's first 32
+        assertEquals(listOf("יהוה", "ידוד", "לה'", "ה", "מה"), forms(fixed, "יהוה"))
     }
 }

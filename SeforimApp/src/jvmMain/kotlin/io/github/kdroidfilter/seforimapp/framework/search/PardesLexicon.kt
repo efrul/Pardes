@@ -28,11 +28,23 @@ import kotlin.io.path.name
  *    base too, numbered with the others. A spelling the dictionary has, it keeps under its own base: a defective
  *    spelling is often another word (בשורי, my ox, is בשרי, of meat), and joined to another base (an extra base, listed by
  *    its own number) it took over that base's first forms or the word's whole paradigm.
+ * 4. **The names of God (שמות ה').** The library writes them censored too, and lexical.db filed the censored spellings
+ *    under other words or nowhere: אלקים (in 34,200 lines) became a defective spelling of the name אליקים, ידוד a form
+ *    of נדד, and יקוק, אלוקים and אלדים nothing. Here every spelling of the Name and of Elohim ([NAME_GROUPS],
+ *    [divineNameForms]) that some line holds is a form of יהוה or אלהים: a censored one wherever lexical.db filed it, a
+ *    plain one unless lexical.db filed it under another word (כליי is כלי's). The names' forms get no defective
+ *    spellings, as all their spellings are listed: יהוה without its י is הוה (מהוה, כהוה and ובהוה were forms of the
+ *    Name), and a censored spelling that had a base of its own left its defective one there (אלדם for אלדים). Their own
+ *    spellings ([OWN_SPELLINGS]) come first among their forms, which the search cuts at 32 (ידוד was the Name's 34th),
+ *    and their forms with a prefix and a geresh last: the index drops it and reads מה׳ as the word מה, which 2. had made
+ *    the Name's first form. ה׳ alone, which it reads as ה, stays: the search reads ה׳ in a query as ה too.
  *
  * Measured on eval-100 and eval-real (lexical side, docs/LEXICON.md): source in the first ten 13 → 16, a good line in the
  * first three 42 → 47 of 153, about 10 ms more per search (real paradigms instead of nothing). The defective spellings,
  * with the hybrid search (docs/fusion-compare/SPELLING.md): 157 source searches, source first / in 3 / in 10
  * 114/145/154 → 115/146/155; eval-real 4 searches better, none worse; the feedback's graded searches, one query worse.
+ * The names of God: eval-100 and eval-real as before, and a line that writes אלקים or ידוד found by אלהים or יהוה
+ * (docs/KLEI_KODESH_LESSONS.md).
  *
  * Built from lexical.db and the text index when they change (a library install or update), in the background, into
  * [FILE] next to lexical.db; until it is there the search reads lexical.db itself. Written through [LexiconConnection],
@@ -42,7 +54,7 @@ object PardesLexicon {
     const val FILE = "pardes-lexical.db"
 
     /** Bump when the derivation changes: older files are rebuilt. */
-    private const val VERSION = 2
+    private const val VERSION = 3
     private const val META = "pardes_meta"
 
     @Volatile
@@ -127,16 +139,18 @@ object PardesLexicon {
                     DirectoryReader
                         .open(indexDirectory(indexDir))
                         .use { reader -> c.surfaces(reader) }
-                        .sortedWith(compareBy<Surface> { it.base }.thenByDescending { it.lines }.thenBy { it.id })
-                c.exec("CREATE TEMP TABLE smap (old INTEGER PRIMARY KEY, new INTEGER NOT NULL)")
-                c.insert("INSERT INTO smap VALUES (?, ?)", surfaces.asSequence().mapIndexed { i, s -> arrayOf(s.id, i + 1L) })
+                        .sortedWith(compareBy<Surface> { it.base }.thenBy { it.place }.thenByDescending { it.lines }.thenBy { it.id })
+                // Each surface's new id and its base, which a name of God may have changed (4. above)
+                c.exec("CREATE TEMP TABLE smap (old INTEGER PRIMARY KEY, new INTEGER NOT NULL, base INTEGER NOT NULL)")
+                c.insert("INSERT INTO smap VALUES (?, ?, ?)", surfaces.asSequence().mapIndexed { i, s -> arrayOf(s.id, i + 1L, s.base) })
+                c.exec("CREATE INDEX smap_base ON smap(base)")
                 val extraBases = if (hasExtra) " OR EXISTS (SELECT 1 FROM src.surface_extra_base e WHERE e.base_id = b.id)" else ""
                 c.exec(
                     "INSERT INTO base SELECT b.id, b.value FROM src.base b " +
-                        "WHERE EXISTS (SELECT 1 FROM src.surface s WHERE s.base_id = b.id)$extraBases",
+                        "WHERE EXISTS (SELECT 1 FROM smap m WHERE m.base = b.id)$extraBases",
                 )
                 c.exec(
-                    "INSERT INTO surface SELECT m.new, s.value, s.base_id, NULL FROM src.surface s JOIN smap m ON m.old = s.id ORDER BY m.new",
+                    "INSERT INTO surface SELECT m.new, s.value, m.base, NULL FROM src.surface s JOIN smap m ON m.old = s.id ORDER BY m.new",
                 )
                 c.insertSpellings(surfaces)
                 c.exec("INSERT INTO variant SELECT id, value FROM src.variant")
@@ -163,26 +177,68 @@ object PardesLexicon {
         }
     }
 
-    /** A surface of the copy: its id in lexical.db (past them for an added spelling), its base and its lines in the index. */
+    /**
+     * A surface of the copy: its id in lexical.db (past them for an added spelling), its base, its lines in the index and
+     * its place among its base's forms.
+     */
     private class Surface(
         val id: Long,
         val base: Long,
         val lines: Int,
         val spelling: String? = null,
+        val place: Place = Place.COMMON,
     )
 
     /**
-     * lexical.db's surfaces with their lines in the index, and the defective spellings ([defectiveForms]) of each that
-     * some line holds and the dictionary doesn't have, as surfaces of its base.
+     * Where a form stands among its base's, before their lines: a name's own spellings first, its forms with a prefix and
+     * a geresh last (4. above).
+     */
+    private enum class Place { OWN, COMMON, LAST }
+
+    /**
+     * lexical.db's surfaces with their lines in the index, the spellings of the names of God (4. above) as surfaces of
+     * their bases, and the defective spellings ([defectiveForms]) of each other surface that some line holds and the
+     * dictionary doesn't have, as surfaces of its base.
      */
     private fun LexiconConnection.surfaces(reader: DirectoryReader): List<Surface> {
         val rows = rows("SELECT id, base_id, value FROM src.surface") { Triple(it.getLong(1), it.getLong(2), it.getString(3) ?: "") }
+        val terms = rows.map { HebrewTextUtils.normalizeHebrew(it.third) }
         // The terms the dictionary has, and those already looked for
-        val seen = rows.mapTo(HashSet(rows.size * 2)) { HebrewTextUtils.normalizeHebrew(it.third) }
-        val out = rows.mapTo(ArrayList(rows.size)) { (id, base, value) -> Surface(id, base, reader.lines(value)) }
+        val seen = terms.toHashSet()
+        val names = rows("SELECT value, id FROM src.base WHERE value IN (?, ?)", NAME, ELOHIM) { it.getString(1) to it.getLong(2) }.toMap()
+        val out =
+            rows.mapIndexedTo(ArrayList(rows.size)) { i, (id, base, value) ->
+                val place =
+                    when {
+                        base !in names.values -> Place.COMMON
+                        terms[i] in OWN_TERMS -> Place.OWN
+                        GERESH in value && terms[i].length > 1 -> Place.LAST
+                        else -> Place.COMMON
+                    }
+                Surface(id, base, reader.lines(value), place = place)
+            }
         var next = (rows.maxOfOrNull { it.first } ?: 0L) + 1
-        for ((_, base, value) in rows) {
-            for (form in defectiveForms(value)) {
+        // The names first, so that no other word takes one of their spellings for its own defective one
+        val at = terms.indices.groupBy { terms[it] }
+        for ((form, name) in divineNameForms()) {
+            val base = names[name.base] ?: continue
+            val term = HebrewTextUtils.normalizeHebrew(form)
+            val place = if (term in OWN_TERMS) Place.OWN else Place.COMMON
+            val known = at[term]
+            if (known == null) {
+                if (!seen.add(term)) continue
+                val lines = reader.lines(form)
+                if (lines > 0) out += Surface(next++, base, lines, form, place)
+            } else if (name.censored) {
+                // A censored spelling is a name's wherever lexical.db filed it; a plain one stays with another word
+                for (i in known) out[i] = Surface(out[i].id, base, out[i].lines, place = place)
+            }
+        }
+        // Each form's base as the names left it
+        for (i in rows.indices) {
+            val base = out[i].base
+            if (base in names.values) continue
+            for (form in defectiveForms(rows[i].third)) {
                 if (!seen.add(HebrewTextUtils.normalizeHebrew(form))) continue
                 val lines = reader.lines(form)
                 if (lines > 0) out += Surface(next++, base, lines, form)
@@ -247,6 +303,75 @@ object PardesLexicon {
             i = j
         }
         return at
+    }
+
+    /** The bases the names of God are forms of (4. above), as lexical.db names them. */
+    private const val NAME = "יהוה"
+    private const val ELOHIM = "אלהים"
+
+    /** A spelling of a name of God ([divineNameForms]): its base, and whether it is a censored one. */
+    internal data class DivineName(
+        val base: String,
+        val censored: Boolean,
+    )
+
+    /** Spellings of a name of God that take the same prefixes: one letter of [prefixes] or two ([twoPrefixes]). */
+    private class NameGroup(
+        val words: List<String>,
+        val base: String,
+        val censored: Boolean,
+        val prefixes: String,
+        val twoPrefixes: Boolean = true,
+    )
+
+    /**
+     * The names' own spellings, first among their forms (4. above): the search keeps a word's first 32, and the Name's
+     * forms with a prefix (לה', מה', וה') and Elohim's with a suffix (אלהיך, אלהינו) had left ידוד and אלוקים out of them.
+     */
+    private val OWN_SPELLINGS =
+        listOf("יהוה", "ה'", "יי", "ידוד", "יקוק", "ידו\"ד", "יקו\"ק", "אלהים", "אלקים", "אלוהים", "אלוקים", "אלדים", "להים")
+    private val OWN_TERMS = OWN_SPELLINGS.mapTo(HashSet()) { HebrewTextUtils.normalizeHebrew(it) }
+
+    /** The geresh, which the index drops: a name's form with a prefix written with it is another word there (מה׳ is מה). */
+    private const val GERESH = '\u05F3'
+
+    private val ELOHIM_SUFFIXES = listOf("", "ם", "ך", "נו", "כם", "הם", "ו", "ה", "הן", "כן")
+
+    private fun elohim(vararg stems: String): List<String> = stems.flatMap { stem -> ELOHIM_SUFFIXES.map { stem + it } }
+
+    /**
+     * The names of God: the rule of Otzaria and Klei Kodesh (Otzaria's smart_query.rs, MIT), narrowed where the
+     * library showed it reaching other words. The Name takes no ה (an article), and יי takes one letter, not כ: two
+     * make other words (שמיי, בליי, הויי), and כיי is כי האי. Elohim's stems take its suffixes and up to two letters.
+     */
+    private val NAME_GROUPS =
+        listOf(
+            NameGroup(listOf("יהוה"), NAME, censored = false, prefixes = "ובכלמש"),
+            NameGroup(listOf("יי"), NAME, censored = false, prefixes = "ובלמש", twoPrefixes = false),
+            NameGroup(listOf("יקוק", "ידוד", "יקו\"ק", "ידו\"ד"), NAME, censored = true, prefixes = "ובכלמש"),
+            NameGroup(elohim("אלהי", "אלוהי"), ELOHIM, censored = false, prefixes = "ובכלמשה"),
+            NameGroup(elohim("אלקי", "אלוקי") + "אלדים", ELOHIM, censored = true, prefixes = "ובכלמשה"),
+            // What א-להים and א-להינו leave after the hyphen, which splits them into two words
+            NameGroup(listOf("להים", "להינו"), ELOHIM, censored = true, prefixes = ""),
+        )
+
+    /**
+     * Every spelling of the names of God ([NAME_GROUPS]) with its base, but those that end in שידוד (robbery): ש is a
+     * prefix of the Name, and שידוד another word.
+     */
+    internal fun divineNameForms(): Map<String, DivineName> {
+        val forms = LinkedHashMap<String, DivineName>()
+        for (group in NAME_GROUPS) {
+            val one = group.prefixes.map { it.toString() }
+            val prefixes = listOf("") + one + if (group.twoPrefixes) one.flatMap { a -> one.map { a + it } } else emptyList()
+            for (word in group.words) {
+                for (prefix in prefixes) {
+                    val form = prefix + word
+                    if (!form.endsWith("שידוד")) forms.putIfAbsent(form, DivineName(group.base, group.censored))
+                }
+            }
+        }
+        return forms
     }
 
     private fun LexiconConnection.hasTable(
