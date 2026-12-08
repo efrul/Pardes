@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,7 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforim.tabs.TabsDestination
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
+import io.github.kdroidfilter.seforimapp.core.study.DayReport
+import io.github.kdroidfilter.seforimapp.core.study.PlanState
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlan
+import io.github.kdroidfilter.seforimapp.core.study.nextReport
+import io.github.kdroidfilter.seforimapp.core.study.shownReport
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HomeWidget
 import io.github.kdroidfilter.seforimapp.features.home.widgets.HomeWidgetsState
@@ -48,10 +53,11 @@ import io.github.kdroidfilter.seforimapp.features.home.widgets.WidgetMenuItem
 import io.github.kdroidfilter.seforimapp.features.home.widgets.rememberAccentColor
 import io.github.kdroidfilter.seforimapp.features.home.widgets.shownDateHere
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.theme.JewelTheme
-import org.jetbrains.jewel.ui.component.Checkbox
 import org.jetbrains.jewel.ui.component.Icon
 import org.jetbrains.jewel.ui.component.IconButton
 import org.jetbrains.jewel.ui.component.Text
@@ -62,6 +68,7 @@ import seforimapp.seforimapp.generated.resources.scope_base_books_label
 import java.time.LocalDate
 import java.util.UUID
 import java.util.WeakHashMap
+import java.util.concurrent.ConcurrentHashMap
 
 // Pardes's own widget (request 19 of docs/DESKTOP_STAGE2.md, after the mock-up the user approved on 2026-11-12): the
 // user's daily study plans, each with the day's part, its pace and a box to tick once it is done; a click opens the
@@ -72,6 +79,11 @@ import java.util.WeakHashMap
 private val editing = WeakHashMap<HomeWidgetsState, MutableState<StudyPlan?>>()
 
 internal val HomeWidgetsState.editedPlan: MutableState<StudyPlan?> get() = editing.getOrPut(this) { mutableStateOf(null) }
+
+// The plan whose history is open from each Home (a window's), as the edited one is
+private val viewing = WeakHashMap<HomeWidgetsState, MutableState<StudyPlan?>>()
+
+internal val HomeWidgetsState.viewedPlan: MutableState<StudyPlan?> get() = viewing.getOrPut(this) { mutableStateOf(null) }
 
 /** The user's study plans: the day's part of each, a tick once it is learnt, a click to learn it. */
 internal object StudyWidget : HomeWidget {
@@ -91,23 +103,44 @@ internal object StudyWidget : HomeWidget {
         val revision by store.revision.collectAsState()
         val day = state.shownDateHere()
         val inIsrael = state.inIsrael
-        val plans by produceState<List<ShownPlan>?>(null, revision, day, inIsrael) {
+        // Up each time the day changes for a plan that changes it at sunset or first light
+        val tick = rememberStudyTick(state)
+        // The units read while the card is shown, of this library: a library replaced or updated is read again
+        val unitsRead = remember(graph.repository) { ConcurrentHashMap<PlanUnitsKey, PlanUnits>() }
+        val plans by produceState<List<ShownPlan>?>(null, revision, day, inIsrael, tick) {
             // No library yet (being installed or replaced): the plans without their parts
+            // Pardes: off the UI thread, every plan's units and days read again at each mark changed
             value =
-                runSuspendCatching { store.plans().map { graph.repository.shownPlan(it, day, inIsrael) } }.getOrNull()
-                    ?: emptyList()
-        }
-        // Each plan's mark on the day, or on its period's first day for a part of several days (request 64 of stage 3)
-        val done by produceState(emptySet<Long>(), revision, day, plans) {
-            value = plans.orEmpty().filter { store.isDone(it.plan.id, markDay(it.plan, day)) }.mapTo(HashSet()) { it.plan.id }
+                withContext(Dispatchers.Default) {
+                    runSuspendCatching {
+                        store.plans().map {
+                            val now = state.studyNow(it.dayChange)
+                            val clock = state.studyClock(it.dayChange)
+                            graph.repository
+                                .shownPlan(
+                                    it,
+                                    day,
+                                    inIsrael,
+                                    store.reportsOf(it.id),
+                                    now,
+                                    clock,
+                                    store.notesOf(it.id),
+                                    unitsRead,
+                                )
+                        }
+                    }.getOrNull() ?: emptyList()
+                }
         }
         val shown = plans ?: return WidgetCardLoading(modifier)
         val scope = rememberCoroutineScope()
+
+        // The day a plan is shown on: its own, which is not always the Home's
+        fun dayOf(plan: StudyPlan) = shown.firstOrNull { it.plan.id == plan.id }?.day ?: day
         StudyCard(
             plans = shown,
-            done = done,
             today = day == LocalDate.now(),
-            onDone = { plan, checked -> scope.launch { store.setDone(plan.id, markDay(plan, day), checked) } },
+            onReport = { plan, report -> scope.launch { store.setReport(plan.id, markDay(plan, dayOf(plan)), report) } },
+            onHistory = { state.viewedPlan.value = it },
             onOpen = { plan ->
                 val part = plan.held
                 if (plan.found && part != null) {
@@ -142,6 +175,8 @@ internal object StudyWidget : HomeWidget {
     override fun Detached(state: HomeWidgetsState) {
         val edited by state.editedPlan
         edited?.let { plan -> StudyPlanEditor(plan, state, onClose = { state.editedPlan.value = null }) }
+        val viewed by state.viewedPlan
+        viewed?.let { plan -> StudyHistoryWindow(plan, state, onClose = { state.viewedPlan.value = null }) }
     }
 }
 
@@ -149,13 +184,13 @@ internal object StudyWidget : HomeWidget {
 @Composable
 internal fun StudyCard(
     plans: List<ShownPlan>,
-    done: Set<Long>,
     today: Boolean,
-    onDone: (StudyPlan, Boolean) -> Unit,
     onOpen: (ShownPlan) -> Unit,
     onEdit: (StudyPlan) -> Unit,
     onNew: () -> Unit,
     modifier: Modifier = Modifier,
+    onReport: (StudyPlan, DayReport?) -> Unit = { _, _ -> },
+    onHistory: (StudyPlan) -> Unit = {},
 ) {
     val accent = rememberAccentColor(JewelTheme.isDark)
     val info = JewelTheme.globalColors.text.info
@@ -177,7 +212,7 @@ internal fun StudyCard(
             }
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 plans.forEach { plan ->
-                    PlanRow(plan, plan.plan.id in done, today, accent, onDone, onOpen, onEdit)
+                    PlanRow(plan, today && plan.isToday, accent, onOpen, onEdit, onReport, onHistory)
                 }
             }
             HoverBox(onClick = onNew, modifier = Modifier.testTag("study-new-plan")) {
@@ -197,15 +232,19 @@ internal fun StudyCard(
 @Composable
 private fun PlanRow(
     plan: ShownPlan,
-    isDone: Boolean,
     today: Boolean,
     accent: androidx.compose.ui.graphics.Color,
-    onDone: (StudyPlan, Boolean) -> Unit,
     onOpen: (ShownPlan) -> Unit,
     onEdit: (StudyPlan) -> Unit,
+    onReport: (StudyPlan, DayReport?) -> Unit,
+    onHistory: (StudyPlan) -> Unit,
 ) {
     val info = JewelTheme.globalColors.text.info
     val part = plan.part
+    // The day's mark as it shows, and where it goes next: ticked, a dash, empty (see nextReport)
+    val mode = plan.plan.trackingOn(plan.day ?: LocalDate.now())
+    val mark = shownReport(plan.report, mode)
+    val isDone = mark == DayReport.DONE
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     Row(
@@ -216,11 +255,11 @@ private fun PlanRow(
             .testTag("study-plan-${plan.plan.id}"),
         verticalAlignment = Alignment.Top,
     ) {
-        Checkbox(
-            checked = isDone,
-            onCheckedChange = { onDone(plan.plan, it) },
+        DayMark(
+            state = mark,
             enabled = part is DayPart.Part,
-            modifier = Modifier.padding(top = 2.dp),
+            onClick = { onReport(plan.plan, nextReport(plan.report, mode)) },
+            modifier = Modifier.padding(top = 2.dp).testTag("study-mark-${plan.plan.id}"),
         )
         HoverBox(
             onClick = if (plan.held != null) ({ onOpen(plan) }) else null,
@@ -229,8 +268,11 @@ private fun PlanRow(
             Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp)) {
                 Text(
                     // A category's plan: its title, marked in its base books alone as the bar marks it (request 64 of stage 3)
-                    plan.book?.title ?: plan.plan.bookTitle.let {
-                        if (plan.plan.baseBooksOnly) stringResource(Res.string.scope_base_books_label, it) else it
+                    plan.plan.name.ifEmpty {
+                        val baseOnly = plan.plan.baseBooksOnly && plan.plan.books.isEmpty()
+                        plan.book?.title ?: plan.plan.bookTitle.let {
+                            if (baseOnly) stringResource(Res.string.scope_base_books_label, it) else it
+                        }
                     },
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
@@ -239,6 +281,7 @@ private fun PlanRow(
                 )
                 Text(partText(plan), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(metaText(plan, isDone, today), fontSize = 12.sp, color = info, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                statsText(plan)?.let { Text(it, fontSize = 12.sp, color = info, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 if (part is DayPart.Part && !isDone) {
                     Box(
                         Modifier
@@ -253,11 +296,22 @@ private fun PlanRow(
                 }
             }
         }
-        IconButton(
-            onClick = { onEdit(plan.plan) },
-            modifier = Modifier.size(24.dp).alpha(if (hovered) 1f else 0f).testTag("study-edit-${plan.plan.id}"),
-        ) {
-            Icon(AllIconsKeys.Actions.Edit, contentDescription = "עריכת התוכנית", tint = info)
+        // The history and the edit button, small and shown on hover, stacked so they take no width beside the card
+        Column {
+            if (plan.history.isNotEmpty()) {
+                IconButton(
+                    onClick = { onHistory(plan.plan) },
+                    modifier = Modifier.size(24.dp).alpha(if (hovered) 1f else 0f).testTag("study-history-${plan.plan.id}"),
+                ) {
+                    Icon(AllIconsKeys.Vcs.History, contentDescription = "היסטוריית ביצוע", tint = info)
+                }
+            }
+            IconButton(
+                onClick = { onEdit(plan.plan) },
+                modifier = Modifier.size(24.dp).alpha(if (hovered) 1f else 0f).testTag("study-edit-${plan.plan.id}"),
+            ) {
+                Icon(AllIconsKeys.Actions.Edit, contentDescription = "עריכת התוכנית", tint = info)
+            }
         }
     }
 }
@@ -266,7 +320,8 @@ private fun PlanRow(
 private fun partText(plan: ShownPlan): String =
     when (val part = plan.part) {
         is DayPart.Part -> partLabel(part.indexes.map { plan.units[it] })
-        DayPart.Rest -> "אין לימוד היום"
+        DayPart.Rest -> if (plan.plan.state == PlanState.FINISHED) "התוכנית הסתיימה" else "אין לימוד היום"
+        DayPart.Paused -> "התוכנית מושהית"
         DayPart.NotYet -> "מתחילים ב־${plan.plan.startDay.dayOfMonth}.${plan.plan.startDay.monthValue}"
         DayPart.Finished ->
             when {
@@ -297,4 +352,11 @@ private fun metaText(
         isDone -> "$pace · ${if (today && daily) "סיימת להיום" else "סומן"}"
         else -> "$pace · $which ${part.day}"
     }
+}
+
+/** "רצף 5 · עמידה ביעד 92%": the run of days the goal was reached and the share kept; null while no day has been counted. */
+private fun statsText(plan: ShownPlan): String? {
+    val stats = plan.stats ?: return null
+    val rate = stats.ratePercent ?: return null
+    return "רצף ${stats.currentStreak} · עמידה ביעד $rate%"
 }

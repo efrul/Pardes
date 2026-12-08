@@ -10,13 +10,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
+import io.github.kdroidfilter.seforimapp.core.study.GoalChange
+import io.github.kdroidfilter.seforimapp.core.study.PlanBookRef
+import io.github.kdroidfilter.seforimapp.core.study.StudyClock
 import io.github.kdroidfilter.seforimapp.core.study.StudyPlan
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import io.github.kdroidfilter.seforimlibrary.core.models.Category
 import io.github.kdroidfilter.seforimlibrary.core.models.TocEntry
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import java.time.DayOfWeek
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 // Pardes (request 19 of docs/DESKTOP_STAGE2.md): the study plan editor's fields and the day's part they give,
 // kept apart from its window (StudyPlanEditor.kt), which Pardes for Android cannot compile, so that it compiles
@@ -44,18 +47,24 @@ internal class PlanFields(
     var weekdays by mutableStateOf(plan.weekdays)
     var restart by mutableStateOf(plan.restart)
 
+    // Pardes (the daily portion's upgrade): the name, the books chosen, the end, how days are reported, a unit of the user's
+    val extras = PlanExtras(plan)
+
     /** Another book, or another depth: the start goes back to its first unit. */
     fun pickBook(picked: Book) {
         book = picked
         byCategory = false
         unitName = ""
         start = emptyList()
+        extras.end = emptyList()
     }
 
     fun pickLevel(picked: Int) {
         level = picked
         unitName = ""
         start = emptyList()
+        extras.custom = false
+        extras.end = emptyList()
     }
 
     /** A whole category, or its base books alone ([only]), found as a book is: the start goes back to its first unit. */
@@ -68,6 +77,9 @@ internal class PlanFields(
         byCategory = true
         unitName = ""
         start = emptyList()
+        // Its books are read again and chosen as a category's are: its base books, not its commentaries
+        extras.chosen = null
+        extras.end = emptyList()
     }
 
     /** A unit by its name: a category's, or a book's daf. */
@@ -115,7 +127,13 @@ internal class PlanFields(
         if (byCategory) {
             shownName?.let { categoryUnits(books, it.one) }.orEmpty()
         } else {
-            shownLevel?.let { bookUnits(entries, it.level, unitName) }.orEmpty()
+            // A unit of the user's: so many lines of the book, whatever its contents
+            val chunk = chunkOf(unitName)
+            if (chunk != null) {
+                book?.let { chunkUnits(it.totalLines, chunk) }.orEmpty()
+            } else {
+                shownLevel?.let { bookUnits(entries, it.level, unitName) }.orEmpty()
+            }
         }
 
     /** Whether the plan can be saved: its category or its book chosen, with [units] to study. */
@@ -140,77 +158,116 @@ internal class PlanFields(
         level: Int,
         start: List<String>,
     ): StudyPlan =
-        plan.copy(
-            bookId = chosen.id,
-            bookTitle = chosen.title,
-            categoryPath = path,
-            level = level,
-            start = start,
-            perDay = perDay,
-            startDay = startDay,
-            weekdays = weekdays,
-            restart = restart,
-            category = 0,
-            baseBooksOnly = false,
-            unitName = unitName,
-            periodDays = periodDays,
+        extras.applyTo(
+            plan.copy(
+                bookId = chosen.id,
+                bookTitle = chosen.title,
+                categoryPath = path,
+                level = level,
+                start = start,
+                perDay = perDay,
+                startDay = startDay,
+                weekdays = weekdays,
+                restart = restart,
+                category = 0,
+                baseBooksOnly = false,
+                unitName = unitName,
+                periodDays = periodDays,
+            ),
+            emptyList(),
         )
 
-    /** [plan] with these fields: the category [chosen], its [path] its own, studied by the unit [unit] from [start]. */
+    /**
+     * [plan] with these fields: the category [chosen], its [path] its own, studied by the unit [unit] from [start], in the
+     * [books] the user chose (its base books alone no longer means anything once they are kept).
+     */
     fun planOf(
         plan: StudyPlan,
         chosen: Category,
         path: List<String>,
         unit: String,
         start: List<String>,
+        books: List<PlanBookRef>,
     ): StudyPlan =
-        plan.copy(
-            bookId = 0,
-            bookTitle = chosen.title,
-            categoryPath = path,
-            level = 0,
-            start = start,
-            perDay = perDay,
-            startDay = startDay,
-            weekdays = weekdays,
-            restart = restart,
-            category = chosen.id,
-            baseBooksOnly = baseBooksOnly,
-            unitName = unit,
-            periodDays = periodDays,
+        extras.applyTo(
+            plan.copy(
+                bookId = 0,
+                bookTitle = chosen.title,
+                categoryPath = path,
+                level = 0,
+                start = start,
+                perDay = perDay,
+                startDay = startDay,
+                weekdays = weekdays,
+                restart = restart,
+                category = chosen.id,
+                baseBooksOnly = books.isEmpty() && baseBooksOnly,
+                unitName = unit,
+                periodDays = periodDays,
+            ),
+            books,
         )
 }
 
-/** The day's part the fields give today, as the card will show it; null while the book has no units. */
+/**
+ * The day's part the fields give today, as the card will show it, with the units it is of (cut to where the plan starts and
+ * ends); null while the book has no units. A goal changed once the plan has begun holds from today, as the store keeps it.
+ * Today is the plan's own day at [now] by its [clock] (the editor's Home gives both, StudyDay.kt).
+ */
 @Composable
 internal fun rememberPreview(
     fields: PlanFields,
+    plan: StudyPlan,
     units: List<StudyUnit>,
-    startIndex: Int,
     inIsrael: Boolean,
-): DayPart? {
-    val today = LocalDate.now()
-    return remember(units, startIndex, fields.perDay, fields.startDay, fields.weekdays, fields.restart, fields.periodDays, inIsrael) {
+    now: LocalDateTime,
+    clock: StudyClock,
+): Pair<DayPart, List<StudyUnit>>? =
+    remember(
+        units,
+        plan,
+        fields.start,
+        fields.extras.end,
+        fields.perDay,
+        fields.startDay,
+        fields.weekdays,
+        fields.restart,
+        fields.periodDays,
+        inIsrael,
+        clock.change,
+    ) {
         if (units.isEmpty()) {
             null
         } else {
-            val before = today < fields.startDay
-            // Pardes: a part for several days, of its period (request 64 of stage 3)
-            val daily = fields.periodDays <= 1
-            dayPart(
-                startIndex = startIndex,
-                count = units.size,
-                perDay = fields.perDay,
-                restart = fields.restart,
-                daysBefore =
-                    when {
-                        before -> 0
-                        daily -> studyDaysBetween(fields.startDay, today) { isStudyDay(it, fields.weekdays, inIsrael) }
-                        else -> periodIndex(fields.startDay, today, fields.periodDays)
-                    },
-                studyDay = !daily || isStudyDay(today, fields.weekdays, inIsrael),
-                beforeStart = before,
-            )
+            val (range, from) = planRange(units, fields.start, fields.extras.end)
+            val today = clock.dayAt(now)
+            val began = plan.id != 0L && today >= plan.firstDay
+            val draft =
+                plan.copy(
+                    startDay = fields.startDay,
+                    weekdays = fields.weekdays,
+                    restart = fields.restart,
+                    periodDays = fields.periodDays,
+                    perDay = fields.perDay,
+                    startGoal = if (began) plan.startGoal else fields.perDay,
+                    goalChanges =
+                        plan.goalChanges + listOfNotNull(GoalChange(today, fields.perDay).takeIf { began && fields.perDay != plan.perDay }),
+                )
+            val calendar = draft.calendar(inIsrael, clock)
+            val row = calendar.days(today).lastOrNull()
+            val before = today < calendar.firstDay || today == calendar.firstDay && !calendar.startedBy(now)
+            val part =
+                dayPartFrom(
+                    startIndex = from,
+                    count = range.size,
+                    perDay = calendar.goalOn(today),
+                    restart = fields.restart,
+                    unitsBefore = row?.unitsBefore ?: 0L,
+                    day = (row?.partsBefore ?: 0) + 1,
+                    studyDay = row?.studyDay == true,
+                    beforeStart = before,
+                    paused = row?.paused == true,
+                )
+            part to range
         }
     }
-}

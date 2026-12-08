@@ -308,6 +308,13 @@ class AppSettings(
         _pageSpreadsFlow.value = spreads
     }
 
+    /** Whether the last view a tab was set to was the daf (צורת הדף), which a book opened anew opens in. */
+    fun isLastViewDaf(): Boolean = settings[KEY_LAST_VIEW_DAF, false]
+
+    fun setLastViewDaf(daf: Boolean) {
+        settings[KEY_LAST_VIEW_DAF] = daf
+    }
+
     /** The reading view of [tabId] shows a daf, until [dafHidden]. */
     fun dafShown(tabId: String) {
         _dafViewsFlow.update { views -> views + (tabId to (views[tabId] ?: 0) + 1) }
@@ -1013,6 +1020,7 @@ class AppSettings(
         private const val KEY_DAF_ZOOM_WIDE = "daf_page_zoom_wide"
         private const val KEY_DAF_MARKS = "daf_marks"
         private const val KEY_PAGE_SPREADS = "page_spreads"
+        private const val KEY_LAST_VIEW_DAF = "last_view_daf"
 
         // The two settings the daf's marks button replaced, read for its first value
         private const val KEY_DAF_MARK_UNSURE = "daf_mark_unsure"
