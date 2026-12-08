@@ -79,17 +79,16 @@ what is left of `semantic-model/`, their tests) described in `docs/ZAYIT_CHANGE_
   - **The tokenizer, not the table, is the cost:** 0.1 ms a passage in Kotlin (the pre-tokenizer's long alternation)
     against 5 µs to weigh it, so `PassagePicks` keeps the last passages' pieces. The file is mapped (0.5 MB of heap);
     `PassageTable.open` reads it whole where a runtime maps no file.
-  - **Android's unit tests did not compile on 2026-12-01**, before this change: three of desktop's tests copied there
-    name what Android's variants lack (`SessionViews`, `PendingSemanticPack.renameWaiting`,
-    `SemanticPackReleases.infoOf`). To run the others, leave those three out of `syncDesktopSemanticTests` for the run.
-    Android's `PendingSemanticPack` also drops a staged pack that can't go in, where desktop keeps it for the next
-    start: the cases of desktop's `PendingSemanticPackTest` that assert the keeping can't pass there.
-    - **One of the others fails there, and is no sign of a new fault** (2026-12-07: 66 tests on `main`, 1 failed):
-      `MeaningFacetsTest`'s case of `meaningHits`, which Android's `HybridSearchEngine` does not have
-      (`MeaningFacets`'s default answers nothing). Run the tests on the base too before blaming a change.
+  - **Android's unit tests are desktop's, and all of them pass** since Android compiles desktop's semantic files as
+    they are (2026-12-08, on `main` with the testers' line: 622 tests, 106 of them the semantic search's). A failure
+    there is a new fault. While Android had variants of its own, three of desktop's tests did not compile there
+    (2026-12-01) and `MeaningFacetsTest`'s case of `meaningHits` failed (2026-12-07).
     - **They need no emulator:** the SDK's `platform-tools`, `platforms;android-36` and `build-tools;36.0.0` (480 MB;
       the build fetches the NDK itself), then `./gradlew :app:testDebugUnitTest --tests "*features.search.semantic*"`
       in `androidApp/`, with a UTF-8 locale and a `gh` that fails first on `PATH`, as `gradle.sh` gives desktop.
+    - **One compilation a run in the container:** a run that asks for the release compile and the debug tests
+      compiles both at once in the Kotlin daemon's 2 GB, and one fails with "Not enough memory to run compilation"
+      (2026-12-08, 4 CPUs). Run `:app:compileReleaseKotlinAndroid` and `tools/check-shared-api.sh`, then the tests.
 - Gradle runs in the cloud container since `pardes-desktop-run`'s `setup.sh` gives it a mirror of Maven Central: run
   ktlint, detekt's source-set tasks and the tests through its `gradle.sh` before a push (`zayit-fidelity`, rule 4; on
   2026-12-07, from a cold build on 4 CPUs, `ktlintCheck` took 11 minutes and `:SeforimApp:jvmTest` 5 after it).
