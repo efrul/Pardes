@@ -18,13 +18,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -216,31 +214,8 @@ private fun BiographySources(
     val uri = LocalUriHandler.current
     val info = JewelTheme.globalColors.text.info
     Section(stringResource(Res.string.biographies_sources)) {
-        Text(
-            buildAnnotatedString {
-                card.sources.forEachIndexed { index, source ->
-                    if (index > 0) append(" · ")
-                    val name = biographies.bundle.credits[source.credit]?.name ?: source.credit
-                    val shown = listOfNotNull(name, source.title).joinToString(" - ")
-                    withLink(LinkAnnotation.Clickable(source.url, link) { runCatching { uri.openUri(source.url) } }) { append(shown) }
-                }
-            },
-            fontSize = 12.sp,
-            lineHeight = 18.sp,
-        )
-        card.sources
-            .map { it.credit }
-            .distinct()
-            .mapNotNull { biographies.bundle.credits[it] }
-            .filter { !it.attribution.isNullOrBlank() }
-            .forEach { credit ->
-                Text(
-                    listOfNotNull(credit.attribution, credit.license).joinToString(" · "),
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    color = info,
-                )
-            }
+        Text(sourceLinks(biographies, card, link) { runCatching { uri.openUri(it) } }, fontSize = 12.sp, lineHeight = 18.sp)
+        sourceCredits(biographies, card).forEach { credit -> Text(credit, fontSize = 11.sp, lineHeight = 16.sp, color = info) }
         Text(
             stringResource(Res.string.biographies_credit) + " · " + stringResource(Res.string.biographies_license),
             fontSize = 11.sp,
@@ -260,53 +235,3 @@ private fun Section(
         content()
     }
 }
-
-/** A text of a card (its "mentioned in", its summary...), each of its [mentions] the library has ([opened]) a link that opens it. */
-internal fun mentionLinks(
-    text: String,
-    mentions: List<Mention>,
-    opened: Map<MentionTarget, MentionPlace>,
-    style: TextLinkStyles,
-    onOpen: (MentionPlace) -> Unit,
-): AnnotatedString =
-    buildAnnotatedString {
-        var at = 0
-        mentions.forEach { mention ->
-            val place = opened[mention.target] ?: return@forEach
-            append(text.substring(at, mention.start))
-            withLink(
-                LinkAnnotation.Clickable("mention-${mention.start}", style) {
-                    onOpen(place)
-                },
-            ) { append(text.substring(mention.start, mention.end)) }
-            at = mention.end
-        }
-        append(text.substring(at))
-    }
-
-// Its works, one to a line, each the library has ([books]) a link that opens its book, and what each is
-private fun workLinks(
-    works: List<BiographyWork>,
-    books: Map<String, Long>,
-    style: TextLinkStyles,
-    onOpen: (Long) -> Unit,
-): AnnotatedString =
-    buildAnnotatedString {
-        works.forEachIndexed { index, work ->
-            if (index > 0) append("\n")
-            val book = books[work.title]
-            if (book != null) {
-                withLink(LinkAnnotation.Clickable("work-$index", style) { onOpen(book) }) { append(work.title) }
-            } else {
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(work.title) }
-            }
-            work.description?.let { append(" – $it") }
-        }
-    }
-
-// A birth or a death as the card says it: its Hebrew date, its Gregorian one in brackets, then its place
-private fun BiographyLife.shown(): String? =
-    listOfNotNull(
-        listOfNotNull(hebrew, gregorian?.let { if (hebrew != null) "($it)" else it }).joinToString(" ").ifEmpty { null },
-        place,
-    ).joinToString(", ").ifEmpty { null }

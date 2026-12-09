@@ -31,7 +31,7 @@ every file Pardes adds.
   - **Merge risk:** what a merge of the next Zayit release will meet there.
   - **Smaller:** how the change could shrink, when it can.
   - **Tests**, and **Notes** where something needs saying.
-- **Section 2, files Pardes adds inside Zayit's modules** (512 files, by feature): code that sits among
+- **Section 2, files Pardes adds inside Zayit's modules** (513 files, by feature): code that sits among
   Zayit's own and must read like it.
   - **Size**, **What**.
   - **Reached from:** the hook in Zayit's code.
@@ -12584,7 +12584,7 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographyCard.kt`
 
 - **Feature:** abaye's biographies.
-- **Size:** 312 lines.
+- **Size:** 237 lines.
 - **What:** `BiographyPage`, a sage's card: the name and honorific with the back arrow (`BackTitle`); its era,
   generation and lands, other names, birth, death, burial and roles (`BiographyAbout`, the values abaye adds after "או"
   as he shows them); the summary; "אזכורים", the "מוזכר" text, each place a link; its teachers, students and family
@@ -12592,8 +12592,9 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
   "חיבורים", each work the library has a link to its book; "לזכור:", set apart as abaye's viewer sets it; "מקורות",
   each source a link to its page, the credit of each source used with its licence, then abaye's credit and licence. A
   place the summary or "לזכור" writes as one is a link too (`MentionRefs.prose`). Where each place and each work opens is
-  read off the UI thread (`BiographyPlaces`, through `AppGraph.biographyPlaces`); a link opens it in a new tab.
-  `mentionLinks`, a text with its places the library has as links, accented and underlined under the pointer.
+  read off the UI thread (`BiographyPlaces`, through `AppGraph.biographyPlaces`); a link opens it in a new tab. Its
+  texts (the links, a birth's or a death's words, the sources' credits) are `BiographyTexts.kt`'s, which Pardes for
+  Android compiles; their links accented here, and underlined under the pointer.
 - **Reached from:** `BiographiesTool.kt`.
 - **Follows:** `SagesTool.kt`'s person's page (`ChipSection`, `SefariaChip`); abaye's viewer for the card's parts and
   the "לזכור" box.
@@ -12616,6 +12617,20 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
 - **Follows:** `SefariaLines.kt` (lines read by heRef on `LibraryReader`'s connection: the repository has no query by
   heRef, nor by a book's title).
 - **Tests:** `BiographyPlacesTest`.
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographyTexts.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 92 lines.
+- **What:** a sage's card's texts, apart from its drawing, so that Pardes for Android, which draws its own card,
+  compiles them as they are: `mentionLinks` (a text of the card with each place the library has a link that opens it),
+  `workLinks` (its works, one to a line, each the library has a link to its book, the others in bold, with what each
+  is), `sourceLinks` (its sources, each a link to its page, by its credit's name and its title), `sourceCredits` (the
+  credit of each source the card is based on, once, with its licence, as the licence asks) and `BiographyLife.shown`
+  (a birth or a death: its Hebrew date, its Gregorian one in brackets, its place). The links' style is the caller's.
+- **Reached from:** `BiographyCard.kt`.
+- **Follows:** `BiographyCard.kt`, from which it was taken out on 2026-12-09 (its own words unchanged).
+- **Tests:** none of its own; the card's links tried in the app.
+
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/MentionNames.kt`
 
