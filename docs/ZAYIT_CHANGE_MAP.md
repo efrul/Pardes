@@ -12697,7 +12697,7 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographiesPack.kt`
 
 - **Feature:** abaye's biographies.
-- **Size:** 262 lines.
+- **Size:** 263 lines.
 - **What:** `BiographiesPack`: the folder (`DIR_NAME`, `pardes-biographies`), the file and the sums' names, the sources
   (his releases' `latest/download/`, then Otzaria's), `sumOf` (a file's sum in `SHA256SUMS`), `installedIn` (the folder
   file's sum, `DafDownloads.sha256`). `BiographiesDownloads`: its `State` (checking, the latest release's sum, the folder
@@ -12705,7 +12705,8 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
   latest is not the folder's); `refresh`, `download`, `cancel`, `remove`; the latest sum read from the first source
   that answers, the file downloaded whole (64 MB at most), its sum checked, read by `Biographies.parse`, written in
   `.pardes-biographies-download` and moved into the folder, then `BiographiesData` told; a failure is said, the folder
-  left as it was. `shared`, on the library's folder. Its downloads go through `HttpsConnectionFactory` with the app's
+  left as it was; the download's folder deleted at the end, even when the download is cancelled (not in a
+  `withContext`, which throws at once in a cancelled coroutine; the scope's dispatcher is IO). `shared`, on the library's folder. Its downloads go through `HttpsConnectionFactory` with the app's
   user agent.
 - **Reached from:** `BiographiesPackCard.kt`.
 - **Follows:** `SefariaPack.kt` (a pack beside the library, its state, its download moved in at the end), `DafDownloads`'

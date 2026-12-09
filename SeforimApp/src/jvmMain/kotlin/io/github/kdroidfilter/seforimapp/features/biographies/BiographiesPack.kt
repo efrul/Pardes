@@ -218,7 +218,8 @@ class BiographiesDownloads(
             }
             BiographiesData.changed()
         } finally {
-            withContext(io) { work.deleteRecursively() }
+            // Not in a withContext: cancelled, it would throw before the folder is deleted (the scope's is IO)
+            work.deleteRecursively()
         }
         return sum
     }
