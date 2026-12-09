@@ -131,25 +131,35 @@ fun SefariaPackCard() {
 }
 
 /**
- * Where a feature of Sefaria's data shows it is missing ([SefariaPack]): what it is, and its download in place, with
- * its progress, without opening the settings.
+ * Where a feature of Sefaria's data shows it is missing ([SefariaPack]), or needs a newer pack (the persons' tool, for
+ * abaye's cards): what it is ([text]), and its download or update in place, with its progress, without opening the
+ * settings.
  */
 @Composable
-fun SefariaPackHint(modifier: Modifier = Modifier) {
+fun SefariaPackHint(
+    modifier: Modifier = Modifier,
+    text: String = stringResource(Res.string.sefaria_pack_needed),
+) {
     val downloads = SefariaDownloads.shared
     val state by downloads.state.collectAsState()
     val pick = rememberPackPicker(downloads)
     LaunchedEffect(Unit) { downloads.refresh() }
     Column(modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.sefaria_pack_needed), fontSize = 13.sp, color = JewelTheme.globalColors.text.info)
+        Text(text, fontSize = 13.sp, color = JewelTheme.globalColors.text.info)
         PackWork(state)
         val manifest = state.manifest
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             when {
                 state.work != null -> OutlinedButton(onClick = downloads::cancel) { Text(stringResource(Res.string.sefaria_pack_cancel)) }
-                manifest != null && state.installed == null ->
+                manifest != null && state.newer && !state.importing ->
                     DefaultButton(onClick = downloads::download) {
-                        Text(stringResource(Res.string.sefaria_pack_download, megabytes(manifest.size)))
+                        Text(
+                            if (state.installed == null) {
+                                stringResource(Res.string.sefaria_pack_download, megabytes(manifest.size))
+                            } else {
+                                stringResource(Res.string.sefaria_pack_update, manifest.pack, megabytes(manifest.size))
+                            },
+                        )
                     }
                 state.checking ->
                     Text(

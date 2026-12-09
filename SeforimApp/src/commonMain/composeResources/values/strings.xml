@@ -1392,6 +1392,8 @@
     <string name="sefaria_sage_mentioned">נזכר ב־%1$d שורות בספרייה</string>
     <string name="sefaria_sage_all">הכל</string>
     <string name="sefaria_sage_ambiguous">ספריא לא קבעה מי מהם נזכר כאן: %1$d אפשרויות</string>
+    <string name="sefaria_sages_cards_wait">כדי לצרף לכל חכם את הביוגרפיה שלו מ־abaye, צריך לעדכן את התוכן של ספריא.</string>
+    <string name="sefaria_sages_sefaria_needed">המקומות שבהם החכמים נזכרים בספרייה באים מהתוכן של ספריא, שלא הורד עדיין. אפשר להוריד אותו כאן או בהגדרות › ניהול נתונים.</string>
     <string name="sefaria_generation_tannaim">התנאים, דור %1$s</string>
     <string name="sefaria_generation_amoraim">האמוראים, דור %1$s</string>
     <string name="sefaria_generation_zugot">הזוגות, זוג %1$s</string>
@@ -1471,5 +1473,5 @@
     <string name="biographies_pack_import">ייבוא מקובץ…</string>
     <string name="biographies_pack_importing">מייבא את הקובץ…</string>
     <string name="biographies_pack_offline">בלי אינטרנט: מורידים מ־%1$s, גם במחשב אחר, את %2$s של המהדורה האחרונה, ולוחצים "ייבוא&#160;מקובץ…".</string>
-    <string name="biographies_pack_needed">הביוגרפיות של abaye לא הורדו עדיין. אפשר להוריד אותן כאן או בהגדרות › ניהול נתונים.</string>
+    <string name="biographies_pack_needed">הביוגרפיות של abaye לא הורדו עדיין: עם הורדתן יצורף לכל חכם הכרטיס שלו, ויתווספו גדולי ישראל מכל הדורות. אפשר להוריד אותן כאן או בהגדרות › ניהול נתונים.</string>
 </resources>
