@@ -35,7 +35,9 @@ import java.util.zip.GZIPInputStream
 // לאותו קובץ"): released in Pardes's repository as sefaria-<n> (.github/workflows/sefaria-release.yml), the app
 // downloading it into the library's folder, offering it at start while it is missing and a newer one once it is out
 // (StartOffers), from Settings › ניהול נתונים (SefariaPackCard), as the daf view's layouts are (DafDownloads). Its file
-// is imported there too, brought from another computer ("ושיוכלו הכל לייבא גם אופליין מקובץ", 2026-12-09).
+// is imported there too, brought from another computer ("ושיוכלו הכל לייבא גם אופליין מקובץ", 2026-12-09). Since pack 3
+// it carries abaye's biographies too, one download and one import for both ("שספריא וביוגרפיות יהיו קובץ אחד", the same
+// day).
 
 /**
  * The pack: its release's manifest ([SefariaManifest]) names its one file, the data's SQLite file gzipped, with its

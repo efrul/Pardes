@@ -6,25 +6,23 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaData
+import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaDb
 import io.github.kdroidfilter.seforimapp.framework.search.titles.BookTitleIndex
 import io.github.kdroidfilter.seforimapp.framework.search.titles.TitleAuthor
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.io.File
+import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPInputStream
 
 // Pardes (the user's request of 2026-12-09, "תתחיל מספרים קרובים וביוגרפיה"): the biographies of the sages, Toldot Gedolei
 // Yisrael (תולדות גדולי ישראל) by abaye (github.com/abaye123/toldot-gedolei-yisrael: AGPL v3 with his term that every use
 // credit him, the collection CC BY-NC-SA for the sources it is based on), as his releases' bundle for applications writes
-// them (biographies-app.json.gz, format biographies-app version 1, his scripts/app_bundle.py). Downloaded beside the
-// library (BiographiesPack), never in the installer; read once, and kept until it is put in place again or taken out.
+// them (biographies-app.json.gz, format biographies-app version 1, his scripts/app_bundle.py). Carried by Sefaria's
+// pack since 3, the release's file as it is, in the one file of Sefaria's data and his cards (the user's word of
+// 2026-12-09, "שספריא וביוגרפיות יהיו קובץ אחד"), never in the installer; read once with it, and kept with it.
 
 /** abaye's bundle: who wrote it and its licence, its eras in their order, its sources' credits and its cards. */
 @Immutable
@@ -181,65 +179,50 @@ class Biographies internal constructor(
                 json.decodeFromString(BiographiesBundle.serializer(), text)
             }.getOrNull()?.takeIf { it.format == FORMAT && it.version == VERSION }?.let(::Biographies)
 
+        /** The bundle Sefaria's data file [db] carries (its packs since 3); null when it carries none or can't be read. */
+        internal fun read(db: SefariaDb): Biographies? {
+            if (db.rows(HAS_BUNDLE) { it.getInt(1) }.isEmpty()) return null
+            val size = db.rows("SELECT length(bundle) FROM biographies") { it.getInt(1) }.firstOrNull() ?: return null
+            // In parts: a row Android's cursor holds is 2 MB at most
+            val bytes = ByteArrayOutputStream(size)
+            for (start in 1..size step PART) {
+                val part = db.rows("SELECT substr(bundle, ?, ?) FROM biographies", start, PART) { it.getBytes(1) }
+                bytes.write(part.firstOrNull() ?: return null)
+            }
+            return parse(bytes.toByteArray())
+        }
+
         /** A text's first value and the others its sources give ("רבי X (או: Y)": X, then Y). */
         fun values(text: String): Pair<String, List<String>> =
             text.substringBefore(" (או: ") to OTHER.findAll(text).map { it.groupValues[1] }.toList()
 
+        // The bundle is in the packs since 3
+        private const val HAS_BUNDLE = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'biographies'"
+        private const val PART = 1 shl 20
         private const val GZIP_FIRST = 0x1f.toByte()
         private const val GZIP_SECOND = 0x8b.toByte()
     }
 }
 
 /**
- * Pardes: the biographies of the library's folder, their file read on first use and kept until it is put in place again
- * or taken out ([close], [changed]); none when the folder has no file of them (BiographiesPack offers it).
+ * Pardes: the biographies of the library's folder, those Sefaria's data carries (since its pack 3), read and kept with
+ * its file (SefariaData); none when the folder has none of it, or one of a pack before 3 (SefariaPack offers the pack).
  */
 object BiographiesData {
-    private val _revision = MutableStateFlow(0)
-
-    /** Bumped when the file is put in place, replaced or taken out: the screens that show the cards read them again. */
-    val revision: StateFlow<Int> = _revision.asStateFlow()
-
-    @Volatile
-    private var read: Pair<File, Biographies>? = null
-
-    // Where the file is: beside the library, whose folder Sefaria's data is given (main.kt); a test puts its own
-    @Volatile
-    internal var locate: () -> File? = { SefariaData.libraryDir()?.let(::fileIn) }
-
-    /** The bundle's file in the library's folder [dir]. */
-    fun fileIn(dir: File): File = File(File(dir, BiographiesPack.DIR_NAME), BiographiesPack.FILE_NAME)
-
-    /** The cards in use, their file read if it wasn't; null when the library's folder has none. Reads the disk: off the UI thread. */
-    @Synchronized
-    fun current(): Biographies? {
-        val file = locate()?.takeIf { it.isFile } ?: return null
-        read?.let { (readFile, cards) -> if (readFile == file) return cards }
-        return Biographies.parse(file.readBytes())?.also { read = file to it }
-    }
-
-    /** Forgets the cards read, before their file is replaced or taken out: the next [current] reads it again. */
-    @Synchronized
-    fun close() {
-        read = null
-    }
-
-    /** Tells the screens that show the cards to read them again: their file was put in place, replaced or taken out. */
-    fun changed() {
-        _revision.update { it + 1 }
-    }
+    /** The cards in use, read if they weren't; null when Sefaria's data carries none. Reads the disk: off the UI thread. */
+    fun current(): Biographies? = SefariaData.current()?.biographies
 }
 
-/** What a screen reads of the biographies: [value] null when the library's folder has no file of them. */
+/** What a screen reads of the biographies: [value] null when Sefaria's data of the library's folder carries none. */
 @Immutable
 class BiographiesRead(
     val value: Biographies?,
 )
 
-/** The biographies, read off the UI thread, and again when their file is put in place or taken out; null while read. */
+/** The biographies, read off the UI thread, and again when Sefaria's data is put in place or taken out; null while read. */
 @Composable
 fun rememberBiographies(): BiographiesRead? {
-    val revision by BiographiesData.revision.collectAsState()
+    val revision by SefariaData.revision.collectAsState()
     val read by produceState<BiographiesRead?>(null, revision) {
         value = BiographiesRead(withContext(Dispatchers.IO) { BiographiesData.current() })
     }

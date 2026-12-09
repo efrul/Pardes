@@ -45,9 +45,8 @@ object LibraryLocation {
             "pardes.vec.lucene",
             "pardes-daf",
             "pardes-scans",
-            // Pardes: Sefaria's data (SefariaPack), abaye's biographies (BiographiesPack)
+            // Pardes: Sefaria's data (SefariaPack)
             "pardes-sefaria",
-            "pardes-biographies",
         )
 
     /**
@@ -63,7 +62,6 @@ object LibraryLocation {
             ".pardes-semantic-download",
             ".pardes-semantic-staged",
             ".pardes-sefaria-download",
-            ".pardes-biographies-download",
         )
     private const val WAL_NAME = "seforim.db-wal"
 

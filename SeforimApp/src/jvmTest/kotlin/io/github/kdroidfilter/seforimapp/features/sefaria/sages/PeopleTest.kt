@@ -156,11 +156,16 @@ class PeopleTest {
 
     @Test
     fun `a pack before 3 shows Sefaria's persons alone until it is updated, and without it the cards alone`() {
-        val waiting = People(sages(withCards = false), biographies)
+        // A pack before 3 carries neither abaye's cards nor which of Sefaria's persons they are
+        val waiting = People(sages(withCards = false), null)
         assertTrue(waiting.waitsForPack)
         assertNull(waiting.biographies)
         assertTrue(waiting.persons.all { it.card == null })
         assertTrue(waiting.eras.isEmpty())
+        // Cards that no matching tells the persons of are not shown, rather than a person twice
+        val unmatched = People(sages(withCards = false), biographies)
+        assertTrue(unmatched.waitsForPack)
+        assertNull(unmatched.biographies)
         val cardsAlone = People(null, biographies)
         assertFalse(cardsAlone.waitsForPack)
         assertEquals(listOf("c:c1", "c:c2", "c:Q305760", "c:c3"), cardsAlone.persons.map { it.key })

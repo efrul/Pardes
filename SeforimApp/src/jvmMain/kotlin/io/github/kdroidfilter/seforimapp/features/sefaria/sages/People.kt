@@ -44,10 +44,9 @@ enum class Around { TEACHERS, STUDENTS, FAMILY, GROUPS }
 
 /**
  * The persons of the tool from what the library's folder has: Sefaria's ([sages], null without its pack) and abaye's
- * cards ([biographies], null without them), a person a card with the persons of Sefaria's the pack says are it
+ * cards ([biographies], which the same pack carries), a person a card with the persons of Sefaria's the pack says are it
  * (SefariaSages.cards: its review's matching, sefaria-data/sage-cards.tsv), and a card abaye writes twice one person
- * ([FOLDS]). A pack before 3 says none of it: then Sefaria's persons alone, until it is updated ([waitsForPack]), rather
- * than a person twice.
+ * ([FOLDS]). A pack before 3 carries none of it: then Sefaria's persons alone, until it is updated ([waitsForPack]).
  */
 class People(
     val sages: SefariaSages?,
@@ -56,8 +55,8 @@ class People(
     /** The cards shown: none while Sefaria's pack can't tell which of its persons they are. */
     val biographies: Biographies? = biographies?.takeUnless { sages != null && sages.cards == null }
 
-    /** Whether the cards wait for a newer pack of Sefaria's, which tells which of its persons they are. */
-    val waitsForPack: Boolean = biographies != null && this.biographies == null
+    /** Whether the persons are Sefaria's alone, its pack one before 3, which carries neither abaye's cards nor who they are. */
+    val waitsForPack: Boolean = sages != null && this.biographies == null
 
     /** Every person, the most mentioned first, then in abaye's order (by era, then by their years). */
     val persons: List<Person>

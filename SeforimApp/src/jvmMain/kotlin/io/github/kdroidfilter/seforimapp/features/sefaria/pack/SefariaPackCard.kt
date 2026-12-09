@@ -42,6 +42,8 @@ import org.jetbrains.jewel.ui.component.InlineErrorBanner
 import org.jetbrains.jewel.ui.component.OutlinedButton
 import org.jetbrains.jewel.ui.component.Text
 import seforimapp.seforimapp.generated.resources.Res
+import seforimapp.seforimapp.generated.resources.biographies_credit
+import seforimapp.seforimapp.generated.resources.biographies_license
 import seforimapp.seforimapp.generated.resources.sefaria_pack_available
 import seforimapp.seforimapp.generated.resources.sefaria_pack_cancel
 import seforimapp.seforimapp.generated.resources.sefaria_pack_checking
@@ -65,9 +67,9 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Settings › ניהול נתונים: Sefaria's data, its pack beside the library (SefariaPack): what the folder has, the newest pack
- * and its size, its download or its update, its import from a file brought from another computer, its removal, and
- * whether a start offers it while it is missing.
+ * Settings › ניהול נתונים: Sefaria's data, its pack beside the library (SefariaPack), and abaye's biographies, which it
+ * carries, with his credit and licence: what the folder has, the newest pack and its size, its download or its update,
+ * its import from a file brought from another computer, its removal, and whether a start offers it while it is missing.
  */
 @Composable
 fun SefariaPackCard() {
@@ -100,7 +102,7 @@ fun SefariaPackCard() {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(text = stringResource(Res.string.sefaria_pack_title), fontSize = 15.sp)
-        Text(text = stringResource(Res.string.sefaria_pack_description), fontSize = 12.sp, color = colors.text.info)
+        PackDescription()
         Text(
             text =
                 state.installed?.let { stringResource(Res.string.sefaria_pack_installed, it) }
@@ -220,6 +222,18 @@ private fun rememberPackPicker(downloads: SefariaDownloads): () -> Unit {
             file?.let { downloads.importFile(File(it.path)) }
         }
     }
+}
+
+// What the pack is, and abaye's credit and licence, as his licence asks wherever his biographies are
+@Composable
+private fun ColumnScope.PackDescription() {
+    val info = JewelTheme.globalColors.text.info
+    Text(text = stringResource(Res.string.sefaria_pack_description), fontSize = 12.sp, color = info)
+    Text(
+        text = stringResource(Res.string.biographies_credit) + " · " + stringResource(Res.string.biographies_license),
+        fontSize = 11.sp,
+        color = info,
+    )
 }
 
 // The download's progress, that a file is imported, or why the last check, download or import stopped

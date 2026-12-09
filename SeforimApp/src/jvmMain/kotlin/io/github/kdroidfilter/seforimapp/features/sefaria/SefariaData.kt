@@ -1,6 +1,7 @@
 package io.github.kdroidfilter.seforimapp.features.sefaria
 
 import androidx.compose.runtime.Immutable
+import io.github.kdroidfilter.seforimapp.features.biographies.Biographies
 import io.github.kdroidfilter.seforimapp.features.search.domain.searchKey
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPack
 import io.github.kdroidfilter.seforimapp.framework.search.titles.BookTitleIndex
@@ -14,7 +15,8 @@ import java.io.File
 
 // Sefaria's topics, the persons its texts mention and its passages, read from their file beside the library
 // (SefariaDb, SefariaPack: its tables are built from the rows scripts/sefaria_content.py writes under sefaria-data/):
-// the topics and the persons held once read, a line's topics and mentions read by its heRef, off the UI thread.
+// the topics and the persons held once read, a line's topics and mentions read by its heRef, off the UI thread; and
+// abaye's biographies, which the same file carries.
 
 /**
  * Pardes: Sefaria's data of the library's folder, its file opened on first use and kept until it is put in place again,
@@ -45,6 +47,9 @@ object SefariaData {
         val topics: SefariaTopics by lazy { SefariaTopics.read(db) }
         val sages: SefariaSages by lazy { SefariaSages.read(db) }
         val sugyot: SefariaSugyot = SefariaSugyot(db)
+
+        /** abaye's biographies, which the file carries since its pack 3 (Biographies.kt); null in a pack before it. */
+        val biographies: Biographies? by lazy { Biographies.read(db) }
 
         /** The pack the file is (SefariaPack), 0 when it doesn't say. */
         val pack: Int get() = db.pack

@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforim.tabs.TabsDestination
-import io.github.kdroidfilter.seforimapp.features.biographies.BiographiesPackHint
 import io.github.kdroidfilter.seforimapp.features.biographies.NameChip
 import io.github.kdroidfilter.seforimapp.features.biographies.cardHead
 import io.github.kdroidfilter.seforimapp.features.biographies.cardHeadItems
@@ -103,7 +102,6 @@ import seforimapp.seforimapp.generated.resources.sefaria_sages_cards_wait
 import seforimapp.seforimapp.generated.resources.sefaria_sages_credit
 import seforimapp.seforimapp.generated.resources.sefaria_sages_none_found
 import seforimapp.seforimapp.generated.resources.sefaria_sages_search_hint
-import seforimapp.seforimapp.generated.resources.sefaria_sages_sefaria_needed
 import java.util.UUID
 
 /**
@@ -138,8 +136,8 @@ internal object SagesTool : HomeWidget {
         modifier: Modifier,
     ) {
         val windows = LocalAppGraph.current.sefariaWindows
-        // Pardes: Sefaria's data from its file beside the library (SefariaPack) and abaye's cards from theirs
-        // (BiographiesPack), the download of each offered while it is missing
+        // Pardes: Sefaria's data and abaye's cards from their one file beside the library (SefariaPack), its download
+        // offered while it is missing
         val read = rememberSefaria { it.sages }
         val cards = rememberBiographies()
         var trail by remember { mutableStateOf(emptyList<String>()) }
@@ -167,12 +165,11 @@ internal object SagesTool : HomeWidget {
     }
 }
 
-// Neither Sefaria's data nor abaye's cards: the download of each
+// Neither Sefaria's data nor abaye's cards: the download of their file
 @Composable
 private fun Missing(modifier: Modifier = Modifier) {
     Column(modifier.verticalScroll(rememberScrollState())) {
         SefariaPackHint()
-        BiographiesPackHint()
     }
 }
 
@@ -238,14 +235,10 @@ private fun ColumnScope.PeopleIndex(
     }
 }
 
-// What is missing, at the list's head with its download in place: the pack of Sefaria's that tells which of its persons
-// abaye's cards are, the cards, or Sefaria's data
+// What is missing, at the list's head with its update in place: the pack of Sefaria's that carries abaye's cards and
+// tells which of its persons they are
 private fun LazyListScope.missing(people: People) {
-    when {
-        people.waitsForPack -> item(key = MISSING) { SefariaPackHint(text = stringResource(Res.string.sefaria_sages_cards_wait)) }
-        people.biographies == null -> item(key = MISSING) { BiographiesPackHint() }
-        people.sages == null -> item(key = MISSING) { SefariaPackHint(text = stringResource(Res.string.sefaria_sages_sefaria_needed)) }
-    }
+    if (people.waitsForPack) item(key = MISSING) { SefariaPackHint(text = stringResource(Res.string.sefaria_sages_cards_wait)) }
 }
 
 // The credits of what the tool shows: Sefaria's, and abaye's while his cards are shown, as his licence asks

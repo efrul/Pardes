@@ -1,6 +1,12 @@
 package io.github.kdroidfilter.seforimapp.features.sefaria
 
+import io.github.kdroidfilter.seforimapp.features.biographies.Biographies
+import io.github.kdroidfilter.seforimapp.features.biographies.BiographiesBundle
+import io.github.kdroidfilter.seforimapp.features.biographies.Biography
+import io.github.kdroidfilter.seforimapp.features.biographies.SyntheticBiographies
+import kotlinx.serialization.json.Json
 import java.io.File
+import java.security.MessageDigest
 import java.sql.DriverManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -170,6 +176,38 @@ class SefariaDataTest {
             connection.createStatement().use { it.execute("DROP TABLE sage_card") }
         }
         assertNull(SefariaSages.read(assertNotNull(SefariaDb.open(file))).cards)
+    }
+
+    @Test
+    fun `abaye's biographies are those the file carries, none in a pack before them`() {
+        val file = File.createTempFile("sefaria", ".db").apply { deleteOnExit() }
+        SefariaPackBuilder.build(file, pack = 3, biographies = SyntheticBiographies.gzipped)
+        val cards = assertNotNull(Biographies.read(assertNotNull(SefariaDb.open(file))))
+        assertEquals(40, cards.byId.size)
+        assertEquals("רבי ראובן בן יוסף", cards.byId["p0"]?.name)
+        // The sum of his file as it is, as his SHA256SUMS writes it
+        val sum = MessageDigest.getInstance("SHA-256").digest(SyntheticBiographies.gzipped).toHexString()
+        assertEquals(listOf(sum), assertNotNull(SefariaDb.open(file)).rows("SELECT sha256 FROM biographies") { it.getString(1) })
+        // A pack before 3 has no table of them
+        SefariaPackBuilder.build(file, pack = 2)
+        DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { connection ->
+            connection.createStatement().use { it.execute("DROP TABLE biographies") }
+        }
+        assertNull(Biographies.read(assertNotNull(SefariaDb.open(file))))
+    }
+
+    @Test
+    fun `a bundle larger than a part is read whole`() {
+        // Some 3 MB of JSON, not gzipped: more than one of the parts read (an Android cursor holds 2 MB of a row)
+        val entries = List(5000) { Biography(id = "p$it", era = "tannaim", name = "רבי " + "א".repeat(300)) }
+        val bundle = BiographiesBundle(format = Biographies.FORMAT, version = Biographies.VERSION, entries = entries)
+        val bytes = Json.encodeToString(BiographiesBundle.serializer(), bundle).encodeToByteArray()
+        assertTrue(bytes.size > 2 shl 20)
+        val file = File.createTempFile("sefaria", ".db").apply { deleteOnExit() }
+        SefariaPackBuilder.build(file, pack = 3, biographies = bytes)
+        val read = assertNotNull(Biographies.read(assertNotNull(SefariaDb.open(file))))
+        assertEquals(5000, read.byId.size)
+        assertEquals(entries.last(), read.byId["p4999"])
     }
 
     @Test

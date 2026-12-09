@@ -6,7 +6,9 @@ name: Sefaria data release
 # sefaria-data/ (Sefaria's public database export, packed by scripts/sefaria_content.py) by a test of the app's,
 # SefariaPackGen, with the builder the tests read their own data files by (SefariaPackBuilder), so that the file is
 # the one the app reads. The topics, the mentions and the passages are Sefaria's data, credited to it: sefaria-data/
-# NOTICE.txt, which the release's notes repeat.
+# NOTICE.txt, which the release's notes repeat. Since pack 3 the file carries abaye's biographies too, one file for both
+# (the user's word of 2026-12-09): his release's biographies-app.json.gz as it is, of the release that the matching
+# (sefaria-data/sage-cards.tsv) names the cards of, downloaded here and checked against its sum.
 #
 # Every release is --latest=false and then the Android release is made the Latest again (gh's publishing of a release
 # with files ignores the flag), as daf-release.yml does, so the Android release stays the repository's Latest.
@@ -30,6 +32,11 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # abaye's release that the matching names the cards of, and the sha256 of its biographies-app.json.gz (his SHA256SUMS)
+  BIOGRAPHIES_RELEASE: v0.3.1
+  BIOGRAPHIES_SHA256: 6e2659c6518e6537a77ec2879f5c237de433d92ad9f50d5b433a016e1abc0cb6
 
 concurrency:
   group: sefaria-release
@@ -64,6 +71,19 @@ jobs:
           case "$NUMBER" in ''|*[!0-9]*) echo "::error::The number is a whole number"; exit 1 ;; esac
           echo "NUMBER=$NUMBER" >> "$GITHUB_ENV"
 
+      # From his repository, or from Otzaria's, into which his mirror-release.yml copies each of his releases
+      - name: abaye's biographies
+        run: |
+          set -euo pipefail
+          mkdir -p biographies
+          for repo in abaye123/toldot-gedolei-yisrael Otzaria/toldot-gedolei-yisrael; do
+            url="https://github.com/$repo/releases/download/$BIOGRAPHIES_RELEASE/biographies-app.json.gz"
+            if curl -fsSL --retry 3 -o biographies/biographies-app.json.gz "$url"; then break; fi
+          done
+          echo "$BIOGRAPHIES_SHA256  biographies/biographies-app.json.gz" | sha256sum -c - \
+            || { echo "::error::biographies-app.json.gz of $BIOGRAPHIES_RELEASE was not downloaded as its sum says"; exit 1; }
+          echo "SEFARIA_PACK_BIOGRAPHIES=$GITHUB_WORKSPACE/biographies/biographies-app.json.gz" >> "$GITHUB_ENV"
+
       # The community edition, as every Pardes build: no private package's token
       - name: Build the release's files
         env:
@@ -91,9 +111,11 @@ jobs:
           {
             if [ -n "$NOTE" ]; then printf '%s\n\n' "$NOTE"; fi
             echo "Sefaria's data for Pardes for desktop, pack $NUMBER: the topics, the persons the texts mention, the passages"
-            echo "and Krupnik's dictionary of the Talmud, from Sefaria's public database export of $DUMP. Pardes downloads it"
-            echo "into the folder pardes-sefaria beside the library (Settings › ניהול נתונים), and offers it at start. Without"
-            echo "internet, download pardes-sefaria.db.gz here, on any computer, and import it there (ייבוא מקובץ…)."
+            echo "and Krupnik's dictionary of the Talmud, from Sefaria's public database export of $DUMP, and abaye's"
+            echo "biographies of the sages (Toldot Gedolei Yisrael, his release $BIOGRAPHIES_RELEASE), in one file. Pardes"
+            echo "downloads it into the folder pardes-sefaria beside the library (Settings › ניהול נתונים), and offers it at"
+            echo "start. Without internet, download pardes-sefaria.db.gz here, on any computer, and import it there"
+            echo "(ייבוא מקובץ…)."
             echo
             echo '```'
             cat sefaria-data/NOTICE.txt

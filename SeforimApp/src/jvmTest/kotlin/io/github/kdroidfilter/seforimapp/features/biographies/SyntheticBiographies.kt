@@ -1,19 +1,21 @@
 package io.github.kdroidfilter.seforimapp.features.biographies
 
 import kotlinx.serialization.json.Json
-import java.io.File
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPOutputStream
 
 /**
- * A bundle of made-up cards in abaye's format (Biographies.kt), for the tests whose screens show the biographies: none of
- * his cards go in, and the tests have no file of them beside a library.
+ * A bundle of made-up cards in abaye's format (Biographies.kt), which the tests' pack of Sefaria's data carries in place
+ * of his (SefariaPackBuilder), for the tests whose screens show the biographies: none of his cards go in, and the
+ * repository has no file of them.
  */
 internal object SyntheticBiographies {
     private val ERAS = listOf("tannaim" to "תנאים", "amoraim" to "אמוראים", "rishonim" to "ראשונים", "acharonim" to "אחרונים")
     private val NAMES = listOf("ראובן", "שמעון", "לוי", "יהודה", "יששכר", "זבולון", "דן", "נפתלי", "גד", "אשר")
     private val FATHERS = listOf("יוסף", "בנימין", "אפרים", "מנשה")
 
-    /** The bundle's file, its JSON as it is: written once, for every test that shows or imports it. */
-    val file: File by lazy {
+    /** The bundle's file, gzipped as his release's is: made once, for every test that shows it. */
+    val gzipped: ByteArray by lazy {
         val entries =
             FATHERS.flatMapIndexed { at, father ->
                 NAMES.mapIndexed { index, name ->
@@ -32,21 +34,7 @@ internal object SyntheticBiographies {
                 eras = ERAS.map { (key, label) -> BiographyEra(key, label) },
                 entries = entries,
             )
-        File.createTempFile("biographies", ".json").also {
-            it.deleteOnExit()
-            it.writeText(Json.encodeToString(BiographiesBundle.serializer(), bundle))
-        }
-    }
-
-    /** The app's screens shown these cards (BiographiesData), until [hide]. */
-    fun show() {
-        BiographiesData.close()
-        BiographiesData.locate = { file }
-    }
-
-    /** The app's screens back to the cards beside the library, which the tests have none of. */
-    fun hide() {
-        BiographiesData.close()
-        BiographiesData.locate = { null }
+        val json = Json.encodeToString(BiographiesBundle.serializer(), bundle).encodeToByteArray()
+        ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(json) } }.toByteArray()
     }
 }

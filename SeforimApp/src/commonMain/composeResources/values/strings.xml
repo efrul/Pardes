@@ -1393,7 +1393,6 @@
     <string name="sefaria_sage_all">הכל</string>
     <string name="sefaria_sage_ambiguous">ספריא לא קבעה מי מהם נזכר כאן: %1$d אפשרויות</string>
     <string name="sefaria_sages_cards_wait">כדי לצרף לכל חכם את הביוגרפיה שלו מ־abaye, צריך לעדכן את התוכן של ספריא.</string>
-    <string name="sefaria_sages_sefaria_needed">המקומות שבהם החכמים נזכרים בספרייה באים מהתוכן של ספריא, שלא הורד עדיין. אפשר להוריד אותו כאן או בהגדרות › ניהול נתונים.</string>
     <string name="sefaria_generation_tannaim">התנאים, דור %1$s</string>
     <string name="sefaria_generation_amoraim">האמוראים, דור %1$s</string>
     <string name="sefaria_generation_zugot">הזוגות, זוג %1$s</string>
@@ -1406,8 +1405,8 @@
     <string name="sefaria_copy_story">העתק את הסיפור</string>
 
     <!-- Pardes: Sefaria's data as a pack of its own beside the library, downloaded, offered at start and updated (features/sefaria/pack/) -->
-    <string name="sefaria_pack_title">התוכן של ספריא (ניסיוני)</string>
-    <string name="sefaria_pack_description">הנושאים של כל שורה ודפי נושא, שמות החכמים במשנה ובתלמוד וכרטיסי חכם, הסוגיות ומילון קרופניק, מתוך הנתונים הפתוחים של ספריא. נשמר בתיקייה pardes-sefaria ליד הספרייה ונקרא לפי שורה, בלי לטעון הכול לזיכרון.</string>
+    <string name="sefaria_pack_title">התוכן של ספריא והביוגרפיות (ניסיוני)</string>
+    <string name="sefaria_pack_description">הנושאים של כל שורה ודפי נושא, שמות החכמים במשנה ובתלמוד, הסוגיות ומילון קרופניק, מתוך הנתונים הפתוחים של ספריא, וכרטיס לכל אחד מגדולי ישראל, מתקופת המקרא ועד אחרוני זמננו, מתוך ״תולדות גדולי ישראל״ של abaye. הכול בקובץ אחד, שנשמר בתיקייה pardes-sefaria ליד הספרייה ונקרא לפי שורה, בלי לטעון הכול לזיכרון.</string>
     <string name="sefaria_pack_installed">מותקנת חבילה %1$d</string>
     <string name="sefaria_pack_missing">לא הורד עדיין</string>
     <string name="sefaria_pack_checking">בודק אם יש חבילה…</string>
@@ -1424,7 +1423,7 @@
     <string name="sefaria_pack_importing">מייבא את הקובץ…</string>
     <string name="sefaria_pack_offline">בלי אינטרנט: מורידים מ־%1$s, גם במחשב אחר, את %2$s של החבילה האחרונה, ולוחצים "ייבוא&#160;מקובץ…".</string>
     <string name="sefaria_pack_prompt">להציע בכל הפעלה, עד שיותקן</string>
-    <string name="sefaria_pack_needed">התוכן של ספריא לא הורד עדיין. הנושאים, החכמים והסוגיות נמצאים בקובץ נפרד, שאפשר להוריד כאן או בהגדרות › ניהול נתונים.</string>
+    <string name="sefaria_pack_needed">התוכן של ספריא לא הורד עדיין. הנושאים, החכמים, הביוגרפיות והסוגיות נמצאים בקובץ נפרד, שאפשר להוריד כאן או בהגדרות › ניהול נתונים.</string>
     <!-- Pardes: the pane of the area beside a search's results, shown or hidden from the search's end bar (features/search/SearchPanelsSettings.kt, area/SearchAreaPane.kt) -->
     <string name="search_area_pane">על החיפוש</string>
     <string name="search_area_pane_tooltip">הצג בחלונית את מה שחיפשת, ספר, מחבר, חכם או נושא, ואת המקורות שהתוצאות מפנות אליהם. את החלונית אפשר לגרור לכל צד, להגדיל ולפתוח בחלון נפרד</string>
@@ -1449,22 +1448,4 @@
     <string name="biographies_sources">מקורות</string>
     <string name="biographies_credit">הביוגרפיות נערכו ע״י abaye</string>
     <string name="biographies_license">רישיון: AGPL v3 עם תנאי ייחוס, והאוסף כולו CC BY-NC-SA, לשימוש שלא למטרות מסחריות</string>
-    <string name="biographies_pack_title">ביוגרפיות של גדולי ישראל</string>
-    <string name="biographies_pack_description">״תולדות גדולי ישראל״ של abaye: כרטיס לכל אחד מגדולי ישראל, מתקופת המקרא ועד אחרוני זמננו, עם רבנים, תלמידים, משפחה וחיבורים, ומקומות האזכור שבכל כרטיס נפתחים בספרייה. מורד מהמאגר של abaye ב־GitHub ונשמר בתיקייה pardes-biographies שליד הספרייה.</string>
-    <string name="biographies_pack_installed">מותקנות %1$d ביוגרפיות</string>
-    <string name="biographies_pack_release">מהדורה %1$s</string>
-    <string name="biographies_pack_missing">לא הורדו עדיין</string>
-    <string name="biographies_pack_checking">בודק אם יש מהדורה חדשה…</string>
-    <string name="biographies_pack_current">זו המהדורה האחרונה</string>
-    <string name="biographies_pack_available">יש מהדורה חדשה להורדה</string>
-    <string name="biographies_pack_download">הורדה והתקנה</string>
-    <string name="biographies_pack_update">עדכון למהדורה החדשה</string>
-    <string name="biographies_pack_downloading">מוריד…</string>
-    <string name="biographies_pack_cancel">ביטול</string>
-    <string name="biographies_pack_remove">הסרה</string>
-    <string name="biographies_pack_problem">לא הושלם: %1$s</string>
-    <string name="biographies_pack_import">ייבוא מקובץ…</string>
-    <string name="biographies_pack_importing">מייבא את הקובץ…</string>
-    <string name="biographies_pack_offline">בלי אינטרנט: מורידים מ־%1$s, גם במחשב אחר, את %2$s של המהדורה האחרונה, ולוחצים "ייבוא&#160;מקובץ…".</string>
-    <string name="biographies_pack_needed">הביוגרפיות של abaye לא הורדו עדיין: עם הורדתן יצורף לכל חכם הכרטיס שלו, ויתווספו גדולי ישראל מכל הדורות. אפשר להוריד אותן כאן או בהגדרות › ניהול נתונים.</string>
 </resources>

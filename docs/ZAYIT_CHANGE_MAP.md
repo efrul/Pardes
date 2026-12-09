@@ -31,7 +31,7 @@ every file Pardes adds.
   - **Merge risk:** what a merge of the next Zayit release will meet there.
   - **Smaller:** how the change could shrink, when it can.
   - **Tests**, and **Notes** where something needs saying.
-- **Section 2, files Pardes adds inside Zayit's modules** (524 files, by feature): code that sits among
+- **Section 2, files Pardes adds inside Zayit's modules** (521 files, by feature): code that sits among
   Zayit's own and must read like it.
   - **Size**, **What**.
   - **Reached from:** the hook in Zayit's code.
@@ -2890,8 +2890,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/commonMain/composeResources/values/strings.xml`
 
-- **Change:** modified, +615 −1 lines. Feature: every Pardes feature with interface text.
-- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 568 Hebrew strings added in twenty-seven blocks,
+- **Change:** modified, +596 −1 lines. Feature: every Pardes feature with interface text.
+- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 549 Hebrew strings added in twenty-seven blocks,
   several under a comment naming their feature:
   - library location and move: `library_location_*` (18), `library_move_*` (14), `library_problem_*` (10),
     `library_install_*` (3, the last the library found in the folder chosen for the install);
@@ -3001,19 +3001,22 @@ alone. Every entry below that says "Search in categories" is part of that revers
     (`sefaria_topic_no_other_sources`; both request 105 of stage 3); a source read in place below its list,
     `sefaria_peek_*` (its count in the list, the previous and the next with their keys, "פתח בלשונית ›" and the close
     with its key; the user's approval of 2026-12-04); the link pane, `link_source_pane` ("מקור הקישור") and
-    `link_source_none` (its hint before a link is followed; request 114 of stage 3); the sages' window, `sefaria_sages_*` (credit, search hint, none found, and since 2026-12-09 its hints:
-    the pack to update for abaye's cards, `sefaria_sages_cards_wait`, and Sefaria's data, `sefaria_sages_sefaria_needed`)
+    `link_source_none` (its hint before a link is followed; request 114 of stage 3); the sages' window, `sefaria_sages_*` (credit, search hint, none found, and since 2026-12-09 its hint, the pack
+    to update for abaye's cards, `sefaria_sages_cards_wait`; for a few hours that day, a hint for Sefaria's data without
+    the cards, `sefaria_sages_sefaria_needed`, until the one file carried both)
     and a sage's page, `sefaria_sage_*` (teachers, students, family, groups, mentioned in, all, an ambiguous
     name); the generations, `sefaria_generation_*` (tannaim, amoraim, zugot, between them); and the reader's
-    menu, `sefaria_mark_*` and `sefaria_copy_*` for a sugya, a Mishnah and a story (55 strings).
+    menu, `sefaria_mark_*` and `sefaria_copy_*` for a sugya, a Mishnah and a story (54 strings).
   - Sefaria's data as a pack of its own, under a comment after Sefaria's block (`features/sefaria/pack/`, the user's word
-    of 2026-11-27, "עשה זאת ויציע אוטומטית ויזהה עדכונים לאותו קובץ"): the settings' card, `sefaria_pack_title` ("התוכן של ספריא (ניסיוני)") and its
-    description (what the data is, the folder `pardes-sefaria` beside the library, read by line), the folder's state
+    of 2026-11-27, "עשה זאת ויציע אוטומטית ויזהה עדכונים לאותו קובץ"): the settings' card, `sefaria_pack_title` ("התוכן של ספריא והביוגרפיות (ניסיוני)", since
+    2026-12-09: the pack carries abaye's biographies too, the user's word "שספריא וביוגרפיות יהיו קובץ אחד") and its
+    description (what the data is, abaye's cards among it, all in one file in the folder `pardes-sefaria` beside the
+    library, read by line), the folder's state
     (`…_installed`, `…_missing`), what is out (`…_checking`, `…_none`, `…_current`, `…_available`), the buttons
     (`…_download`, `…_update`, `…_remove`, `…_cancel`), the download's `…_progress` and `…_problem` ("לא הושלם", the import's too), the import of a file
     brought from another computer (`…_import`, `…_importing`, `…_offline`, 2026-12-09), the box
     `sefaria_pack_prompt` ("להציע בכל הפעלה, עד שיותקן"), and `sefaria_pack_needed`, the hint where a feature of the data
-    shows it is missing (19 strings).
+    shows it is missing (the biographies among them; 19 strings).
   - The pane of the area beside a search's results, under a comment after Sefaria's block: its
     name and its button's in the search's end bar, `search_area_pane` ("על החיפוש"), and the button's tooltip,
     `search_area_pane_tooltip` (what the pane shows, and that it is dragged to any side, sized and opened in a window of
@@ -3031,15 +3034,13 @@ alone. Every entry below that says "Search in categories" is part of that revers
     pages: the card's lines, `biographies_other_names`, `biographies_born`, `biographies_died`, `biographies_buried`,
     `biographies_roles`, and its parts, `biographies_mentioned` ("אזכורים"), `…_works`, `…_remember` ("לזכור:"),
     `…_sources`; his credit, `biographies_credit` ("הביוגרפיות נערכו ע״י abaye", as his licence asks), and
-    `biographies_license`; the settings' card,
-    `biographies_pack_title`, `…_description`, `…_installed` (how many), `…_release`, `…_missing`, what is out
-    (`…_checking`, `…_current`, `…_available`), its buttons (`…_download`, `…_update`, `…_cancel`, `…_remove`),
-    `…_downloading`, `…_problem` ("לא הושלם", the import's too), the import of his release's file brought from
-    another computer (`…_import`, `…_importing`, `…_offline`), and `biographies_pack_needed`, the persons' tool's hint
-    while they are missing, with what they add (29 strings). Until 2026-12-09, when the persons' tool took the cards in,
+    `biographies_license`, shown with them on the card and on Sefaria's pack's card in the settings, which
+    carries them (11 strings). Until 2026-12-09, when the persons' tool took the cards in,
     their tool of its own had its name, `home_widget_name_biographies` ("ביוגרפיות"), its index's
     `biographies_search_hint`, `biographies_none_found` and `biographies_all`, and the card's `biographies_teachers`,
-    `…_students` and `…_family`.
+    `…_students` and `…_family`; and until the pack carried them, the same day, their settings' card of their own,
+    `biographies_pack_*` (its title, description, state, release, buttons, progress, import, and its hint in the
+    persons' tool, 18 strings).
 - **Why:** Zayit keeps every interface text here, in Hebrew (`AGENTS.md`), so Pardes's features do too. Pardes's own
   texts that replace Zayit's (the app's name, the about texts) are not here but in the brand overlay
   (`branding/pardes/composeResources`).
@@ -3208,23 +3209,22 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/ui/DataSettingsScreen.kt`
 
-- **Change:** modified, +28 −7 lines. Feature: Library location, Semantic search packs, No error reports, The user's PDF books,
-  Sefaria's content, abaye's biographies.
+- **Change:** modified, +24 −7 lines. Feature: Library location, Semantic search packs, No error reports, The user's PDF books,
+  Sefaria's content.
 - **What:**
-  - Five Pardes cards before the reset: `LibraryLocationCard()`, `SemanticPackCard()`, with a comment Sefaria's data,
-    `SefariaPackCard()` (its pack beside the library, since 2026-11-27), with a comment abaye's biographies,
-    `BiographiesPackCard()` (downloaded from his releases beside the library, since 2026-12-09), and, with a comment, the
-    folders of the user's PDF books, `PdfBooksCard()` (the daf's layouts card stood among them until 2026-11-10, and the
-    feedback's sending card until 2026-11-12: each is in a settings page of its own); their imports.
+  - Four Pardes cards before the reset: `LibraryLocationCard()`, `SemanticPackCard()`, with a comment Sefaria's data,
+    `SefariaPackCard()` (its pack beside the library, since 2026-11-27, which carries abaye's biographies too since its
+    pack 3), and, with a comment, the folders of the user's PDF books, `PdfBooksCard()` (the daf's layouts card stood
+    among them until 2026-11-10, and the feedback's sending card until 2026-11-12: each is in a settings page of its
+    own; abaye's biographies' card for a few hours on 2026-12-09, until Sefaria's pack carried them); their imports.
   - The error-reports card only when `isErrorReportingAvailable`, with a comment.
 - **Why:** each card is the settings page of a Pardes feature (`58586e1a`, `77f5349b`; the PDF books' folders, request 44;
-  Sefaria's data, the user's word of 2026-11-27, "עשה זאת ויציע אוטומטית ויזהה עדכונים לאותו קובץ"; abaye's
-  biographies, the user's request of 2026-12-09); a build without a DSN sends no reports (`fabcf4e8`).
+  Sefaria's data, the user's word of 2026-11-27, "עשה זאת ויציע אוטומטית ויזהה עדכונים לאותו קובץ"); a build without a DSN sends no reports (`fabcf4e8`).
 - **Kind:** Pardes feature hooks.
 - **Merge risk:** small: one call per card in Zayit's column, and one `if` around its last card.
-- **Smaller:** the five cards could be one `PardesDataCards()` call.
+- **Smaller:** the four cards could be one `PardesDataCards()` call.
 - **Tests:** `SemanticPackCardUiTest`; `SefariaPackTest` (the card's downloads); the other cards have none (the PDF
-  books', Sefaria's and the biographies', tried in the app).
+  books' and Sefaria's, tried in the app).
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/navigation/SettingsDestination.kt`
 
@@ -3681,7 +3681,7 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/WidgetSizesScreenshotTest.kt`
 
-- **Change:** modified, +22 −2 lines. Feature: Learning split widget, Home widgets loading, Daily study plans, PDF reading experiment,
+- **Change:** modified, +19 −2 lines. Feature: Learning split widget, Home widgets loading, Daily study plans, PDF reading experiment,
   Sefaria's content, abaye's biographies.
 - **What:** it waits until no card shows `WIDGET_LOADING_TAG` (`OFF_MAIN_TIMEOUT_MS`, 10 s) before measuring, and leaves
   out the learning split widget, which reads its books' titles in the library, and the study plans, whose parts come from
@@ -3689,8 +3689,9 @@ alone. Every entry below that says "Search in categories" is part of that revers
   opened and is no card; the class KDoc and the list's comment say so. Sefaria's two tools are measured on the
   repository's data, built into the file the app reads (`SefariaPackBuilder.showRepositoryData()`, `hideData()` after),
   with a comment: the app has its data only from its pack beside the library, which the test has none of. abaye's
-  biographies are measured on made-up cards (`SyntheticBiographies.show()`, `hide()` after; the comment says so), the
-  test having none of his: since 2026-12-09 in the persons' tool, with Sefaria's persons.
+  biographies are measured on made-up cards, which the repository's data is built with in place of his
+  (`SyntheticBiographies`; the comment says so), the test having none of his: since 2026-12-09 in the persons' tool,
+  with Sefaria's persons, and since the pack carries them, the same day, in the same file.
 - **Why:** the cards read off the UI thread were measured while loading (`022af5bb`); the learning split widget has no
   library in the test (`0083381e`; `LearningSplitCardUiTest` draws it), nor do the study plans (`StudyCardUiTest` draws
   their card).
@@ -8638,13 +8639,13 @@ which comes first and needs no free space for it. Hooks: `main.kt`,
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/framework/database/LibraryLocation.kt`
 
 - **Feature:** Library location.
-- **Size:** 537 lines.
+- **Size:** 535 lines.
 - **What:** `LibraryLocation`, where the library is and where it goes: `installDir` (the app's databases folder unless
   the user chose another), `chooseInstallDir` with its `Problem`s, `move` (a rename on one drive, a checked copy across
   drives, the semantic pack's folders carried along, `NAMES` (with `pardes-daf`, since request 56 the scans'
-  pages cut into images, `pardes-scans`, since 2026-11-27 Sefaria's data, `pardes-sefaria`, and since 2026-12-09
-  abaye's biographies, `pardes-biographies`), `LEFTOVERS` (with `.pardes-sefaria-download` and
-  `.pardes-biographies-download`)), the copies kept (`copies`, `isKeptCopy`,
+  pages cut into images, `pardes-scans`, and since 2026-11-27 Sefaria's data, `pardes-sefaria`, which carries abaye's biographies too
+  since its pack 3; their own folder, `pardes-biographies`, stood here a few hours on 2026-12-09), `LEFTOVERS` (with
+  `.pardes-sefaria-download`)), the copies kept (`copies`, `isKeptCopy`,
   `deleteCopy`, switching back), a move killed half way undone or finished, `freeBytes`/`totalBytes`, `currentDir`.
 - **Reached from:** `main.kt` (through `PendingLibraryMove`), the onboarding's `DownloadUseCase`, `ExtractUseCase`,
   `AvailableDiskSpaceUseCase`, `InstallLocationRow`, `DatabaseCleanupUseCase.kt`, `DataSettingsViewModel.kt`,
@@ -8704,7 +8705,7 @@ which comes first and needs no free space for it. Hooks: `main.kt`,
   shared with the other Pardes cards.
 - **Reached from:** `DataSettingsScreen.kt`; `isolatedPath` and `problemText` from `InstallLocationRow.kt`,
   `LibraryMoveWindow.kt`, `SemanticPackCard.kt`, `FeedbackSendCard.kt`; `isolatedName` from `SemanticPackCard.kt`,
-  `SefariaPackCard.kt`, `BiographiesPackCard.kt`, `DafLayoutsCard.kt`.
+  `SefariaPackCard.kt`, `DafLayoutsCard.kt`.
 - **Follows:** Zayit's data settings cards.
 - **Tests:** none of the card.
 
@@ -11701,13 +11702,14 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SefariaData.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 467 lines.
+- **Size:** 472 lines.
 - **What:** `SefariaData`, the data in use: its file in the library's folder (`fileIn`, `pardes-sefaria/sefaria.db`, found by
   the library's folder main.kt gives, `libraryDir`, from `LibraryLocation`, or Pardes for Android's application,
   which compiles the file as it is since 2026-12-02; a test gives its own, `locate`), opened read-only on first use (`current`,
   off the UI thread; `ifOpen` for a menu, which must not wait) and kept until it is replaced or taken out (`close`),
   and `revision`, which `changed` bumps then, so that the screens that show the data read it again (`Opened`: its
-  topics and persons read once, its passages by line, its pack's number). The classes that hold its parts, each
+  topics and persons read once, its passages by line, its pack's number, and abaye's biographies, which the file
+  carries since its pack 3, `biographies`, read once with it by `Biographies.read`; null in a pack before it). The classes that hold its parts, each
   reading its small tables whole and a line's rows by its heRef (`SefariaDb`):
   - `SefariaTopics` (`Topic`, `TopicRelation`, `TopicNeighbours`): the topics, the roots of their tree and their
     relations held, with each topic's count of sources (`sourceCount`); read from the file, the lines a topic is about
@@ -11739,11 +11741,11 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
   (`libraryDir`).
 - **Follows:** Pardes's `BookTitleIndex` (the bar's search of books and authors by name), whose author search it
   uses for the topics and the persons; Pardes's `LibraryLinks` (the library read through JDBC, read-only).
-- **Tests:** `SefariaDataTest`, `SefariaPackTest`.
+- **Tests:** `SefariaDataTest` (abaye's biographies too), `SefariaPackTest`.
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SefariaDb.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 99 lines.
+- **Size:** 103 lines.
 - **What:** `SefariaDb`, Sefaria's data file opened read-only (`SefariaConnection`): its tables (`SCHEMA`: `meta`, a `line` by its heRef once, the topics (their
   description's column written empty since 2026-12-04, and kept for the apps of format 1 that read it), the tree's
   roots, their relations, a
@@ -11751,7 +11753,9 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
   by topic), the persons with their generations and counts (their
   description's and Wikipedia page's columns written empty too), the ambiguous names, their relations, the card of
   abaye's biographies each person is (`sage_card`, the review's matching, in the packs since 3, which the apps of
-  format 1 before them don't read), the mentions (indexed by line and by
+  format 1 before them don't read), abaye's biographies themselves (`biographies`, the bundle of
+  his release as it is with its sha256, in the packs since 3: one file for Sefaria's data and his cards, the user's word
+  of 2026-12-09), the mentions (indexed by line and by
   person), the passages and each line's (`sugya_line`), Krupnik's entries), its format (`FORMAT` 1, `META_FORMAT`: a
   file of another format is not opened) and its pack's number (`pack`, `META_PACK`); `rows`, a query at a time, its
   rows read as `SefariaRow`s; once closed, or when the file can't be read, a query gives no rows, so that a screen still
@@ -11893,7 +11897,7 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/sages/SagesTool.kt`
 
 - **Feature:** Sefaria's content, abaye's biographies.
-- **Size:** 504 lines.
+- **Size:** 497 lines.
 - **What:** `SagesTool`, a Home card and a tool window as the dictionary's ("חכמים", "person.2"; 6×5 cells, 4×4
   to 10×10; 560×720, 400×440 at least; the loading card's spinner and tag until Sefaria's persons and abaye's cards are
   read). Since 2026-12-09 (the user's request, "אני רוצה לאחד לגמרי שלא יהיה שתי כרטיסים") it shows the persons of
@@ -11904,10 +11908,11 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
     eras with its count, "הכל" first; the persons, the most mentioned first, then in abaye's order, each a row
     (`PersonRow`: its name in the text's colour, underlined under the pointer; what it is, by its card its era,
     generation and years, by Sefaria's its generation; how many lines mention it); and at the list's head what is
-    missing, its download and import in place (`missing`): while the pack is older than 3, Sefaria's persons alone
-    and the pack's update, which tells which of them the cards are (`SefariaPackHint` with `sefaria_sages_cards_wait`),
-    without the cards `BiographiesPackHint`, without Sefaria's data `SefariaPackHint` with
-    `sefaria_sages_sefaria_needed`; without either, both hints in place of the card (`Missing`);
+    missing, its update and import in place (`missing`): while the pack is older than 3, Sefaria's persons alone and
+    the pack's update, which carries the cards and tells which of them they are (`SefariaPackHint` with
+    `sefaria_sages_cards_wait`); without the pack, its hint in place of the card (`Missing`, `SefariaPackHint`). Until
+    the pack carried the cards (the user's word of 2026-12-09, "שספריא וביוגרפיות יהיו קובץ אחד"), the cards had a
+    hint of their own (`BiographiesPackHint`), and Sefaria's data another with `sefaria_sages_sefaria_needed`;
   - a person's page (`PersonPage`), on a trail the back arrow goes down: its name and honorific (`BackTitle`); its
     card's head (BiographyCard.kt's `cardHead`, the names Sefaria gives it that the card does not among its other
     names) or, without a card, its generation; the persons around it, its card's and Sefaria's as one
@@ -11919,8 +11924,8 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
     items above it, the arrows going through those listed, Enter, a second click or Ctrl+click opening it in a new
     tab, then Sefaria's credit); its card's sources and credits with abaye's (`cardSources`);
   - for a name Sefaria could not tell apart (`AmbiguousPage`, by `People.sageOf`), the persons it may be.
-  The data are read through `rememberSefaria` and `rememberBiographies`, and the persons made again when either
-  changes (a download or an import, no restart); a person's lines from the file off the UI thread, then in the library,
+  The data are read through `rememberSefaria` and `rememberBiographies`, the cards with Sefaria's data's file,
+  and the persons made again when it changes (a download or an import, no restart); a person's lines from the file off the UI thread, then in the library,
   and each line's mention (`Places`, `rememberPlaces`). A place or a book opens in a new tab of the window
   (`HomeWidgetsState.openTab`).
 - **Reached from:** the widget processor (a `HomeWidget` object with a `toolWindowSize`: the Home's gallery and the
@@ -11937,12 +11942,14 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
   page (his card, his teachers and students, one chip for רבי יהושע בן חנניה, whom his card names and Sefaria calls
   ר' יהושע, 2,858 lines and their tractates, a line read below them), רש"י's (his card, to its sources and credits)
   and בית שמאי's (no card); with pack 2, Sefaria's persons and the hint, and pack 3 imported from it; with neither,
-  both hints, then the cards imported, then Sefaria's data, into one index with no restart.
+  both hints, then the cards imported, then Sefaria's data, into one index with no restart. The same day, the one
+  file: pack 2, Sefaria's persons and the hint to update alone; pack 3 carrying his release v0.3.1, the index of 5,325
+  persons from it alone.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/sages/People.kt`
 
 - **Feature:** Sefaria's content, abaye's biographies.
-- **Size:** 247 lines.
+- **Size:** 246 lines.
 - **What:** the persons of the persons' tool (the user's request of 2026-12-09, "אני רוצה לאחד לגמרי שלא יהיה שתי
   כרטיסים"), apart from its drawing: `Person` (its key, `c:` and the card's id or `s:` and Sefaria's; its card of
   abaye's, the persons of Sefaria's that are it, how many lines mention them, its era, its name, abaye's or else
@@ -11951,8 +11958,10 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
   person with the persons of Sefaria's the pack says are it (`SefariaSages.cards`, the review's matching, since pack 3),
   each other person of Sefaria's a person of its own, its era by its generation's code (T, A, Z); a card abaye writes
   twice one person (`FOLDS`, eleven short cards of Seder HaDorot's and the fuller card of each, checked one by one on
-  his release v0.3.1); the cards withheld while the pack is older than 3, which cannot tell which persons they are
-  (`waitsForPack`), rather than a person twice. `persons`, the most mentioned first, then in abaye's order; `eras`, his
+  his release v0.3.1); the cards withheld while the pack is older than 3
+  (`waitsForPack`: Sefaria's persons alone), which carries neither the cards nor which persons they are; since the
+  pack carries the cards too (the user's word of 2026-12-09, "שספריא וביוגרפיות יהיו קובץ אחד"), no other case
+  waits, where until then cards beside a pack before 3 were withheld rather than a person shown twice. `persons`, the most mentioned first, then in abaye's order; `eras`, his
   eras with their persons; `of` (a person of Sefaria's), `find` (a key, a repeat's card or Sefaria's person with a card
   finding the person); `around`, the persons around one as its card names them, each with its card's person, or else
   Sefaria's of that name or of another name Sefaria gives it, then the others Sefaria relates it to, none twice and no
@@ -12089,8 +12098,10 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/pack/SefariaPack.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 339 lines.
-- **What:** Sefaria's data as a pack of its own, the user's word of 2026-11-27 ("עשה זאת ויציע אוטומטית ויזהה עדכונים לאותו קובץ"): `SefariaPack`, its
+- **Size:** 341 lines.
+- **What:** Sefaria's data as a pack of its own, the user's word of 2026-11-27 ("עשה זאת ויציע אוטומטית ויזהה עדכונים לאותו קובץ"),
+  which carries abaye's biographies too since its pack 3, one download and one import for both (the user's word of
+  2026-12-09, "שספריא וביוגרפיות יהיו קובץ אחד"; nothing of it here changed): `SefariaPack`, its
   release (`sefaria-<n>` of Pardes's repository, `select`: the published one of the highest number with a manifest), its
   files' names (`FILE_NAME`, the data's file gzipped; `MANIFEST_NAME`), its folder beside the library (`DIR_NAME`,
   `pardes-sefaria`, which a library's full update leaves, and a move carries), the repository's releases (`releases`:
@@ -12117,8 +12128,10 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/pack/SefariaPackCard.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 257 lines.
-- **What:** `SefariaPackCard`, the card of Settings › ניהול נתונים after the semantic search's: what the data is, the
+- **Size:** 271 lines.
+- **What:** `SefariaPackCard`, the card of Settings › ניהול נתונים after the semantic search's: what the data is
+  (abaye's biographies among it since pack 3, with his credit and licence under the description, `PackDescription`, as
+  his licence asks wherever his biographies are; their card of their own stood after it for a few hours on 2026-12-09), the
   pack the folder has or that it has none, what is out (checking, nothing yet, the newest pack and its size, or that
   the folder has it), the download's progress, that a file is imported, and why it stopped, the download or the update,
   its cancel, the import of the pack's file brought from another computer ("ייבוא מקובץ…", `.gz` or `.db`,
@@ -12134,19 +12147,22 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
 - **Tests:** `SefariaPackTest` (its downloads); tried in the app on the whole library (the settings opened on it at
   start with no pack, framed, before the start's offer waited for a pack to be out; the pack installed by hand, then
   removed from the card, and the reader's pane showing its hint, 2026-11-27); on 2026-12-09, in the persons' tool, pack 3 imported
-  from its hint with pack 2 in place.
+  from its hint with pack 2 in place; the same day, the card with abaye's credit, and the persons' tool on pack 2 (its
+  hint to update) and on pack 3 carrying his release v0.3.1 (5,325 persons).
 
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SefariaDataTest.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 263 lines.
+- **Size:** 301 lines.
 - **What:** the topics, the sages, the passages and Krupnik's rows built into the data's file (`SefariaPackBuilder`) from
   small fixtures, and read as the app reads it (a line's topics and their order, the tree, the neighbours both ways, a
   name as typed, the index and the search, in another spelling, with a typo and in another order; the topic the
   search's card names, in another spelling or order and never by a typo; mentions, places, relations, an ambiguous
   name, a person found in another spelling, with a typo or a leading רבי; a person's card, the one its name and
   generation are given, and none in a pack before 3 (its table dropped); the person the search's area names, whole, in
-  another spelling or order and never by a typo; a sugya over its Mishnah; other headwords), and the repository's data
+  another spelling or order and never by a typo; a sugya over its Mishnah; other headwords; abaye's
+  biographies, those the file carries with their sum as his SHA256SUMS writes it, none in a pack before 3 (its table
+  dropped), and a bundle larger than the 1 MB parts it is read in, read whole), and the repository's data
   built into the pack the app reads (its number, the topics and roots, a line's topics, a sage's mentions, the counts,
   the passages, Krupnik's entries, the topics its review leaves out or renames, and none of Sefaria's own words).
 - **Reached from:** the JVM tests.
@@ -12156,14 +12172,15 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SefariaPackBuilder.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 237 lines.
+- **Size:** 256 lines.
 - **What:** `SefariaPackBuilder`, the data's file (`SefariaDb.SCHEMA`) built from the rows `scripts/sefaria_content.py`
   writes under `sefaria-data/` (`buildFrom`, with the topics its review keeps, `SefariaTopicReview`, and the persons'
   cards, `SageCards`; `build`: a person's card by its name and generation in `sage_card`, a line written once, a
   topic's description and a person's, and a person's Wikipedia page, written empty since 2026-12-04, the topics' counts of sources and the
-  persons' of lines, a sugya over the Mishnah it shares lines with, each other headword of Krupnik's its row, batches,
+  persons' of lines, abaye's biographies, his release's file as it is with its sha256 (`biographies`, since pack 3), a sugya over the Mishnah it shares lines with, each other headword of Krupnik's its row, batches,
   then `VACUUM`): for the tests, and for the pack's release (`SefariaPackGen`); the app only reads the file. The
-  repository's data built once for the tests whose screens show it (`showRepositoryData`, `hideData`).
+  repository's data built once for the tests whose screens show it (`showRepositoryData`, `hideData`), with made-up
+  cards in place of abaye's (`SyntheticBiographies`), which the repository has not.
 - **Reached from:** the JVM tests (`SefariaDataTest`, `SefariaPackTest`, `SearchPanelsSettingsUiTest`,
   `WidgetSizesScreenshotTest`), `SefariaPackGen`; it reads `SageCards`'s file.
 - **Follows:** `scripts/sefaria_content.py`'s rows, which it reads as the app's parsing of them did until 2026-11-27.
@@ -12174,10 +12191,12 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SefariaPackGen.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 60 lines.
+- **Size:** 71 lines.
 - **What:** the pack's release files, built from `sefaria-data/` when `SEFARIA_PACK_OUT` names where they go: the data's
   file gzipped at its tightest (`Deflater.BEST_COMPRESSION`, 16.9 MB of 54 MB) and its manifest, of the pack
-  `SEFARIA_PACK_NUMBER`, on Sefaria's export of `SEFARIA_PACK_DUMP`, printing the topics no reviewer has put in either list yet,
+  `SEFARIA_PACK_NUMBER`, on Sefaria's export of `SEFARIA_PACK_DUMP`, with abaye's biographies, his release's file that
+  `SEFARIA_PACK_BIOGRAPHIES` names (since pack 3: it fails when the file is not his bundle, or lacks a card the
+  matching names, and checks the cards the written file carries), printing the topics no reviewer has put in either list yet,
   which it leaves out (`SefariaTopicReview.unreviewed`); nothing otherwise.
 - **Reached from:** `.github/workflows/sefaria-release.yml` (`--tests "*SefariaPackGen*"`).
 - **Follows:** Pardes's test-as-generator tests (`CommentAnchorTargetsGen`).
@@ -12267,15 +12286,16 @@ is read in place below its list (`SourcePeek.kt`). Since the user's request of 2
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/sages/PeopleTest.kt`
 
 - **Feature:** Sefaria's content, abaye's biographies.
-- **Size:** 169 lines.
+- **Size:** 174 lines.
 - **What:** `People` on made-up persons of Sefaria's, in a pack built for the test with their matching
   (`SefariaPackBuilder.build`), and made-up cards: a card with both spellings of a name Sefaria writes, their places
   added, the most mentioned first, a card the bundle has not leaving Sefaria's person its own, no person twice; a card
   written twice one person; the keys, a name Sefaria could not tell apart no person's; the persons around (a relative
   the card names without a card of its own, Sefaria's of another name it gives him; one of the card's name not listed
   again; Sefaria's others after them); a person found by any of its names, and its other spellings; the eras, Sefaria's
-  persons in them by their generations; a pack older than 3 (its table of the matching dropped) showing Sefaria's
-  persons alone, and the cards alone without Sefaria's data.
+  persons in them by their generations; a pack older than 3 (its table of the matching dropped, and no cards, as such a pack carries
+  none) showing Sefaria's persons alone, cards that no matching tells the persons of not shown, and the cards alone
+  without Sefaria's data.
 - **Reached from:** the JVM tests.
 - **Follows:** Kotlin Test, names in backticks as Zayit's.
 - **Tests:** it is one (unit).
@@ -12825,18 +12845,22 @@ The user's request of 2026-12-09, "תתחיל מספרים קרובים וביו
 Klei Kodesh's biographies (`docs/KLEI_KODESH_LESSONS.md` › ביוגרפיות). The cards are abaye's "תולדות גדולי ישראל"
 (github.com/abaye123/toldot-gedolei-yisrael): 4,305 sages, from the Tanakh's time to ours, under the AGPL v3 with his
 term that every use credit him visibly ("הביוגרפיות נערכו ע"י abaye"), the collection under CC BY-NC-SA, for no
-commercial use, as its sources ask. They are downloaded beside the library from his releases, never in the installer:
-the file his releases make for applications (`biographies-app.json.gz`, his `scripts/app_bundle.py`) as it is, checked
-against the release's `SHA256SUMS`, from his repository or else from Otzaria's fork, which copies each of his releases.
+commercial use, as its sources ask. They come in Sefaria's pack beside the library, since its pack 3, never in the
+installer (the user's word of 2026-12-09, "שספריא וביוגרפיות יהיו קובץ אחד": one download and one import for Sefaria's
+data and his cards): the file his releases make for applications (`biographies-app.json.gz`, his
+`scripts/app_bundle.py`) as it is, which the pack's release takes from his repository or else from Otzaria's fork, which
+copies each of his releases, and checks against his release's `SHA256SUMS` (`sefaria-release.yml`; `SefariaDb`'s table
+`biographies`). For a few hours that day they were downloaded on their own, beside the library, with a card of their
+own in the settings (`BiographiesPack`, `BiographiesPackCard`).
 A sage's card shows them: each place its "מוזכר" names opens in the reader at its line, so does each place its summary
 or "לזכור" writes as a place, each teacher, student or relative with a card of their own opens it, and each of its works
 the library has opens its book. Until 2026-12-09 the cards had a Home card and a tool window of their own
 (`BiographiesTool`), by era or by name; since then (the user's request, "אני רוצה לאחד לגמרי שלא יהיה שתי כרטיסים") they
 are in the persons' tool of Sefaria's content (`SagesTool`, `sages/People.kt`), each sage once: its card with the
 persons of Sefaria's the pack says are it (`sage_card`, since pack 3), above the lines that mention them. His credit and
-licence are on the index, the card and the settings' card, and each source's credit on the card as its licence asks. No
-code of his or of Klei Kodesh's is copied, and none of his scripts is run. Hooks: `DataSettingsScreen.kt` (the card),
-`AppGraph.kt` (the service), `LibraryLocation.kt` (the folder moved with the library), `strings.xml`.
+licence are on the index, the card and Sefaria's pack's card in the settings, and each source's credit on the card as
+its licence asks. No code of his or of Klei Kodesh's is copied, and none of his scripts is run. Hooks: `AppGraph.kt`
+(the service), `strings.xml`.
 
 On his data of 2026-12, of the 1,976 places the 1,128 "מוזכר" texts name, 1,264 open at their line and 711 at their
 book's start: the library has no line of the place (an edition's daf, the Mekhilta's pointed headings, the named piskaot
@@ -12846,7 +12870,7 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/Biographies.kt`
 
 - **Feature:** abaye's biographies.
-- **Size:** 247 lines.
+- **Size:** 230 lines.
 - **What:** abaye's bundle as his releases write it for applications (format `biographies-app`, version 1), all
   `@Serializable` and `@Immutable`: `BiographiesBundle` (its author and licence, its eras in their order, its sources'
   credits, its cards), `BiographyEra`, `BiographyCredit` (a source's name, author, site, licence and its link, the words
@@ -12855,54 +12879,18 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
   `BiographyPerson` (`ref`, the id of their own card), `BiographyWork`, `BiographySource`. `Biographies`: the cards by
   id and by era, in the bundle's order; `eraLabel`; `search`, by name and other names as the search bar finds authors
   (Pardes's `BookTitleIndex`, the card more cards name first); `parse` (gzipped or not, keys it does not know ignored,
-  null for another format or version); `values`, a text and the values abaye adds after it as " (או: …)".
-  `BiographiesData`: the file of the library's folder (`pardes-biographies/biographies-app.json.gz`, the folder
-  Sefaria's data finds, `SefariaData.libraryDir()`), read on first use and kept until it is put in place again or taken
-  out (`close`, `changed`, its `revision`); `rememberBiographies()`, read off the UI thread.
-- **Reached from:** `SagesTool.kt`, `People.kt`, `BiographyCard.kt`, `BiographiesPack.kt`.
+  null for another format or version); `read`, the bundle Sefaria's data file carries (its table `biographies`, in the
+  packs since 3; null in a pack before it), read in parts of 1 MB (`substr`), since a row Android's cursor holds is 2 MB
+  at most; `values`, a text and the values abaye adds after it as " (או: …)". `BiographiesData`: the cards in use,
+  those of Sefaria's data in use (`SefariaData.current()?.biographies`), read and kept with its file;
+  `rememberBiographies()`, read off the UI thread, and again at Sefaria's data's `revision`. Until the pack carried
+  them, a few hours on 2026-12-09, `BiographiesData` read a file of their own beside the library
+  (`pardes-biographies/biographies-app.json.gz`), with its own `revision`, `close` and `changed`: the user's word
+  "שספריא וביוגרפיות יהיו קובץ אחד" made them one download and one import.
+- **Reached from:** `SagesTool.kt`, `People.kt`, `BiographyCard.kt`, `SefariaData.kt` (`Opened.biographies`).
 - **Follows:** `SefariaData.kt` (data beside the library, read once and kept, its revision, `rememberSefaria`).
-- **Tests:** none of its own; read in the app from his release v0.3.1 and from a copy made of his entries.
-
-#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographiesPack.kt`
-
-- **Feature:** abaye's biographies.
-- **Size:** 317 lines.
-- **What:** `BiographiesPack`: the folder (`DIR_NAME`, `pardes-biographies`), the file and the sums' names, the sources
-  (his releases' `latest/download/`, then Otzaria's), `sumOf` (a file's sum in `SHA256SUMS`), `installedIn` (the folder
-  file's sum, `DafDownloads.sha256`), `gzipped` and `gzip` (an imported file kept gzipped, as its name says). `BiographiesDownloads`: its `State` (checking, the latest release's sum, the folder
-  file's, how many cards and which release, downloading, why the last check or download stopped; `newer` when the
-  latest is not the folder's; `importing`); `refresh`, `download`, `cancel`, `remove`; the latest sum read from the first source
-  that answers, the file downloaded whole (64 MB at most), its sum checked, read by `Biographies.parse`, written in
-  `.pardes-biographies-download` and moved into the folder, then `BiographiesData` told; a failure is said, the folder
-  left as it was; the download's folder deleted at the end, even when the download is cancelled (not in a
-  `withContext`, which throws at once in a cancelled coroutine; the scope's dispatcher is IO; `place`, shared with the
-  import). `importFile` (the user's word of 2026-12-09, "תוסיף יבוא מקובץ לכל מה שאמרת"): his release's file
-  brought from another computer, gzipped as it is or unzipped (as a browser may leave it), 64 MB at most, read by
-  `Biographies.parse` and put in place as a download is; what is not his bundle is said, the folder left as it was. `shared`, on the library's folder. Its downloads go through `HttpsConnectionFactory` with the app's
-  user agent.
-- **Reached from:** `BiographiesPackCard.kt`.
-- **Follows:** `SefariaPack.kt` (a pack beside the library, its state, its download moved in at the end), `DafDownloads`'
-  sum.
-- **Tests:** `BiographiesPackTest` (the import); in the app on 2026-12-09 the card found his release v0.3.1 newer than a copy made of his
-  entries, downloaded it, checked it (its sum the release's) and put it in place.
-- **Notes:** the only network it reaches is abaye's and Otzaria's releases on GitHub, when the user asks for it; the
-  import reaches none.
-
-#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographiesPackCard.kt`
-
-- **Feature:** abaye's biographies.
-- **Size:** 203 lines.
-- **What:** `BiographiesPackCard`, the card of Settings › ניהול נתונים after Sefaria's: what the cards are and where
-  they come from, how many the folder has and of which release, what is out (checking, a newer release, the latest),
-  the download or the update and its cancel, the import of his release's file brought from another computer
-  ("ייבוא מקובץ…", `.gz` or `.json`, picked off the GTK thread as the other pickers; `rememberPackPicker`), that it
-  goes on, why it stopped, the removal, where to get the file offline (`biographies_pack_offline`: his releases' page
-  and the file's name, each one piece in the line, `isolatedName`), then abaye's credit and licence.
-  `BiographiesPackHint`, in the persons' tool while the folder has none: what they are, and their download and import in place.
-- **Reached from:** `DataSettingsScreen.kt`; `SagesTool.kt`.
-- **Follows:** `SefariaPackCard.kt` (Jewel's `DefaultButton` and `OutlinedButton`, the card's texts).
-- **Tests:** none of its own (`BiographiesPackTest`, its import); tried in the app (the update to his release, then
-  "זו המהדורה האחרונה").
+- **Tests:** `SefariaDataTest` (the bundle a file carries, none in a pack before 3, one larger than a part read whole);
+  read in the app from Sefaria's pack 3, which carries his release v0.3.1.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographyCard.kt`
 
@@ -13007,18 +12995,6 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
 - **Follows:** the heRefs of the library's lines ("ברכות לד:, א", "משנה חולין א, א").
 - **Tests:** `MentionRefsTest` (its Hebrew numbers too).
 
-#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographiesPackTest.kt`
-
-- **Feature:** abaye's biographies.
-- **Size:** 99 lines.
-- **What:** offline (no release read), his release's file imported as it is, gzipped (kept as it came, the cards
-  read, the screens told, the download's folder gone), then unzipped (kept gzipped, as its name says); a file that is
-  not his bundle said, the folder's cards left. On `SyntheticBiographies`' made-up cards, none of his.
-- **Reached from:** the JVM tests.
-- **Follows:** `SefariaPackTest` (`TestScope` with its dispatcher, the library's folder a temporary one), names in
-  backticks as Zayit's.
-- **Tests:** it is one (unit, `BiographiesPack.kt`).
-
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographyPlacesTest.kt`
 
 - **Feature:** abaye's biographies.
@@ -13046,12 +13022,14 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/SyntheticBiographies.kt`
 
 - **Feature:** abaye's biographies.
-- **Size:** 52 lines.
+- **Size:** 40 lines.
 - **What:** `SyntheticBiographies`, a bundle of made-up cards in abaye's format (four eras, ten cards each, "רבי ראובן בן
-  יוסף" and the like, none of his), written once to a temporary file (`file`, which `BiographiesPackTest` imports); `show()` points `BiographiesData.locate` at it,
-  `hide()` back at no file.
-- **Reached from:** `WidgetSizesScreenshotTest`, which measures the persons' tool with it (until 2026-12-09, abaye's own card); `BiographiesPackTest`.
-- **Follows:** `SefariaPackBuilder.kt` (`showRepositoryData()`, `hideData()`).
+  יוסף" and the like, none of his), gzipped once as his release's file is (`gzipped`), which the tests' pack of Sefaria's data carries in place of his
+  (`SefariaPackBuilder`), as the app's pack carries his since 3. Until that day's one file, it was written to a file of
+  its own, which `show()` and `hide()` put beside the library and took out.
+- **Reached from:** `SefariaPackBuilder.kt` (the repository's data built for the screens' tests, among them
+  `WidgetSizesScreenshotTest`, which measures the persons' tool with it); `SefariaDataTest`.
+- **Follows:** abaye's bundle as his releases write it (`Biographies.kt`).
 - **Tests:** test code.
 
 ## 3. Pardes's own trees
@@ -13130,7 +13108,7 @@ the description where something needs saying.
 | `.github/workflows/daf-release.yml` | Workflow that publishes the daf view's layouts as a release daf-<n> (daf_release.py, after its tests), from this repository's branch daf-layouts, where pardes-rashi-ocr pushes its layouts/*.json, with the manifest of the release before it downloaded for each tractate's version; the notes say what the words are (Wikisource's Gemara under CC BY-SA through Sefaria, the Vilna Rashi and Tosafot) and where the lines' places were measured (scans of a later edition that keeps the Vilna Shas's page), and the files go out under CC BY-SA. | Pardes's own |
 | `.github/workflows/desktop-release.yml` | Workflow, run by hand only, that builds Pardes for desktop through branding/ (Windows x64 GraalVM and arm64 JVM as NSIS, Linux x64 and arm64 as deb, rpm and pacman, macOS Apple Silicon and Intel as dmg and zip), writes Nucleus's latest*.yml update feeds and the complete source, and publishes `desktop-<x.y.z>-<run>` with --latest=false. *Note:* Version and notes from desktop/CHANGELOG.md's top section; GITHUB_REF=refs/tags/v<version> set in the Gradle shell for Versioning. No Zayit secrets, add-ons or Rust installer wrapper; optional Linux GPG and PARDES_FEEDBACK_URL secrets. A build gets 300 minutes, for the Apple Silicon Mac's native image: 2 h 54 for 1.0.9, and 3 h 06 to 3 h 25 in CI for main of 2026-11-18, past the 180 it had. 602 lines. *Note:* From 2026-11-23 to 2026-11-24 each build job took Google's mirror of Maven Central as a fallback, for the kosherkotlin 3.0.5 that Maven Central had stopped serving; it went with the move to 4.0.1, as a build must not fetch a version its author withdrew. | Pardes's own, built as Zayit's deploy.yaml (removed here) builds its platforms |
 | `.github/workflows/feedback-service.yml` | Workflow that tests the feedback service in Miniflare and, with its Cloudflare secrets, masks the account's name, e-mail and workers.dev subdomain, creates the D1 database the first time, applies the migrations, deploys the Worker and sets its admin token; runs by hand and on pushes to main that touch feedback-service/. *Note:* Without the secrets a push only tests. It deploys from main, the default branch (38ba9543), while CLAUDE.md keeps Zayit's line that PRs target master. | Pardes's own |
-| `.github/workflows/sefaria-release.yml` | Workflow, run by hand only (inputs number, dump and note), that builds Sefaria's data for Pardes for desktop from sefaria-data/ with the app's own builder (the test SefariaPackGen, so that the file is the one the app reads) and publishes `sefaria-<n>` (one more than the newest by default) with the data's file gzipped and its manifest, the notes saying what the data is, that without internet its file is downloaded on any computer and imported in the app, and repeating sefaria-data/NOTICE.txt, --latest=false and then the Android release made the Latest again, as daf-release.yml does. *Note:* No private package's token, as every Pardes build; it refuses a number already released. The data waits for Sefaria's permission (docs/SEFARIA_LESSONS.md): a release publishes it. | Pardes's own |
+| `.github/workflows/sefaria-release.yml` | Workflow, run by hand only (inputs number, dump and note), that builds Sefaria's data for Pardes for desktop from sefaria-data/ with the app's own builder (the test SefariaPackGen, so that the file is the one the app reads) and publishes `sefaria-<n>` (one more than the newest by default) with the data's file gzipped and its manifest; since pack 3 the file carries abaye's biographies too (the user's word of 2026-12-09, "שספריא וביוגרפיות יהיו קובץ אחד"): his release's biographies-app.json.gz as it is (`BIOGRAPHIES_RELEASE`, v0.3.1, the release the matching names the cards of), downloaded from his repository or else Otzaria's copy and checked against its sha256 from his SHA256SUMS (`BIOGRAPHIES_SHA256`), then handed to the builder (`SEFARIA_PACK_BIOGRAPHIES`); the notes saying what the data is, his biographies among it, that without internet its file is downloaded on any computer and imported in the app, and repeating sefaria-data/NOTICE.txt, --latest=false and then the Android release made the Latest again, as daf-release.yml does. *Note:* No private package's token, as every Pardes build; it refuses a number already released. The data waits for Sefaria's permission (docs/SEFARIA_LESSONS.md): a release publishes it. | Pardes's own |
 | `.github/workflows/semantic-notes.yml` | Workflow, run by hand with a pack's tag (default semantic-2-v3-20261012193827; for a pack whose model is past format 1, also the versions of the apps that read it) or with all for every pack's release, that writes a released semantic pack's title and notes again from semantic-model/release_notes.py and the release's manifest, then makes the newest Android release the Latest again. A pack released as a trial stays one while no versions are given, and with all a pack past format 1 that is no trial is left as it is. With all it wrote the packs from before 2026-12-07 as offered for no commercial use too. | Pardes's own |
 | `.github/workflows/semantic-release.yml` | Workflow, run by hand with a Kaggle dataset name (default pardes-semantic-pack-2), that downloads a semantic pack file by file from a private Kaggle dataset, checks it against its manifest (sizes, sha256), zips pardes-model/ and pardes.vec.lucene/ for installing by hand, and publishes `semantic-<pack>-<library>` (`semantic-f<format>-<pack>-<library>` when the manifest's modelFormat, checked against pardes-model.json's own format, is past 1: the apps from before that format do not take such a tag for a pack's; such a pack is released only with the versions of the apps that read it, desktop and android, each of which must have a release here, and its notes name them, or as a trial for a testers' build, before those apps are out) with --latest=false, making the Android release the Latest again. The small updates the manifest lists (`updates`, package_pack.py --update-from: `pardes-semantic.update-from-<N>.tar.zst`) are checked by name, size and sha256 and released with the pack; run again on a pack already released, it adds the updates its dataset has gained and the manifest that lists them, and writes the notes again, only when the bundle is the one released (2026-12-01: the update from pack 6 added to pack 7). *Note:* Secret KAGGLE_API_TOKEN; it refuses a dataset name with an owner and masks the token's account in the log. It installs six beside kaggle, which imports it without asking for it. | Pardes's own |
 
@@ -13223,9 +13201,9 @@ the description where something needs saying.
 | `docs/BOOK_DAF_RULES.md` | The user's rules for setting a page of a text with its commentaries, in Hebrew (2026-11-23, "מסמך הוראות וכללים לעימוד מקראות גדולות"): the page's structure and its default measures, the ten rules that decide what a page takes, the typography, the algorithm, what went wrong in the first setting and the rule each fault gave, the checks before a page goes out, and what is still open. Written with a page of Bereshit 1 (Onkelos, Rashi, the Ramban) set in a browser; `BookDafBands.kt` follows it, and its comments name its rules by number. *Note:* Kept as the user gave it. Its sources of text (Sefaria through a browser) are that page's own: Pardes sets the library's texts. | The user's own |
 | `docs/DESKTOP_STAGE2.md` | Hebrew working document (2026-11-11) for the stage after the first 26 requests: the user's sixteen remaining requests in his numbers (an update of the daf layouts by lines, a daily-study widget of one's own, flexible docking, a daf-like view for other books, typing over the contents, fonts of one's own, PDF books, and 29 to 37: a screen that opens by itself when something can be downloaded, a settings page for feedback, the library's order and faint meaning hits, the dictionary item, the daf's review always in the menu with an icon and a third answer, a settings window of its own, a check of the pack's update and import, an index for a category's search), grouped by what relates to what, with what the code and two researches already say of each, a proposed order, and the decisions that wait for the user. *Note:* Not yet a plan with steps: `docs/DESKTOP_STAGE2_PLAN.md` is, and this document's header names the three statements of its own that the plan corrects. | Pardes's own |
 | `docs/DESKTOP_STAGE2_PLAN.md` | Hebrew plan (2026-11-11) for stage 2 of Pardes for desktop, the document that follows DESKTOP_STAGE2.md: what reading the code at main (`abcb687`) found (four places in a semantic pack's install that fit request 36, no screen for the library's update on desktop, the category field the words' index already carries and what was measured of it, Zayit's tool windows as the way to a settings window of its own, `ok: true` still read, the pipeline's fourth and fifth runs done), how each step is worked, four waves in order (34 with 33, 36, 31, 32 and 30; then 35, 29 and 24; then 25, the docking's three steps and 37; then 19, 28, 21, the layouts' update and the docking's step in Nucleus, each after a spike, mock-ups, a measurement or a design), every request's steps with its files and checks (for 36 also what its reproduction on the whole library found on 2026-11-12: packs 2 and 3 share a model id and differ by their lines; for 30 what was built of the page on 2026-11-12, before the user's word on it; for 31 what was measured, the rule first chosen (a fixed 10) and the one by each line's score that replaced it), the versions and testers' builds, the table of the user's decisions with the recommendation and his answer of 2026-11-12 for each (one button above the daf, only the closest meaning-only lines in the library's order, the feedback page first, once per version and no library update for now, the docking also in Nucleus for a pane at full height and the corner chosen by the drag, fonts in the backup, PDF reading first with the files' place a setting, a public release only at the stage's end; the daf's database still open, with its side benefits listed), and what is left out; and under request 21, that it was taken up again on 2026-11-23 as a trial, by the user's rules (docs/BOOK_DAF_RULES.md): what was built, how it is turned on, what was seen in the app, what of the rules is not done yet, and its testers' build, desktop-1.0.11-63, with the Maven Central fault its first run met. *Note:* Written in Hebrew. It says what is to be done; of what was done it keeps only its status line (the requests done, with their commits) and what a step found: the commits and the changelog say the rest. | Pardes's own |
-| `docs/DESKTOP_STAGE3_PLAN.md` | Hebrew plan (2026-11-18) for stage 3 of Pardes for desktop: the user's twenty requests of 2026-11-18 in his numbers (41 to 60, which repeat stage 2's 41 to 56: an author's books among the bar's suggestions, PDF pages in the dark theme, lenient names of a scans folder and the page of daf ב in a joined file, zoom at the pointer, the contents following a PDF's paging, a link in the search preview opening only itself, keys in the book tree and elsewhere, search in PDFs with bookmarks and pages together and the fast-paging stall, no nikud button for PDFs, a torn-off commentator's title opening its book, cutting scans only by consent, what Zayita's personal books teach, exact, broad and hybrid search, an in-book find's results in a side pane, the leading space of a copy, the settings window back from minimized, the notes icon mirrored, duplicating a tab and a split view), and the sync with Zayit that was asked with them; what is new in Zayit after 0.6.12 and why its Zayit Public License clashes with the open siddur's AGPL and Amud's GPL; the user's decisions of that day (Zayit 0.6.13 merged on a branch of its own, into main only once Ariel Daniely and Amud's authors allow it in writing; Chrome's split view; inverted PDF pages with a button for the original colours; exact as quotes, broad as words without the model, hybrid as today; everything built together, with one testers' build); the user's decisions of 2026-11-21 on what Zayita teaches (request 53, ideas only, in a stage after this one: the text of PDF books in the search, stable ids, a search by meaning in them, text books in TXT, DOCX and Markdown, links to the library shown as commentaries, and Otzaria's companion files), every request's steps with its files and checks, the merge's steps, the checks, what is left out, and the permission requests (the one sent in efrul/Pardes#27, Ariel Daniely's answer of 2026-11-19, which is not the permission, the reply sent on 2026-11-21, the written permission of 2026-11-22 with its request for pull requests of the engine's fixes, and the text for Amud's repository); and, since 2026-11-23, the fifteen proposals chosen on 2026-11-21 from INTELLIJ_LESSONS.md, none built, with what reading the code changed (their details are in docs/agents/2026-11-21-intellij-items-spec/), and requests 83 to 85 (80 to 82 in the user's message: the tabs under load, the split view and a search from anywhere, each learned from JetBrains), with what was read, the user's choices so far, what was not asked yet, the order (the short titles, the strip's scrolling and the search from anywhere first), and what of them was built and tried on 2026-11-23 and 24, with what the testers' build of that night changed in them; and the later requests by date (86 and 87, 88 to 100, 103 to 110, and 111 to 114 of 2026-12-08: the book tree's sideways scrollbar the right way round, the daf's arrows showing the rest of a segment the view cuts, the topics' button off for a line of no topic and its pane each tab's own, a link of the texts read in a pane beside the text or a search's results, with that message's two other requests: what to learn from Klei Kodesh, in KLEI_KODESH_LESSONS.md, with the divine names it found fixed the same day (version 3 of the lexicon), and a tool that runs one search in several models side by side, efrul/pardes-semantic's search-order/compare.sh), each with what was done, the checks and Android's part; and 115 and 116 of 2026-12-09: the related books, after Klei Kodesh's (done, with what was tried in the app, and its part ב, a book read in a pane of the tab that follows its line, Ctrl or ⌘ opening a new tab; on Android since 2026-12-09), and biographies whose every mention opens with a click (done, abaye's, with the checks, and on Android since 2026-12-09); and 117 and 118 of that day: the import from a file, offline, of Sefaria's data, the biographies and the daf layouts (done, on desktop and on Android), and each person once, Sefaria's persons and abaye's cards in one tool (done on desktop, with the matching of Sefaria's persons to the cards, the checks and what was tried in the app). *Note:* Written in Hebrew. Like stage 2's plan, it keeps a status line of what is done, with the commits. | Pardes's own |
+| `docs/DESKTOP_STAGE3_PLAN.md` | Hebrew plan (2026-11-18) for stage 3 of Pardes for desktop: the user's twenty requests of 2026-11-18 in his numbers (41 to 60, which repeat stage 2's 41 to 56: an author's books among the bar's suggestions, PDF pages in the dark theme, lenient names of a scans folder and the page of daf ב in a joined file, zoom at the pointer, the contents following a PDF's paging, a link in the search preview opening only itself, keys in the book tree and elsewhere, search in PDFs with bookmarks and pages together and the fast-paging stall, no nikud button for PDFs, a torn-off commentator's title opening its book, cutting scans only by consent, what Zayita's personal books teach, exact, broad and hybrid search, an in-book find's results in a side pane, the leading space of a copy, the settings window back from minimized, the notes icon mirrored, duplicating a tab and a split view), and the sync with Zayit that was asked with them; what is new in Zayit after 0.6.12 and why its Zayit Public License clashes with the open siddur's AGPL and Amud's GPL; the user's decisions of that day (Zayit 0.6.13 merged on a branch of its own, into main only once Ariel Daniely and Amud's authors allow it in writing; Chrome's split view; inverted PDF pages with a button for the original colours; exact as quotes, broad as words without the model, hybrid as today; everything built together, with one testers' build); the user's decisions of 2026-11-21 on what Zayita teaches (request 53, ideas only, in a stage after this one: the text of PDF books in the search, stable ids, a search by meaning in them, text books in TXT, DOCX and Markdown, links to the library shown as commentaries, and Otzaria's companion files), every request's steps with its files and checks, the merge's steps, the checks, what is left out, and the permission requests (the one sent in efrul/Pardes#27, Ariel Daniely's answer of 2026-11-19, which is not the permission, the reply sent on 2026-11-21, the written permission of 2026-11-22 with its request for pull requests of the engine's fixes, and the text for Amud's repository); and, since 2026-11-23, the fifteen proposals chosen on 2026-11-21 from INTELLIJ_LESSONS.md, none built, with what reading the code changed (their details are in docs/agents/2026-11-21-intellij-items-spec/), and requests 83 to 85 (80 to 82 in the user's message: the tabs under load, the split view and a search from anywhere, each learned from JetBrains), with what was read, the user's choices so far, what was not asked yet, the order (the short titles, the strip's scrolling and the search from anywhere first), and what of them was built and tried on 2026-11-23 and 24, with what the testers' build of that night changed in them; and the later requests by date (86 and 87, 88 to 100, 103 to 110, and 111 to 114 of 2026-12-08: the book tree's sideways scrollbar the right way round, the daf's arrows showing the rest of a segment the view cuts, the topics' button off for a line of no topic and its pane each tab's own, a link of the texts read in a pane beside the text or a search's results, with that message's two other requests: what to learn from Klei Kodesh, in KLEI_KODESH_LESSONS.md, with the divine names it found fixed the same day (version 3 of the lexicon), and a tool that runs one search in several models side by side, efrul/pardes-semantic's search-order/compare.sh), each with what was done, the checks and Android's part; and 115 and 116 of 2026-12-09: the related books, after Klei Kodesh's (done, with what was tried in the app, and its part ב, a book read in a pane of the tab that follows its line, Ctrl or ⌘ opening a new tab; on Android since 2026-12-09), and biographies whose every mention opens with a click (done, abaye's, with the checks, and on Android since 2026-12-09); and 117 and 118 of that day: the import from a file, offline, of Sefaria's data, the biographies and the daf layouts (done, on desktop and on Android), and each person once, Sefaria's persons and abaye's cards in one tool (done on desktop, with the matching of Sefaria's persons to the cards, the checks and what was tried in the app); and 119 and 120 of that day: Sefaria's data and abaye's biographies in one file, one download and one import (done on desktop: what the pack carries since 3, how its release takes his file and checks it, what was removed, the checks and what was tried in the app), and the trial releases of desktop and Android with it. *Note:* Written in Hebrew. Like stage 2's plan, it keeps a status line of what is done, with the commits. | Pardes's own |
 | `docs/INTELLIJ_LESSONS.md` | Hebrew research report (2026-11-20) on what Pardes can learn and take from JetBrains' IntelliJ IDEA: what Pardes already took from it (the navigation bar, the find bar, the settings window, the Drive backup), the cost of each idea under the change map's rules (configuration, a Pardes file with a one-line hook, an edit in Zayit's code, Nucleus), navigation and reading (back and forward inside a tab, recent places with a line of text, a teaching mode, sticky headings, rich-text copy), Jewel (what 0.41 already offers, the upgrade path, RTL and accessibility), infrastructure (a rolling log file, freeze capture, a diagnostics ZIP, a screen-reader audit), the title search (Hebrew typed on an English layout, a visit-frequency tie-breaker), eleven first steps, what not to take, and the licensing of Apache-2.0 code and JetBrains' trademarks. *Note:* Written in Hebrew. It read intellij-community at b2ba8bcb, Pardes at b2c284a and Nucleus at 65ccd12; claims that rest only on search summaries are marked (לא מאומת). | Pardes's own |
-| `docs/KLEI_KODESH_LESSONS.md` | Hebrew research report (2026-12-08) on what Pardes can learn and take from Klei Kodesh's Kitvei Hakodesh, read in its code, site and screenshots, not run (a Windows program, and the research environment runs no downloaded program): its search (the engine, Hebrew words, the divine names always expanded, the syntax and the per-word options, the word distance as a filter and word order, the result orders with its relevance formula and its chronology ladder, the results' display and filter tree, the title search), the text display, PDFs and scans beside the text, the tools the user asked about (biographies, measures, copy options, bookmarks, covering the divine names, related books: up from the open book to its base texts and down to all that depends on each, so that a Rishon on the Gemara lists every Rishon on its tractate; since 2026-12-09 its paragraph on Pardes says what was built of it: the start bar's button, which books it lists and why, where each opens and how, its files) and what else could help, each beside what Pardes has; a fault of Pardes's own search found on the way and measured (the words search does not reach אלקים from אלהים nor ידוד from יהוה or ה', and Pardes's lexicon files אלקים as a defective spelling of the name אליקים, first of its forms, so a search for either brings the other), fixed the same day (version 3 of the lexicon), with its measurement; fifteen proposals in order, each with its place and its cost under the change map's rules (the first and the third done); the data worth considering with their licences; what not to take; Pardes for Android's part; and what was not checked. *Note:* Written in Hebrew. Klei Kodesh read at `71a40af`, Pardes at `c34d6f4`; the divine names measured with efrul/pardes-semantic's `search-order/compare.sh` on library 20261012193827 with pack 8. Klei Kodesh is AGPL v3 with a §7(b) attribution term: its ideas are free to take, its code or data only with "Based on Klei Kodesh — https://kleikodesh.github.io/". | Pardes's own |
+| `docs/KLEI_KODESH_LESSONS.md` | Hebrew research report (2026-12-08) on what Pardes can learn and take from Klei Kodesh's Kitvei Hakodesh, read in its code, site and screenshots, not run (a Windows program, and the research environment runs no downloaded program): its search (the engine, Hebrew words, the divine names always expanded, the syntax and the per-word options, the word distance as a filter and word order, the result orders with its relevance formula and its chronology ladder, the results' display and filter tree, the title search), the text display, PDFs and scans beside the text, the tools the user asked about (biographies, measures, copy options, bookmarks, covering the divine names, related books: up from the open book to its base texts and down to all that depends on each, so that a Rishon on the Gemara lists every Rishon on its tractate; since 2026-12-09 its paragraph on Pardes says what was built of it: the start bar's button, which books it lists and why, where each opens and how, its files; and its paragraph on the biographies what was built of them the same day: a tool of their own, then the persons' tool, their file downloaded from abaye's release, then carried in Sefaria's pack 3, one download and one import) and what else could help, each beside what Pardes has; a fault of Pardes's own search found on the way and measured (the words search does not reach אלקים from אלהים nor ידוד from יהוה or ה', and Pardes's lexicon files אלקים as a defective spelling of the name אליקים, first of its forms, so a search for either brings the other), fixed the same day (version 3 of the lexicon), with its measurement; fifteen proposals in order, each with its place and its cost under the change map's rules (the first and the third done); the data worth considering with their licences; what not to take; Pardes for Android's part; and what was not checked. *Note:* Written in Hebrew. Klei Kodesh read at `71a40af`, Pardes at `c34d6f4`; the divine names measured with efrul/pardes-semantic's `search-order/compare.sh` on library 20261012193827 with pack 8. Klei Kodesh is AGPL v3 with a §7(b) attribution term: its ideas are free to take, its code or data only with "Based on Klei Kodesh — https://kleikodesh.github.io/". | Pardes's own |
 | `docs/LEXICON.md` | Hebrew report (2026-11-03) on the regular search's dictionary: two defects of lexical.db (bases with no forms, the 32 forms cut in id order), Pardes's fix (`PardesLexicon` builds pardes-lexical.db beside it), the measurement, Klei Kodesh's materials tried, and how to run it again; an addition of 2026-11-09 names the defective spellings of version 2 (fusion-compare/SPELLING.md), and one of 2026-12-08 the names of God of version 3, with their measurement. *Note:* Written in Hebrew; docs/ZAYIT_LEXICAL_REPORT.md is the English report for Zayit. | Pardes's own |
 | `docs/PARDES_PLAN.md` | English plan written 2026-10-20 and updated to 2026-10-29: the merges of Zayit 0.6.7, 0.6.10, 0.6.11 and 0.6.12 (decisions, conflicts, what stays removed), Pardes for Android's parity, Pardes for desktop (branding, data isolation, updater, deep links, versioning, release workflow), the library location, a personal-books placeholder and risks. *Note:* Its title still says "on Zayit 0.6.7". Parts of Phase 3 keep the first design (BuildConfig.BRAND_APP_ID, MSI) that the built branding replaced (Brand.APP_ID, NSIS); its header says the later decisions win. | Pardes's own |
 | `docs/SEARCH_FUSION_RESEARCH.md` | Hebrew research note (2026-11-08) on merging the words' search and the meaning's: what plain RRF implies (a line only the words found, from their 11th place on, ranks below every line only the meaning found), rank against score fusion and their normalizations, calibration (ProbFuse, SSL, score distributions), weights by kind of query, a small learned ranker, and an offline measuring plan, which docs/fusion-compare/ carries out. *Note:* Written in Hebrew. | Pardes's own |
@@ -13462,7 +13440,7 @@ one test added; `siddur-open/README.md`).
 
 | File | What it is | Where it comes from |
 |---|---|---|
-| `sefaria-data/NOTICE.txt` | The credit and terms of the files beside it: Sefaria's dump of 2026-11-25; its topics, passages and mentions carry no licence in the dump, and are used crediting Sefaria while Pardes asks it; Krupnik's dictionary is in the public domain. Since 2026-12-04 the pack carries none of Sefaria's own words (the topics' and persons' descriptions, the persons' Wikipedia pages) and only the topics its review keeps (the two lists beside it). Since 2026-12-09, abaye's credit for the matching of the persons to his cards (sage-cards.tsv and its decisions: his cards' ids and names, from his release v0.3.1, AGPL v3 with his term that every use credit him; הביוגרפיות נערכו ע״י abaye). The pack's release notes repeat it. *Note:* in SeforimApp/src/jvmMain/resources/sefaria/ until 2026-11-27, when the data left the app for a pack of its own. | Pardes's own, after Pardes's kleikodesh/NOTICE.txt |
+| `sefaria-data/NOTICE.txt` | The credit and terms of the files beside it: Sefaria's dump of 2026-11-25; its topics, passages and mentions carry no licence in the dump, and are used crediting Sefaria while Pardes asks it; Krupnik's dictionary is in the public domain. Since 2026-12-04 the pack carries none of Sefaria's own words (the topics' and persons' descriptions, the persons' Wikipedia pages) and only the topics its review keeps (the two lists beside it). Since 2026-12-09, abaye's credit for the matching of the persons to his cards (sage-cards.tsv and its decisions: his cards' ids and names, from his release v0.3.1, AGPL v3 with his term that every use credit him; הביוגרפיות נערכו ע״י abaye), and since the same day, that the pack carries, from pack 3, the biographies themselves, that release's biographies-app.json.gz as it is, checked against his SHA256SUMS, under the same licences. The pack's release notes repeat it. *Note:* in SeforimApp/src/jvmMain/resources/sefaria/ until 2026-11-27, when the data left the app for a pack of its own. | Pardes's own, after Pardes's kleikodesh/NOTICE.txt |
 | `sefaria-data/topics-kept.txt` | The topics of Sefaria's that the pack keeps, by their Hebrew names as the export has them, one a line under a header in English and Hebrew: 4,707, three of them under a name of their own (`name = shown`: אלוהים as אלקים, בני האלהים as בני האלקים, שלילת גשמות האל as שלילת הגשמות), Sefaria's name kept among their others. A topic of a new export in neither list stays out of the pack until a reviewer puts it in one (`SefariaTopicReview`). *Note:* The user's decision of 2026-12-04 (`docs/DESKTOP_STAGE3_PLAN.md` › 103–110); its first pass kept every topic the other list does not name. | Pardes's own, from Sefaria's topic names in topics.tsv.gz |
 | `sefaria-data/topics-left-out.txt` | The topics of Sefaria's that the pack leaves out, with their sources, their place in the tree and their relations: 50, in five groups, each under a comment in Hebrew saying why (gender and sexuality in today's terms, 16; Zionism and the state's days, 6; other religions, their feasts and figures, 7; views the Haredi public rejects, 3; America's politics and society, 18, a group without offence but foreign to the public, which a reviewer may bring back). The pack has 4,785 topics, of the export's 4,835, and 338,906 of their 340,112 rows of lines. *Note:* The user's decision of 2026-12-04; its first pass went over every name, and over the sources of a topic in doubt. | Pardes's own |
 | `sefaria-data/sage-cards.tsv` | Which of abaye's cards each person of Sefaria's is, written by SageCardsGen (SageCards.kt) under a header in English and Hebrew: 529 rows, a person's name and generation as sages.tsv.gz has them, the card's id (`-` for none), its name and the rule that found it (by name 369, and 4 more by generation; by the Wikipedia page 70; by its title 30; spelling 14; the Tanakh's one word 13; a relation 1; the review's decisions 28, 4 of them none): 526 of the 1,557 persons have a card, 516 cards, 75.3% of the mentions. Built into the pack's file (its `sage_card` table, since pack 3), by which the persons' tool shows a person and its card as one. *Note:* written, never edited by hand: a change goes in the decisions or the rules. The user's request of 2026-12-09. | Pardes's own, from sages.tsv.gz and abaye's release v0.3.1 (his cards' ids and names, credited in NOTICE.txt) |
