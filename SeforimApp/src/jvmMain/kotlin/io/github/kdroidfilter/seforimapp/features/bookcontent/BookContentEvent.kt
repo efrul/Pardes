@@ -200,6 +200,12 @@ sealed interface BookContentEvent {
      */
     data object ToggleRelatedBook : BookContentEvent
 
+    /**
+     * Pardes: shows or hides the pane of the related books of the tab's book (RelatedReadings' list), which the window's
+     * panes take before the tab, as the related book's pane's: whether the tab lists them is the tab's there.
+     */
+    data object ToggleRelatedBooks : BookContentEvent
+
     data object CycleDiacritics : BookContentEvent
 
     data class ContentScrolled(

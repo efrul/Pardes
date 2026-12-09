@@ -3,7 +3,9 @@ package io.github.kdroidfilter.seforimapp.features.bookcontent.related
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class RelatedReadingsTest {
     private val sukkah = RelatedBook(SUKKAH, "סוכה", persistentListOf(RelatedStep(SUKKAH, up = true)))
@@ -43,6 +45,19 @@ class RelatedReadingsTest {
         // Nothing to let go of
         readings.keepFor(TAB, TOSAFOT)
         assertNull(readings.of(TAB))
+    }
+
+    @Test
+    fun `each tab lists its book's related books once asked, whatever book it reads, until it is asked again`() {
+        val readings = RelatedReadings()
+        assertFalse(readings.isListShown(TAB))
+        readings.toggleList(TAB)
+        assertTrue(readings.isListShown(TAB))
+        assertFalse(readings.isListShown(OTHER_TAB))
+        readings.keepFor(TAB, BERAKHOT)
+        assertTrue(readings.isListShown(TAB))
+        readings.toggleList(TAB)
+        assertFalse(readings.isListShown(TAB))
     }
 
     private companion object {

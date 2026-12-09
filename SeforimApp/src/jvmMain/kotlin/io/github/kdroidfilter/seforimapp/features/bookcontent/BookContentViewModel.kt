@@ -682,8 +682,8 @@ class BookContentViewModel(
                 // Pardes: the link pane's source is the window's (LinkSources), whose panes take this first (request 114)
                 BookContentEvent.ToggleLinkSource -> Unit
 
-                // Pardes: so is the related book's pane's book (RelatedReadings)
-                BookContentEvent.ToggleRelatedBook -> Unit
+                // Pardes: so are the related book's pane's book and the related books' pane (RelatedReadings)
+                BookContentEvent.ToggleRelatedBook, BookContentEvent.ToggleRelatedBooks -> Unit
 
                 BookContentEvent.CycleDiacritics ->
                     cycleDiacriticsForCurrentCategory()
