@@ -12,8 +12,8 @@ internal object SyntheticBiographies {
     private val NAMES = listOf("ראובן", "שמעון", "לוי", "יהודה", "יששכר", "זבולון", "דן", "נפתלי", "גד", "אשר")
     private val FATHERS = listOf("יוסף", "בנימין", "אפרים", "מנשה")
 
-    // Written once, for every test that shows it
-    private val file: File by lazy {
+    /** The bundle's file, its JSON as it is: written once, for every test that shows or imports it. */
+    val file: File by lazy {
         val entries =
             FATHERS.flatMapIndexed { at, father ->
                 NAMES.mapIndexed { index, name ->

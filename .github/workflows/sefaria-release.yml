@@ -92,7 +92,8 @@ jobs:
             if [ -n "$NOTE" ]; then printf '%s\n\n' "$NOTE"; fi
             echo "Sefaria's data for Pardes for desktop, pack $NUMBER: the topics, the persons the texts mention, the passages"
             echo "and Krupnik's dictionary of the Talmud, from Sefaria's public database export of $DUMP. Pardes downloads it"
-            echo "into the folder pardes-sefaria beside the library (Settings › ניהול נתונים), and offers it at start."
+            echo "into the folder pardes-sefaria beside the library (Settings › ניהול נתונים), and offers it at start. Without"
+            echo "internet, download pardes-sefaria.db.gz here, on any computer, and import it there (ייבוא מקובץ…)."
             echo
             echo '```'
             cat sefaria-data/NOTICE.txt

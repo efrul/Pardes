@@ -2887,8 +2887,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/commonMain/composeResources/values/strings.xml`
 
-- **Change:** modified, +609 −1 lines. Feature: every Pardes feature with interface text.
-- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 562 Hebrew strings added in twenty-seven blocks,
+- **Change:** modified, +620 −1 lines. Feature: every Pardes feature with interface text.
+- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 573 Hebrew strings added in twenty-seven blocks,
   several under a comment naming their feature:
   - library location and move: `library_location_*` (18), `library_move_*` (14), `library_problem_*` (10),
     `library_install_*` (3, the last the library found in the folder chosen for the install);
@@ -2897,7 +2897,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
     rows and the publication's, with what each means, and what the settings' feedback page says of what waits; the
     page's name in the sidebar, `settings_category_feedback`, after Zayit's `settings_category_data`; and under a comment, after `onboarding_library_folder_*`, the
     onboarding's step: `onboarding_feedback_*` (7);
-  - the daf view: `daf_layouts_*` (19), `daf_update_*` (2), `daf_review_*` (5), `daf_download_*` (6), `daf_import_*` (4), `daf_view` and
+  - the daf view: `daf_layouts_*` (24: since 2026-12-09 also the import of files, `…_import`, `…_importing`, `…_imported`,
+    `…_import_not_layouts`, and where to get them offline, `…_offline`), `daf_update_*` (2), `daf_review_*` (5), `daf_download_*` (6), `daf_import_*` (4), `daf_view` and
     `daf_view_tooltip`, `daf_marks` and `daf_marks_tooltip` (the marks' button), `daf_missing`, `daf_missing_hint`,
     `daf_amud_missing` and
     `settings_font_daf_gemara_label` / `…_commentary_label`;
@@ -3005,9 +3006,10 @@ alone. Every entry below that says "Search in categories" is part of that revers
     of 2026-11-27, "עשה זאת ויציע אוטומטית ויזהה עדכונים לאותו קובץ"): the settings' card, `sefaria_pack_title` ("התוכן של ספריא (ניסיוני)") and its
     description (what the data is, the folder `pardes-sefaria` beside the library, read by line), the folder's state
     (`…_installed`, `…_missing`), what is out (`…_checking`, `…_none`, `…_current`, `…_available`), the buttons
-    (`…_download`, `…_update`, `…_remove`, `…_cancel`), the download's `…_progress` and `…_problem`, the box
+    (`…_download`, `…_update`, `…_remove`, `…_cancel`), the download's `…_progress` and `…_problem` ("לא הושלם", the import's too), the import of a file
+    brought from another computer (`…_import`, `…_importing`, `…_offline`, 2026-12-09), the box
     `sefaria_pack_prompt` ("להציע בכל הפעלה, עד שיותקן"), and `sefaria_pack_needed`, the hint where a feature of the data
-    shows it is missing (16 strings).
+    shows it is missing (19 strings).
   - The pane of the area beside a search's results, under a comment after Sefaria's block: its
     name and its button's in the search's end bar, `search_area_pane` ("על החיפוש"), and the button's tooltip,
     `search_area_pane_tooltip` (what the pane shows, and that it is dragged to any side, sized and opened in a window of
@@ -3029,7 +3031,9 @@ alone. Every entry below that says "Search in categories" is part of that revers
     ("הביוגרפיות נערכו ע״י abaye", as his licence asks), and `biographies_license`; the settings' card,
     `biographies_pack_title`, `…_description`, `…_installed` (how many), `…_release`, `…_missing`, what is out
     (`…_checking`, `…_current`, `…_available`), its buttons (`…_download`, `…_update`, `…_cancel`, `…_remove`),
-    `…_downloading`, `…_problem`, and `biographies_pack_needed`, the tool's hint while they are missing (33 strings).
+    `…_downloading`, `…_problem` ("לא הושלם", the import's too), the import of his release's file brought from
+    another computer (`…_import`, `…_importing`, `…_offline`), and `biographies_pack_needed`, the tool's hint while they
+    are missing (36 strings).
 - **Why:** Zayit keeps every interface text here, in Hebrew (`AGENTS.md`), so Pardes's features do too. Pardes's own
   texts that replace Zayit's (the app's name, the about texts) are not here but in the brand overlay
   (`branding/pardes/composeResources`).
@@ -3816,7 +3820,8 @@ library). The hooks in Zayit's files are in `BookContentView.kt`, `BookContentPa
   comment is selected by a click on itself), for the text to open in the same state. Also the amud helpers (`isBavli`, `amudOf`, `amudIndex`, `amudTitle`,
   `firstLines`), `DafControl.printed` (the tractate's comments and places, and the commentaries' books, set while the daf
   is shown, for the find to search them too: `DafFindComments.kt`), the layouts folder (`rememberDafLayouts`), a missing
-  layout's page with its download (`MissingLayout`, `DownloadLayout`), the review's menu items and tints, `DafFind`, and a
+  layout's page with its download (`MissingLayout`, `DownloadLayout`) and its import (a `.json`, or since 2026-12-09
+  the release's `.json.gz` as it is), the review's menu items and tints, `DafFind`, and a
   sideways pan as the commentaries' pages turn (`sidewaysPan`, a book's pages' too). An amud's words tied to the
   library (their marks, clicks, selection and menu) are drawn by `LinkedAmud` (`DafLinkedAmud.kt`), which a book's
   own pages share: `AmudItem` lays the amud out, keeps it, and gives `LinkedAmud` the tractate's review (`AmudReview`:
@@ -3908,12 +3913,13 @@ library). The hooks in Zayit's files are in `BookContentView.kt`, `BookContentPa
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafLayout.kt`
 
 - **Feature:** Daf view.
-- **Size:** 271 lines.
+- **Size:** 282 lines.
 - **What:** the layout file's model and folder. `DafLayoutFile` (a tractate's amudim, made by pardes-rashi-ocr's
   `export_layout.py`), `DafLibrary` (the library release a format-2 file's line ids are of), `DafAmud` (page and block
   size, lines), `DafLine` (column, box, words, sureness, dibbur words, each word's library line `u`), and `DafLayouts`:
   a folder's files found by the tractate their header names (English or Hebrew), watched for files put in or taken out,
-  the last few read kept, and an import; `hasAny`, whether the folder has a layout file at all. A file's `version` is its tractate's own among the released layouts (one more
+  the last few read kept, and an import (a gzipped file, a release's, unzipped first beside the folder, since
+  2026-12-09); `hasAny`, whether the folder has a layout file at all. A file's `version` is its tractate's own among the released layouts (one more
   in each release its layout changed in), read with the file or from its head alone (`versionOf`, the head read as the tail is, with
   `RandomAccessFile`: not `InputStream.readNBytes`, which Pardes for Android, compiling this file as it is, has from
   Android 13 only); a file of before
@@ -4223,16 +4229,23 @@ library). The hooks in Zayit's files are in `BookContentView.kt`, `BookContentPa
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafDownloads.kt`
 
 - **Feature:** Daf layouts download.
-- **Size:** 364 lines.
+- **Size:** 477 lines.
 - **What:** the released layouts downloaded into a library's `pardes-daf` folder: `DafReleases` (the `daf-<n>` releases
   from the GitHub API, or the site's `daf.json` when it fails, through `ReleaseLists`, shared with the semantic packs), `DafManifest` (each tractate's gzipped file with its
   sha256 and its layout's, and the tractate's own version, none in a release of before the versions), and
   `DafDownloads` (what the folder has as released, the version of each of its files, and each tractate downloaded,
   checked and imported as a picked file is, one alone or several). The sha256 still says whether a file is the
-  release's; the versions are what the reader is shown.
+  release's; the versions are what the reader is shown. Since 2026-12-09 ("תוסיף יבוא מקובץ לכל מה שאמרת") files
+  picked are imported too, several at once (`importFiles`, `importing`, `Imported`: the tractates put in the folder,
+  the files that are no layout, the others' errors): a release's tractate gzipped as it has it or unzipped, a layout of
+  one's own, or the release's zip of them all (`ZIP_NAME`, `zipped`, `layoutsIn`: each `.json` entry written beside
+  the folder under a fixed name, never the entry's path, and imported). `gzipped`, `gunzip` and `copy` (at most
+  `MAX_LAYOUT_BYTES`, 64 MB, a file: what holds more is no release's) are shared with `DafLayouts.import` and Sefaria's
+  import.
 - **Reached from:** `DafView.kt` (a missing tractate's download), `DafUpdate.kt`, `DafLayoutsCard.kt`, `StartOffers.kt`.
 - **Follows:** Zayit's library download (`GitHubReleaseFetcher`, `HttpFileDownloader`) in spirit; its own code.
-- **Tests:** `DafDownloadsTest`.
+- **Tests:** `DafDownloadsTest` (also the import of a gzipped tractate, a file that is no layout, the release's zip
+  and a file that can't be read).
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafUpdate.kt`
 
@@ -4249,17 +4262,20 @@ library). The hooks in Zayit's files are in `BookContentView.kt`, `BookContentPa
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/daf/DafLayoutsCard.kt`
 
 - **Feature:** Daf layouts download.
-- **Size:** 243 lines.
+- **Size:** 314 lines.
 - **What:** Settings › צורת הדף's card for the daf's layouts (in Settings › ניהול נתונים until 2026-11-10): how many the library's folder has as released, and
   every one it lacks, or has otherwise, downloaded at once (`ReleaseLines`, apart since 2026-11-13 for detekt's
   `LongMethod`); the download goes on when the settings close. Each
   tractate has a row (`Tractates`, `tractateLine`): its name, its file's version in the folder and the release's, and
   for one to download a link that downloads it alone; those to download are always listed, the others when asked
   ("כל המסכתות והגרסאות שלהן"). Marked, its frame lit and brought into view, when a start opened the settings for a
-  newer version (`StartOffers.take`), as the semantic search's card is.
+  newer version (`StartOffers.take`), as the semantic search's card is. Since 2026-12-09 ("תוסיף יבוא מקובץ לכל מה
+  שאמרת") files are imported from it, several at once (`ImportLines`: "ייבוא מקבצים…", FileKit's `Multiple`, `.json`,
+  `.gz` and `.zip`; the tractates they brought, the files that are no layout, the others' errors), and it says where to
+  get them offline (`daf_layouts_offline`: the releases' page, the zip, a tractate's file).
 - **Reached from:** `DafSettingsScreen.kt` (`DafLayoutsCard()`).
 - **Follows:** the settings cards of Zayit's data page (their layout and components).
-- **Tests:** `DafLayoutsCardUiTest`.
+- **Tests:** `DafLayoutsCardUiTest` (also the import's button and lines).
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/daf/DafSettingsScreen.kt`
 
@@ -4318,11 +4334,13 @@ library). The hooks in Zayit's files are in `BookContentView.kt`, `BookContentPa
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/daf/DafDownloadsTest.kt`
 
 - **Feature:** Daf layouts download.
-- **Size:** 231 lines.
+- **Size:** 280 lines.
 - **What:** the newest published release with a manifest chosen, a tractate found by either name, downloaded, checked and
   put in the folder, a layout that is not the manifest's refused, a folder's own file seen as to be updated; a
   tractate's version read from its file's head, a newer one in the release offered and, downloaded, the folder's, a
-  later file than the release's left, and a release of before the versions offering none.
+  later file than the release's left, and a release of before the versions offering none; files picked imported
+  (a gzipped tractate, the release's zip of them all), what is no layout and a file that can't be read said, nothing
+  left beside the layout.
 - **Reached from:** the JVM tests.
 - **Follows:** Kotlin Test and coroutines' test dispatcher; the releases and files are faked in memory (gzipped, with
   their sha256).
@@ -4332,10 +4350,11 @@ library). The hooks in Zayit's files are in `BookContentView.kt`, `BookContentPa
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/settings/daf/DafLayoutsCardUiTest.kt`
 
 - **Feature:** Daf layouts download.
-- **Size:** 98 lines.
+- **Size:** 127 lines.
 - **What:** the layouts' card drawn with three tractates (one the release's, one an older version, one missing): each
   to download with its row and its own link, all of them by the button, the release's own row only when the list is
-  asked for; and a release of before the versions, its rows without one. The card's drawing is written to
+  asked for; a release of before the versions, its rows without one; and the import's button, the tractates it
+  brought, the files that are no layout, an error, and the line on getting them offline. The card's drawing is written to
   `build/reports/daf/layouts-card.png`.
 - **Reached from:** the JVM tests.
 - **Follows:** `FeedbackSendCardUiTest` (Compose UI test on the desktop, Jewel's `IntUiTheme`, right to left).
@@ -8672,12 +8691,14 @@ which comes first and needs no free space for it. Hooks: `main.kt`,
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/library/LibraryLocationCard.kt`
 
 - **Feature:** Library location.
-- **Size:** 240 lines.
+- **Size:** 243 lines.
 - **What:** Settings › ניהול נתונים's card: where the library is, moving it, and the copies kept by earlier moves (switch
-  back, delete); `isolatedPath` (a path isolated left to right inside a right-to-left line) and `problemText`, shared with
-  the other Pardes cards.
+  back, delete); `isolatedPath` (a path isolated left to right inside a right-to-left line), `isolatedName` (a file's
+  name or address so, never cut at a hyphen: the semantic search's card's own until 2026-12-09) and `problemText`,
+  shared with the other Pardes cards.
 - **Reached from:** `DataSettingsScreen.kt`; `isolatedPath` and `problemText` from `InstallLocationRow.kt`,
-  `LibraryMoveWindow.kt`, `SemanticPackCard.kt`, `FeedbackSendCard.kt`.
+  `LibraryMoveWindow.kt`, `SemanticPackCard.kt`, `FeedbackSendCard.kt`; `isolatedName` from `SemanticPackCard.kt`,
+  `SefariaPackCard.kt`, `BiographiesPackCard.kt`, `DafLayoutsCard.kt`.
 - **Follows:** Zayit's data settings cards.
 - **Tests:** none of the card.
 
@@ -9189,11 +9210,13 @@ open-core seam), `SemanticSearchEngine.kt`, `SearchResultScreen.kt`, `SearchResu
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/semantic/SemanticPackCard.kt`
 
 - **Feature:** Semantic search packs.
-- **Size:** 422 lines.
+- **Size:** 420 lines.
 - **What:** Settings › ניהול נתונים's card for the semantic search: the pack in use or offered (as a small update of the one in
   use, with the update's size, when it has one: `semantic_pack_available_update`), its download or import,
   the work's progress and problems, a pack that waits for the restart named by its version while the one above it is
-  said to be in use until then (the user took the old pack's line for the import's result, 2026-11-11), and how to install one with or without internet; the card comes into view when the settings were opened for it.
+  said to be in use until then (the user took the old pack's line for the import's result, 2026-11-11), and how to install one with or without internet
+  (the files' names one piece in the line, `isolatedName`, its own `fileName` until 2026-12-09, now shared with the
+  other packs' cards); the card comes into view when the settings were opened for it.
   A start that could not put the pack in place is told with its reason: tried again at the next start while the pack
   still waits (`semantic_pack_start_retry`), else dropped after `MAX_ATTEMPTS` starts (`semantic_pack_start_failed`).
   Feedback mode's switch stood in it until 2026-11-12 (it is a row of Settings › משוב), with the number of results
@@ -12004,7 +12027,7 @@ is read in place below its list (`SourcePeek.kt`).
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/pack/SefariaPack.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 284 lines.
+- **Size:** 339 lines.
 - **What:** Sefaria's data as a pack of its own, the user's word of 2026-11-27 ("עשה זאת ויציע אוטומטית ויזהה עדכונים לאותו קובץ"): `SefariaPack`, its
   release (`sefaria-<n>` of Pardes's repository, `select`: the published one of the highest number with a manifest), its
   files' names (`FILE_NAME`, the data's file gzipped; `MANIFEST_NAME`), its folder beside the library (`DIR_NAME`,
@@ -12017,7 +12040,10 @@ is read in place below its list (`SourcePeek.kt`).
   it; `SefariaDownloads` (one for the app, `shared`, in the folder `SefariaData.libraryDir` gives): the folder's pack and the newest release with its manifest
   (`refresh`, `recount`), the download (`download`, `cancel`: the file downloaded into `.pardes-sefaria-download`,
   checked by its sha256, unzipped, checked by the data's sha256 and opened, the data in use closed, the file moved into
-  place, the screens told, the download's folder deleted whatever happens) and the removal (`remove`).
+  place, the screens told, the download's folder deleted whatever happens), the import of a file brought from another
+  computer (`importFile`, `importing`, 2026-12-09, "תוסיף יבוא מקובץ לכל מה שאמרת": the release's file, unzipped,
+  1 GB at most, or the data's own file, copied; checked to be Sefaria's data of its format, as a download is but for
+  the manifest's sums; the same `place` as the download) and the removal (`remove`).
 - **Reached from:** `SefariaPackCard.kt`, `StartOffers.kt` (`select`, `installedIn`, the settings and the focus),
   `SefariaData.kt` (`DIR_NAME`, `DB_NAME`).
 - **Follows:** Pardes's daf layouts' downloads (`DafDownloads`: a release's manifest and files, sha256, the newest
@@ -12029,13 +12055,16 @@ is read in place below its list (`SourcePeek.kt`).
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/pack/SefariaPackCard.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 193 lines.
+- **Size:** 247 lines.
 - **What:** `SefariaPackCard`, the card of Settings › ניהול נתונים after the semantic search's: what the data is, the
   pack the folder has or that it has none, what is out (checking, nothing yet, the newest pack and its size, or that
-  the folder has it), the download's progress and why it stopped, the download or the update, its cancel, the removal,
+  the folder has it), the download's progress, that a file is imported, and why it stopped, the download or the update,
+  its cancel, the import of the pack's file brought from another computer ("ייבוא מקובץ…", `.gz` or `.db`,
+  `rememberPackPicker`, 2026-12-09), the removal, where to get the file offline (`sefaria_pack_offline`: the releases'
+  page and the file's name, `isolatedName`),
   and while the folder has none the box of the start's offer; framed and brought into view when a start opened the
   settings on it. `SefariaPackHint`, where a feature of the data shows it is missing (the reader's pane, the two tools):
-  what it is and its download in place, with its progress.
+  what it is and its download in place, with its progress, and its import.
 - **Reached from:** `DataSettingsScreen.kt`; `LineTopicsPane`, `TopicsTool`, `SagesTool`.
 - **Follows:** Pardes's `SemanticPackCard` and `DafLayoutsCard` (Jewel's `DefaultButton`, `OutlinedButton`,
   `CheckboxRow`, `InlineErrorBanner`, the progress bar, the card's frame when it is marked).
@@ -12131,12 +12160,14 @@ is read in place below its list (`SourcePeek.kt`).
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/pack/SefariaPackTest.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 198 lines.
+- **Size:** 249 lines.
 - **What:** the newest published pack with a manifest chosen (not a prerelease, not one without a manifest, not another
   release's tag), a manifest of another format refused; the packs read from the site's copy when the API can't be; a pack downloaded from memory, put beside the library, read,
   the screens told (`revision`), its download's folder gone, then replaced by a newer one though the old one is open,
   and taken out; Krupnik's dictionary read again once the pack is put in place or taken out (`readDictionaries`, on
-  the test graph); a file that is not the manifest's not put in place, the folder left as it was.
+  the test graph); a file that is not the manifest's not put in place, the folder left as it was; offline, a pack's
+  file imported, the release's gzipped and the data's own, and a file that is not Sefaria's data said, the folder's
+  pack left.
 - **Reached from:** the JVM tests.
 - **Follows:** Kotlin Test, names in backticks as Zayit's; `TestScope` with its dispatcher for the downloads' work.
 - **Tests:** it is one (unit).
@@ -12697,35 +12728,43 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographiesPack.kt`
 
 - **Feature:** abaye's biographies.
-- **Size:** 263 lines.
+- **Size:** 317 lines.
 - **What:** `BiographiesPack`: the folder (`DIR_NAME`, `pardes-biographies`), the file and the sums' names, the sources
   (his releases' `latest/download/`, then Otzaria's), `sumOf` (a file's sum in `SHA256SUMS`), `installedIn` (the folder
-  file's sum, `DafDownloads.sha256`). `BiographiesDownloads`: its `State` (checking, the latest release's sum, the folder
+  file's sum, `DafDownloads.sha256`), `gzipped` and `gzip` (an imported file kept gzipped, as its name says). `BiographiesDownloads`: its `State` (checking, the latest release's sum, the folder
   file's, how many cards and which release, downloading, why the last check or download stopped; `newer` when the
-  latest is not the folder's); `refresh`, `download`, `cancel`, `remove`; the latest sum read from the first source
+  latest is not the folder's; `importing`); `refresh`, `download`, `cancel`, `remove`; the latest sum read from the first source
   that answers, the file downloaded whole (64 MB at most), its sum checked, read by `Biographies.parse`, written in
   `.pardes-biographies-download` and moved into the folder, then `BiographiesData` told; a failure is said, the folder
   left as it was; the download's folder deleted at the end, even when the download is cancelled (not in a
-  `withContext`, which throws at once in a cancelled coroutine; the scope's dispatcher is IO). `shared`, on the library's folder. Its downloads go through `HttpsConnectionFactory` with the app's
+  `withContext`, which throws at once in a cancelled coroutine; the scope's dispatcher is IO; `place`, shared with the
+  import). `importFile` (the user's word of 2026-12-09, "תוסיף יבוא מקובץ לכל מה שאמרת"): his release's file
+  brought from another computer, gzipped as it is or unzipped (as a browser may leave it), 64 MB at most, read by
+  `Biographies.parse` and put in place as a download is; what is not his bundle is said, the folder left as it was. `shared`, on the library's folder. Its downloads go through `HttpsConnectionFactory` with the app's
   user agent.
 - **Reached from:** `BiographiesPackCard.kt`.
 - **Follows:** `SefariaPack.kt` (a pack beside the library, its state, its download moved in at the end), `DafDownloads`'
   sum.
-- **Tests:** none of its own; in the app on 2026-12-09 the card found his release v0.3.1 newer than a copy made of his
+- **Tests:** `BiographiesPackTest` (the import); in the app on 2026-12-09 the card found his release v0.3.1 newer than a copy made of his
   entries, downloaded it, checked it (its sum the release's) and put it in place.
-- **Notes:** the only network it reaches is abaye's and Otzaria's releases on GitHub, when the user asks for it.
+- **Notes:** the only network it reaches is abaye's and Otzaria's releases on GitHub, when the user asks for it; the
+  import reaches none.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographiesPackCard.kt`
 
 - **Feature:** abaye's biographies.
-- **Size:** 153 lines.
+- **Size:** 203 lines.
 - **What:** `BiographiesPackCard`, the card of Settings › ניהול נתונים after Sefaria's: what the cards are and where
   they come from, how many the folder has and of which release, what is out (checking, a newer release, the latest),
-  the download or the update and its cancel, why it stopped, the removal, then abaye's credit and licence.
-  `BiographiesPackHint`, in the tool while the folder has none: what they are, and their download in place.
+  the download or the update and its cancel, the import of his release's file brought from another computer
+  ("ייבוא מקובץ…", `.gz` or `.json`, picked off the GTK thread as the other pickers; `rememberPackPicker`), that it
+  goes on, why it stopped, the removal, where to get the file offline (`biographies_pack_offline`: his releases' page
+  and the file's name, each one piece in the line, `isolatedName`), then abaye's credit and licence.
+  `BiographiesPackHint`, in the tool while the folder has none: what they are, and their download and import in place.
 - **Reached from:** `DataSettingsScreen.kt`; `BiographiesTool.kt`.
 - **Follows:** `SefariaPackCard.kt` (Jewel's `DefaultButton` and `OutlinedButton`, the card's texts).
-- **Tests:** none of its own; tried in the app (the update to his release, then "זו המהדורה האחרונה").
+- **Tests:** none of its own (`BiographiesPackTest`, its import); tried in the app (the update to his release, then
+  "זו המהדורה האחרונה").
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographiesTool.kt`
 
@@ -12844,6 +12883,18 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
 - **Follows:** the heRefs of the library's lines ("ברכות לד:, א", "משנה חולין א, א").
 - **Tests:** `MentionRefsTest` (its Hebrew numbers too).
 
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographiesPackTest.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 99 lines.
+- **What:** offline (no release read), his release's file imported as it is, gzipped (kept as it came, the cards
+  read, the screens told, the download's folder gone), then unzipped (kept gzipped, as its name says); a file that is
+  not his bundle said, the folder's cards left. On `SyntheticBiographies`' made-up cards, none of his.
+- **Reached from:** the JVM tests.
+- **Follows:** `SefariaPackTest` (`TestScope` with its dispatcher, the library's folder a temporary one), names in
+  backticks as Zayit's.
+- **Tests:** it is one (unit, `BiographiesPack.kt`).
+
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographyPlacesTest.kt`
 
 - **Feature:** abaye's biographies.
@@ -12873,9 +12924,9 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
 - **Feature:** abaye's biographies.
 - **Size:** 52 lines.
 - **What:** `SyntheticBiographies`, a bundle of made-up cards in abaye's format (four eras, ten cards each, "רבי ראובן בן
-  יוסף" and the like, none of his), written once to a temporary file; `show()` points `BiographiesData.locate` at it,
+  יוסף" and the like, none of his), written once to a temporary file (`file`, which `BiographiesPackTest` imports); `show()` points `BiographiesData.locate` at it,
   `hide()` back at no file.
-- **Reached from:** `WidgetSizesScreenshotTest`, which measures the biographies' card on it.
+- **Reached from:** `WidgetSizesScreenshotTest`, which measures the biographies' card on it; `BiographiesPackTest`.
 - **Follows:** `SefariaPackBuilder.kt` (`showRepositoryData()`, `hideData()`).
 - **Tests:** test code.
 
@@ -12947,7 +12998,7 @@ the description where something needs saying.
 
 | File | What it is | Where it comes from |
 |---|---|---|
-| `.github/scripts/daf_release.py` | Makes a daf-<n> release's files from pardes-rashi-ocr's layouts: each tractate's layout gzipped, pardes-daf.zip of them all to unpack beside the library, the manifest Pardes for desktop downloads them by (sha256 of each file and of its layout), and the release's tag, title and notes. Each tractate has a version of its own, written in its file's header and in the manifest: 1 at first, one more in a release where its layout is not the one of the release before (--previous, that release's manifest, whose contentSha256 is the layout's without its version), the same otherwise, so that a tractate that did not change is the same file byte for byte; the notes name the tractates that changed, and say where the lines' places were measured: on scans of a later edition that keeps the Vilna Shas's page line for line, from which only each line's break and place were taken. | Pardes's own |
+| `.github/scripts/daf_release.py` | Makes a daf-<n> release's files from pardes-rashi-ocr's layouts: each tractate's layout gzipped, pardes-daf.zip of them all to unpack beside the library, the manifest Pardes for desktop downloads them by (sha256 of each file and of its layout), and the release's tag, title and notes (installing it offline: the zip or a tractate's file imported from Settings › צורת הדף, several at once and gzipped as they are, or the zip unpacked beside the library). Each tractate has a version of its own, written in its file's header and in the manifest: 1 at first, one more in a release where its layout is not the one of the release before (--previous, that release's manifest, whose contentSha256 is the layout's without its version), the same otherwise, so that a tractate that did not change is the same file byte for byte; the notes name the tractates that changed, and say where the lines' places were measured: on scans of a later edition that keeps the Vilna Shas's page line for line, from which only each line's break and place were taken. | Pardes's own |
 | `.github/scripts/test_daf_release.py` | The release script's tests, run by hand or by pytest and by daf-release.yml before it builds: a tractate's version goes up only in a release where its layout changed (the other's file the same bytes), the version at the head of the file, a layout that comes with a version of its own the same layout, and every tractate's first version after a release without versions or with none before. | Pardes's own |
 | `.github/workflows/android-release.yml` | Workflow, run by hand only (inputs prerelease and note), that builds Pardes for Android's release APK signed with Pardes's key from the repository's secrets, gives the build Pardes's feedback service (the `PARDES_FEEDBACK_URL` secret, as desktop-release.yml), checks its certificate, the lucene-android API 26 gate, the shared code's (`tools/check-shared-api.sh`) and the release dex, and publishes `android-<versionName>-<run>` as the Latest release with the APK, the complete source with SeforimLibrary and the desktop-to-phone transfer scripts. *Note:* The notes come from androidApp/CHANGELOG.md's section for the version, and the run stops without one. Zayit's release and site workflows (deploy.yaml, pages.yaml) are removed here. | Pardes's own |
 | `.github/workflows/android-site.yml` | Workflow that deploys androidApp/site to GitHub Pages with the transfer scripts, both changelogs (changelog.md, changelog-desktop.md) and the releases.json, semantic.json, daf.json, sefaria.json and downloads.json snapshots; (semantic.json lists a pack's files the app downloads: the bundle's manifest and parts, and since 2026-12-01 its small updates); runs on pushes to main that touch them, after every successful Android, Desktop, Semantic pack, Daf layouts or Sefaria data release, and by hand. *Note:* The Android updater reads releases.json and changelog.md, Pardes for desktop semantic.json, daf.json and sefaria.json (SemanticPackReleases, DafDownloads, SefariaPack), so their shapes are a contract (its header). | Pardes's own; Zayit's pages.yaml, which deployed Zayit's website/, was removed |
@@ -12955,7 +13006,7 @@ the description where something needs saying.
 | `.github/workflows/daf-release.yml` | Workflow that publishes the daf view's layouts as a release daf-<n> (daf_release.py, after its tests), from this repository's branch daf-layouts, where pardes-rashi-ocr pushes its layouts/*.json, with the manifest of the release before it downloaded for each tractate's version; the notes say what the words are (Wikisource's Gemara under CC BY-SA through Sefaria, the Vilna Rashi and Tosafot) and where the lines' places were measured (scans of a later edition that keeps the Vilna Shas's page), and the files go out under CC BY-SA. | Pardes's own |
 | `.github/workflows/desktop-release.yml` | Workflow, run by hand only, that builds Pardes for desktop through branding/ (Windows x64 GraalVM and arm64 JVM as NSIS, Linux x64 and arm64 as deb, rpm and pacman, macOS Apple Silicon and Intel as dmg and zip), writes Nucleus's latest*.yml update feeds and the complete source, and publishes `desktop-<x.y.z>-<run>` with --latest=false. *Note:* Version and notes from desktop/CHANGELOG.md's top section; GITHUB_REF=refs/tags/v<version> set in the Gradle shell for Versioning. No Zayit secrets, add-ons or Rust installer wrapper; optional Linux GPG and PARDES_FEEDBACK_URL secrets. A build gets 300 minutes, for the Apple Silicon Mac's native image: 2 h 54 for 1.0.9, and 3 h 06 to 3 h 25 in CI for main of 2026-11-18, past the 180 it had. 602 lines. *Note:* From 2026-11-23 to 2026-11-24 each build job took Google's mirror of Maven Central as a fallback, for the kosherkotlin 3.0.5 that Maven Central had stopped serving; it went with the move to 4.0.1, as a build must not fetch a version its author withdrew. | Pardes's own, built as Zayit's deploy.yaml (removed here) builds its platforms |
 | `.github/workflows/feedback-service.yml` | Workflow that tests the feedback service in Miniflare and, with its Cloudflare secrets, masks the account's name, e-mail and workers.dev subdomain, creates the D1 database the first time, applies the migrations, deploys the Worker and sets its admin token; runs by hand and on pushes to main that touch feedback-service/. *Note:* Without the secrets a push only tests. It deploys from main, the default branch (38ba9543), while CLAUDE.md keeps Zayit's line that PRs target master. | Pardes's own |
-| `.github/workflows/sefaria-release.yml` | Workflow, run by hand only (inputs number, dump and note), that builds Sefaria's data for Pardes for desktop from sefaria-data/ with the app's own builder (the test SefariaPackGen, so that the file is the one the app reads) and publishes `sefaria-<n>` (one more than the newest by default) with the data's file gzipped and its manifest, the notes saying what the data is and repeating sefaria-data/NOTICE.txt, --latest=false and then the Android release made the Latest again, as daf-release.yml does. *Note:* No private package's token, as every Pardes build; it refuses a number already released. The data waits for Sefaria's permission (docs/SEFARIA_LESSONS.md): a release publishes it. | Pardes's own |
+| `.github/workflows/sefaria-release.yml` | Workflow, run by hand only (inputs number, dump and note), that builds Sefaria's data for Pardes for desktop from sefaria-data/ with the app's own builder (the test SefariaPackGen, so that the file is the one the app reads) and publishes `sefaria-<n>` (one more than the newest by default) with the data's file gzipped and its manifest, the notes saying what the data is, that without internet its file is downloaded on any computer and imported in the app, and repeating sefaria-data/NOTICE.txt, --latest=false and then the Android release made the Latest again, as daf-release.yml does. *Note:* No private package's token, as every Pardes build; it refuses a number already released. The data waits for Sefaria's permission (docs/SEFARIA_LESSONS.md): a release publishes it. | Pardes's own |
 | `.github/workflows/semantic-notes.yml` | Workflow, run by hand with a pack's tag (default semantic-2-v3-20261012193827; for a pack whose model is past format 1, also the versions of the apps that read it) or with all for every pack's release, that writes a released semantic pack's title and notes again from semantic-model/release_notes.py and the release's manifest, then makes the newest Android release the Latest again. A pack released as a trial stays one while no versions are given, and with all a pack past format 1 that is no trial is left as it is. With all it wrote the packs from before 2026-12-07 as offered for no commercial use too. | Pardes's own |
 | `.github/workflows/semantic-release.yml` | Workflow, run by hand with a Kaggle dataset name (default pardes-semantic-pack-2), that downloads a semantic pack file by file from a private Kaggle dataset, checks it against its manifest (sizes, sha256), zips pardes-model/ and pardes.vec.lucene/ for installing by hand, and publishes `semantic-<pack>-<library>` (`semantic-f<format>-<pack>-<library>` when the manifest's modelFormat, checked against pardes-model.json's own format, is past 1: the apps from before that format do not take such a tag for a pack's; such a pack is released only with the versions of the apps that read it, desktop and android, each of which must have a release here, and its notes name them, or as a trial for a testers' build, before those apps are out) with --latest=false, making the Android release the Latest again. The small updates the manifest lists (`updates`, package_pack.py --update-from: `pardes-semantic.update-from-<N>.tar.zst`) are checked by name, size and sha256 and released with the pack; run again on a pack already released, it adds the updates its dataset has gained and the manifest that lists them, and writes the notes again, only when the bundle is the one released (2026-12-01: the update from pack 6 added to pack 7). *Note:* Secret KAGGLE_API_TOKEN; it refuses a dataset name with an owner and masks the token's account in the log. It installs six beside kaggle, which imports it without asking for it. | Pardes's own |
 

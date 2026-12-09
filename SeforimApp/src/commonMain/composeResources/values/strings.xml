@@ -492,6 +492,11 @@
     <string name="daf_layouts_get_one">הורדה</string>
     <string name="daf_layouts_show_all">כל המסכתות והגרסאות שלהן</string>
     <string name="daf_layouts_hide_all">הסתרת רשימת המסכתות</string>
+    <string name="daf_layouts_import">ייבוא מקבצים…</string>
+    <string name="daf_layouts_importing">מייבא את הקבצים…</string>
+    <string name="daf_layouts_imported">המסכתות שיובאו: %1$s</string>
+    <string name="daf_layouts_import_not_layouts">אינם קובצי צורת הדף: %1$s</string>
+    <string name="daf_layouts_offline">בלי אינטרנט: מורידים מ־%1$s, גם במחשב אחר, את %2$s (כל המסכתות) או את הקבצים של המסכתות שרוצים (כמו %3$s), ולוחצים "ייבוא&#160;מקבצים…". אפשר לבחור כמה קבצים יחד.</string>
     <string name="daf_update_available">לצורת הדף של המסכת יש גרסה %1$d</string>
     <string name="daf_update_now">עדכון</string>
     <string name="show_diacritics_tooltip">הצג ניקוד וטעמים</string>
@@ -1412,7 +1417,10 @@
     <string name="sefaria_pack_remove">הסרה</string>
     <string name="sefaria_pack_cancel">ביטול</string>
     <string name="sefaria_pack_progress">הורדו %1$s מתוך %2$s MB</string>
-    <string name="sefaria_pack_problem">ההורדה נעצרה: %1$s</string>
+    <string name="sefaria_pack_problem">לא הושלם: %1$s</string>
+    <string name="sefaria_pack_import">ייבוא מקובץ…</string>
+    <string name="sefaria_pack_importing">מייבא את הקובץ…</string>
+    <string name="sefaria_pack_offline">בלי אינטרנט: מורידים מ־%1$s, גם במחשב אחר, את %2$s של החבילה האחרונה, ולוחצים "ייבוא&#160;מקובץ…".</string>
     <string name="sefaria_pack_prompt">להציע בכל הפעלה, עד שיותקן</string>
     <string name="sefaria_pack_needed">התוכן של ספריא לא הורד עדיין. הנושאים, החכמים והסוגיות נמצאים בקובץ נפרד, שאפשר להוריד כאן או בהגדרות › ניהול נתונים.</string>
     <!-- Pardes: the pane of the area beside a search's results, shown or hidden from the search's end bar (features/search/SearchPanelsSettings.kt, area/SearchAreaPane.kt) -->
@@ -1459,6 +1467,9 @@
     <string name="biographies_pack_downloading">מוריד…</string>
     <string name="biographies_pack_cancel">ביטול</string>
     <string name="biographies_pack_remove">הסרה</string>
-    <string name="biographies_pack_problem">ההורדה נעצרה: %1$s</string>
+    <string name="biographies_pack_problem">לא הושלם: %1$s</string>
+    <string name="biographies_pack_import">ייבוא מקובץ…</string>
+    <string name="biographies_pack_importing">מייבא את הקובץ…</string>
+    <string name="biographies_pack_offline">בלי אינטרנט: מורידים מ־%1$s, גם במחשב אחר, את %2$s של המהדורה האחרונה, ולוחצים "ייבוא&#160;מקובץ…".</string>
     <string name="biographies_pack_needed">הביוגרפיות של abaye לא הורדו עדיין. אפשר להוריד אותן כאן או בהגדרות › ניהול נתונים.</string>
 </resources>

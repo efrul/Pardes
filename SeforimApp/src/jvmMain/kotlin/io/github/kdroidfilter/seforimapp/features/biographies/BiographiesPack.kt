@@ -25,12 +25,14 @@ import java.net.HttpURLConnection
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.zip.GZIPOutputStream
 
 // Pardes: abaye's biographies (Biographies.kt) downloaded beside the library from his own releases: the file they make for
 // applications as it is (biographies-app.json.gz), checked against the release's SHA256SUMS, from his repository or, when
 // it can't be read, from Otzaria's fork, into which his mirror-release.yml copies each of his releases. Offered from
 // Settings › ניהול נתונים (BiographiesPackCard) and in the tool while it is missing; a newer release is one whose file is
-// not the folder's.
+// not the folder's. Its file is imported there too, brought from another computer ("ושיוכלו הכל לייבא גם אופליין מקובץ",
+// 2026-12-09).
 
 /**
  * Where the biographies are: in [DIR_NAME] beside the library, which a library's full update leaves (it deletes the
@@ -76,6 +78,13 @@ object BiographiesPack {
 
     /** The sha256 of [bytes], as SHA256SUMS writes it. */
     fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
+
+    /** Whether [bytes] are gzipped, read from their first two. */
+    fun gzipped(bytes: ByteArray): Boolean = bytes.size > 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()
+
+    /** [bytes] gzipped. */
+    fun gzip(bytes: ByteArray): ByteArray =
+        ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(bytes) } }.toByteArray()
 }
 
 /**
@@ -104,7 +113,9 @@ class BiographiesDownloads(
         val cards: Int = 0,
         val release: String? = null,
         val downloading: Boolean = false,
-        /** Why the last check, download or removal stopped. */
+        /** Whether a file picked is read and put in place ([importFile]). */
+        val importing: Boolean = false,
+        /** Why the last check, download, import or removal stopped. */
         val problem: String? = null,
     ) {
         /** Whether the latest release's file is not the folder's (or the folder has none). */
@@ -142,7 +153,7 @@ class BiographiesDownloads(
     /** Downloads the latest release's file and puts it in place of the folder's; a failure is said, the folder's left as it was. */
     fun download() {
         val folder = dir() ?: return
-        if (_state.value.downloading) return
+        if (_state.value.downloading || _state.value.importing) return
         _state.update { it.copy(problem = null, downloading = true) }
         job =
             scope.launch {
@@ -163,10 +174,45 @@ class BiographiesDownloads(
         job?.cancel()
     }
 
+    /**
+     * Puts [source], a file picked (the release's file brought from another computer, gzipped as it is or not), in place
+     * of the folder's when it is abaye's bundle; a failure is said, the folder's left as it was.
+     */
+    fun importFile(source: File) {
+        val folder = dir() ?: return
+        val now = _state.value
+        if (now.downloading || now.importing) return
+        _state.update { it.copy(problem = null, importing = true) }
+        job =
+            scope.launch {
+                try {
+                    val bytes =
+                        withContext(io) {
+                            if (source.length() > BiographiesPack.MAX_BYTES) {
+                                throw IOException("${source.name} is larger than a release's file")
+                            }
+                            source.readBytes()
+                        }
+                    checkNotNull(Biographies.parse(bytes)) {
+                        "${source.name} is not a bundle of format ${Biographies.FORMAT} ${Biographies.VERSION}"
+                    }
+                    // Kept gzipped, as its name says, whether it came so or not
+                    place(folder, if (BiographiesPack.gzipped(bytes)) bytes else BiographiesPack.gzip(bytes))
+                    _state.update { it.copy(importing = false) }
+                    recount()
+                } catch (e: CancellationException) {
+                    _state.update { it.copy(importing = false) }
+                    throw e
+                } catch (e: Exception) {
+                    _state.update { it.copy(importing = false, problem = e.message ?: e.toString()) }
+                }
+            }
+    }
+
     /** Takes the folder's biographies out: the tool shows none until they are downloaded again. */
     fun remove() {
         val folder = dir() ?: return
-        if (_state.value.downloading) return
+        if (_state.value.downloading || _state.value.importing) return
         scope.launch {
             val removed =
                 withContext(io) {
@@ -207,6 +253,15 @@ class BiographiesDownloads(
         checkNotNull(Biographies.parse(bytes)) {
             "${BiographiesPack.FILE_NAME} is not a bundle of format ${Biographies.FORMAT} ${Biographies.VERSION}"
         }
+        place(folder, bytes)
+        return sum
+    }
+
+    // [bytes], read and checked, put in place of the folder's file, the cards in use read again
+    private suspend fun place(
+        folder: File,
+        bytes: ByteArray,
+    ) {
         val work = File(folder, BiographiesPack.DOWNLOAD_DIR)
         try {
             withContext(io) {
@@ -221,7 +276,6 @@ class BiographiesDownloads(
             // Not in a withContext: cancelled, it would throw before the folder is deleted (the scope's is IO)
             work.deleteRecursively()
         }
-        return sum
     }
 
     companion object {

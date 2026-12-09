@@ -216,6 +216,9 @@ private fun PathText(text: String) {
 /** A path isolated left to right, so that it reads right inside a right-to-left line. */
 fun isolatedPath(path: String): String = "\u2066$path\u2069"
 
+/** A file's name or address as one piece in a Hebrew line: left to right, and never cut at a hyphen. */
+fun isolatedName(name: String): String = isolatedPath(name.replace("-", "-\u2060"))
+
 /** Why the library cannot go where it was asked to, for the user. */
 @Composable
 fun problemText(problem: LibraryLocation.Problem): String =

@@ -1272,7 +1272,7 @@ private fun MissingLayout(
             scope.launch {
                 // Off the GTK event-loop thread, as the data screen's pickers
                 val picked =
-                    withContext(Dispatchers.IO) { FileKit.openFilePicker(type = FileKitType.File(extensions = setOf("json"))) }
+                    withContext(Dispatchers.IO) { FileKit.openFilePicker(type = FileKitType.File(extensions = setOf("json", "gz"))) }
                         ?: return@launch
                 problem =
                     withContext(Dispatchers.IO) {
