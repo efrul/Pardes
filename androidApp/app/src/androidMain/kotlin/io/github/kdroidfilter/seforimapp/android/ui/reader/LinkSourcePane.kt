@@ -70,14 +70,16 @@ internal fun LinkSourcePane(
 }
 
 /**
- * The source's [book] and [place] over the pane's width, as the search's preview names its result, and "פתח בלשונית ›": a
- * tap anywhere on them opens it in a new tab (the user's answer: a tap on the title). The related book's pane names its
- * book and place so too (RelatedBookPane).
+ * The source's [book] and [place] over the pane's width, as the search's preview names its result, and, with
+ * [openLabel], "פתח בלשונית ›": a tap anywhere on them opens it in a new tab (the user's answer: a tap on the title). The
+ * related book's pane names its book and place so too (RelatedBookPane), without "פתח בלשונית ›", as desktop's title
+ * of a related book (the user's word of 2026-12-09 on its header: "לא אהבתי את הנראות הכותרת").
  */
 @Composable
 internal fun LinkSourceHeader(
     book: String,
     place: String,
+    openLabel: Boolean = true,
     onOpen: () -> Unit,
 ) {
     val c = Zayit.colors
@@ -85,7 +87,7 @@ internal fun LinkSourceHeader(
         Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = LINK_SOURCE_OPEN, role = Role.Button, onClick = onOpen)
-            .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 12.dp, end = if (openLabel) 4.dp else 12.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -101,7 +103,7 @@ internal fun LinkSourceHeader(
                 Text(place, fontSize = 13.sp, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Text(LINK_SOURCE_OPEN, fontSize = 13.sp, color = c.accent, modifier = Modifier.padding(8.dp))
+        if (openLabel) Text(LINK_SOURCE_OPEN, fontSize = 13.sp, color = c.accent, modifier = Modifier.padding(8.dp))
     }
 }
 

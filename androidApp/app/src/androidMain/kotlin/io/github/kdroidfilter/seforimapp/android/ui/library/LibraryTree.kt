@@ -465,8 +465,9 @@ private fun TreeList(
     }
 }
 
+/** A row of the book tree: a folder with its chevron, or a book. Pardes desktop's related books are drawn with it too. */
 @Composable
-private fun TreeRow(depth: Int, text: String, folder: Boolean, expanded: Boolean, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+internal fun TreeRow(depth: Int, text: String, folder: Boolean, expanded: Boolean, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val c = Zayit.colors
     Row(
         Modifier

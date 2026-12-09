@@ -61,7 +61,7 @@ internal fun RelatedBookPane(
         val title by produceState(book.name, book.bookId) { value = related.titleOf(book.bookId) ?: book.name }
         val place = rememberRelatedPlace(reading, lineId)
         val source = place?.source
-        LinkSourceHeader(title, source?.place.orEmpty()) { onOpenLine(book.bookId, source?.lineId) }
+        LinkSourceHeader(title, source?.place.orEmpty(), openLabel = false) { onOpenLine(book.bookId, source?.lineId) }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zayit.colors.divider))
         when {
             place == null -> Unit

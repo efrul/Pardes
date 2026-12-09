@@ -272,16 +272,18 @@ val syncDesktopBiographies by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's related books that compile on Android unchanged (SeforimApp/src/jvmMain, as-is, request 115 of its
-// stage 3): the list's types (RelatedList), its queries on the library's links, through LibraryReader (RelatedLinks), the
-// rules a book is judged based on another by (RelatedRules), and the related book each tab reads in its pane
-// (RelatedReadings). The list is read by Android's own RelatedBooks (src/androidMain/.../android/data, desktop's
-// CommentariesUseCase grouping it there, CommentatorGrouping here), and drawn by its RelatedBooksSheet and RelatedBookPane.
+// stage 3): the list's types (RelatedList), its rows as a tree (RelatedRow), its queries on the library's links, through
+// LibraryReader (RelatedLinks), the rules a book is judged based on another by (RelatedRules), and what each tab lists
+// and reads in its pane (RelatedReadings). The list is read by Android's own RelatedBooks (src/androidMain/.../android/data,
+// desktop's CommentariesUseCase grouping it there, CommentatorGrouping here), and drawn by its RelatedBooksPane and
+// RelatedBookPane.
 val syncDesktopRelated by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedLinks.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedList.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedReadings.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRow.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRules.kt",
         )
     }
@@ -618,8 +620,9 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/links/LinkSourcesTest.kt",
             // The places a biography mentions, read from its texts (syncDesktopBiographies)
             "io/github/kdroidfilter/seforimapp/features/biographies/MentionRefsTest.kt",
-            // The related books' rules and the book each tab reads in its pane (syncDesktopRelated)
+            // The related books' rules, their tree's rows, and what each tab lists and reads in its pane (syncDesktopRelated)
             "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedReadingsTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRowsTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRulesTest.kt",
             // The daf view: its tractates' index, a dibbur's words in the Gemara, the page's links and marks, the amudim
             // two a row, the find in its comments, the reviews' files and the layouts' folder; a book's own pages' bands,
@@ -733,7 +736,8 @@ kotlin {
             kotlin.srcDir(syncDesktopSefaria)
             // abaye's biographies: their cards, their download and the places they mention (see syncDesktopBiographies).
             kotlin.srcDir(syncDesktopBiographies)
-            // The related books: their list's types, its queries and rules, the book each tab reads (see syncDesktopRelated).
+            // The related books: their list's types and rows, its queries and rules, what each tab lists and reads (see
+            // syncDesktopRelated).
             kotlin.srcDir(syncDesktopRelated)
             // Desktop's typed settings, start offers and feedback (see syncDesktopSettings).
             kotlin.srcDir(syncDesktopSettings)

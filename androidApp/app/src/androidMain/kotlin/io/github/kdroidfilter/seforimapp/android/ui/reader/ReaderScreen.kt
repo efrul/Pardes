@@ -1090,6 +1090,7 @@ private fun WideReader(
     var treeW by rememberSaveable { mutableFloatStateOf(250f) }
     var tocW by rememberSaveable { mutableFloatStateOf(220f) }
     var notesW by rememberSaveable { mutableFloatStateOf(300f) }
+    var relatedW by rememberSaveable { mutableFloatStateOf(220f) }
     // The panes docked around the text: their sizes per tab, their places per workspace (Pardes desktop's, per window);
     // outside a tab (the search's preview), for the preview's life
     var sizes by rememberSaveable(stateSaver = PaneSizesSaver) { mutableStateOf(PaneSizes()) }
@@ -1111,10 +1112,10 @@ private fun WideReader(
     // Pardes desktop's link pane: the source a link of the text was followed to, while the tab reads one (request 114 of
     // its stage 3), under the text beside the commentaries
     val linkSource = app.linkSources.of(tabId)
-    // Pardes desktop's related books (request 115 of its stage 3): their list, opened by the start rail's button, and the
-    // book the tab reads in its pane, left of the text
+    // Pardes desktop's related books (request 115 of its stage 3): their list, a column beside the start rail while the
+    // tab lists them (its rail's button), and the book the tab reads in its pane, left of the text
     val relatedReading = app.relatedBooks.readings.of(tabId)
-    var relatedList by remember { mutableStateOf(false) }
+    val showRelatedList = app.relatedBooks.readings.isListShown(tabId) && book != null
     val scope = rememberCoroutineScope()
     val shown =
         buildList {
@@ -1147,6 +1148,7 @@ private fun WideReader(
                 treeW.takeIf { state.showTree },
                 tocW.takeIf { state.showToc && book != null },
                 notesW.takeIf { showNotes && book != null },
+                relatedW.takeIf { showRelatedList },
             )
         val spec = PaneLayoutSpec(dock, shown, sizes, PaneRoom(room, navWidths.sum(), navWidths.size))
         val fit = spec.fit
@@ -1160,11 +1162,12 @@ private fun WideReader(
             ) {
                 ReaderRailButton(LibraryIcon, "ספרים", selected = state.showTree) { vm.toggleTree() }
                 if (book != null) ReaderRailButton(Icons.AutoMirrored.Outlined.FormatListBulleted, "תוכן עניינים", selected = state.showToc) { vm.toggleToc() }
-                // Pardes desktop's related books, under the contents as on its start bar: dimmed for a book with none
+                // Pardes desktop's related books, under the contents as on its start bar: their column shown and hidden,
+                // dimmed for a book with none
                 if (book != null) {
-                    val noRelated = !book.hasRelatedBooks
-                    ReaderRailButton(BookCopy, RELATED_BOOKS, selected = relatedList, dimmed = noRelated, description = if (noRelated) RELATED_BOOKS_NONE else RELATED_BOOKS) {
-                        if (noRelated) Toast.makeText(context, RELATED_BOOKS_NONE, Toast.LENGTH_SHORT).show() else relatedList = true
+                    val noRelated = !book.hasRelatedBooks && !showRelatedList
+                    ReaderRailButton(BookCopy, RELATED_BOOKS, selected = showRelatedList, dimmed = noRelated, description = if (noRelated) RELATED_BOOKS_NONE else RELATED_BOOKS) {
+                        if (noRelated) Toast.makeText(context, RELATED_BOOKS_NONE, Toast.LENGTH_SHORT).show() else app.relatedBooks.readings.toggleList(tabId)
                     }
                 }
                 Spacer(Modifier.weight(1f))
@@ -1203,6 +1206,21 @@ private fun WideReader(
                     }
                 }
                 SplitHandle(vertical = false) { d -> notesW = (notesW - d / fit).coerceIn(220f, 480f) }
+            }
+            // Pardes desktop's related books, beside the notes as its pane is: a book tapped is read in the tab's
+            // related book's pane, held it opens in a new tab
+            if (showRelatedList && book != null) {
+                Island(Modifier.width((relatedW * fit).dp).fillMaxHeight()) {
+                    PaneHeader(RELATED_BOOKS, { app.relatedBooks.readings.toggleList(tabId) })
+                    RelatedBooksList(
+                        tabId,
+                        book,
+                        onRead = { picked -> readRelatedBook(app, vm, tabId, book.id, picked) },
+                        onOpenInNewTab = { picked -> scope.openRelatedBook(app, picked, state.placeLineId ?: state.primaryLineId, actions.openBookAt) },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                SplitHandle(vertical = false) { d -> relatedW = (relatedW - d / fit).coerceIn(160f, 420f) }
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 // The text and the panes around it where the workspace docked them (Pardes desktop's dock): beside it,
@@ -1386,14 +1404,6 @@ private fun WideReader(
         // Over the whole reader: where a dragged pane will go, and its card under the finger
         PaneDragOverlay(drag)
     }
-    if (relatedList && book != null && isTabInFront()) {
-        RelatedBooksSheet(
-            book,
-            onDismiss = { relatedList = false },
-            onRead = { picked -> readRelatedBook(app, vm, tabId, book.id, picked) },
-            onOpenInNewTab = { picked -> scope.openRelatedBook(app, picked, state.placeLineId ?: state.primaryLineId, actions.openBookAt) },
-        )
-    }
 }
 
 /** A draggable divider between panes: a 6dp gap with a 24dp touch strip (desktop ReaderSplitter's grip). */
@@ -1534,9 +1544,14 @@ private fun PhoneReader(
     if (drawerState.isOpen || drawerState.targetValue == DrawerValue.Open) BackHandler { scope.launch { drawerState.close() } }
     // The chapter on screen, not the selected line's: it follows scrolls and fast-scroller drops
     val subtitle = listOfNotNull(state.categories.lastOrNull()?.title, state.placeHeading.ifBlank { null }).joinToString(" › ")
-    // Material's drawer leaves 56dp of scrim to tap; under 300dp (Jelly Star) the two tabs share the row, on two lines
+    // Pardes desktop's related books (request 115 of its stage 3): the drawer's third tab, for a book that has some
+    val book = state.book
+    val relatedTab = book?.hasRelatedBooks == true
+    val tab = if (drawerTab == 2 && !relatedTab) 0 else drawerTab
+    // Material's drawer leaves 56dp of scrim to tap; under 300dp (Jelly Star), or with the related books' tab, the tabs
+    // share the row, on two lines
     val drawerWidth = drawerWidthFor(LocalConfiguration.current.screenWidthDp)
-    val compactDrawer = drawerWidth < 300.dp
+    val compactDrawer = drawerWidth < 300.dp || relatedTab
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = drawerState.isOpen,
@@ -1544,21 +1559,39 @@ private fun PhoneReader(
             ModalDrawerSheet(drawerContainerColor = c.panel, modifier = Modifier.width(drawerWidth)) {
                 Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     val tabModifier = if (compactDrawer) Modifier.weight(1f) else Modifier
-                    DrawerTab("תוכן עניינים", drawerTab == 0, compactDrawer, tabModifier) { setDrawerTab(0) }
-                    DrawerTab("רשימת הספרים", drawerTab == 1, compactDrawer, tabModifier) { setDrawerTab(1) }
+                    DrawerTab("תוכן עניינים", tab == 0, compactDrawer, tabModifier) { setDrawerTab(0) }
+                    DrawerTab("רשימת הספרים", tab == 1, compactDrawer, tabModifier) { setDrawerTab(1) }
+                    if (relatedTab) DrawerTab(RELATED_BOOKS, tab == 2, compactDrawer, tabModifier) { setDrawerTab(2) }
                     if (!compactDrawer) Spacer(Modifier.weight(1f))
-                    if (drawerTab == 0) TocSearchButton(state.tocSearch != null) { vm.toggleTocSearch() }
+                    if (tab == 0) TocSearchButton(state.tocSearch != null) { vm.toggleTocSearch() }
                 }
-                if (drawerTab == 0) {
-                    TocPane(vm, state, onPicked = { scope.launch { drawerState.close() } }, modifier = Modifier.fillMaxSize())
-                } else {
-                    LibraryTree(
-                        library,
-                        state.book?.id,
-                        onOpenBook = { scope.launch { drawerState.close() }; nav.openBook(it, null) },
-                        onOpenBookInNewTab = { scope.launch { drawerState.close() }; nav.openBookInNewTab(it, null) },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                when {
+                    tab == 0 -> TocPane(vm, state, onPicked = { scope.launch { drawerState.close() } }, modifier = Modifier.fillMaxSize())
+                    // A book tapped is read in the tab's related book's pane, under the text; held, it opens in a new tab
+                    tab == 2 && book != null -> {
+                        val app = LocalContext.current.applicationContext as ZayitApplication
+                        RelatedBooksList(
+                            tabId,
+                            book,
+                            onRead = { picked ->
+                                scope.launch { drawerState.close() }
+                                readRelatedBook(app, vm, tabId, book.id, picked)
+                            },
+                            onOpenInNewTab = { picked ->
+                                scope.launch { drawerState.close() }
+                                scope.openRelatedBook(app, picked, state.placeLineId ?: state.primaryLineId, onOpenBookAt)
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    else ->
+                        LibraryTree(
+                            library,
+                            book?.id,
+                            onOpenBook = { scope.launch { drawerState.close() }; nav.openBook(it, null) },
+                            onOpenBookInNewTab = { scope.launch { drawerState.close() }; nav.openBookInNewTab(it, null) },
+                            modifier = Modifier.fillMaxSize(),
+                        )
                 }
             }
         },
@@ -1599,6 +1632,7 @@ private fun PhoneReader(
                         dafButton = dafButton,
                         onHome = onHome,
                         onBooks = { setDrawerTab(1); scope.launch { drawerState.open() } },
+                        onRelated = { setDrawerTab(2); scope.launch { drawerState.open() } },
                         onFind = if (narrowPhone) ({ vm.openFind() }) else null,
                         onNotesPage = onNotesPage,
                         onBreadcrumb = onBreadcrumb,
@@ -1877,6 +1911,8 @@ private fun PhoneToolbar(
     dafButton: DafButton?,
     onHome: () -> Unit,
     onBooks: () -> Unit,
+    /** Pardes desktop's related books: the drawer, on their list. */
+    onRelated: () -> Unit,
     onFind: (() -> Unit)?,
     onNotesPage: () -> Unit,
     onBreadcrumb: () -> Unit,
@@ -1896,8 +1932,6 @@ private fun PhoneToolbar(
     val favKey = book?.let { favorites.keyFor(it.id, toc?.id) }
     val isFavorite by produceState(false, favKey, favRevision) { value = favKey?.let { runCatching { favorites.isFavorite(it) }.getOrDefault(false) } == true }
     var favoriteSheet by remember { mutableStateOf(false) }
-    // Pardes desktop's related books' list (request 115 of its stage 3)
-    var relatedList by remember { mutableStateOf(false) }
     // The place the star and the links name (desktop BreadcrumbActionsView): "<book> - <heading>", at the place on
     // screen, as the menu's breadcrumb row above them (the primary line while it shows)
     val placeLineId = state.placeLineId ?: state.primaryLineId ?: toc?.lineId
@@ -1932,11 +1966,12 @@ private fun PhoneToolbar(
                 })
             }
             if (book?.hasSourceConnection == true) add(ToolbarAction(Icons.Outlined.Source, "מקור", "מקור", state.phonePane == ReaderPane.Sources, !avail.sources) { pane(ReaderPane.Sources, avail.sources, NO_SOURCES_FOR_LINE) })
-            // Pardes desktop's related books: their list in a sheet; dimmed for a book with none, which a tap says
+            // Pardes desktop's related books (request 115 of its stage 3): their list, the drawer's third tab beside the
+            // contents and the book list; dimmed for a book with none, which a tap says
             if (book != null) {
                 val noRelated = !book.hasRelatedBooks
-                add(ToolbarAction(BookCopy, RELATED_BOOKS, RELATED_BOOKS, relatedList, noRelated) {
-                    if (noRelated) Toast.makeText(context, RELATED_BOOKS_NONE, Toast.LENGTH_SHORT).show() else relatedList = true
+                add(ToolbarAction(BookCopy, RELATED_BOOKS, RELATED_BOOKS, dimmed = noRelated) {
+                    if (noRelated) Toast.makeText(context, RELATED_BOOKS_NONE, Toast.LENGTH_SHORT).show() else onRelated()
                 })
             }
             // Pardes desktop: the daf's marks in the diacritics' place while the daf is shown (DafMarksButton)
@@ -2040,14 +2075,6 @@ private fun PhoneToolbar(
     }
     if (favoriteSheet && favKey != null && placeTitle != null && isTabInFront()) {
         FavoriteEditSheet(favKey, placeTitle, onDismiss = { favoriteSheet = false })
-    }
-    if (relatedList && book != null && isTabInFront()) {
-        RelatedBooksSheet(
-            book,
-            onDismiss = { relatedList = false },
-            onRead = { picked -> readRelatedBook(app, vm, tabId, book.id, picked) },
-            onOpenInNewTab = { picked -> scope.openRelatedBook(app, picked, state.placeLineId ?: state.primaryLineId, onOpenBookAt) },
-        )
     }
 }
 
