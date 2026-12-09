@@ -5,8 +5,10 @@ import app.cash.sqldelight.db.SqlDriver
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.kdroidfilter.seforimapp.core.coroutines.runSuspendCatching
+import io.github.kdroidfilter.seforimapp.features.bookcontent.links.peekSourceAt
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.BookContentStateManager
 import io.github.kdroidfilter.seforimapp.features.bookcontent.usecases.CommentariesUseCase
+import io.github.kdroidfilter.seforimapp.features.sefaria.PeekSource
 import io.github.kdroidfilter.seforimapp.framework.database.LibraryReader
 import io.github.kdroidfilter.seforimapp.framework.di.AppScope
 import io.github.kdroidfilter.seforimapp.framework.session.TabPersistedStateStore
@@ -25,8 +27,8 @@ import kotlinx.coroutines.withContext
 // Pardes (the user's request of 2026-12-09, "תתחיל מספרים קרובים", Klei Kodesh's related books,
 // docs/KLEI_KODESH_LESSONS.md › ספרים קרובים): the books related to the open one, up from it to the books it is based on
 // and down from each to all that are based on it, so that a Rishon on the Gemara lists every Rishon on its tractate;
-// each opened at the place linked to the reader's. The list and its places, apart from the start bar's button that
-// shows them (RelatedBooksButton.kt).
+// each read at the place linked to the reader's. The list and its places, apart from the start bar's button that
+// shows them (RelatedBooksButton.kt) and the pane a book of it is read in (RelatedBookPane.kt).
 
 /** A step of the road from the open book to a related one: [up] to a book it is based on, or down to one based on it. */
 @Immutable
@@ -75,6 +77,9 @@ class RelatedBooks(
 
     // The commentaries pane's grouping of a line's commentators, for the books of each part: a use case of no tab's
     private val grouping = CommentariesUseCase(repository, BookContentStateManager(NO_TAB, persistedStore), scope)
+
+    /** The related book each tab reads in its pane (RelatedBookPane). */
+    val readings = RelatedReadings()
 
     // The lists of the books asked lately
     private val lists =
@@ -125,6 +130,14 @@ class RelatedBooks(
         book: RelatedBook,
         from: Line,
     ): Long? = read(null) { connection -> RelatedLinks.lineAlong(connection, from.bookId, from.lineIndex, book.road) }
+
+    /** The line [lineId] as a source read in place, named by its book and its place; null for none, or on a failure. */
+    suspend fun sourceAt(lineId: Long): PeekSource? =
+        withContext(Dispatchers.IO) { runSuspendCatching { repository.peekSourceAt(lineId) }.getOrNull() }
+
+    /** The title of the book [bookId], null when it can't be read. */
+    suspend fun titleOf(bookId: Long): String? =
+        withContext(Dispatchers.IO) { runSuspendCatching { repository.getBookCore(bookId)?.title }.getOrNull() }
 
     // [books] in the commentaries pane's groups and order
     private suspend fun grouped(books: List<RelatedBook>): ImmutableList<RelatedGroup> {

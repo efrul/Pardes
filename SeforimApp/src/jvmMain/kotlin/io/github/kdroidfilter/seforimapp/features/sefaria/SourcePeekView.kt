@@ -33,9 +33,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -170,16 +174,22 @@ private fun PeekHeader(
 
 /**
  * The passage around [source]: its line at full strength with a bar on its side, the others faded; a click opens one.
- * The tab's link pane draws its source so too (LinkSourcePane, request 114 of stage 3).
+ * The tab's link pane draws its source so too (LinkSourcePane, request 114 of stage 3), and the pane of a related book
+ * its place ([byKeyOnly], RelatedBookPane): there a line opens only with Ctrl (⌘) held, as a comment of the
+ * commentaries pane, the pane following the reader's clicks.
  */
 @Composable
 internal fun ColumnScope.PeekPassage(
     source: PeekSource,
     lines: List<SefariaLine>,
     diacritics: DiacriticsMode,
+    byKeyOnly: Boolean = false,
     onOpenLine: (SefariaLine) -> Unit,
 ) {
     val settings = LocalAppGraph.current.appSettings
+    val windowInfo = LocalWindowInfo.current
+    // Whether a click opens a line now: always, or while Ctrl (⌘) is held
+    val opening = !byKeyOnly || windowInfo.ctrlHeld()
     val textSize by settings.textSizeFlow.collectAsState()
     val fontCode by settings.bookFontCodeFlow.collectAsState()
     val fontFamily = FontCatalog.familyFor(fontCode)
@@ -211,7 +221,7 @@ internal fun ColumnScope.PeekPassage(
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(6.dp))
-                            .background(if (hovered) accent.copy(alpha = 0.06f) else Color.Transparent)
+                            .background(if (hovered && opening) accent.copy(alpha = 0.06f) else Color.Transparent)
                             .drawBehind {
                                 if (isSource) {
                                     val bar = 3.dp.toPx()
@@ -219,8 +229,8 @@ internal fun ColumnScope.PeekPassage(
                                     drawRect(accent, Offset(x, 0f), Size(bar, size.height))
                                 }
                             }.hoverable(hover)
-                            .pointerHoverIcon(PointerIcon.Hand)
-                            .clickable { onOpenLine(line) }
+                            .pointerHoverIcon(if (opening) PointerIcon.Hand else PointerIcon.Default)
+                            .opensOnClick(byKeyOnly, windowInfo) { onOpenLine(line) }
                             .onGloballyPositioned { if (isSource) sourceTop = it.positionInParent().y.toInt() }
                             .padding(start = 11.dp, end = 4.dp),
                 )
@@ -228,6 +238,21 @@ internal fun ColumnScope.PeekPassage(
         }
     }
 }
+
+// A line's click, which opens it; with [byKeyOnly] only while Ctrl (⌘) is held as it is clicked, and no press shown
+private fun Modifier.opensOnClick(
+    byKeyOnly: Boolean,
+    window: WindowInfo,
+    onOpen: () -> Unit,
+): Modifier =
+    if (byKeyOnly) {
+        clickable(interactionSource = null, indication = null) { if (window.ctrlHeld()) onOpen() }
+    } else {
+        clickable(onClick = onOpen)
+    }
+
+// Whether Ctrl (⌘ on macOS) is held in the window
+private fun WindowInfo.ctrlHeld(): Boolean = keyboardModifiers.isCtrlPressed || keyboardModifiers.isMetaPressed
 
 private const val PEEK_WEIGHT = 1.2f
 private const val PEEK_TEXT_SCALE = 0.9f

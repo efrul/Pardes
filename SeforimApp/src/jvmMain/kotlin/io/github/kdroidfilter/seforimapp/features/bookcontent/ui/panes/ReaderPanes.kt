@@ -48,6 +48,7 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.BookTextMenus
 import io.github.kdroidfilter.seforimapp.features.bookcontent.find.FindResultsPane
 import io.github.kdroidfilter.seforimapp.features.bookcontent.find.FindResultsSettings
 import io.github.kdroidfilter.seforimapp.features.bookcontent.links.TabLinkSourcePane
+import io.github.kdroidfilter.seforimapp.features.bookcontent.related.RelatedBookPane
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.BookContentState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.DetachedCommentators
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.LayoutState
@@ -92,6 +93,7 @@ import seforimapp.seforimapp.generated.resources.link_source_pane
 import seforimapp.seforimapp.generated.resources.links
 import seforimapp.seforimapp.generated.resources.notes_pane
 import seforimapp.seforimapp.generated.resources.references
+import seforimapp.seforimapp.generated.resources.related_book_pane
 import seforimapp.seforimapp.generated.resources.search_area_pane
 import seforimapp.seforimapp.generated.resources.search_book_details
 import seforimapp.seforimapp.generated.resources.sefaria_topics_pane
@@ -229,6 +231,17 @@ sealed class ReaderPane(
         navigation = false,
     )
 
+    // Pardes: the related book a tab reads, at the place parallel to its line, following it (RelatedBookPane, the user's
+    // word of 2026-12-09 on the related books: "את הלשונית של המפרש הקרוב יהיה ניתן להזיז למקום כמו המפרשים"): while the
+    // tab reads one, beside the link pane
+    data object Related : ReaderPane(
+        "related-book",
+        Res.string.related_book_pane,
+        SatellitePlacement.Docked(DockSide.Left, order = 6, extent = 340.dp),
+        toggle = BookContentEvent.ToggleRelatedBook,
+        navigation = false,
+    )
+
     /**
      * A commentator split off the commentaries pane ([name], DetachedCommentators), in a pane of its own: torn off
      * the commentaries pane by its column's header, it opens where it is dropped, and from there it moves as any line
@@ -274,6 +287,7 @@ sealed class ReaderPane(
                 Topics,
                 SearchArea,
                 LinkSource,
+                Related,
             )
         }
 
@@ -606,15 +620,27 @@ private fun selectedTabDemand(
                 val area = (destination as? TabsDestination.Search)?.let { rememberSearchAreaShown(session.ownerOf(tabId), it) } == true
                 // Pardes: the source a link of the tab's text or results was followed to (request 114 of stage 3)
                 val linkSources = LocalAppGraph.current.linkSources
+                // Pardes: the related book the tab reads, while it reads the book it was picked from
+                val readings = LocalAppGraph.current.relatedBooks.readings
+                val bookId = uiState.navigation.selectedBook?.id
+                LaunchedEffect(tabId, bookId) { bookId?.let { readings.keepFor(tabId, it) } }
                 PaneDemand(
                     tabId,
                     desiredPanes(uiState, isSearch = destination is TabsDestination.Search, bookDetails = bookDetails, searchTree) +
                         findResultsPane(uiState, findResults && destination !is TabsDestination.Search) +
                         topicsPane(uiState) +
                         searchAreaPane(uiState, area) +
-                        setOfNotNull(ReaderPane.LinkSource.takeIf { linkSources.of(tabId) != null }),
-                    // Pardes: the link pane closed from the dock lets its source go, which is the tab's in LinkSources
-                    { event -> if (event == BookContentEvent.ToggleLinkSource) linkSources.close(tabId) else viewModel.onEvent(event) },
+                        setOfNotNull(ReaderPane.LinkSource.takeIf { linkSources.of(tabId) != null }) +
+                        setOfNotNull(ReaderPane.Related.takeIf { bookId != null && readings.of(tabId)?.fromBookId == bookId }),
+                    // Pardes: the link pane closed from the dock lets its source go, which is the tab's in LinkSources; so
+                    // does the related book's pane its book, the tab's in RelatedReadings
+                    { event ->
+                        when (event) {
+                            BookContentEvent.ToggleLinkSource -> linkSources.close(tabId)
+                            BookContentEvent.ToggleRelatedBook -> readings.close(tabId)
+                            else -> viewModel.onEvent(event)
+                        }
+                    },
                     uiState.layout,
                 )
             }
@@ -753,7 +779,7 @@ private fun writeBack(
         ReaderPane.Comments, ReaderPane.Sources -> layout.contentSplitState.positionPercentage = ratio
         // Never planned (see plannedExtents): their size is the dock's own
         ReaderPane.BookDetails, ReaderPane.References, ReaderPane.FindResults, ReaderPane.Topics, ReaderPane.SearchArea,
-        ReaderPane.LinkSource, is ReaderPane.Commentator,
+        ReaderPane.LinkSource, ReaderPane.Related, is ReaderPane.Commentator,
         -> Unit
     }
 }
@@ -767,7 +793,7 @@ private fun ReaderPane.position(layout: LayoutState): Float =
         ReaderPane.Targum -> layout.targumSplitState.positionPercentage
         ReaderPane.Comments, ReaderPane.Sources -> layout.contentSplitState.positionPercentage
         ReaderPane.BookDetails, ReaderPane.References, ReaderPane.FindResults, ReaderPane.Topics, ReaderPane.SearchArea,
-        ReaderPane.LinkSource, is ReaderPane.Commentator,
+        ReaderPane.LinkSource, ReaderPane.Related, is ReaderPane.Commentator,
         -> 0f
     }
 
@@ -911,6 +937,7 @@ private fun BookPaneBody(
                     SearchAreaPane(owner, search, onHide = { onEvent(BookContentEvent.ToggleSearchArea) }, modifier = modifier)
                 }
             ReaderPane.LinkSource -> TabLinkSourcePane(destination.tabId, diacritics, onEvent, modifier)
+            ReaderPane.Related -> RelatedBookPane(destination.tabId, uiState, diacritics, onEvent, modifier)
             ReaderPane.Targum, ReaderPane.Comments, ReaderPane.Sources -> {
                 val book = uiState.navigation.selectedBook ?: return@BookTextMenus
                 val connections = tabUi.connections(book.id)

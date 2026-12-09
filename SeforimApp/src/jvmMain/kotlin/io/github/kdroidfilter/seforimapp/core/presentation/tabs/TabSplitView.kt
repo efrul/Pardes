@@ -79,12 +79,10 @@ fun OpenWindow.splitBeside(tabId: String) {
     session.splits.split(groupId, selected, tabId)
 }
 
-/**
- * A new tab opened beside the tab selected, the two split half and half, the new one selected (Chrome's "New split
- * view"): a new tab's home, or [tab], as a related book opens beside the book it was picked from (RelatedBooksButton).
- */
-fun OpenWindow.splitWithNewTab(tab: TabsDestination = TabsDestination.BookContent(bookId = -1, tabId = UUID.randomUUID().toString())) {
+/** A new tab opened beside the tab selected, the two split half and half, the new one selected (Chrome's "New split view"). */
+fun OpenWindow.splitWithNewTab() {
     val selected = group()?.selectedId ?: return
+    val tab = TabsDestination.BookContent(bookId = -1, tabId = UUID.randomUUID().toString())
     tabsViewModel.openTab(tab)
     session.splits.split(groupId, selected, tab.tabId)
 }

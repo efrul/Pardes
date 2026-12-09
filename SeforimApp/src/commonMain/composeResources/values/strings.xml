@@ -1418,16 +1418,15 @@
     <!-- Pardes: the pane of the area beside a search's results, shown or hidden from the search's end bar (features/search/SearchPanelsSettings.kt, area/SearchAreaPane.kt) -->
     <string name="search_area_pane">על החיפוש</string>
     <string name="search_area_pane_tooltip">הצג בחלונית את מה שחיפשת, ספר, מחבר, חכם או נושא, ואת המקורות שהתוצאות מפנות אליהם. את החלונית אפשר לגרור לכל צד, להגדיל ולפתוח בחלון נפרד</string>
-    <!-- Pardes: the related books of the open book, up to its bases and down to their commentaries, in the start bar's menu (features/bookcontent/related/RelatedBooksButton.kt) -->
+    <!-- Pardes: the related books of the open book, up to its bases and down to their commentaries, in the start bar's menu (features/bookcontent/related/RelatedBooksButton.kt), and the pane a book of it is read in (RelatedBookPane.kt) -->
     <string name="related_books">ספרים קרובים</string>
-    <string name="related_books_tooltip">ספרי היסוד של הספר והמפרשים עליהם, כל אחד נפתח במקום המקביל לשורה שנבחרה</string>
+    <string name="related_books_tooltip">ספרי היסוד של הספר והמפרשים עליהם. ספר נפתח בחלונית, במקום המקביל לשורה שנבחרה, ועם %1$s ולחיצה בלשונית חדשה</string>
     <string name="related_books_none">אין ספרים קרובים לספר זה</string>
-    <string name="related_books_beside">פתיחה לצד הלשונית הנוכחית</string>
-    <string name="related_books_other_beside">לחיצה עם %1$s פותחת לצד הלשונית הנוכחית</string>
-    <string name="related_books_other_tab">לחיצה עם %1$s פותחת בלשונית חדשה</string>
     <string name="related_books_loading">טוען…</string>
     <string name="related_books_bases">ספרי יסוד</string>
     <string name="related_books_commentators">מפרשי %1$s</string>
+    <string name="related_book_pane">ספר קרוב</string>
+    <string name="related_book_no_place">אין מקום מקביל לשורה זו</string>
     <!-- Pardes: abaye's biographies of the sages, Toldot Gedolei Yisrael, each place they are mentioned opening in the reader (features/biographies/) -->
     <string name="home_widget_name_biographies">ביוגרפיות</string>
     <string name="biographies_search_hint">חיפוש לפי שם</string>

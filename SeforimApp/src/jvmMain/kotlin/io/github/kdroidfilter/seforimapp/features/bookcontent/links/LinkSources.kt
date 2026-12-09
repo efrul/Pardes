@@ -34,14 +34,7 @@ class LinkSources(
         tabId: String,
         lineId: Long,
     ): Boolean {
-        val line = repository.getLine(lineId) ?: return false
-        val book = repository.getBookCore(line.bookId)?.title.orEmpty()
-        val place =
-            line.heRef
-                ?.removePrefix(book)
-                ?.trimStart(',', ' ')
-                .orEmpty()
-        shown[tabId] = PeekSource(line.bookId, line.id, line.lineIndex, book, place)
+        shown[tabId] = repository.peekSourceAt(lineId) ?: return false
         return true
     }
 
@@ -49,6 +42,21 @@ class LinkSources(
     fun close(tabId: String) {
         shown.remove(tabId)
     }
+}
+
+/**
+ * The line [lineId] as a source read in place, named by its book and its place (its heRef, the book's title taken off);
+ * null for no line. The link pane's source so, and a related book's place (RelatedBookPane).
+ */
+suspend fun SeforimRepository.peekSourceAt(lineId: Long): PeekSource? {
+    val line = getLine(lineId) ?: return null
+    val book = getBookCore(line.bookId)?.title.orEmpty()
+    val place =
+        line.heRef
+            ?.removePrefix(book)
+            ?.trimStart(',', ' ')
+            .orEmpty()
+    return PeekSource(line.bookId, line.id, line.lineIndex, book, place)
 }
 
 /**

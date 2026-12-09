@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,14 +27,11 @@ import androidx.compose.ui.window.PopupPositionProvider
 import io.github.kdroidfilter.seforim.tabs.TabsDestination
 import io.github.kdroidfilter.seforimapp.core.presentation.components.SelectableIconButtonWithToolip
 import io.github.kdroidfilter.seforimapp.core.presentation.components.SingleMarkPopupMenu
-import io.github.kdroidfilter.seforimapp.core.presentation.tabs.splitWithNewTab
-import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.ContextMenuCheck
-import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.ContextMenuCheckRow
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.BookContentState
 import io.github.kdroidfilter.seforimapp.framework.desktop.LocalOpenWindow
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
 import io.github.kdroidfilter.seforimapp.framework.platform.PlatformInfo
-import io.github.kdroidfilter.seforimapp.icons.AccountTree
+import io.github.kdroidfilter.seforimapp.icons.BookCopy
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
@@ -48,12 +44,9 @@ import org.jetbrains.jewel.ui.theme.menuStyle
 import seforimapp.seforimapp.generated.resources.Res
 import seforimapp.seforimapp.generated.resources.related_books
 import seforimapp.seforimapp.generated.resources.related_books_bases
-import seforimapp.seforimapp.generated.resources.related_books_beside
 import seforimapp.seforimapp.generated.resources.related_books_commentators
 import seforimapp.seforimapp.generated.resources.related_books_loading
 import seforimapp.seforimapp.generated.resources.related_books_none
-import seforimapp.seforimapp.generated.resources.related_books_other_beside
-import seforimapp.seforimapp.generated.resources.related_books_other_tab
 import seforimapp.seforimapp.generated.resources.related_books_tooltip
 import java.util.UUID
 
@@ -61,15 +54,15 @@ import java.util.UUID
 
 /**
  * The start bar's button of the open book's related books ([RelatedBooks]): their menu beside the bar, read as it
- * opens, its first row whether a book opens beside this tab or in a new tab; Ctrl (⌘) with a click opens it the other
- * way. A book opens at the place linked to the reader's line ([RelatedBooks.readerLine]). Disabled for a book that no
- * commentary joins to another.
+ * opens. A book picked is read in this tab, in the related book's pane (RelatedBookPane), at the place linked to the
+ * reader's line ([RelatedBooks.readerLine]); Ctrl (⌘) with the click opens it there in a new tab, as a link of the
+ * texts (the user's word of 2026-12-09: "צריך שלחיצה על ספר תפתח באותה לשונית ועם קונטרול לשונית חדשה"). Disabled for a
+ * book that no commentary joins to another.
  */
 @Composable
 fun RelatedBooksButton(uiState: BookContentState) {
     val book = uiState.navigation.selectedBook ?: return
     val related = LocalAppGraph.current.relatedBooks
-    val appSettings = LocalAppGraph.current.appSettings
     val openWindow = LocalOpenWindow.current
     val scope = rememberCoroutineScope()
     val state by rememberUpdatedState(uiState)
@@ -77,43 +70,46 @@ fun RelatedBooksButton(uiState: BookContentState) {
     val enabled = rememberHasRelatedBooks(book)
     val label = stringResource(Res.string.related_books)
     val key = if (PlatformInfo.isMacOS) "⌘" else "Ctrl"
+    val tooltip =
+        if (enabled) {
+            stringResource(Res.string.related_books_tooltip, key)
+        } else {
+            stringResource(Res.string.related_books_none)
+        }
 
-    // The book picked opened at its place, beside this tab or in a new one (the menu's switch, or the other way)
+    // The book picked read in this tab's pane, or opened at its place in a new tab (Ctrl or ⌘ held)
     fun open(
         picked: RelatedBook,
-        otherWay: Boolean,
+        newTab: Boolean,
     ) {
         visible = false
+        if (!newTab) {
+            related.readings.show(state.tabId, book.id, picked)
+            return
+        }
         scope.launch {
             val from = related.readerLine(state.content.primaryLine, state.content.anchorId)
             val lineId = from?.let { related.lineIn(picked, it) }
-            val tab = TabsDestination.BookContent(bookId = picked.bookId, tabId = UUID.randomUUID().toString(), lineId = lineId)
-            if (appSettings[RelatedBooksSettings.beside] != otherWay) {
-                openWindow.splitWithNewTab(tab)
-            } else {
-                openWindow.tabsViewModel.openTab(tab)
-            }
+            openWindow.tabsViewModel.openTab(
+                TabsDestination.BookContent(bookId = picked.bookId, tabId = UUID.randomUUID().toString(), lineId = lineId),
+            )
         }
     }
 
     Box {
         SelectableIconButtonWithToolip(
-            toolTipText = stringResource(if (enabled) Res.string.related_books_tooltip else Res.string.related_books_none),
+            toolTipText = tooltip,
             onClick = { visible = !visible },
             isSelected = visible,
-            icon = AccountTree,
+            icon = BookCopy,
             iconDescription = label,
             label = label,
             enabled = enabled,
         )
         if (visible) {
-            val beside by appSettings.flow(RelatedBooksSettings.beside).collectAsState()
             val parts = rememberRelatedParts(book)
             // Whether Ctrl (⌘) was held as the row clicked was pressed
             val held = remember { HeldKeys() }
-            val besideLabel = stringResource(Res.string.related_books_beside)
-            val otherWay = stringResource(if (beside) Res.string.related_books_other_tab else Res.string.related_books_other_beside, key)
-            val besideCheck = ContextMenuCheck(besideLabel, { beside }) { appSettings[RelatedBooksSettings.beside] = it }
             SingleMarkPopupMenu(
                 onDismissRequest = {
                     visible = false
@@ -121,9 +117,6 @@ fun RelatedBooksButton(uiState: BookContentState) {
                 },
                 popupPositionProvider = BesideStartBar,
             ) {
-                passiveItem { ContextMenuCheckRow(besideCheck) }
-                passiveItem { MenuNote(otherWay) }
-                separator()
                 relatedItems(parts, held, ::open)
             }
         }
@@ -197,7 +190,7 @@ private fun RelatedBookRow(
         text = name,
         modifier =
             Modifier.fillMaxWidth().onPointerEvent(PointerEventType.Press) { event ->
-                held.otherWay = event.keyboardModifiers.isCtrlPressed || event.keyboardModifiers.isMetaPressed
+                held.newTab = event.keyboardModifiers.isCtrlPressed || event.keyboardModifiers.isMetaPressed
             },
     )
 }
@@ -229,9 +222,9 @@ private fun MenuNote(text: String) {
 
 // Whether Ctrl (⌘) was held as the row clicked last was pressed, taken once by its click
 private class HeldKeys {
-    var otherWay = false
+    var newTab = false
 
-    fun take(): Boolean = otherWay.also { otherWay = false }
+    fun take(): Boolean = newTab.also { newTab = false }
 }
 
 // The menu beside the start bar, its top at the button's, raised as far as the window needs

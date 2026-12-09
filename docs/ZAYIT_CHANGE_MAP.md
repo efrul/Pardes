@@ -496,7 +496,7 @@ The entries of this section by kind:
   starts, and the commentators list reads the reader's default; the book tree and a PDF book's tab reach the user's
   PDF books, and the daf view a tractate's scan and its pages cut into images; a book's text and the find results pane
   meet in the find hub; a study plan's field finds books by the search bar's lookup, as the bar does; the end bar's
-  "עמוד שלם" reads the fit its tab's pages tell; a commentary's tab hands its tractate's daf the comment to select. The reader's pane, the search's card, the link handler and the menu open Sefaria's topics and sages in their windows and read the lines their data names. The start bar's button reads the open book's related books. A biography's card reads where its places and works open.
+  "עמוד שלם" reads the fit its tab's pages tell; a commentary's tab hands its tractate's daf the comment to select. The reader's pane, the search's card, the link handler and the menu open Sefaria's topics and sages in their windows and read the lines their data names. The start bar's button reads the open book's related books, and the reader's panes the one each tab reads in its pane. A biography's card reads where its places and works open.
 - **Kind:** Pardes feature hook.
 - **Merge risk:** nineteen declarations among Zayit's, with their comments, and three imports.
 - **Smaller:** already minimal.
@@ -1270,9 +1270,9 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/BookContentEvent.kt`
 
-- **Change:** modified, +65 −0 lines. Feature: Daf view, Scan view, Commentators in their own panes, Commentator
+- **Change:** modified, +71 −0 lines. Feature: Daf view, Scan view, Commentators in their own panes, Commentator
   selection kept, Reader's default commentators, Find results pane, A book's own pages, Sefaria's content, The
-  search's area pane, Links read beside the text.
+  search's area pane, Links read beside the text, Related books.
 - **What:**
   - `ToggleDafView`: shows a Talmud tractate as its Vilna page, or as its text again; `ToggleScanView`: as its scan
     (request 46), or as its text again.
@@ -1295,13 +1295,16 @@ The entries of this section by kind:
   - `ToggleLinkSource`, after `ToggleSearchArea`, with a KDoc marked "Pardes:": the link pane closed (request 114 of
     stage 3), which the window's panes take before the tab (`ReaderPanes.kt`): its source is the tab's in
     `LinkSources`, not in the tab's state.
+  - `ToggleRelatedBook`, after `ToggleLinkSource`, with a KDoc marked "Pardes:": the related book's pane closed (the
+    user's word of 2026-12-09 on the related books), which the window's panes take before the tab as the link pane's:
+    the book is the tab's in `RelatedReadings`, not in the tab's state.
 - **Why:** the daf view (`4efa3e3c`) and the scan view, the commentators' own panes (`d85afee7`, `831ad272`) and the selection kept from
-  line to line (`3c6bae9b`, `49b456d4`) and the reader's default commentators are driven through the reader's events, as all of Zayit's reader actions are. The pane of the line's topics, of Sefaria's content the user chose on 2026-11-26, is toggled as the find results' is, and the link pane (request 114) as the other panes are closed from the dock.
+  line to line (`3c6bae9b`, `49b456d4`) and the reader's default commentators are driven through the reader's events, as all of Zayit's reader actions are. The pane of the line's topics, of Sefaria's content the user chose on 2026-11-26, is toggled as the find results' is, and the link pane (request 114) and the related book's pane (2026-12-09) as the other panes are closed from the dock.
 - **Kind:** Pardes feature in Zayit's file.
 - **Merge risk:** small: new members of the sealed interface, and one defaulted field at the end of an existing event.
 - **Smaller:** already minimal.
 - **Tests:** `CommentatorSelectionTest`, `DetachedCommentatorsTest`, `DafViewStateTest`,
-  `CommentariesUseCaseReaderDefaultTest`; the scan view's toggle was checked in the app. The topics' pane toggled in the app; `TopicsPaneStateTest` (each tab's own, 2026-12-08).
+  `CommentariesUseCaseReaderDefaultTest`; the scan view's toggle was checked in the app. The topics' pane toggled in the app; `TopicsPaneStateTest` (each tab's own, 2026-12-08). `RelatedReadingsTest`.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/BookContentScreen.kt`
 
@@ -1358,9 +1361,9 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/BookContentViewModel.kt`
 
-- **Change:** modified, +101 −12 lines. Feature: Daf view, Scan view, PDF books, Commentators in their own panes,
+- **Change:** modified, +104 −12 lines. Feature: Daf view, Scan view, PDF books, Commentators in their own panes,
   Commentator selection kept, Reader's default commentators, Find results pane, A book's own pages, Sefaria's content,
-  The search's area pane, Links read beside the text.
+  The search's area pane, Links read beside the text, Related books.
 - **What:**
   - `onEvent` handles `ToggleDafView` and `ToggleScanView` (flip `dafView` and `scanView`, one at a time: the
     text, the daf and the scan are a tractate's three views), `DetachCommentator`, `ReattachCommentator` and
@@ -1400,7 +1403,8 @@ The entries of this section by kind:
     request 113 of stage 3; until then `SefariaSettings.topicsPane`, one setting for every tab), with a comment marked
     "Pardes:"; the selection a restored tab makes sure of for its panes (`shouldEnsureSelectionForPanes`) counts it
     too. `ToggleLinkSource` is no work of the tab's, under a comment marked "Pardes:": its pane's source is the
-    window's (`LinkSources`), whose panes take the event first (request 114).
+    window's (`LinkSources`), whose panes take the event first (request 114). Nor is `ToggleRelatedBook`, under a
+    comment of its own: the book of the related book's pane is kept apart too (`RelatedReadings`, 2026-12-09).
 - **Why:** as for `BookContentEvent.kt` (`4efa3e3c`, `d85afee7`, `831ad272`, `3c6bae9b`, `49b456d4`); a PDF book
   opens in the reading screen as the library's books do, "בדומה להצגת גמרא סרוקה" (request 45), its contents are
   searched as theirs (request 53, "למה אין חיפוש בתוכן עניינים?"), and the search bar opens it (request 54). The topics' pane is each tab's own, as the references' (request 113 of 2026-12-08: "וכאשר עוברים בין כרטיסיות - הנושא לא ידאר פתוח בגלל הקודמת - כמו במראי מקומות"); until then it was one setting for every tab, as the find results'.
@@ -1671,8 +1675,9 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panes/ReaderPanes.kt`
 
-- **Change:** modified, +360 −45 lines. Feature: Commentators in their own panes, A pane at the window's edge,
-  Pane layout kept, Find results pane, Keys in the book tree and the contents, Sefaria's content, The search's area pane.
+- **Change:** modified, +387 −45 lines. Feature: Commentators in their own panes, A pane at the window's edge,
+  Pane layout kept, Find results pane, Keys in the book tree and the contents, Sefaria's content, The search's area pane,
+  Links read beside the text, Related books.
 - **What:**
   - `ReaderPane` turns from an `enum class` into a `sealed class`: its eight entries become `data object`s, listed in
     `ReaderPane.standard`, and a `data class Commentator(name)` is a pane per split-off commentator, closed by
@@ -1739,6 +1744,15 @@ The entries of this section by kind:
     reads a source (`LinkSources.of`), and its events let the source go when the pane is closed from the dock
     (`ToggleLinkSource`, `LinkSources.close`), every other going to the tab as before; `BookPaneBody` draws it with
     `TabLinkSourcePane` (`LinkSourcePane.kt`); its imports.
+  - The pane of the related book a tab reads (since 2026-12-09, the user's word on the related books: "את הלשונית של
+    המפרש הקרוב יהיה ניתן להזיז להזיז למקום כמו המפרשים וכדומה"): `ReaderPane.Related` ("related-book", "ספר קרוב",
+    docked left of the text, order 6, 340 dp, sized by the dock, toggled by `BookContentEvent.ToggleRelatedBook`), last
+    among the `standard` panes, with a comment marked "Pardes:"; `writeBack` and `position` give it the branch of the
+    panes never planned; `selectedTabDemand` adds it while the tab reads a related book picked from its own book's list
+    (`RelatedReadings.of`), lets that book go when the tab opens another (`keepFor`, in a `LaunchedEffect` on the tab
+    and its book), and its events let it go when the pane is closed from the dock (`ToggleRelatedBook`,
+    `RelatedReadings.close`), the link pane's and every other event going as before (the lambda become a `when`);
+    `BookPaneBody` draws it with `RelatedBookPane`; its imports.
 - **Why:** a commentator can be read in a pane of its own, beside the others, torn off by its header and placed
   anywhere in the dock (`d85afee7`, `d27e086b`, `831ad272`). A pane at the window's edge: as for `WindowBody.kt`; the layout kept, as for `PaneLayouts.kt`.
   - The book tree or contents the tab just opened takes the keyboard's focus (request 47 of
@@ -1757,6 +1771,8 @@ The entries of this section by kind:
     (`MAX_SIDE_SHARE`, under comments marked "Pardes:"): a pane pulled out into a window as wide as the dock and docked
     back at a side kept that width, and the text, or the passage beside a search's results, went under it (the area,
     floated from under the results and docked at their left, 2026-11-27).
+  - The related book read in a pane of the tab that moves as the commentators' do (the user's word of 2026-12-09:
+    "צריך שלחיצה על ספר תפתח באותה לשונית ועם קונטרול לשונית חדשה").
 - **Kind:** Pardes feature in Zayit's file.
 - **Merge risk:** high: the enum's every entry was rewritten, so any Zayit change to a pane's declaration, or a new pane,
   conflicts; `PaneSync` and `WindowPanes` are edited in their core loops.
@@ -1764,7 +1780,8 @@ The entries of this section by kind:
   Zayit's enum as it is, but `PaneSync` needs to know them.
 - **Tests:** `CommentatorPaneIdTest` (the ids), `DetachedCommentatorsTest`; the drops at the window's edge tried in the app;
   `FindResultsTest`, and the find results pane tried in the app (its header without "פתח בחלון נפרד" since 2026-11-20). The topics' pane tried in the app (Berakhot 2a). `LinkSourcesTest`, and the link pane tried in the app on 2026-12-08
-  (`LinkSourcePane.kt`'s entry).
+  (`LinkSourcePane.kt`'s entry). `RelatedReadingsTest`, and the related book's pane tried in the app on 2026-12-09
+  (`RelatedBookPane.kt`'s entry).
 
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/PostSelectLineTest.kt`
 
@@ -2851,8 +2868,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/commonMain/composeResources/values/strings.xml`
 
-- **Change:** modified, +610 −1 lines. Feature: every Pardes feature with interface text.
-- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 563 Hebrew strings added in twenty-seven blocks,
+- **Change:** modified, +609 −1 lines. Feature: every Pardes feature with interface text.
+- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 562 Hebrew strings added in twenty-seven blocks,
   several under a comment naming their feature:
   - library location and move: `library_location_*` (18), `library_move_*` (14), `library_problem_*` (10),
     `library_install_*` (3, the last the library found in the folder chosen for the install);
@@ -2977,11 +2994,14 @@ alone. Every entry below that says "Search in categories" is part of that revers
     `search_area_pane_tooltip` (what the pane shows, and that it is dragged to any side, sized and opened in a window of
     its own).
   - The related books, under a comment (`features/bookcontent/related/`): the start bar's button,
-    `related_books` ("ספרים קרובים"), its tooltip `related_books_tooltip` and `related_books_none` ("אין ספרים קרובים
-    לספר זה", its tooltip in a book with none, and the menu's word when the list is empty); the menu's switch,
-    `related_books_beside` ("פתיחה לצד הלשונית הנוכחית"), and what Ctrl (⌘) with a click does then,
-    `related_books_other_beside` or `related_books_other_tab`; `related_books_loading`; the parts' headings,
-    `related_books_bases` ("ספרי יסוד") and `related_books_commentators` ("מפרשי %1$s") (9 strings).
+    `related_books` ("ספרים קרובים"), its tooltip `related_books_tooltip` (a book read in the pane at the line's
+    place, and with Ctrl or ⌘, `%1$s`, and a click in a new tab) and `related_books_none` ("אין ספרים קרובים לספר זה",
+    its tooltip in a book with none, and the menu's word when the list is empty); `related_books_loading`; the parts'
+    headings, `related_books_bases` ("ספרי יסוד") and `related_books_commentators` ("מפרשי %1$s"); the pane's name,
+    `related_book_pane` ("ספר קרוב"), and its word for a line with no place parallel to it, `related_book_no_place`
+    ("אין מקום מקביל לשורה זו") (8 strings). Until 2026-12-09 the menu's switch, `related_books_beside` ("פתיחה לצד
+    הלשונית הנוכחית"), and what Ctrl (⌘) with a click did then, `related_books_other_beside` or
+    `related_books_other_tab`.
   - abaye's biographies, under a comment at the file's end (`features/biographies/`): the tool's name,
     `home_widget_name_biographies` ("ביוגרפיות"); the index's `biographies_search_hint`, `biographies_none_found` and
     `biographies_all` ("הכל"); the card's lines, `biographies_other_names`, `biographies_born`, `biographies_died`,
@@ -6088,21 +6108,19 @@ and an outline round them. The split is shown while one of the two is selected a
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/presentation/tabs/TabSplitView.kt`
 
 - **Feature:** Two tabs side by side.
-- **Size:** 187 lines.
+- **Size:** 185 lines.
 - **What:** `LocalTabShown`, whether the tab drawn is on screen (the selected one, or the one beside it in a split
   shown), for what is drawn only on screen: a PDF book's pages and a tractate's scan, which first stayed blank beside
   the selected tab (the user's question of 2026-11-19, "מה קורה שלוחצים על כותרת כל אחת מהכרטיסיות כשפתוח pdf?"). On
   `OpenWindow`: `shownSplit` (the pair while one of the two is selected), `splitHalfOf`, `shownBeside`,
   `splitBeside` (a tab moved next to the selected one and split with it), `splitWithNewTab` (a new tab, as Ctrl+T
-  makes it, or a tab given, a related book's, opened beside the selected one and split with it),
-  `splitTabActions` (the menu's item: the end for one of
+  makes it, opened beside the selected one and split with it), `splitTabActions` (the menu's item: the end for one of
   the two, beside the selected one for another tab, a new tab for the selected one) and `selectTab`.
   `Modifier.splitHalf(half, onPress)`, a tab's box laid in its half and a press in it selecting it; `TabSplitGrip`, the
   grip between the halves (a draggable 6 dp strip, the east-west cursor) that moves the split; `splitJoint`, the edge a
   tab of the strip meets its partner on. The shapes themselves (the halves' widths, the two joined in the strip) are in
   `TabSplitShapes.kt` since 2026-12-02, which Pardes for Android shares.
-- **Reached from:** `TabsContent.kt`, `TabsView.kt` (`RtlAwareTab`), `WindowBody.kt`, `PardesTabAction.kt`,
-  `RelatedBooksButton.kt`.
+- **Reached from:** `TabsContent.kt`, `TabsView.kt` (`RtlAwareTab`), `WindowBody.kt`, `PardesTabAction.kt`.
 - **Follows:** Zayit's `TabsContent` (every tab composed, the selected one laid out), its `RtlAwareTab` (the tab's
   rounding, padding and tint), `TabSearchPopup`'s selection of a tab (`TabsEvents.OnSelect` by its index), and Chrome's
   split view.
@@ -8396,16 +8414,18 @@ Hooks: `RefLinkUriHandler.kt`, `ReaderPanes.kt` (`ReaderPane.LinkSource`), `Book
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/links/LinkSources.kt`
 
-- **Feature:** Links read beside the text.
-- **Size:** 66 lines.
+- **Feature:** Links read beside the text, Related books.
+- **Size:** 74 lines.
 - **What:** `LinkSources` (Metro-injected, one in the app): the source each tab reads in its link pane, by the tab's id,
-  in a Compose state map, kept while the app runs; `of(tabId)`, `show(tabId, lineId)` (the line read with its book's
-  title and its place, its heRef without the title, as a `PeekSource`; false for no line) and `close(tabId)`.
+  in a Compose state map, kept while the app runs; `of(tabId)`, `show(tabId, lineId)` (the line as `peekSourceAt`
+  reads it; false for no line) and `close(tabId)`. `SeforimRepository.peekSourceAt(lineId)`, top-level since
+  2026-12-09: a line read with its book's title and its place, its heRef without the title, as a `PeekSource`, null
+  for no line; a related book's place is read so too.
   `linkPaneTab(tabs, newTab)`: the tab whose link pane a click now is read in, the one selected when it is a book's, a
   search's or the home's, where the reader's panes are drawn; none with Ctrl or ⌘ held (`newTab`), nor for any other
   tab.
 - **Reached from:** `AppGraph.linkSources`; `RefLinkUriHandler.kt` (`linkPaneTab`, `show`), `ReaderPanes.kt` (the
-  pane's demand and its close), `LinkSourcePane.kt`. Pardes for Android compiles it as it is (`syncDesktopReader`,
+  pane's demand and its close), `LinkSourcePane.kt`; `RelatedBooks.kt` (`peekSourceAt`). Pardes for Android compiles it as it is (`syncDesktopReader`,
   with the navigation module's `TabsState.kt`, `TabsDestination.kt` and `TabTitleUpdateManager.kt` it names), one for
   its app (`ZayitApplication.linkSources`): its reader and its search show a link's line there, its own
   `LinkSourcePane.kt` draws it; it does not call `linkPaneTab`, a link being read in the tab it was tapped in.
@@ -11798,16 +11818,19 @@ is read in place below its list (`SourcePeek.kt`).
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SourcePeekView.kt`
 
-- **Feature:** Sefaria's content.
-- **Size:** 236 lines.
+- **Feature:** Sefaria's content, Related books.
+- **Size:** 261 lines.
 - **What:** `SourcePeekArea`, a list of sources and below it the source its `SourcePeek` reads, in Jewel: a header of
   two rows (its book and place, the ✕; the arrows' buttons, its count in the list, "פתח בלשונית ›"), then its passage,
   four lines before it and eight after, read off the UI thread (`SefariaLines.range`), in the books' font at nine
   tenths of the reader's size, the source's line at full strength with a bar on its side and kept in view, the others
   faded, a click on a line opening the book there in a new tab. The area takes the keys and the presses of a double
-  click (`peekPresses`); the source takes 1.2 shares of the height to the list's one.
+  click (`peekPresses`); the source takes 1.2 shares of the height to the list's one. `PeekPassage`'s `byKeyOnly`
+  (since 2026-12-09, for the related book's pane, which follows the reader's clicks): a line opens only with Ctrl or ⌘
+  held as it is clicked (the window's keys, `LocalWindowInfo`, read by `ctrlHeld`), as a comment of the commentaries pane
+  does, the hand and the hover's tint shown only then, and no press indication (`opensOnClick`, a line's click).
 - **Reached from:** `LineTopicsPane.kt`, `SagesTool.kt`, `TopicsTool.kt`; `LinkSourcePane.kt`, which draws its source by
-  `PeekPassage` (internal since 2026-12-08, request 114 of stage 3). Pardes for Android draws it itself
+  `PeekPassage` (internal since 2026-12-08, request 114 of stage 3), and `RelatedBookPane.kt` its place (`byKeyOnly`). Pardes for Android draws it itself
   (`android/sefaria/SourcePeekView.kt`, in `desktop-mirrors.tsv`).
 - **Follows:** Zayit's search preview (`PassagePreview`: the passage with its line marked, scrolled to it) and his find
   bar's arrows (`FindInPageBar`'s `IconActionButton`s, `PreviousOccurence` and `NextOccurence`); Zayit's `HoverBox`.
@@ -12356,19 +12379,49 @@ Rashi and Tosafot. Hooks: `BookContentPanel.kt` (the two panes), `LineCommentsVi
 ### Related books (ספרים קרובים)
 
 The user's request of 2026-12-09, "תתחיל מספרים קרובים", after Klei Kodesh's related books (`docs/KLEI_KODESH_LESSONS.md`
-› ספרים קרובים), with the correction of that day: "לראשון על הגמרא מופעים כל הראשונים שעל אותה גמרא". A button of the
-start bar, under the table of contents' one, opens a menu beside the bar of the open book's related books: the books it
-is based on ("ספרי יסוד"), the books based on it, and the books based on each of its bases, each part grouped as the
-commentaries pane groups a line's commentators; so a Rishon on a tractate lists every Rishon on it. A book opens at the
-place linked to the reader's line, in a new tab or beside this one (the menu's switch; Ctrl or ⌘ with the click the
-other way). The ideas are Klei Kodesh's (its `SeforimDbRelatedBooks.cs` and `BookViewRelatedBooksDropdown.vue`, read
-on 2026-12-09); no code or data of its is copied. Hooks: `VerticalBars.kt` (the button), `AppGraph.kt` (the service),
-`CommentariesUseCase.kt` (the grouping), `TabSplitView.kt` (a book opened beside), `strings.xml`.
+› ספרים קרובים), with the correction of that day: "לראשון על הגמרא מופעים כל הראשונים שעל אותה גמרא", and the user's
+word of the same day on where a book opens: "צריך שלחיצה על ספר תפתח באותה לשונית ועם קונטרול לשונית חדשה ... את
+הלשונית של המפרש הקרוב יהיה ניתן להזיז להזיז למקום כמו המפרשים וכדומה" (with no switch in the menu, and another icon). A
+button of the start bar, under the table of contents' one, opens a menu beside the bar of the open book's related books:
+the books it is based on ("ספרי יסוד"), the books based on it, and the books based on each of its bases, each part
+grouped as the commentaries pane groups a line's commentators; so a Rishon on a tractate lists every Rishon on it. A book
+picked is read in the tab, in a pane of its own ("ספר קרוב") that moves as the commentaries pane does (docked on any side
+or floated, its place remembered), at the place linked to the reader's line, following the line the tab selects; Ctrl
+or ⌘ with the click opens it at that place in a new tab, as the pane's title does. The ideas are Klei Kodesh's (its
+`SeforimDbRelatedBooks.cs` and `BookViewRelatedBooksDropdown.vue`, read on 2026-12-09); no code or data of its is
+copied. Hooks: `VerticalBars.kt` (the button), `AppGraph.kt` (the service), `CommentariesUseCase.kt` (the grouping),
+`ReaderPanes.kt`, `BookContentEvent.kt` and `BookContentViewModel.kt` (the pane), `SourcePeekView.kt` and
+`LinkSources.kt` (its passage), `strings.xml`. Until that word a book opened in a new tab or beside the tab, split with
+it (the menu's switch, `RelatedBooksSettings`, and `TabSplitView.kt`'s `splitWithNewTab(tab)`), under Material's
+`account_tree` icon (`AccountTree.kt`).
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedBookPane.kt`
+
+- **Feature:** Related books.
+- **Size:** 131 lines.
+- **What:** `RelatedBookPane(tabId, uiState, diacritics, onEvent)`, the pane of the related book the tab reads
+  (`RelatedReadings.of`), as `BookPaneBody` draws it: `PaneHeader` with the book's title (read off the UI thread,
+  `RelatedBooks.titleOf`, else its name in the list), its hide letting the book go (`RelatedReadings.close`), the title
+  opening the book at the place in a new tab (`OpenCommentaryTarget`, else `OpenBookByIdInNewTab`) as a split-off
+  commentator's title does; then the place (its heRef without the book's title, dim) and the passage around it, four
+  lines before and eight after (`SefariaLines.range`), drawn by `PeekPassage` with `byKeyOnly`: its line at full
+  strength with a bar on its side, the others faded, a line opened in a new tab only with Ctrl or ⌘ held. The place is
+  read again each time the tab selects another line (`rememberRelatedPlace`: `readerLine`, `lineIn`, `sourceAt`), the
+  passage before it staying until then; a line no place is linked to gives "אין מקום מקביל לשורה זו" (`SefariaHint`).
+- **Reached from:** `ReaderPanes.kt` (`BookPaneBody`, `ReaderPane.Related`).
+- **Follows:** `LinkSourcePane.kt` (a source read in place in a pane of the reader's, its passage by `PeekPassage`) and
+  the split-off commentator's pane (`PaneHeader`, its title opening the book); the commentaries pane, which follows the
+  line selected.
+- **Tests:** none of its own (a composable); tried in the app on 2026-12-09, on the whole library: Tosafot on Sukkah
+  30a, Sukkah picked, the pane left of the text at "ל., ב", following the line selected to "ל:, א"; dragged under the
+  text, and opened there again (ריטב"א על סוכה); its title, a new tab at the place; a plain click on a line, nothing,
+  Ctrl and a click, a new tab (Rosh Hashanah, beside the Rambam's novellae on it); each tab its own; the pane gone when
+  the tab opened another book, and when hidden.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedBooks.kt`
 
 - **Feature:** Related books.
-- **Size:** 160 lines.
+- **Size:** 173 lines.
 - **What:** `RelatedStep` (a step of a road: up to a base, or down to a book based on one), `RelatedBook` (a book, its
   name in its part, its road from the open book), `RelatedGroup` and `RelatedPart` (`commentatorsOf`, the book whose
   commentaries it lists, null for the bases), all `@Immutable`; and `RelatedBooks` (`@Inject @SingleIn(AppScope)`):
@@ -12377,8 +12430,11 @@ on 2026-12-09); no code or data of its is copied. Hooks: `VerticalBars.kt` (the 
   (`groupCommentators`), the lists of the last 8 books kept; `readerLine(selected, topLineId)`, the line selected while
   it is at most 30 lines below the top line, else the top line, where the reader scrolled to; `lineIn(book, from)`, the
   line a book opens at (`RelatedLinks.lineAlong`), null to open it at its start. A read that fails is logged and gives
-  nothing.
-- **Reached from:** `RelatedBooksButton.kt`, through `AppGraph.relatedBooks`.
+  nothing. Since 2026-12-09 `readings`, the related book each tab reads in its pane (`RelatedReadings`); `sourceAt(lineId)`,
+  a line as the pane reads its place (`peekSourceAt`), and `titleOf(bookId)`, a book's title, both off the UI thread,
+  null on a failure.
+- **Reached from:** `RelatedBooksButton.kt`, `RelatedBookPane.kt` and `ReaderPanes.kt` (its `readings`), through
+  `AppGraph.relatedBooks`.
 - **Follows:** `LibraryLinks.kt` (a service on `LibraryReader`'s connection, its `read` and what it gives on a failure),
   and the commentaries pane's grouping of a line's commentators.
 - **Tests:** `RelatedLinksTest`, `RelatedRulesTest`; tried in the app.
@@ -12386,32 +12442,23 @@ on 2026-12-09); no code or data of its is copied. Hooks: `VerticalBars.kt` (the 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedBooksButton.kt`
 
 - **Feature:** Related books.
-- **Size:** 250 lines.
-- **What:** `RelatedBooksButton(uiState)`, the start bar's button ("ספרים קרובים", `AccountTree`), lit while its menu is
+- **Size:** 243 lines.
+- **What:** `RelatedBooksButton(uiState)`, the start bar's button ("ספרים קרובים", `BookCopy`), lit while its menu is
   open, disabled for a book no commentary joins to another (its flags, else `LibraryLinks.connectionsOf`, as the end
-  bar asks for חברותא, `rememberHasRelatedBooks`), its tooltip then "אין ספרים קרובים לספר זה". Its menu
-  (`SingleMarkPopupMenu`, beside the bar, its top at the button's: `BesideStartBar`) reads the list as it opens
-  (`rememberRelatedParts`, "טוען…" until then): first the switch "פתיחה לצד הלשונית הנוכחית"
-  (`RelatedBooksSettings.beside`, `ContextMenuCheckRow`) and a dim line of what Ctrl (⌘ on macOS) with a click does;
-  then each part, its heading bold ("ספרי יסוד", "מפרשי …"), its groups' labels semi-bold, its books as items
-  (`relatedItems`). A book picked opens at `RelatedBooks.lineIn` from the reader's line (`readerLine`), in a new tab
-  (`openTab`) or beside this one (`splitWithNewTab(tab)`); Ctrl or ⌘ held as its row was pressed (`HeldKeys`, read by
-  the row's `onPointerEvent`) opens it the other way.
+  bar asks for חברותא, `rememberHasRelatedBooks`), its tooltip then "אין ספרים קרובים לספר זה", else what a click does
+  and what Ctrl (⌘ on macOS) with a click does. Its menu (`SingleMarkPopupMenu`, beside the bar, its top at the
+  button's: `BesideStartBar`) reads the list as it opens (`rememberRelatedParts`, "טוען…" until then): each part, its
+  heading bold ("ספרי יסוד", "מפרשי …"), its groups' labels semi-bold, its books as items (`relatedItems`). A book
+  picked is read in the tab's related book's pane (`RelatedReadings.show`); with Ctrl or ⌘ held as its row was pressed
+  (`HeldKeys`, read by the row's `onPointerEvent`) it opens in a new tab (`openTab`) at `RelatedBooks.lineIn` from the
+  reader's line (`readerLine`). Until the user's word of 2026-12-09 the menu began with a switch, "פתיחה לצד הלשונית
+  הנוכחית", and a book opened in a new tab or beside the tab.
 - **Reached from:** `VerticalBars.kt` (`StartVerticalBar`, under the table of contents' button).
-- **Follows:** `ToolsMenuButton.kt` (a button and its `SingleMarkPopupMenu`), `DafReviewMenu.kt`'s `ContextMenuCheckRow`
-  and its passive items' colour, the start bar's `SelectableIconButtonWithToolip`; Klei Kodesh's dropdown for the
-  ideas (its parts, a new tab or beside, Ctrl the other way).
-- **Tests:** none of its own; tried in the app (the Rashba on Berakhot).
-
-#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedBooksSettings.kt`
-
-- **Feature:** Related books.
-- **Size:** 11 lines.
-- **What:** `RelatedBooksSettings`, a `SettingsGroup("related_books")` with `beside` (false): whether a related book
-  opens beside the tab it was picked in, the two split, or in a new tab. Not among the portable settings.
-- **Reached from:** `RelatedBooksButton.kt`.
-- **Follows:** `CommentariesPaneSettings.kt` (a feature's group in a file of its own).
-- **Tests:** none of its own.
+- **Follows:** `ToolsMenuButton.kt` (a button and its `SingleMarkPopupMenu`), `DafReviewMenu.kt`'s passive items'
+  colour, the start bar's `SelectableIconButtonWithToolip`; the commentaries pane's Ctrl with a click (a new tab);
+  Klei Kodesh's dropdown for the ideas (its parts).
+- **Tests:** none of its own; tried in the app (the Rashba on Berakhot; on 2026-12-09 Tosafot on Sukkah: a click, the
+  pane; Ctrl and a click, a new tab at ל.).
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedLinks.kt`
 
@@ -12431,6 +12478,20 @@ on 2026-12-09); no code or data of its is copied. Hooks: `VerticalBars.kt` (the 
 - **Follows:** `LibraryLinks.kt` (its `forEachRow`, copied, and its subquery of the kinds' ids); the order of
   `LinkQueries.sq`'s `selectSourcesByBook`.
 - **Tests:** `RelatedLinksTest`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedReadings.kt`
+
+- **Feature:** Related books.
+- **Size:** 48 lines.
+- **What:** `RelatedReading` (`@Immutable`: the book read, a `RelatedBook`, and the book whose list it was picked from)
+  and `RelatedReadings`, the related book each tab reads in its pane, by the tab's id, in a Compose state map, kept
+  while the app runs: `of(tabId)`, `show(tabId, fromBookId, book)` (in place of any before), `close(tabId)` and
+  `keepFor(tabId, bookId)` (a book picked from another book's list let go when the tab reads `bookId`). Only Compose's
+  runtime, apart from the pane's drawing (`RelatedBookPane.kt`).
+- **Reached from:** `RelatedBooks.readings`; `RelatedBooksButton.kt` (`show`), `ReaderPanes.kt` (the pane's demand,
+  `keepFor`, its close), `RelatedBookPane.kt`.
+- **Follows:** `LinkSources.kt` (a pane's state by tab, kept while the app runs).
+- **Tests:** `RelatedReadingsTest`.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRules.kt`
 
@@ -12464,6 +12525,17 @@ on 2026-12-09); no code or data of its is copied. Hooks: `VerticalBars.kt` (the 
 - **Follows:** `LibraryLinksTest` (its library made with `DriverManager` and read by `JdbcSqliteDriver`).
 - **Tests:** it is one (unit).
 
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedReadingsTest.kt`
+
+- **Feature:** Related books.
+- **Size:** 56 lines.
+- **What:** a tab reads no related book until one of its list is clicked, then the last one clicked; each tab reads its
+  own, until its pane is closed; a book stays while the tab reads the book it was picked from, and goes when it reads
+  another.
+- **Reached from:** the JVM tests.
+- **Follows:** `LinkSourcesTest` (a pane's state by tab; Kotlin Test, backticked names).
+- **Tests:** it is one (unit).
+
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRulesTest.kt`
 
 - **Feature:** Related books.
@@ -12476,16 +12548,16 @@ on 2026-12-09); no code or data of its is copied. Hooks: `VerticalBars.kt` (the 
 - **Follows:** Zayit's tests (Kotlin Test, names in backticks).
 - **Tests:** it is one (unit).
 
-#### `icons/src/commonMain/kotlin/io/github/kdroidfilter/seforimapp/icons/AccountTree.kt`
+#### `icons/src/commonMain/kotlin/io/github/kdroidfilter/seforimapp/icons/BookCopy.kt`
 
 - **Feature:** Related books.
-- **Size:** 95 lines.
-- **What:** `AccountTree`, Material Symbols' `account_tree` (a box and the two it branches to) on Material's 960
-  viewport, mirrored in a right-to-left layout (`autoMirror`), its three holes drawn by `hole`; under the Apache
-  License's notice, as `PageFit.kt` has it. Klei Kodesh draws its related books with Fluent's library; Pardes's
-  `Library` is already the book tree's.
+- **Size:** 70 lines.
+- **What:** `BookCopy`, Lucide's `book-copy` (a book with another behind it) on its 24 viewport, its three paths drawn
+  with a 2 px stroke, round caps and joins, mirrored in a right-to-left layout (`autoMirror`); Lucide's ISC licence is
+  already among the app's (`Lucide-LICENSE.txt`). Since the user's word of 2026-12-09, "וגם האאיקון לא מתאים"; until
+  then Material Symbols' `account_tree` (`AccountTree.kt`, deleted).
 - **Reached from:** `RelatedBooksButton.kt`.
-- **Follows:** `PageFit.kt` (a Material Symbol on its viewport).
+- **Follows:** `NotebookPen.kt` (a Lucide icon of the module: its builder, stroke and caps).
 - **Tests:** seen in the app.
 
 ### abaye's biographies (ביוגרפיות)
