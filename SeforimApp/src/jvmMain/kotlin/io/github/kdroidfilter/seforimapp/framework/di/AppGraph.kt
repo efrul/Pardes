@@ -129,4 +129,7 @@ abstract class AppGraph : ViewModelGraph {
 
     /** Pardes: whether each search tab has the pane of the area beside its results open (SearchAreaPane). */
     abstract val searchAreas: io.github.kdroidfilter.seforimapp.features.search.area.SearchAreas
+
+    /** Pardes: the open book's related books, up to its bases and down to their commentaries (RelatedBooksButton). */
+    abstract val relatedBooks: io.github.kdroidfilter.seforimapp.features.bookcontent.related.RelatedBooks
 }

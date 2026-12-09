@@ -31,7 +31,7 @@ every file Pardes adds.
   - **Merge risk:** what a merge of the next Zayit release will meet there.
   - **Smaller:** how the change could shrink, when it can.
   - **Tests**, and **Notes** where something needs saying.
-- **Section 2, files Pardes adds inside Zayit's modules** (492 files, by feature): code that sits among
+- **Section 2, files Pardes adds inside Zayit's modules** (500 files, by feature): code that sits among
   Zayit's own and must read like it.
   - **Size**, **What**.
   - **Reached from:** the hook in Zayit's code.
@@ -451,9 +451,9 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/framework/di/AppGraph.kt`
 
-- **Change:** modified, +53 −0 lines. Feature: Reading time, Feedback mode, Dictionary window, More links, Search
+- **Change:** modified, +56 −0 lines. Feature: Reading time, Feedback mode, Dictionary window, More links, Search
   speed, Reader's default commentators, Daily study plans, The user's PDF books, Find results pane, A whole page in
-  the view, Daf view, A book's own pages, Search results, Sefaria's content, The search's area pane.
+  the view, Daf view, A book's own pages, Search results, Sefaria's content, The search's area pane, Related books.
 - **What:**
   - `abstract val readingTimeStore: io.github.kdroidfilter.seforimapp.core.reading.ReadingTimeStore`, and after it
     `abstract val studyPlanStore: io.github.kdroidfilter.seforimapp.core.study.StudyPlanStore`.
@@ -485,7 +485,8 @@ The entries of this section by kind:
     io.github.kdroidfilter.seforimapp.features.sefaria.SefariaWindows` and `abstract val sefariaLines:
     io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLines`, fully qualified as the others; and last `abstract
     val searchAreas: …search.area.SearchAreas`, with a KDoc marked "Pardes:": whether each search tab has the pane of
-    the area beside its results open.
+    the area beside its results open; and after it `abstract val relatedBooks: …bookcontent.related.RelatedBooks`,
+    with a KDoc marked "Pardes:": the open book's related books.
 - **Why:** composables outside a ViewModel reach the reading-time store (the learning split widget, `0083381e`), the
   study plans (their widget and editor) and the
   feedback sender (`main.kt`, `ddf604d8`) through the graph, as the reader's menu and the dictionary's window reach the
@@ -493,13 +494,14 @@ The entries of this section by kind:
   starts, and the commentators list reads the reader's default; the book tree and a PDF book's tab reach the user's
   PDF books, and the daf view a tractate's scan and its pages cut into images; a book's text and the find results pane
   meet in the find hub; a study plan's field finds books by the search bar's lookup, as the bar does; the end bar's
-  "עמוד שלם" reads the fit its tab's pages tell; a commentary's tab hands its tractate's daf the comment to select. The reader's pane, the search's card, the link handler and the menu open Sefaria's topics and sages in their windows and read the lines their data names.
+  "עמוד שלם" reads the fit its tab's pages tell; a commentary's tab hands its tractate's daf the comment to select. The reader's pane, the search's card, the link handler and the menu open Sefaria's topics and sages in their windows and read the lines their data names. The start bar's button reads the open book's related books.
 - **Kind:** Pardes feature hook.
-- **Merge risk:** seventeen declarations among Zayit's, with their comments, and three imports.
+- **Merge risk:** eighteen declarations among Zayit's, with their comments, and three imports.
 - **Smaller:** already minimal.
-- **Tests:** `ReadingTimeStoreTest`, `StudyPlanStoreTest`, `FeedbackAutoSenderTest`, `DictionaryWindowUiTest`, `LibraryLinksTest`, `PdfBookStoreTest`, `FindResultsTest`, `PageFitTest`, `DafFocusRequestsTest`, `SearchMarksTest`. `SefariaDataTest`, `LinkSourcesTest`.
+- **Tests:** `ReadingTimeStoreTest`, `StudyPlanStoreTest`, `FeedbackAutoSenderTest`, `DictionaryWindowUiTest`, `LibraryLinksTest`, `PdfBookStoreTest`, `FindResultsTest`, `PageFitTest`, `DafFocusRequestsTest`, `SearchMarksTest`. `SefariaDataTest`, `LinkSourcesTest`, `RelatedLinksTest`.
 - **Notes:** the first two types, and those of `libraryLinks`, `pdfBookStore`, `dafScans`, `dafScanPages`,
-  `bookFindHub`, `lookupSearch`, `paneFocusRequests`, `pageFits`, `dafFocusRequests`, `dafKeys`, `searchTrees` and `linkSources`, are written fully qualified instead of imported, unlike every
+  `bookFindHub`, `lookupSearch`, `paneFocusRequests`, `pageFits`, `dafFocusRequests`, `dafKeys`, `searchTrees`,
+  `linkSources` and `relatedBooks`, are written fully qualified instead of imported, unlike every
   other line of the file: fewer import lines to conflict, but not Zayit's way.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/framework/di/modules/AppCoreBindings.kt`
@@ -1463,9 +1465,9 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/ui/components/VerticalBars.kt`
 
-- **Change:** modified, +81 −15 lines. Feature: Daf view, More links, Unflagged books, Scan view, Two pages side by
+- **Change:** modified, +84 −15 lines. Feature: Daf view, More links, Unflagged books, Scan view, Two pages side by
   side, Pages in the dark theme's colours, A whole page in the view, A book's own pages, Sefaria's content, The search's area pane,
-  The Talmud's three views in one place.
+  The Talmud's three views in one place, Related books.
 - **What:**
   - Right under `ZoomButtons`, `BookViewButtons(uiState, onEvent)`, with a comment marked "Pardes:" and its import: the
     buttons of the book's views, in the same place whichever is shown (request 106 of `docs/DESKTOP_STAGE3_PLAN.md`:
@@ -1498,6 +1500,9 @@ The entries of this section by kind:
     `produceState` for a book that lacks either flag.
   - Since 2026-11-24 `StartVerticalBar` takes `bookTreeShown` (the navigation's `isVisible` unless given), the book
     tree's button's selected state: in a search tab it is the tree of the books found (request 97 of stage 3).
+  - In `StartVerticalBar`, under the table of contents' button and shown with it, `RelatedBooksButton(uiState)`, with a
+    comment marked "Pardes:" and its import: the book's related books, up to its bases and down to their commentaries
+    (the user's request of 2026-12-09, after Klei Kodesh's).
   - After the references' button, in every book, the topics' button ("נושאים", Zayit's unused `Contextual_token`
     icon), lit while the tab's pane is shown (`ContentState.showTopics`: each tab its own since 2026-12-08, request
     113 of stage 3; until then `SefariaSettings.topicsPane`), sending `ToggleTopics`, with a comment marked "Pardes:".
@@ -1518,15 +1523,16 @@ The entries of this section by kind:
   The views' buttons in one place, and the topics' button off where there are none, are the user's requests 106 and 105
   of 2026-12-04.
 - **Kind:** Pardes feature hook.
-- **Merge risk:** small; a call and two buttons under the zoom's, a branch before the diacritics button and a button
-  after it, `ZoomButtons`' body, the topics' button, the references' availability and the two `…Enabled` lines. Zayit's
-  own buttons are where Zayit has them.
+- **Merge risk:** small; a call and two buttons under the zoom's, a call under the contents' button, a branch before
+  the diacritics button and a button after it, `ZoomButtons`' body, the topics' button, the references' availability
+  and the two `…Enabled` lines. Zayit's own buttons are where Zayit has them.
 - **Smaller:** already minimal.
 - **Tests:** `DafZoomTest`, `LibraryLinksTest` (`anyLinked`, `bookConnections`); the scan's, two pages' and the pages'
   colours' buttons were checked in the app, and the toggle on Bereshit, Mishnah Berakhot and Orach Chaim. The topics' button tried in the app. `SearchPanelsSettingsUiTest` (the pane's button); the button tried in the app (חנוכה, רבא, 2026-11-27). On 2026-12-04:
   the views' buttons in the text, the daf and the scan of Berakhot, each in the same place; the topics' button greyed on
   a book no topic is about, with its tooltip. On 2026-12-08: greyed on a line of no topic too, with its tooltip, and lit
-  in the tab that shows the pane alone.
+  in the tab that shows the pane alone. On 2026-12-09: the related books' button under the contents' one, in a book;
+  none in a search's tab.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/references/LineReferences.kt`
 
@@ -1626,7 +1632,8 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/usecases/CommentariesUseCase.kt`
 
-- **Change:** modified, +137 −41 lines. Feature: Commentator selection kept, Reader's default commentators.
+- **Change:** modified, +147 −41 lines. Feature: Commentator selection kept, Reader's default commentators,
+  Related books.
 - **What:**
   - `applyDefaultCommentatorsForBook` returns when the book has any selection, by name or by whole groups
     (`commentatorSelection(bookId).isEmpty`).
@@ -1643,15 +1650,20 @@ The entries of this section by kind:
     `applyDefaultCommentatorsForBook` takes the reader's own default, also one that shows no commentator, before the
     library's; `setCommentatorsDefault()` keeps the book's selection as that default, and
     `clearCommentatorsDefault()` lets it go, leaving what the tab shows.
+  - After `commentatorGroupOf`, `groupCommentators(names)`: books given by their id and the name shown for them, grouped
+    and ordered as the pane groups a line's commentators (Zayit's `groupCommentatorEntries`, on the book's metadata as
+    the pane reads it), for the open book's related books (`RelatedBooks.kt`, a use case of no tab's).
 - **Why:** a commentator or group checked stays checked from line to line, and "כל המפרשים" checks every commentator of
   every line (`3c6bae9b`, `49b456d4`; `LINE_SELECTION_README.md` › Whole groups). The reader's default is the user's
-  request of 2026-11-09: the library's default alone opened a book, and a choice lived only in its tab.
+  request of 2026-11-09: the library's default alone opened a book, and a choice lived only in its tab. The
+  related books are grouped as the pane groups commentators, as Klei Kodesh groups them (2026-12-09).
 - **Kind:** Pardes feature in Zayit's file.
 - **Merge risk:** medium: the edits replace the bodies of three of Zayit's functions; a Zayit change to the selection's
-  rules there conflicts.
+  rules there conflicts; `groupCommentators` is a function of its own beside them.
 - **Smaller:** the rules already moved out to `CommentatorSelection.kt`; what is left are the calls.
 - **Tests:** `CommentariesUseCaseAllCommentatorsTest`, `CommentatorSelectionTest`, `CommentatorsCheckStateTest`,
-  `CommentariesUseCaseReaderDefaultTest`.
+  `CommentariesUseCaseReaderDefaultTest`; `groupCommentators` tried in the app (the related books' menu, its groups
+  as the commentaries pane's).
 - **Notes:** the KDoc of `updateSelectedCommentators` is extended in French, as Zayit's own text there is, although
   `CONTRIBUTING.md` asks for English comments.
 
@@ -2837,8 +2849,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/commonMain/composeResources/values/strings.xml`
 
-- **Change:** modified, +566 −1 lines. Feature: every Pardes feature with interface text.
-- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 519 Hebrew strings added in twenty-five blocks,
+- **Change:** modified, +576 −1 lines. Feature: every Pardes feature with interface text.
+- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 530 Hebrew strings added in twenty-six blocks,
   several under a comment naming their feature:
   - library location and move: `library_location_*` (18), `library_move_*` (14), `library_problem_*` (10),
     `library_install_*` (3, the last the library found in the folder chosen for the install);
@@ -2958,10 +2970,16 @@ alone. Every entry below that says "Search in categories" is part of that revers
     (`…_download`, `…_update`, `…_remove`, `…_cancel`), the download's `…_progress` and `…_problem`, the box
     `sefaria_pack_prompt` ("להציע בכל הפעלה, עד שיותקן"), and `sefaria_pack_needed`, the hint where a feature of the data
     shows it is missing (16 strings).
-  - The pane of the area beside a search's results, under a comment after Sefaria's block, at the file's end: its
+  - The pane of the area beside a search's results, under a comment after Sefaria's block: its
     name and its button's in the search's end bar, `search_area_pane` ("על החיפוש"), and the button's tooltip,
     `search_area_pane_tooltip` (what the pane shows, and that it is dragged to any side, sized and opened in a window of
     its own).
+  - The related books, under a comment at the file's end (`features/bookcontent/related/`): the start bar's button,
+    `related_books` ("ספרים קרובים"), its tooltip `related_books_tooltip` and `related_books_none` ("אין ספרים קרובים
+    לספר זה", its tooltip in a book with none, and the menu's word when the list is empty); the menu's switch,
+    `related_books_beside` ("פתיחה לצד הלשונית הנוכחית"), and what Ctrl (⌘) with a click does then,
+    `related_books_other_beside` or `related_books_other_tab`; `related_books_loading`; the parts' headings,
+    `related_books_bases` ("ספרי יסוד") and `related_books_commentators` ("מפרשי %1$s") (9 strings).
 - **Why:** Zayit keeps every interface text here, in Hebrew (`AGENTS.md`), so Pardes's features do too. Pardes's own
   texts that replace Zayit's (the app's name, the about texts) are not here but in the brand overlay
   (`branding/pardes/composeResources`).
@@ -6055,19 +6073,21 @@ and an outline round them. The split is shown while one of the two is selected a
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/core/presentation/tabs/TabSplitView.kt`
 
 - **Feature:** Two tabs side by side.
-- **Size:** 185 lines.
+- **Size:** 187 lines.
 - **What:** `LocalTabShown`, whether the tab drawn is on screen (the selected one, or the one beside it in a split
   shown), for what is drawn only on screen: a PDF book's pages and a tractate's scan, which first stayed blank beside
   the selected tab (the user's question of 2026-11-19, "מה קורה שלוחצים על כותרת כל אחת מהכרטיסיות כשפתוח pdf?"). On
   `OpenWindow`: `shownSplit` (the pair while one of the two is selected), `splitHalfOf`, `shownBeside`,
   `splitBeside` (a tab moved next to the selected one and split with it), `splitWithNewTab` (a new tab, as Ctrl+T
-  makes it, opened beside the selected one and split with it), `splitTabActions` (the menu's item: the end for one of
+  makes it, or a tab given, a related book's, opened beside the selected one and split with it),
+  `splitTabActions` (the menu's item: the end for one of
   the two, beside the selected one for another tab, a new tab for the selected one) and `selectTab`.
   `Modifier.splitHalf(half, onPress)`, a tab's box laid in its half and a press in it selecting it; `TabSplitGrip`, the
   grip between the halves (a draggable 6 dp strip, the east-west cursor) that moves the split; `splitJoint`, the edge a
   tab of the strip meets its partner on. The shapes themselves (the halves' widths, the two joined in the strip) are in
   `TabSplitShapes.kt` since 2026-12-02, which Pardes for Android shares.
-- **Reached from:** `TabsContent.kt`, `TabsView.kt` (`RtlAwareTab`), `WindowBody.kt`, `PardesTabAction.kt`.
+- **Reached from:** `TabsContent.kt`, `TabsView.kt` (`RtlAwareTab`), `WindowBody.kt`, `PardesTabAction.kt`,
+  `RelatedBooksButton.kt`.
 - **Follows:** Zayit's `TabsContent` (every tab composed, the selected one laid out), its `RtlAwareTab` (the tab's
   rounding, padding and tint), `TabSearchPopup`'s selection of a tab (`TabsEvents.OnSelect` by its index), and Chrome's
   split view.
@@ -12317,6 +12337,141 @@ Rashi and Tosafot. Hooks: `BookContentPanel.kt` (the two panes), `LineCommentsVi
   the Mishnah Berurah, the arrows through the Mishnah Berurah, the text marking the words each comment explains; and in
   a commentator's own pane (Rashi torn off the commentaries pane on Berakhot 2a, two steps down, the text following).
 
+### Related books (ספרים קרובים)
+
+The user's request of 2026-12-09, "תתחיל מספרים קרובים", after Klei Kodesh's related books (`docs/KLEI_KODESH_LESSONS.md`
+› ספרים קרובים), with the correction of that day: "לראשון על הגמרא מופעים כל הראשונים שעל אותה גמרא". A button of the
+start bar, under the table of contents' one, opens a menu beside the bar of the open book's related books: the books it
+is based on ("ספרי יסוד"), the books based on it, and the books based on each of its bases, each part grouped as the
+commentaries pane groups a line's commentators; so a Rishon on a tractate lists every Rishon on it. A book opens at the
+place linked to the reader's line, in a new tab or beside this one (the menu's switch; Ctrl or ⌘ with the click the
+other way). The ideas are Klei Kodesh's (its `SeforimDbRelatedBooks.cs` and `BookViewRelatedBooksDropdown.vue`, read
+on 2026-12-09); no code or data of its is copied. Hooks: `VerticalBars.kt` (the button), `AppGraph.kt` (the service),
+`CommentariesUseCase.kt` (the grouping), `TabSplitView.kt` (a book opened beside), `strings.xml`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedBooks.kt`
+
+- **Feature:** Related books.
+- **Size:** 160 lines.
+- **What:** `RelatedStep` (a step of a road: up to a base, or down to a book based on one), `RelatedBook` (a book, its
+  name in its part, its road from the open book), `RelatedGroup` and `RelatedPart` (`commentatorsOf`, the book whose
+  commentaries it lists, null for the bases), all `@Immutable`; and `RelatedBooks` (`@Inject @SingleIn(AppScope)`):
+  `of(bookId, title)`, the parts (`RelatedLinks.tree`, on the library's connection of `LibraryReader`, off the UI
+  thread), the bases one group with no label, each other part grouped by a `CommentariesUseCase` of no tab's
+  (`groupCommentators`), the lists of the last 8 books kept; `readerLine(selected, topLineId)`, the line selected while
+  it is at most 30 lines below the top line, else the top line, where the reader scrolled to; `lineIn(book, from)`, the
+  line a book opens at (`RelatedLinks.lineAlong`), null to open it at its start. A read that fails is logged and gives
+  nothing.
+- **Reached from:** `RelatedBooksButton.kt`, through `AppGraph.relatedBooks`.
+- **Follows:** `LibraryLinks.kt` (a service on `LibraryReader`'s connection, its `read` and what it gives on a failure),
+  and the commentaries pane's grouping of a line's commentators.
+- **Tests:** `RelatedLinksTest`, `RelatedRulesTest`; tried in the app.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedBooksButton.kt`
+
+- **Feature:** Related books.
+- **Size:** 250 lines.
+- **What:** `RelatedBooksButton(uiState)`, the start bar's button ("ספרים קרובים", `AccountTree`), lit while its menu is
+  open, disabled for a book no commentary joins to another (its flags, else `LibraryLinks.connectionsOf`, as the end
+  bar asks for חברותא, `rememberHasRelatedBooks`), its tooltip then "אין ספרים קרובים לספר זה". Its menu
+  (`SingleMarkPopupMenu`, beside the bar, its top at the button's: `BesideStartBar`) reads the list as it opens
+  (`rememberRelatedParts`, "טוען…" until then): first the switch "פתיחה לצד הלשונית הנוכחית"
+  (`RelatedBooksSettings.beside`, `ContextMenuCheckRow`) and a dim line of what Ctrl (⌘ on macOS) with a click does;
+  then each part, its heading bold ("ספרי יסוד", "מפרשי …"), its groups' labels semi-bold, its books as items
+  (`relatedItems`). A book picked opens at `RelatedBooks.lineIn` from the reader's line (`readerLine`), in a new tab
+  (`openTab`) or beside this one (`splitWithNewTab(tab)`); Ctrl or ⌘ held as its row was pressed (`HeldKeys`, read by
+  the row's `onPointerEvent`) opens it the other way.
+- **Reached from:** `VerticalBars.kt` (`StartVerticalBar`, under the table of contents' button).
+- **Follows:** `ToolsMenuButton.kt` (a button and its `SingleMarkPopupMenu`), `DafReviewMenu.kt`'s `ContextMenuCheckRow`
+  and its passive items' colour, the start bar's `SelectableIconButtonWithToolip`; Klei Kodesh's dropdown for the
+  ideas (its parts, a new tab or beside, Ctrl the other way).
+- **Tests:** none of its own; tried in the app (the Rashba on Berakhot).
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedBooksSettings.kt`
+
+- **Feature:** Related books.
+- **Size:** 11 lines.
+- **What:** `RelatedBooksSettings`, a `SettingsGroup("related_books")` with `beside` (false): whether a related book
+  opens beside the tab it was picked in, the two split, or in a new tab. Not among the portable settings.
+- **Reached from:** `RelatedBooksButton.kt`.
+- **Follows:** `CommentariesPaneSettings.kt` (a feature's group in a file of its own).
+- **Tests:** none of its own.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedLinks.kt`
+
+- **Feature:** Related books.
+- **Size:** 259 lines.
+- **What:** `RelatedTree` and `RelatedLinks`, the queries on the library's driver. `KINDS`, the kinds a book is based on
+  another by (commentary, super-commentary, targum, midrash, parshanut, dibur hamatchil; not a quotation, an ein
+  mishpat or a reference, which only cite it). `tree(connection, bookId, title)`: the bases (`RelatedRules.basesAmong`
+  of the book's sources, ordered as the repository orders them, those declared first), then the books based on the
+  book and on each base (`booksBasedOn`: the books linked from it, judged by `RelatedRules.basedOn` on their own
+  sources), a book once, the open one never, each named for its base (`sanitizeCommentatorName`) and given its road (up
+  to the base, down through a book it declares, down to it). `placeOf`, the line a step leads to, of the links within
+  30 lines (`NEAR`), else of the 20 nearest in the whole book; `lineAlong`, a road's steps one after the other. Every
+  query's plan was read (`EXPLAIN QUERY PLAN`) on the whole library: a `+` before a column keeps SQLite off the index
+  that made it read every line of a link's book (17 s cold without it, 0.1 to 0.5 s with it).
+- **Reached from:** `RelatedBooks.kt`.
+- **Follows:** `LibraryLinks.kt` (its `forEachRow`, copied, and its subquery of the kinds' ids); the order of
+  `LinkQueries.sq`'s `selectSourcesByBook`.
+- **Tests:** `RelatedLinksTest`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRules.kt`
+
+- **Feature:** Related books.
+- **Size:** 126 lines.
+- **What:** `LinkedSource` (a source book: declared or not, its links), `LinkedLine` (a link's line in the book read
+  and in the other), and `RelatedRules`: `basesAmong` (the sources declared, else the one that holds half of the links,
+  10 at least, `MIN_LINKS`: בית יוסף on the Tur); `basedOn` (a book that declares the base, or declares none and names
+  it or has half of its links from it; or one that declares a book so based, reached through it: רבינו יונה through
+  the Rif; the Rif of Shabbat, which quotes Berakhot, left out of Berakhot's); `placeAmong` (going up, the nearest link,
+  ahead before behind; going down, the nearest behind before one ahead half as far; then the first line);
+  `inOrder` (the longest run of links in both books' order, which drops a link from far away: Tosafot on 2a linked
+  from a line of 27a). On the library of 2026-12: the Rashba on Berakhot lists Berakhot and 41 books based on it, the
+  books that only quote it left out (the Rif of other tractates, מי השלוח, בני יששכר and others); Tosafot open at the
+  line's own place, רבינו יונה through the Rif at the Rif's place (יח., ב), where its own links would open it at לב.
+- **Reached from:** `RelatedLinks.kt`.
+- **Follows:** the commentaries pane's `sanitizeCommentatorName`.
+- **Tests:** `RelatedRulesTest`.
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedLinksTest.kt`
+
+- **Feature:** Related books.
+- **Size:** 138 lines.
+- **What:** on a small library made for the test (the four tables the related books are read by, Berakhot, the Rashba,
+  Rashi, the Rif, רבינו יונה, the Rif of Shabbat and a book of notes on the Rashba), read through SQLDelight's driver
+  on a connection of its own: a Rishon's related books are its tractate, its own commentaries and every commentary on
+  its tractate, named for it, רבינו יונה through the Rif, neither the Rashba itself nor a book that quotes Berakhot; a
+  book with no links of the kinds has none; a book opens at the line linked to the line read, else at the nearest in
+  the whole book, each way, and nowhere when no link joins the two; a road leads through each of its books.
+- **Reached from:** the JVM tests.
+- **Follows:** `LibraryLinksTest` (its library made with `DriverManager` and read by `JdbcSqliteDriver`).
+- **Tests:** it is one (unit).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRulesTest.kt`
+
+- **Feature:** Related books.
+- **Size:** 94 lines.
+- **What:** a book's bases (declared, else the one with half of its links, not of a few); the books based on a book
+  (declared, named, drawing on it, reached through one of them; not one based on another, not one that quotes it);
+  the links kept in both books' order (a cross-link dropped, several lines of one comment kept); where a book opens
+  going up and going down.
+- **Reached from:** the JVM tests.
+- **Follows:** Zayit's tests (Kotlin Test, names in backticks).
+- **Tests:** it is one (unit).
+
+#### `icons/src/commonMain/kotlin/io/github/kdroidfilter/seforimapp/icons/AccountTree.kt`
+
+- **Feature:** Related books.
+- **Size:** 95 lines.
+- **What:** `AccountTree`, Material Symbols' `account_tree` (a box and the two it branches to) on Material's 960
+  viewport, mirrored in a right-to-left layout (`autoMirror`), its three holes drawn by `hole`; under the Apache
+  License's notice, as `PageFit.kt` has it. Klei Kodesh draws its related books with Fluent's library; Pardes's
+  `Library` is already the book tree's.
+- **Reached from:** `RelatedBooksButton.kt`.
+- **Follows:** `PageFit.kt` (a Material Symbol on its viewport).
+- **Tests:** seen in the app.
+
 ## 3. Pardes's own trees
 
 Every other file Pardes adds (883 files): Pardes for Android (`androidApp/`), branding, documents,
@@ -12377,7 +12532,7 @@ the description where something needs saying.
 | `.claude/skills/zayit-android/scripts/temple-picture.py` | zayit-android script that builds the Temple countdown widget's picture from a public-domain 1850 painting ("The Siege and Destruction of Jerusalem"): Android's still JPG, three desktop JPGs, and Android's animated WebP whose fires flicker. *Note:* Stale for desktop: it writes SeforimApp/.../drawable/temple_jerusalem_in_fire_{small,medium,large}.jpg, which Zayit deleted (0c8e6c3c) and nothing reads; desktop's files/temple_jerusalem_in_fire.webp is a hand copy of the Android WebP (docs/PARDES_PLAN.md › Phase 1). | Pardes's own; its picture replaced the Shutterstock one inherited from Zayit |
 | `.claude/skills/zayit-fidelity/SKILL.md` | Claude Code skill, mandatory for every change: Pardes stays as identical to Zayit as it can be. The smallest change (nothing, a branding value, a new file behind a one-line hook, then an edit), written as Elie Gambache writes Zayit, committed as he commits, every file that differs from Zayit described in docs/ZAYIT_CHANGE_MAP.md in the same commit with check_change_map.py passing, and main reached only through the Change map check (main's ruleset: a pull request, or a fast-forward to a checked commit); merging a Zayit release (its licence first); why GitHub does not show Pardes as a fork. It points to its lessons (references/lessons.md), to the Gradle wrapper of pardes-desktop-run and to scripts/mapedit.py. | Pardes's own |
 | `.claude/skills/zayit-fidelity/references/eli-style.md` | The zayit-fidelity skill's reference on writing as Zayit's author writes it: his guidelines (AGENTS.md, CONTRIBUTING.md, CLAUDE.md, .editorconfig, detekt.yml, SeforimLibrary/AGENTS.md, CI), what his code shows (structure, state and events, Metro, settings, errors, logging, Compose, comments, KDoc, tests), how he works (Conventional Commits with their counts, one topic a branch, docs and tests with the change), and Pardes in his style. | Pardes's own; measured on Zayit v0.6.12 and its history |
-| `.claude/skills/zayit-fidelity/references/lessons.md` | The zayit-fidelity skill's record of what went wrong and what was found while Pardes's desktop features were built on Zayit 0.6.12 (2026-11-05 to 2026-12-08): building and checking (what CI runs where, ktlint's and detekt's findings, detekt counted against main's, escapes turned into characters, a version Maven Central stopped serving), Compose and Jewel, the data and the settings, the change map's mechanics, an add-on of Pardes's own and a third party's engine as a module, reading Zayit's later code and telling a commit's licence, a testers' build and the public release with the Apple Silicon Mac's slow native image, and what the user asked to be done again. | Pardes's own |
+| `.claude/skills/zayit-fidelity/references/lessons.md` | The zayit-fidelity skill's record of what went wrong and what was found while Pardes's desktop features were built on Zayit 0.6.12 (2026-11-05 to 2026-12-09): building and checking (what CI runs where, ktlint's and detekt's findings, detekt counted against main's, escapes turned into characters, a version Maven Central stopped serving), Compose and Jewel, the data and the settings (among them the library's links: a link's line index, quotes typed as commentaries, an index SQLite should not take), the change map's mechanics, an add-on of Pardes's own and a third party's engine as a module, reading Zayit's later code and telling a commit's licence, a testers' build and the public release with the Apple Silicon Mac's slow native image, and what the user asked to be done again. | Pardes's own |
 | `.claude/skills/zayit-fidelity/scripts/check_change_map.py` | The change map's check: every file that differs from the map's Zayit base has its entry (a heading with Change, What, Why, Kind, Merge risk and Tests for a Zayit file changed; Feature, Size, What, Reached from, Follows and Tests for a file added in Zayit's modules; at least a row for the others), the line counts of detailed entries match the files, no entry is left for a file back to Zayit's, and the base is the last merged release. Compares the working tree (untracked files included), or HEAD with --committed (CI); --stats prints the counts. | Pardes's own |
 | `.claude/skills/zayit-fidelity/scripts/mapedit.py` | A small Python class for scripts that edit the change map by entry: a file's line counts or size set to what they are now, a text replaced inside one entry or one row, a block put before a heading, each asserting it found its text once; run alone it prints each section's count of entries. *Note:* Written after a global sed hit two entries at once. | Pardes's own |
 
@@ -12486,9 +12641,9 @@ the description where something needs saying.
 | `docs/BOOK_DAF_RULES.md` | The user's rules for setting a page of a text with its commentaries, in Hebrew (2026-11-23, "מסמך הוראות וכללים לעימוד מקראות גדולות"): the page's structure and its default measures, the ten rules that decide what a page takes, the typography, the algorithm, what went wrong in the first setting and the rule each fault gave, the checks before a page goes out, and what is still open. Written with a page of Bereshit 1 (Onkelos, Rashi, the Ramban) set in a browser; `BookDafBands.kt` follows it, and its comments name its rules by number. *Note:* Kept as the user gave it. Its sources of text (Sefaria through a browser) are that page's own: Pardes sets the library's texts. | The user's own |
 | `docs/DESKTOP_STAGE2.md` | Hebrew working document (2026-11-11) for the stage after the first 26 requests: the user's sixteen remaining requests in his numbers (an update of the daf layouts by lines, a daily-study widget of one's own, flexible docking, a daf-like view for other books, typing over the contents, fonts of one's own, PDF books, and 29 to 37: a screen that opens by itself when something can be downloaded, a settings page for feedback, the library's order and faint meaning hits, the dictionary item, the daf's review always in the menu with an icon and a third answer, a settings window of its own, a check of the pack's update and import, an index for a category's search), grouped by what relates to what, with what the code and two researches already say of each, a proposed order, and the decisions that wait for the user. *Note:* Not yet a plan with steps: `docs/DESKTOP_STAGE2_PLAN.md` is, and this document's header names the three statements of its own that the plan corrects. | Pardes's own |
 | `docs/DESKTOP_STAGE2_PLAN.md` | Hebrew plan (2026-11-11) for stage 2 of Pardes for desktop, the document that follows DESKTOP_STAGE2.md: what reading the code at main (`abcb687`) found (four places in a semantic pack's install that fit request 36, no screen for the library's update on desktop, the category field the words' index already carries and what was measured of it, Zayit's tool windows as the way to a settings window of its own, `ok: true` still read, the pipeline's fourth and fifth runs done), how each step is worked, four waves in order (34 with 33, 36, 31, 32 and 30; then 35, 29 and 24; then 25, the docking's three steps and 37; then 19, 28, 21, the layouts' update and the docking's step in Nucleus, each after a spike, mock-ups, a measurement or a design), every request's steps with its files and checks (for 36 also what its reproduction on the whole library found on 2026-11-12: packs 2 and 3 share a model id and differ by their lines; for 30 what was built of the page on 2026-11-12, before the user's word on it; for 31 what was measured, the rule first chosen (a fixed 10) and the one by each line's score that replaced it), the versions and testers' builds, the table of the user's decisions with the recommendation and his answer of 2026-11-12 for each (one button above the daf, only the closest meaning-only lines in the library's order, the feedback page first, once per version and no library update for now, the docking also in Nucleus for a pane at full height and the corner chosen by the drag, fonts in the backup, PDF reading first with the files' place a setting, a public release only at the stage's end; the daf's database still open, with its side benefits listed), and what is left out; and under request 21, that it was taken up again on 2026-11-23 as a trial, by the user's rules (docs/BOOK_DAF_RULES.md): what was built, how it is turned on, what was seen in the app, what of the rules is not done yet, and its testers' build, desktop-1.0.11-63, with the Maven Central fault its first run met. *Note:* Written in Hebrew. It says what is to be done; of what was done it keeps only its status line (the requests done, with their commits) and what a step found: the commits and the changelog say the rest. | Pardes's own |
-| `docs/DESKTOP_STAGE3_PLAN.md` | Hebrew plan (2026-11-18) for stage 3 of Pardes for desktop: the user's twenty requests of 2026-11-18 in his numbers (41 to 60, which repeat stage 2's 41 to 56: an author's books among the bar's suggestions, PDF pages in the dark theme, lenient names of a scans folder and the page of daf ב in a joined file, zoom at the pointer, the contents following a PDF's paging, a link in the search preview opening only itself, keys in the book tree and elsewhere, search in PDFs with bookmarks and pages together and the fast-paging stall, no nikud button for PDFs, a torn-off commentator's title opening its book, cutting scans only by consent, what Zayita's personal books teach, exact, broad and hybrid search, an in-book find's results in a side pane, the leading space of a copy, the settings window back from minimized, the notes icon mirrored, duplicating a tab and a split view), and the sync with Zayit that was asked with them; what is new in Zayit after 0.6.12 and why its Zayit Public License clashes with the open siddur's AGPL and Amud's GPL; the user's decisions of that day (Zayit 0.6.13 merged on a branch of its own, into main only once Ariel Daniely and Amud's authors allow it in writing; Chrome's split view; inverted PDF pages with a button for the original colours; exact as quotes, broad as words without the model, hybrid as today; everything built together, with one testers' build), every request's steps with its files and checks, the merge's steps, the checks, what is left out, and the permission requests (the one sent in efrul/Pardes#27, and the text for Amud's repository); and, since 2026-11-23, the fifteen proposals chosen on 2026-11-21 from INTELLIJ_LESSONS.md, none built, with what reading the code changed (their details are in docs/agents/2026-11-21-intellij-items-spec/), and requests 83 to 85 (80 to 82 in the user's message: the tabs under load, the split view and a search from anywhere, each learned from JetBrains), with what was read, the user's choices so far, what was not asked yet, the order (the short titles, the strip's scrolling and the search from anywhere first), and what of them was built and tried on 2026-11-23 and 24, with what the testers' build of that night changed in them; and the later requests by date (86 and 87, 88 to 100, 103 to 110, and 111 to 114 of 2026-12-08: the book tree's sideways scrollbar the right way round, the daf's arrows showing the rest of a segment the view cuts, the topics' button off for a line of no topic and its pane each tab's own, a link of the texts read in a pane beside the text or a search's results, with that message's two other requests: what to learn from Klei Kodesh, in KLEI_KODESH_LESSONS.md, with the divine names it found fixed the same day (version 3 of the lexicon), and a tool that runs one search in several models side by side, efrul/pardes-semantic's search-order/compare.sh), each with what was done, the checks and Android's part. *Note:* Written in Hebrew. Like stage 2's plan, it keeps a status line of what is done, with the commits. | Pardes's own |
+| `docs/DESKTOP_STAGE3_PLAN.md` | Hebrew plan (2026-11-18) for stage 3 of Pardes for desktop: the user's twenty requests of 2026-11-18 in his numbers (41 to 60, which repeat stage 2's 41 to 56: an author's books among the bar's suggestions, PDF pages in the dark theme, lenient names of a scans folder and the page of daf ב in a joined file, zoom at the pointer, the contents following a PDF's paging, a link in the search preview opening only itself, keys in the book tree and elsewhere, search in PDFs with bookmarks and pages together and the fast-paging stall, no nikud button for PDFs, a torn-off commentator's title opening its book, cutting scans only by consent, what Zayita's personal books teach, exact, broad and hybrid search, an in-book find's results in a side pane, the leading space of a copy, the settings window back from minimized, the notes icon mirrored, duplicating a tab and a split view), and the sync with Zayit that was asked with them; what is new in Zayit after 0.6.12 and why its Zayit Public License clashes with the open siddur's AGPL and Amud's GPL; the user's decisions of that day (Zayit 0.6.13 merged on a branch of its own, into main only once Ariel Daniely and Amud's authors allow it in writing; Chrome's split view; inverted PDF pages with a button for the original colours; exact as quotes, broad as words without the model, hybrid as today; everything built together, with one testers' build), every request's steps with its files and checks, the merge's steps, the checks, what is left out, and the permission requests (the one sent in efrul/Pardes#27, and the text for Amud's repository); and, since 2026-11-23, the fifteen proposals chosen on 2026-11-21 from INTELLIJ_LESSONS.md, none built, with what reading the code changed (their details are in docs/agents/2026-11-21-intellij-items-spec/), and requests 83 to 85 (80 to 82 in the user's message: the tabs under load, the split view and a search from anywhere, each learned from JetBrains), with what was read, the user's choices so far, what was not asked yet, the order (the short titles, the strip's scrolling and the search from anywhere first), and what of them was built and tried on 2026-11-23 and 24, with what the testers' build of that night changed in them; and the later requests by date (86 and 87, 88 to 100, 103 to 110, and 111 to 114 of 2026-12-08: the book tree's sideways scrollbar the right way round, the daf's arrows showing the rest of a segment the view cuts, the topics' button off for a line of no topic and its pane each tab's own, a link of the texts read in a pane beside the text or a search's results, with that message's two other requests: what to learn from Klei Kodesh, in KLEI_KODESH_LESSONS.md, with the divine names it found fixed the same day (version 3 of the lexicon), and a tool that runs one search in several models side by side, efrul/pardes-semantic's search-order/compare.sh), each with what was done, the checks and Android's part; and 115 and 116 of 2026-12-09: the related books, after Klei Kodesh's (done, with what was tried in the app), and biographies whose every mention opens with a click (in progress). *Note:* Written in Hebrew. Like stage 2's plan, it keeps a status line of what is done, with the commits. | Pardes's own |
 | `docs/INTELLIJ_LESSONS.md` | Hebrew research report (2026-11-20) on what Pardes can learn and take from JetBrains' IntelliJ IDEA: what Pardes already took from it (the navigation bar, the find bar, the settings window, the Drive backup), the cost of each idea under the change map's rules (configuration, a Pardes file with a one-line hook, an edit in Zayit's code, Nucleus), navigation and reading (back and forward inside a tab, recent places with a line of text, a teaching mode, sticky headings, rich-text copy), Jewel (what 0.41 already offers, the upgrade path, RTL and accessibility), infrastructure (a rolling log file, freeze capture, a diagnostics ZIP, a screen-reader audit), the title search (Hebrew typed on an English layout, a visit-frequency tie-breaker), eleven first steps, what not to take, and the licensing of Apache-2.0 code and JetBrains' trademarks. *Note:* Written in Hebrew. It read intellij-community at b2ba8bcb, Pardes at b2c284a and Nucleus at 65ccd12; claims that rest only on search summaries are marked (לא מאומת). | Pardes's own |
-| `docs/KLEI_KODESH_LESSONS.md` | Hebrew research report (2026-12-08) on what Pardes can learn and take from Klei Kodesh's Kitvei Hakodesh, read in its code, site and screenshots, not run (a Windows program, and the research environment runs no downloaded program): its search (the engine, Hebrew words, the divine names always expanded, the syntax and the per-word options, the word distance as a filter and word order, the result orders with its relevance formula and its chronology ladder, the results' display and filter tree, the title search), the text display, PDFs and scans beside the text, the tools the user asked about (biographies, measures, copy options, bookmarks, covering the divine names, related books: up from the open book to its base texts and down to all that depends on each, so that a Rishon on the Gemara lists every Rishon on its tractate, which SeforimLibrary's `selectSourcesByBook` and `selectCommentatorsByBook` already allow) and what else could help, each beside what Pardes has; a fault of Pardes's own search found on the way and measured (the words search does not reach אלקים from אלהים nor ידוד from יהוה or ה', and Pardes's lexicon files אלקים as a defective spelling of the name אליקים, first of its forms, so a search for either brings the other), fixed the same day (version 3 of the lexicon), with its measurement; fifteen proposals in order, each with its place and its cost under the change map's rules; the data worth considering with their licences; what not to take; Pardes for Android's part; and what was not checked. *Note:* Written in Hebrew. Klei Kodesh read at `71a40af`, Pardes at `c34d6f4`; the divine names measured with efrul/pardes-semantic's `search-order/compare.sh` on library 20261012193827 with pack 8. Klei Kodesh is AGPL v3 with a §7(b) attribution term: its ideas are free to take, its code or data only with "Based on Klei Kodesh — https://kleikodesh.github.io/". | Pardes's own |
+| `docs/KLEI_KODESH_LESSONS.md` | Hebrew research report (2026-12-08) on what Pardes can learn and take from Klei Kodesh's Kitvei Hakodesh, read in its code, site and screenshots, not run (a Windows program, and the research environment runs no downloaded program): its search (the engine, Hebrew words, the divine names always expanded, the syntax and the per-word options, the word distance as a filter and word order, the result orders with its relevance formula and its chronology ladder, the results' display and filter tree, the title search), the text display, PDFs and scans beside the text, the tools the user asked about (biographies, measures, copy options, bookmarks, covering the divine names, related books: up from the open book to its base texts and down to all that depends on each, so that a Rishon on the Gemara lists every Rishon on its tractate; since 2026-12-09 its paragraph on Pardes says what was built of it: the start bar's button, which books it lists and why, where each opens and how, its files) and what else could help, each beside what Pardes has; a fault of Pardes's own search found on the way and measured (the words search does not reach אלקים from אלהים nor ידוד from יהוה or ה', and Pardes's lexicon files אלקים as a defective spelling of the name אליקים, first of its forms, so a search for either brings the other), fixed the same day (version 3 of the lexicon), with its measurement; fifteen proposals in order, each with its place and its cost under the change map's rules (the first and the third done); the data worth considering with their licences; what not to take; Pardes for Android's part; and what was not checked. *Note:* Written in Hebrew. Klei Kodesh read at `71a40af`, Pardes at `c34d6f4`; the divine names measured with efrul/pardes-semantic's `search-order/compare.sh` on library 20261012193827 with pack 8. Klei Kodesh is AGPL v3 with a §7(b) attribution term: its ideas are free to take, its code or data only with "Based on Klei Kodesh — https://kleikodesh.github.io/". | Pardes's own |
 | `docs/LEXICON.md` | Hebrew report (2026-11-03) on the regular search's dictionary: two defects of lexical.db (bases with no forms, the 32 forms cut in id order), Pardes's fix (`PardesLexicon` builds pardes-lexical.db beside it), the measurement, Klei Kodesh's materials tried, and how to run it again; an addition of 2026-11-09 names the defective spellings of version 2 (fusion-compare/SPELLING.md), and one of 2026-12-08 the names of God of version 3, with their measurement. *Note:* Written in Hebrew; docs/ZAYIT_LEXICAL_REPORT.md is the English report for Zayit. | Pardes's own |
 | `docs/PARDES_PLAN.md` | English plan written 2026-10-20 and updated to 2026-10-29: the merges of Zayit 0.6.7, 0.6.10, 0.6.11 and 0.6.12 (decisions, conflicts, what stays removed), Pardes for Android's parity, Pardes for desktop (branding, data isolation, updater, deep links, versioning, release workflow), the library location, a personal-books placeholder and risks. *Note:* Its title still says "on Zayit 0.6.7". Parts of Phase 3 keep the first design (BuildConfig.BRAND_APP_ID, MSI) that the built branding replaced (Brand.APP_ID, NSIS); its header says the later decisions win. | Pardes's own |
 | `docs/SEARCH_FUSION_RESEARCH.md` | Hebrew research note (2026-11-08) on merging the words' search and the meaning's: what plain RRF implies (a line only the words found, from their 11th place on, ranks below every line only the meaning found), rank against score fusion and their normalizations, calibration (ProbFuse, SSL, score distributions), weights by kind of query, a small learned ranker, and an offline measuring plan, which docs/fusion-compare/ carries out. *Note:* Written in Hebrew. | Pardes's own |

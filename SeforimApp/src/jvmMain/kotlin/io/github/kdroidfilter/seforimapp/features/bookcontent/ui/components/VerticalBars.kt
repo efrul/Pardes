@@ -24,6 +24,7 @@ import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.BookViewButton
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafMarksButton
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.isBavli
 import io.github.kdroidfilter.seforimapp.features.bookcontent.references.BookConnections
+import io.github.kdroidfilter.seforimapp.features.bookcontent.related.RelatedBooksButton
 import io.github.kdroidfilter.seforimapp.features.bookcontent.state.BookContentState
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.isChumash
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.panels.bookcontent.views.placesLines
@@ -75,6 +76,8 @@ fun StartVerticalBar(
                     label = stringResource(Res.string.table_of_contents),
                     shortcutHint = if (PlatformInfo.isMacOS) "B+⇧+⌘" else "B+Shift+Ctrl",
                 )
+                // Pardes: the book's related books, up to its bases and down to their commentaries (2026-12-09)
+                RelatedBooksButton(uiState)
             }
         },
         bottomContent = {

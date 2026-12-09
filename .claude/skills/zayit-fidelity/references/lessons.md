@@ -110,6 +110,9 @@ tools and the code did when it was written.
   (and not 81's fits), and `git diff <the parent> -- <file>` that nothing but the new change was left (2026-11-23).
 - **Scratch tests and benches** (`Tmp*`) are deleted before the commit. A benchmark runs alone: mockk in the same JVM
   slows the real repository's calls.
+- **detekt's `TooManyFunctions` counts an object's private functions too** (15 at most): the related books' one object
+  of queries and rules had 16 (2026-12-09). The rules went to a file of their own, which needs no database to test
+  (`RelatedRules.kt` beside `RelatedLinks.kt`).
 
 ## Compose and Jewel
 
@@ -327,6 +330,17 @@ tools and the code did when it was written.
   generator put under OTHER and RELATED what it could not sort: the Bavli's links to the Tanakh are OTHER (8,894 one
   way, 15,079 the other; 17,195 lines of the Bavli have one). Count a kind before building on it:
   `sqlite3 "file:seforim.db?mode=ro"`, on the whole library, not a cut one.
+- **A link's line index is its line's, a line's id is not its place** (2026-12-09, the related books):
+  `link.targetLineIndex` was the target line's `lineIndex` in 4,000 links of 4,000 sampled, but the ids of 1,425 books'
+  lines do not follow their order (6,375 books of 7,889 have contiguous ids). Order and measure a book's lines by
+  `lineIndex`, never by id.
+- **Some COMMENTARY links quote** (2026-12-09): Tosafot on Berakhot 2a are linked from a line of 27a that discusses
+  them. A place picked from a book's links keeps the longest run of them that goes on in both books' order
+  (`RelatedRules.inOrder`), not the nearest link alone.
+- **SQLite may take an index that reads a whole book's links** (2026-12-09): the related books' place query, with
+  `l.sourceBookId = …` beside a join on a line's links, chose `idx_link_source_book` and took 17 s cold on the whole
+  library. A `+` before a column (`+l.sourceBookId`, `+l.connectionTypeId`) keeps the planner off its index: read every
+  new query's `EXPLAIN QUERY PLAN` on the whole library, and time it cold.
 - Zayit's code checks category ids with `> 0`: a made-up category (a group of commentaries of one time) takes a large
   positive id, from 10,000,000.
 - The reader's selection is never empty: a line is selected as a book opens, a heading selects up to 128 lines.
