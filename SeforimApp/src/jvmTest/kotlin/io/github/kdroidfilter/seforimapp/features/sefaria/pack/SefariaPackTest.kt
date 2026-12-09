@@ -171,6 +171,57 @@ class SefariaPackTest {
             assertEquals(0, readDictionaries(graph, krupnik).getValue(Dictionary.KRUPNIK).size, "the pack taken out")
         }
 
+    // What is asked of the network when it can't be reached
+    private fun offline(): Nothing = throw IOException("offline")
+
+    @Test
+    fun `a pack's file brought from another computer is imported offline, gzipped or not, and what is none is said`() {
+        val scope = TestScope()
+        val offline =
+            SefariaDownloads(
+                dir = { dir },
+                releases = { offline() },
+                fetchText = { offline() },
+                fetchFile = { _, _, _, _, _ -> offline() },
+                scope = scope,
+                io = StandardTestDispatcher(scope.testScheduler),
+            )
+        offline.refresh()
+        scope.advanceUntilIdle()
+        assertNotNull(offline.state.value.problem, "nothing is read offline")
+        // The release's file, gzipped
+        val db = File(dir.parentFile, "${dir.name}-import-3.db").apply { deleteOnExit() }
+        SefariaPackBuilder.build(db, pack = 3, topics = sequenceOf("T\t1\tתפילה\t\t", "A\t1\tברכות ב., א\t1\t1"))
+        val gz = File(dir.parentFile, "${dir.name}-import-3.db.gz").apply { deleteOnExit() }
+        GZIPOutputStream(gz.outputStream()).use { zip -> db.inputStream().use { it.copyTo(zip) } }
+        offline.importFile(gz)
+        scope.advanceUntilIdle()
+        assertNull(offline.state.value.problem)
+        assertFalse(offline.state.value.importing)
+        assertEquals(3, offline.state.value.installed)
+        assertEquals(3, SefariaPack.installedIn(dir))
+        assertEquals(listOf("תפילה"), assertNotNull(SefariaData.current()).topics.of("ברכות ב., א").map { it.name })
+        assertFalse(File(dir, SefariaPack.DOWNLOAD_DIR).exists())
+        assertTrue(gz.isFile, "the file picked is left as it was")
+
+        // The data's own file, unzipped
+        val plain = File(dir.parentFile, "${dir.name}-import-4.db").apply { deleteOnExit() }
+        SefariaPackBuilder.build(plain, pack = 4, topics = sequenceOf("T\t1\tשבת\t\t"))
+        offline.importFile(plain)
+        scope.advanceUntilIdle()
+        assertEquals(4, offline.state.value.installed)
+        assertEquals(4, assertNotNull(SefariaData.current()).pack)
+
+        // What is not Sefaria's data is said, and the folder's pack stays
+        val other = File(dir.parentFile, "${dir.name}-import-other.db.gz").apply { deleteOnExit() }
+        GZIPOutputStream(other.outputStream()).use { it.write("nope".toByteArray()) }
+        offline.importFile(other)
+        scope.advanceUntilIdle()
+        assertTrue(assertNotNull(offline.state.value.problem).contains(other.name))
+        assertEquals(4, SefariaPack.installedIn(dir))
+        assertFalse(File(dir, SefariaPack.DOWNLOAD_DIR).exists())
+    }
+
     @Test
     fun `a file that is not the manifest's is not put in place`() {
         val scope = TestScope()

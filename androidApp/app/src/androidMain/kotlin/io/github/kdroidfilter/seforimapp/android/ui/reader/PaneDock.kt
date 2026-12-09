@@ -24,6 +24,8 @@ internal object PaneIds {
     const val TOPICS = "topics"
     const val BOOK_DETAILS = "book-details"
     const val FIND_RESULTS = "find-results"
+    const val LINK_SOURCE = "link-source"
+    const val RELATED = "related-book"
 }
 
 /**
@@ -52,7 +54,9 @@ data class PaneDrop(
  * in [bands], the open ones shown there and the others keeping theirs; [outerOrder], the sides whose outer bands come
  * first, the one a pane was dropped into last owning the corners (desktop's outerBandOrder). At first, the panes are
  * where a tablet always had them, which are desktop's homes: the book's details, the targumim, the references and the
- * topics left of the text, the sources and the commentaries under it, and the find's results on its right.
+ * topics left of the text, the sources and the commentaries under it, and the find's results on its right; the link
+ * pane under it too, beside the commentaries (desktop's is left of the text: on Android it rises from below, as the
+ * commentaries, by the user's answer to request 114 of stage 3).
  */
 @Immutable
 @Serializable
@@ -438,12 +442,14 @@ private const val COMMENTATOR_WIDTH = 300f
 
 private val DEFAULT_BANDS =
     listOf(
-        PaneBand(PaneSide.Left, panes = listOf(PaneIds.BOOK_DETAILS, PaneIds.TARGUM, PaneIds.REFERENCES, PaneIds.TOPICS)),
+        PaneBand(PaneSide.Left, panes = listOf(PaneIds.BOOK_DETAILS, PaneIds.TARGUM, PaneIds.REFERENCES, PaneIds.TOPICS, PaneIds.RELATED)),
         PaneBand(PaneSide.Right, panes = listOf(PaneIds.FIND_RESULTS)),
-        PaneBand(PaneSide.Bottom, panes = listOf(PaneIds.SOURCES, PaneIds.COMMENTS)),
+        PaneBand(PaneSide.Bottom, panes = listOf(PaneIds.SOURCES, PaneIds.COMMENTS, PaneIds.LINK_SOURCE)),
     )
 
-// Each standard pane's home side, desktop's (ReaderPane.home), in desktop's order of the standard panes
+// Each standard pane's home side, desktop's (ReaderPane.home), in desktop's order of the standard panes; the link pane's
+// under the text, as the commentaries' (the user's answer to request 114 of stage 3: desktop's is left of it); the
+// related book's left of it, as desktop's (request 115)
 private val HOMES =
     linkedMapOf(
         PaneIds.TARGUM to PaneSide.Left,
@@ -453,6 +459,8 @@ private val HOMES =
         PaneIds.REFERENCES to PaneSide.Left,
         PaneIds.FIND_RESULTS to PaneSide.Right,
         PaneIds.TOPICS to PaneSide.Left,
+        PaneIds.LINK_SOURCE to PaneSide.Bottom,
+        PaneIds.RELATED to PaneSide.Left,
     )
 private val STANDARD_PANES = HOMES.keys.toList()
 
@@ -466,6 +474,9 @@ private val DEFAULT_WIDTHS =
         PaneIds.TOPICS to 320f,
         PaneIds.COMMENTS to 360f,
         PaneIds.SOURCES to 300f,
+        // Desktop's extent of the link pane, docked beside the text, and of the related book's
+        PaneIds.LINK_SOURCE to 340f,
+        PaneIds.RELATED to 340f,
     )
 private val WIDTH_RANGES =
     mapOf(

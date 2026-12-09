@@ -1,25 +1,29 @@
 package io.github.kdroidfilter.seforimapp.features.sefaria
 
+import io.github.kdroidfilter.seforimapp.features.biographies.SyntheticBiographies
 import java.io.File
+import java.security.MessageDigest
 import java.sql.Connection
 import java.sql.DriverManager
 import java.util.zip.GZIPInputStream
 
 /**
  * Sefaria's data file (SefariaDb.SCHEMA) built from the rows scripts/sefaria_content.py writes under sefaria-data/ (their
- * rows are described there): for the tests, and for the pack's release (SefariaPackGen). The app only reads the file.
- * None of Sefaria's own words go in, neither a topic's description nor a person's nor its Wikipedia page, the user's
- * decision of 2026-12-04 (docs/DESKTOP_STAGE3_PLAN.md › 103–110): their columns are written empty.
+ * rows are described there), with abaye's biographies, his release's file as it is: for the tests, and for the pack's
+ * release (SefariaPackGen). The app only reads the file. None of Sefaria's own words go in, neither a topic's description
+ * nor a person's nor its Wikipedia page, the user's decision of 2026-12-04 (docs/DESKTOP_STAGE3_PLAN.md › 103–110): their
+ * columns are written empty.
  */
 internal object SefariaPackBuilder {
     /** The repository's data: sefaria-data/ beside the app's module, where Gradle runs the tests. */
     val repositoryData: File = File(System.getProperty("user.dir")).resolve("../sefaria-data").normalize()
 
-    // The repository's data built once, for the tests whose screens show it
+    // The repository's data built once, for the tests whose screens show it, with made-up cards in place of abaye's,
+    // which the repository has not (SyntheticBiographies)
     private val repositoryPack: File by lazy {
         File.createTempFile("sefaria-pack", ".db").also {
             it.deleteOnExit()
-            buildFrom(repositoryData, it, pack = 1)
+            buildFrom(repositoryData, it, pack = 1, biographies = SyntheticBiographies.gzipped)
         }
     }
 
@@ -35,12 +39,16 @@ internal object SefariaPackBuilder {
         SefariaData.locate = { null }
     }
 
-    /** [file] built from the repository's files in [dir], with the topics its review keeps (SefariaTopicReview). */
+    /**
+     * [file] built from the repository's files in [dir], with the topics its review keeps (SefariaTopicReview), the
+     * persons' cards (SageCards) and abaye's [biographies] (his release's file).
+     */
     fun buildFrom(
         dir: File,
         file: File,
         pack: Int,
         dump: String = "",
+        biographies: ByteArray? = null,
     ) = build(
         file,
         pack = pack,
@@ -49,9 +57,14 @@ internal object SefariaPackBuilder {
         sages = read(File(dir, "sages.tsv.gz")),
         sugyot = read(File(dir, "sugyot.tsv.gz")),
         krupnik = read(File(dir, "krupnik.tsv.gz")),
+        cards = File(dir, SageCards.FILE).takeIf { it.isFile }?.let(SageCards::read).orEmpty(),
+        biographies = biographies,
     )
 
-    /** [file] made anew from the rows given. */
+    /**
+     * [file] made anew from the rows given, the [cards] of the persons by their name and generation, and abaye's
+     * [biographies] (his release's file, as it is), none when null.
+     */
     fun build(
         file: File,
         pack: Int = 1,
@@ -60,6 +73,8 @@ internal object SefariaPackBuilder {
         sages: Sequence<String> = emptySequence(),
         sugyot: Sequence<String> = emptySequence(),
         krupnik: Sequence<String> = emptySequence(),
+        cards: Map<Pair<String, String>, String> = emptyMap(),
+        biographies: ByteArray? = null,
     ) {
         file.delete()
         file.parentFile?.mkdirs()
@@ -71,9 +86,10 @@ internal object SefariaPackBuilder {
             writer.meta(SefariaDb.META_PACK, pack.toString())
             if (dump.isNotEmpty()) writer.meta("dump", dump)
             writer.topics(topics)
-            writer.sages(sages)
+            writer.sages(sages, cards)
             writer.sugyot(sugyot)
             writer.krupnik(krupnik)
+            biographies?.let(writer::biographies)
             writer.close()
             connection.commit()
             connection.autoCommit = true
@@ -136,8 +152,12 @@ internal object SefariaPackBuilder {
             insert("INSERT INTO topic_line (line, topic, source, ord) VALUES (?, ?, ?, ?)", topicLines)
         }
 
-        fun sages(rows: Sequence<String>) {
+        fun sages(
+            rows: Sequence<String>,
+            cards: Map<Pair<String, String>, String>,
+        ) {
             val sages = ArrayList<List<Any>>()
+            val sageCards = ArrayList<List<Any>>()
             val ambiguous = ArrayList<List<Any>>()
             val relations = ArrayList<List<Any>>()
             val mentions = ArrayList<List<Any>>()
@@ -145,7 +165,7 @@ internal object SefariaPackBuilder {
             for ((index, row) in rows.withIndex()) {
                 val f = row.split('\t')
                 when (f[0]) {
-                    "P" ->
+                    "P" -> {
                         sages +=
                             listOf(
                                 f[1].toInt(),
@@ -155,6 +175,8 @@ internal object SefariaPackBuilder {
                                 f.getOrElse(5) { "" },
                                 "",
                             )
+                        cards[f[2] to f.getOrElse(5) { "" }]?.let { sageCards += listOf(f[1].toInt(), it) }
+                    }
                     "W" -> ambiguous += listOf(f[1].toInt(), f[2], f.getOrElse(3) { "" })
                     "R" -> relations += listOf(f[1].toInt(), f[2], f[3].toInt(), index)
                     "M" -> {
@@ -171,6 +193,7 @@ internal object SefariaPackBuilder {
             )
             insert("INSERT INTO ambiguous (id, name, options) VALUES (?, ?, ?)", ambiguous)
             insert("INSERT INTO sage_relation (src, kind, dst, ord) VALUES (?, ?, ?, ?)", relations)
+            insert("INSERT INTO sage_card (sage, card) VALUES (?, ?)", sageCards)
             insert("INSERT INTO mention (line, sage, text, ord) VALUES (?, ?, ?, ?)", mentions)
         }
 
@@ -204,6 +227,13 @@ internal object SefariaPackBuilder {
             insert("INSERT INTO krupnik (ord, headword, text) VALUES (?, ?, ?)", entries)
         }
 
+        // abaye's file as it is, with its sha256 as his SHA256SUMS writes it
+        fun biographies(bytes: ByteArray) =
+            insert(
+                "INSERT INTO biographies (sha256, bundle) VALUES (?, ?)",
+                listOf(listOf(MessageDigest.getInstance("SHA-256").digest(bytes).toHexString(), bytes)),
+            )
+
         private fun insert(
             sql: String,
             rows: List<List<Any>>,
@@ -213,6 +243,7 @@ internal object SefariaPackBuilder {
                     row.forEachIndexed { index, value ->
                         when (value) {
                             is Int -> statement.setInt(index + 1, value)
+                            is ByteArray -> statement.setBytes(index + 1, value)
                             else -> statement.setString(index + 1, value.toString())
                         }
                     }

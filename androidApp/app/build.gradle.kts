@@ -161,7 +161,9 @@ val syncDesktopSearch by tasks.registering(Sync::class) {
 // SeforimApp/src/commonMain), and the library's links no repository query reads (LibraryLinks), through LibraryReader;
 // the keys of the book tree and of the contents (TreeKeys, on the window's FocusStops, syncDesktopTabs); the
 // commentators a tab shows in panes of their own, kept by name (DetachedCommentators), and their panes' ids
-// (CommentatorPaneId), by which a tablet docks them.
+// (CommentatorPaneId), by which a tablet docks them; the source a link of the texts was followed to in each tab, read in
+// the tab's link pane (LinkSources, request 114 of stage 3), with the tabs' state and destinations its linkPaneTab reads
+// (TabsState, TabsDestination and TabType, of the navigation module; Android reads a link in the tab it was tapped in).
 // Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's names: the library's
 // categories (LibraryCategories, the app's own), a commentator's name beside its book (CommentatorNames, the
 // reader's), a tree in a pane (TreePaneFocus, Android's window has no focus keys between its panes) and a list's row
@@ -207,10 +209,18 @@ val syncDesktopReader by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/components/TreeKeys.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/state/DetachedCommentators.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/ui/panes/CommentatorPaneId.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/links/LinkSources.kt",
         )
     }
     from(rootDir.resolve("../SeforimApp/src/commonMain/kotlin")) {
         include("io/github/kdroidfilter/seforimapp/catalog/CatalogPresets.kt")
+    }
+    from(rootDir.resolve("../navigation/src/commonMain/kotlin")) {
+        include(
+            "io/github/kdroidfilter/seforim/tabs/TabsState.kt",
+            "io/github/kdroidfilter/seforim/tabs/TabsDestination.kt",
+            "io/github/kdroidfilter/seforim/tabs/TabTitleUpdateManager.kt",
+        )
     }
     into(layout.buildDirectory.dir("generated/desktopReader"))
 }
@@ -219,8 +229,9 @@ val syncDesktopReader by tasks.registering(Sync::class) {
 // library (SefariaDb), its topics, sages and sugyot, and a line's (SefariaData), the library's folder given by
 // ZayitApplication, the library's lines it names (SefariaLines), its pack: the release chosen, downloaded beside the
 // library and offered at start (SefariaPack), what its windows read of a line and of the data (SefariaReading), a
-// topic's sources listed as a line's places (TopicPlaces), whether a book has topics (BookTopics) and a source read in
-// place below its list, what is shown and the keys (SourcePeek).
+// topic's sources listed as a line's places (TopicPlaces), whether a book has topics (BookTopics), a source read in
+// place below its list, what is shown and the keys (SourcePeek), and the persons of the persons' tool, Sefaria's and
+// abaye's cards as one (People).
 // Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's names: the file's
 // connection (SefariaConnection, Android's own SQLite), the library's (LibraryReader, the app's connection), the
 // downloads (HttpFileDownloader), the places listed (ReferencesNames, the port's) and the graph (AppGraph). Its other
@@ -236,9 +247,48 @@ val syncDesktopSefaria by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/sefaria/topics/TopicPlaces.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/topics/BookTopics.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/SourcePeek.kt",
+            "io/github/kdroidfilter/seforimapp/features/sefaria/sages/People.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopSefaria"))
+}
+
+// Pardes desktop's biographies that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): abaye's bundle and its
+// cards, read from Sefaria's pack, which carries them since pack 3 (Biographies), the places a card mentions, read from
+// its texts (MentionWords, MentionNames, MentionRefs) and found in the library (BiographyPlaces, through LibraryReader),
+// and a card's texts with their links (BiographyTexts). The card's parts on its person's page are drawn by Android's own
+// BiographyCard, in the persons' tool (SagesWidget); the pack's card is SefariaPackCard's.
+val syncDesktopBiographies by tasks.registering(Sync::class) {
+    from(desktopApp) {
+        include(
+            "io/github/kdroidfilter/seforimapp/features/biographies/Biographies.kt",
+            "io/github/kdroidfilter/seforimapp/features/biographies/BiographyPlaces.kt",
+            "io/github/kdroidfilter/seforimapp/features/biographies/BiographyTexts.kt",
+            "io/github/kdroidfilter/seforimapp/features/biographies/MentionNames.kt",
+            "io/github/kdroidfilter/seforimapp/features/biographies/MentionRefs.kt",
+            "io/github/kdroidfilter/seforimapp/features/biographies/MentionWords.kt",
+        )
+    }
+    into(layout.buildDirectory.dir("generated/desktopBiographies"))
+}
+
+// Pardes desktop's related books that compile on Android unchanged (SeforimApp/src/jvmMain, as-is, request 115 of its
+// stage 3): the list's types (RelatedList), its rows as a tree (RelatedRow), its queries on the library's links, through
+// LibraryReader (RelatedLinks), the rules a book is judged based on another by (RelatedRules), and what each tab lists
+// and reads in its pane (RelatedReadings). The list is read by Android's own RelatedBooks (src/androidMain/.../android/data,
+// desktop's CommentariesUseCase grouping it there, CommentatorGrouping here), and drawn by its RelatedBooksPane and
+// RelatedBookPane.
+val syncDesktopRelated by tasks.registering(Sync::class) {
+    from(desktopApp) {
+        include(
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedLinks.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedList.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedReadings.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRow.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRules.kt",
+        )
+    }
+    into(layout.buildDirectory.dir("generated/desktopRelated"))
 }
 
 // Pardes desktop's settings files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the typed settings
@@ -567,6 +617,14 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/VerseQuotesTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/NoteLinksTest.kt",
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/SageLinksTest.kt",
+            // A link of the texts read in the link pane of the tab it was followed in (syncDesktopReader)
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/links/LinkSourcesTest.kt",
+            // The places a biography mentions, read from its texts (syncDesktopBiographies)
+            "io/github/kdroidfilter/seforimapp/features/biographies/MentionRefsTest.kt",
+            // The related books' rules, their tree's rows, and what each tab lists and reads in its pane (syncDesktopRelated)
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedReadingsTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRowsTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRulesTest.kt",
             // The daf view: its tractates' index, a dibbur's words in the Gemara, the page's links and marks, the amudim
             // two a row, the find in its comments, the reviews' files and the layouts' folder; a book's own pages' bands,
             // layout, fit to the view's width, places and find, the pages' fits in their view (syncDesktopDaf and its
@@ -677,6 +735,11 @@ kotlin {
             // Desktop's copy of the words alone and the commentator kept from line to line (see syncDesktopReader).
             kotlin.srcDir(syncDesktopReader)
             kotlin.srcDir(syncDesktopSefaria)
+            // abaye's biographies: their cards, their download and the places they mention (see syncDesktopBiographies).
+            kotlin.srcDir(syncDesktopBiographies)
+            // The related books: their list's types and rows, its queries and rules, what each tab lists and reads (see
+            // syncDesktopRelated).
+            kotlin.srcDir(syncDesktopRelated)
             // Desktop's typed settings, start offers and feedback (see syncDesktopSettings).
             kotlin.srcDir(syncDesktopSettings)
             // Desktop's study plans' store and parts, the learning split and Klei Kodesh's data (see syncDesktopHome).
@@ -748,6 +811,8 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.test)
                 // The library's database in desktop's tests (JDBC), read by the port through a SqlDriver
                 implementation(libs.sqlDelight.driver.sqlite)
+                // The repository desktop's LinkSourcesTest mocks
+                implementation(libs.mockk)
             }
         }
         // On a device: the tokenizer parity on Android's ICU regex and normalizer, and the pack's reference searches.
@@ -775,8 +840,8 @@ android {
         // java.nio.file, java.time and MethodHandle.invoke.
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "0.10.3"
+        versionCode = 17
+        versionName = "0.10.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Pardes desktop's feedback service (feedback-service/), from the PARDES_FEEDBACK_URL variable or the feedback.url
         // property as desktop's build reads it; without it, feedback is only saved to files

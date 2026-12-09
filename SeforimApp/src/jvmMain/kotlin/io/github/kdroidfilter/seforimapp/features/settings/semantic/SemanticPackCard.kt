@@ -36,6 +36,7 @@ import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.PendingSe
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.SemanticPack
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.SemanticPackInstaller
 import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.SemanticPackReleases
+import io.github.kdroidfilter.seforimapp.features.settings.library.isolatedName
 import io.github.kdroidfilter.seforimapp.features.settings.library.isolatedPath
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.FileKitType
@@ -319,9 +320,9 @@ private fun HowToInstall(online: Boolean) {
             stringResource(Res.string.semantic_pack_offline_label),
             stringResource(
                 Res.string.semantic_pack_offline,
-                fileName(SemanticPackReleases.RELEASES_PAGE.removePrefix("https://")),
-                fileName(SemanticPack.MODEL_ZIP),
-                fileName(SemanticPack.INDEX_ZIP),
+                isolatedName(SemanticPackReleases.RELEASES_PAGE.removePrefix("https://")),
+                isolatedName(SemanticPack.MODEL_ZIP),
+                isolatedName(SemanticPack.INDEX_ZIP),
             ),
         )
     }
@@ -342,9 +343,6 @@ private fun HowToLine(
         fontSize = 12.sp,
     )
 }
-
-/** A file's name or address as one piece in a Hebrew line: left to right, and never cut at a hyphen. */
-private fun fileName(name: String): String = isolatedPath(name.replace("-", "-\u2060"))
 
 /** What the file picker shows: a pack's manifest, its bundle or parts, its zips, or its unzipped model's description. */
 private val IMPORT_EXTENSIONS = listOf("json", "zst", "zip") + (1..9).map { "part%02d".format(it) }
@@ -412,9 +410,9 @@ private fun availableText(
 private fun problemText(problem: Throwable): String =
     when (problem) {
         is PackProblem.NotAPack ->
-            stringResource(Res.string.semantic_problem_not_a_pack, fileName(problem.name), fileName(SemanticPack.MODEL_ZIP))
-        is PackProblem.Missing -> stringResource(Res.string.semantic_problem_missing, fileName(problem.name))
-        is PackProblem.Corrupted -> stringResource(Res.string.semantic_problem_corrupted, fileName(problem.name))
+            stringResource(Res.string.semantic_problem_not_a_pack, isolatedName(problem.name), isolatedName(SemanticPack.MODEL_ZIP))
+        is PackProblem.Missing -> stringResource(Res.string.semantic_problem_missing, isolatedName(problem.name))
+        is PackProblem.Corrupted -> stringResource(Res.string.semantic_problem_corrupted, isolatedName(problem.name))
         is PackProblem.Unusable -> stringResource(Res.string.semantic_problem_unusable, isolatedPath(problem.reason))
         is PackProblem.NoSpace ->
             stringResource(Res.string.semantic_problem_no_space, formatBytes(problem.needed), formatBytes(problem.free))

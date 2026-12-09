@@ -27,16 +27,19 @@ import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafDownloads
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafLayouts
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafManifest
+import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafReleases
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.SelectionMark
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.rememberDafLayouts
 import io.github.kdroidfilter.seforimapp.features.settings.downloads.StartOffers
+import kotlinx.coroutines.flow.map
 import java.util.Locale
 
-// Port of Pardes desktop's Settings › צורת הדף (features/settings/daf: DafSettingsScreen, DafLayoutsCard 73df259c,
+// Port of Pardes desktop's Settings › צורת הדף (features/settings/daf: DafSettingsScreen, DafLayoutsCard 44ea7afc,
 // DafScansCard, DafSelectionCard 17bbccad): the daf's layouts as released, downloaded at once or one by one, each
 // tractate's version in the folder and the release's, marked and brought into view when a start opened the settings for
-// a newer version (StartOffers); the folder of the tractates' scans (DafScansCard.kt); and how the daf marks the
-// selection; and a book's own pages, an experiment (BookDafCard.kt).
+// a newer version (StartOffers), and files brought from another computer imported, several at once (PickedFiles.kt: the
+// picker gives no path); the folder of the tractates' scans (DafScansCard.kt); and how the daf marks the selection; and
+// a book's own pages, an experiment (BookDafCard.kt).
 
 /**
  * Settings › צורת הדף: the daf's layouts ([DafLayoutsCard]), the tractates' scans ([DafScansCard]), how a page marks
@@ -56,7 +59,8 @@ internal fun DafSettings(wide: Boolean) {
  * The daf view's layouts as released for download, how many of them the library's folder has as released, and every
  * one it lacks, or has otherwise, downloaded at once or one by one ([DafDownloads]): each tractate has a version of its
  * own, and a row with the folder's and the release's. The download goes on when the settings close. Marked and brought
- * into view when a start opened the settings for a newer version (StartOffers).
+ * into view when a start opened the settings for a newer version (StartOffers). Files brought from another computer,
+ * several at once, are imported there too.
  */
 @Composable
 private fun DafLayoutsCard() {
@@ -66,6 +70,8 @@ private fun DafLayoutsCard() {
     val layouts = rememberDafLayouts()
     val downloads = remember(layouts) { DafDownloads.of(layouts) }
     val state by downloads.state.collectAsState()
+    val importing = remember(downloads) { downloads.state.map { it.importing } }
+    val pick = rememberFilesImport(multiple = true, importing = importing, import = downloads::importFiles)
     // Each time the card is shown: a tractate may have been imported or downloaded from its page since
     LaunchedEffect(downloads) {
         downloads.refresh()
@@ -104,6 +110,42 @@ private fun DafLayoutsCard() {
                 if (state.manifest != null) downloads.download(state.toGet) else downloads.refresh(force = true)
             })
         }
+        ImportLines(state, pick)
+    }
+}
+
+/** The import of files picked, brought from another computer: its button, what it brought, and where to get them offline. */
+@Composable
+private fun ImportLines(
+    state: DafDownloads.State,
+    onImport: () -> Unit,
+) {
+    val c = Zayit.colors
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when {
+            state.importing -> Text(DAF_LAYOUTS_IMPORTING, fontSize = 13.sp, color = c.textSecondary)
+            state.work == null -> OutlineButton(DAF_LAYOUTS_IMPORT, onImport)
+        }
+        state.imported?.let { imported ->
+            if (imported.tractates.isNotEmpty()) {
+                Text(DAF_LAYOUTS_IMPORTED.format(imported.tractates.joinToString(", ")), fontSize = 13.sp, color = c.text)
+            }
+            if (imported.notLayouts.isNotEmpty()) {
+                val names = imported.notLayouts.joinToString(", ") { isolatedFile(it) }
+                Text(DAF_LAYOUTS_IMPORT_NOT_LAYOUTS.format(names), fontSize = 13.sp, color = c.error)
+            }
+            for (failed in imported.failed) Text(DAF_IMPORT_FAILED.format(failed), fontSize = 13.sp, color = c.error)
+        }
+        Text(
+            DAF_LAYOUTS_OFFLINE.format(
+                isolatedFile(DafReleases.RELEASES_PAGE.removePrefix("https://")),
+                isolatedFile(DafReleases.ZIP_NAME),
+                isolatedFile("Berakhot.json.gz"),
+            ),
+            fontSize = 12.sp,
+            lineHeight = 17.sp,
+            color = c.textSecondary,
+        )
     }
 }
 
@@ -247,6 +289,12 @@ private const val DAF_LAYOUTS_UPDATE_ONE = DesktopStrings.dafLayoutsUpdateOne
 private const val DAF_LAYOUTS_GET_ONE = DesktopStrings.dafLayoutsGetOne
 private const val DAF_LAYOUTS_SHOW_ALL = DesktopStrings.dafLayoutsShowAll
 private const val DAF_LAYOUTS_HIDE_ALL = DesktopStrings.dafLayoutsHideAll
+private const val DAF_LAYOUTS_IMPORT = DesktopStrings.dafLayoutsImport
+private const val DAF_LAYOUTS_IMPORTING = DesktopStrings.dafLayoutsImporting
+private const val DAF_LAYOUTS_IMPORTED = DesktopStrings.dafLayoutsImported
+private const val DAF_LAYOUTS_IMPORT_NOT_LAYOUTS = DesktopStrings.dafLayoutsImportNotLayouts
+private const val DAF_LAYOUTS_OFFLINE = DesktopStrings.dafLayoutsOffline
+private const val DAF_IMPORT_FAILED = DesktopStrings.dafImportFailed
 private const val DAF_DOWNLOAD_FAILED = DesktopStrings.dafDownloadFailed
 private const val DAF_DOWNLOAD_RETRY = DesktopStrings.dafDownloadRetry
 private const val DAF_SELECTION_TITLE = DesktopStrings.dafSelectionTitle

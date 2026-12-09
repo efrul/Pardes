@@ -151,10 +151,21 @@ class DafLayouts(
 
     /**
      * Copies [source] into the folder when it is a layout file, under its tractate's English name, in place of the
-     * tractate's former file; the tractate, or null when [source] is not a layout file.
+     * tractate's former file; the tractate, or null when [source] is not a layout file. A release's file, gzipped, is
+     * unzipped first.
      */
     @Synchronized
     fun import(source: File): DafLayoutFile? {
+        if (DafDownloads.gzipped(source)) {
+            // Beside the folder, not as .json: the folder's reading takes only those
+            val json = File(dir.apply { mkdirs() }, "${source.name}.download")
+            return try {
+                DafDownloads.gunzip(source, json, DafDownloads.MAX_LAYOUT_BYTES)
+                import(json)
+            } finally {
+                json.delete()
+            }
+        }
         val layout = parse(source) ?: return null
         // The tractate's former files, under other names, would be found before the new one
         val former = filesFor(layout.tractate).ifEmpty { filesFor(layout.tractateHe) }

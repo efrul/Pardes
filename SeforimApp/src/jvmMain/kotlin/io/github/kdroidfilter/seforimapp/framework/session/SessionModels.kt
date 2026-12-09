@@ -130,6 +130,8 @@ data class BookContentPersistedState(
     val dafView: Boolean = false,
     // Pardes: a Talmud tractate shown as its scan (ContentState.scanView)
     val scanView: Boolean = false,
+    // Pardes: the pane of the line's topics (ContentState.showTopics)
+    val showTopics: Boolean = false,
 )
 
 // -- Virtual desktops persistence models --

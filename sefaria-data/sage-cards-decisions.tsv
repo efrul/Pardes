@@ -1,0 +1,40 @@
+# The review's decisions on which of abaye's biographies (Toldot Gedolei Yisrael) each person of Sefaria's is
+# (SageCards): a card's id for a person, or none ("-"), by the person's name and generation as sages.tsv.gz has them,
+# and why. They go over what the rules find. The user's request of 2026-12-09; its first review went over the persons
+# the rules matched, and over every one left without a card that a card is named as. After a change here, a new export
+# of Sefaria's or a new release of abaye's, SageCardsGen writes sage-cards.tsv again.
+#
+# ההחלטות של הבודק איזה כרטיס של abaye (תולדות גדולי ישראל) הוא כל אחד מהאישים של ספריא: כרטיס לאדם, או שאין לו
+# ("-"), לפי השם והדור שלו כפי שהם ב-sages.tsv.gz, ולמה. הן גוברות על מה שהכללים מוצאים. זו בקשת המשתמש מ-9.12.2026.
+# בבדיקה הראשונה נבדקו האישים שהכללים מצאו להם כרטיס, וכל מי שנשאר בלי כרטיס ויש כרטיס בשמו. אחרי שינוי כאן, יצוא חדש
+# של ספריא או גרסה חדשה של abaye, SageCardsGen כותב מחדש את sage-cards.tsv.
+#
+# name	generation	card	why
+רבי יצחק נפחא	A2	Q3415877	abaye's רבי יצחק is the Amora who went down to Babylon, Rav Nachman's colleague: Nappacha
+חזקיהו בן הייא	A1	tta-375381	Chizkiya son of Rabbi Chiya, abaye's חזקיה
+זעירי	A2	tta-1710700	the Ze'iri of the second generation, Rabbi Yochanan's student
+חזקיה		sh-193	his page is King Hezekiah's (חזקיהו), abaye's חזקיהו בן אחז
+רב הייא בר רב	A2	Q6583256	Chiya son of Rav
+רחבה	A3	Q6588632	Sefaria's other name רחבא דפומבדיתא
+רבי בנאה	TA	Q450436	the Tanna of the transition to the Amoraim, Rabbi Yochanan's teacher
+טבי		tta-334363	Rabban Gamliel's slave, the Mishnah's טבי
+אחז		sh-189	King Ahaz
+ר' אלעזר בן פרטא	T4	Q2697384	the one Rabbi Elazar ben Perata of both
+רבי ישבב		Q2907627	Rabbi Yeshevav the scribe
+גדעון		sh-125	his page is גדעון בן יואש
+אבא יודן		tta-333227	Sefaria's other name אבדן
+רב המנונא	A2	Q6854830	the second generation's Rav Hamnuna, Rav's student
+דבורה		sh-124	Deborah the prophetess
+רבי חמא בר ביסא	A1	tta-1717154	Rabbi Oshaya's father
+רב חביבא מסורא		tta-1710713	abaye's רב חביבא, of Sura
+טוביה		tta-334385	Toviya the physician of the Mishnah
+רִבִּי זֵינוֹן		tta-1710629	Rabbi Zinon the chazan of the Yerushalmi
+יואש		sh-175	his page is the king of Judah's
+אמון		sh-199	King Amon
+ברק		sh-124b	Barak son of Avinoam
+בנימין		sh-53	his page is Benjamin son of Jacob's, not the Temple's officer
+רִבִּי חוּנָה		-	the Yerushalmi's Rabbi Chuna, not רב הונא ספרא דסדרא, whom abaye calls so in one place
+רב עוירא		-	Rav Avira, not abaye's רב אויא
+רבי יהודה בן בתירא	T4	-	the second; abaye's card is the first (רבי יהודה בן בתירא הראשון)
+זמרי		-	Zimri ben Salu, his page; abaye's זמרי is the king
+רבן גמליאל ברבי	TA	Q357157	Rabbi's son, as his name and generation say; Sefaria's page is Yavneh's

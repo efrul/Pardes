@@ -1,6 +1,7 @@
 package io.github.kdroidfilter.seforimapp.features.sefaria
 
 import androidx.compose.runtime.Immutable
+import io.github.kdroidfilter.seforimapp.features.biographies.Biographies
 import io.github.kdroidfilter.seforimapp.features.search.domain.searchKey
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPack
 import io.github.kdroidfilter.seforimapp.framework.search.titles.BookTitleIndex
@@ -14,7 +15,8 @@ import java.io.File
 
 // Sefaria's topics, the persons its texts mention and its passages, read from their file beside the library
 // (SefariaDb, SefariaPack: its tables are built from the rows scripts/sefaria_content.py writes under sefaria-data/):
-// the topics and the persons held once read, a line's topics and mentions read by its heRef, off the UI thread.
+// the topics and the persons held once read, a line's topics and mentions read by its heRef, off the UI thread; and
+// abaye's biographies, which the same file carries.
 
 /**
  * Pardes: Sefaria's data of the library's folder, its file opened on first use and kept until it is put in place again,
@@ -45,6 +47,9 @@ object SefariaData {
         val topics: SefariaTopics by lazy { SefariaTopics.read(db) }
         val sages: SefariaSages by lazy { SefariaSages.read(db) }
         val sugyot: SefariaSugyot = SefariaSugyot(db)
+
+        /** abaye's biographies, which the file carries since its pack 3 (Biographies.kt); null in a pack before it. */
+        val biographies: Biographies? by lazy { Biographies.read(db) }
 
         /** The pack the file is (SefariaPack), 0 when it doesn't say. */
         val pack: Int get() = db.pack
@@ -293,10 +298,14 @@ enum class SageRelation(
     MEMBER("member"),
 }
 
-/** The persons the library's lines mention: [sages], [ambiguous] names, the mentions of a line ([at]) and a person's lines. */
+/**
+ * The persons the library's lines mention: [sages], [ambiguous] names, the mentions of a line ([at]) and a person's lines;
+ * and the card of abaye's biographies each person is ([cards], by id), null when the pack carries none (one before 3).
+ */
 class SefariaSages internal constructor(
     val sages: Map<Int, Sage>,
     val ambiguous: Map<Int, AmbiguousSage>,
+    val cards: Map<Int, String>?,
     private val out: Map<Int, List<Pair<SageRelation, Int>>>,
     private val into: Map<Int, List<Pair<SageRelation, Int>>>,
     private val counts: Map<Int, Int>,
@@ -369,6 +378,9 @@ class SefariaSages internal constructor(
         private const val LINE_MENTIONS =
             "SELECT m.sage, m.text FROM mention m JOIN line l ON l.id = m.line WHERE l.heref = ? ORDER BY m.ord"
 
+        // The persons' cards are in the packs since 3
+        private const val HAS_CARDS = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sage_card'"
+
         // A line once, where its first mention is
         private const val SAGE_PLACES =
             "SELECT l.heref FROM mention m JOIN line l ON l.id = m.line WHERE m.sage = ? GROUP BY m.line ORDER BY MIN(m.ord)"
@@ -396,7 +408,11 @@ class SefariaSages internal constructor(
                     into.getOrPut(row.getInt(3)) { mutableListOf() } += kind to row.getInt(1)
                 }
             }
-            return SefariaSages(sages, ambiguous, out, into, counts, db)
+            val cards =
+                db.rows(HAS_CARDS) { it.getInt(1) }.takeIf { it.isNotEmpty() }?.let {
+                    db.rows("SELECT sage, card FROM sage_card") { row -> row.getInt(1) to row.getString(2) }.toMap()
+                }
+            return SefariaSages(sages, ambiguous, cards, out, into, counts, db)
         }
     }
 }

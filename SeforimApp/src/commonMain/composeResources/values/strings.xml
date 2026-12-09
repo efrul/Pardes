@@ -492,6 +492,11 @@
     <string name="daf_layouts_get_one">הורדה</string>
     <string name="daf_layouts_show_all">כל המסכתות והגרסאות שלהן</string>
     <string name="daf_layouts_hide_all">הסתרת רשימת המסכתות</string>
+    <string name="daf_layouts_import">ייבוא מקבצים…</string>
+    <string name="daf_layouts_importing">מייבא את הקבצים…</string>
+    <string name="daf_layouts_imported">המסכתות שיובאו: %1$s</string>
+    <string name="daf_layouts_import_not_layouts">אינם קובצי צורת הדף: %1$s</string>
+    <string name="daf_layouts_offline">בלי אינטרנט: מורידים מ־%1$s, גם במחשב אחר, את %2$s (כל המסכתות) או את הקבצים של המסכתות שרוצים (כמו %3$s), ולוחצים "ייבוא&#160;מקבצים…". אפשר לבחור כמה קבצים יחד.</string>
     <string name="daf_update_available">לצורת הדף של המסכת יש גרסה %1$d</string>
     <string name="daf_update_now">עדכון</string>
     <string name="show_diacritics_tooltip">הצג ניקוד וטעמים</string>
@@ -1375,6 +1380,8 @@
     <string name="sefaria_peek_next">המקור הבא (חץ למטה)</string>
     <string name="sefaria_peek_open">פתח בלשונית ›</string>
     <string name="sefaria_peek_close">סגור את התצוגה (Escape)</string>
+    <string name="link_source_pane">מקור הקישור</string>
+    <string name="link_source_none">לחיצה על קישור בטקסט תציג כאן את מקורו</string>
     <string name="sefaria_sages_credit">מתוך האזכורים של ספריא</string>
     <string name="sefaria_sages_search_hint">חיפוש חכם</string>
     <string name="sefaria_sages_none_found">לא נמצא חכם בשם הזה</string>
@@ -1385,6 +1392,7 @@
     <string name="sefaria_sage_mentioned">נזכר ב־%1$d שורות בספרייה</string>
     <string name="sefaria_sage_all">הכל</string>
     <string name="sefaria_sage_ambiguous">ספריא לא קבעה מי מהם נזכר כאן: %1$d אפשרויות</string>
+    <string name="sefaria_sages_cards_wait">כדי לצרף לכל חכם את הביוגרפיה שלו מ־abaye, צריך לעדכן את התוכן של ספריא.</string>
     <string name="sefaria_generation_tannaim">התנאים, דור %1$s</string>
     <string name="sefaria_generation_amoraim">האמוראים, דור %1$s</string>
     <string name="sefaria_generation_zugot">הזוגות, זוג %1$s</string>
@@ -1397,8 +1405,8 @@
     <string name="sefaria_copy_story">העתק את הסיפור</string>
 
     <!-- Pardes: Sefaria's data as a pack of its own beside the library, downloaded, offered at start and updated (features/sefaria/pack/) -->
-    <string name="sefaria_pack_title">התוכן של ספריא (ניסיוני)</string>
-    <string name="sefaria_pack_description">הנושאים של כל שורה ודפי נושא, שמות החכמים במשנה ובתלמוד וכרטיסי חכם, הסוגיות ומילון קרופניק, מתוך הנתונים הפתוחים של ספריא. נשמר בתיקייה pardes-sefaria ליד הספרייה ונקרא לפי שורה, בלי לטעון הכול לזיכרון.</string>
+    <string name="sefaria_pack_title">התוכן של ספריא והביוגרפיות (ניסיוני)</string>
+    <string name="sefaria_pack_description">הנושאים של כל שורה ודפי נושא, שמות החכמים במשנה ובתלמוד, הסוגיות ומילון קרופניק, מתוך הנתונים הפתוחים של ספריא, וכרטיס לכל אחד מגדולי ישראל, מתקופת המקרא ועד אחרוני זמננו, מתוך ״תולדות גדולי ישראל״ של abaye. הכול בקובץ אחד, שנשמר בתיקייה pardes-sefaria ליד הספרייה ונקרא לפי שורה, בלי לטעון הכול לזיכרון.</string>
     <string name="sefaria_pack_installed">מותקנת חבילה %1$d</string>
     <string name="sefaria_pack_missing">לא הורד עדיין</string>
     <string name="sefaria_pack_checking">בודק אם יש חבילה…</string>
@@ -1410,10 +1418,34 @@
     <string name="sefaria_pack_remove">הסרה</string>
     <string name="sefaria_pack_cancel">ביטול</string>
     <string name="sefaria_pack_progress">הורדו %1$s מתוך %2$s MB</string>
-    <string name="sefaria_pack_problem">ההורדה נעצרה: %1$s</string>
+    <string name="sefaria_pack_problem">לא הושלם: %1$s</string>
+    <string name="sefaria_pack_import">ייבוא מקובץ…</string>
+    <string name="sefaria_pack_importing">מייבא את הקובץ…</string>
+    <string name="sefaria_pack_offline">בלי אינטרנט: מורידים מ־%1$s, גם במחשב אחר, את %2$s של החבילה האחרונה, ולוחצים "ייבוא&#160;מקובץ…".</string>
     <string name="sefaria_pack_prompt">להציע בכל הפעלה, עד שיותקן</string>
-    <string name="sefaria_pack_needed">התוכן של ספריא לא הורד עדיין. הנושאים, החכמים והסוגיות נמצאים בקובץ נפרד, שאפשר להוריד כאן או בהגדרות › ניהול נתונים.</string>
+    <string name="sefaria_pack_needed">התוכן של ספריא לא הורד עדיין. הנושאים, החכמים, הביוגרפיות והסוגיות נמצאים בקובץ נפרד, שאפשר להוריד כאן או בהגדרות › ניהול נתונים.</string>
     <!-- Pardes: the pane of the area beside a search's results, shown or hidden from the search's end bar (features/search/SearchPanelsSettings.kt, area/SearchAreaPane.kt) -->
     <string name="search_area_pane">על החיפוש</string>
     <string name="search_area_pane_tooltip">הצג בחלונית את מה שחיפשת, ספר, מחבר, חכם או נושא, ואת המקורות שהתוצאות מפנות אליהם. את החלונית אפשר לגרור לכל צד, להגדיל ולפתוח בחלון נפרד</string>
+    <!-- Pardes: the related books of the open book, up to its bases and down to their commentaries, in the start bar's menu (features/bookcontent/related/RelatedBooksButton.kt), and the pane a book of it is read in (RelatedBookPane.kt) -->
+    <string name="related_books">ספרים קרובים</string>
+    <string name="related_books_tooltip">ספרי היסוד של הספר והמפרשים עליהם. ספר נפתח בחלונית, במקום המקביל לשורה שנבחרה, ועם %1$s ולחיצה בלשונית חדשה</string>
+    <string name="related_books_none">אין ספרים קרובים לספר זה</string>
+    <string name="related_books_loading">טוען…</string>
+    <string name="related_books_bases">ספרי יסוד</string>
+    <string name="related_books_commentators">מפרשי %1$s</string>
+    <string name="related_book_pane">ספר קרוב</string>
+    <string name="related_book_no_place">אין מקום מקביל לשורה זו</string>
+    <!-- Pardes: abaye's biographies of the sages, Toldot Gedolei Yisrael, each place they are mentioned opening in the reader (features/biographies/) -->
+    <string name="biographies_other_names">שמות נוספים: %1$s</string>
+    <string name="biographies_born">לידה: %1$s</string>
+    <string name="biographies_died">פטירה: %1$s</string>
+    <string name="biographies_buried">מקום מנוחה: %1$s</string>
+    <string name="biographies_roles">תפקידים: %1$s</string>
+    <string name="biographies_mentioned">אזכורים</string>
+    <string name="biographies_works">חיבורים</string>
+    <string name="biographies_remember">לזכור:</string>
+    <string name="biographies_sources">מקורות</string>
+    <string name="biographies_credit">הביוגרפיות נערכו ע״י abaye</string>
+    <string name="biographies_license">רישיון: AGPL v3 עם תנאי ייחוס, והאוסף כולו CC BY-NC-SA, לשימוש שלא למטרות מסחריות</string>
 </resources>

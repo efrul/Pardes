@@ -56,12 +56,12 @@ import io.github.kdroidfilter.seforimlibrary.core.models.Line
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// Port of Pardes desktop's features/sefaria/topics/LineTopicsPane.kt (f80c87c3, fce2c7d4, request 105 of stage 3): the
-// reader's pane of the topics its line is about. On a tablet beside the text, next to the references, one setting for
-// every tab (AppPrefs.topicsPaneShown, desktop's SefariaSettings.topicsPane); on a phone one of the pane's tabs under the
-// text. [header] is the pane's title (tablet) or the phone's tabs, as the reader's other panes take it. A source tapped
-// is read below the list (SourcePeek, the user's approval of 2026-12-04), over it in a phone's low pane, a second tap
-// opening it in a new tab.
+// Port of Pardes desktop's features/sefaria/topics/LineTopicsPane.kt (f80c87c3, fce2c7d4, requests 105 and 113 of stage
+// 3): the reader's pane of the topics its line is about. On a tablet beside the text, next to the references, each tab
+// its own as the references (ReaderPane.Topics); on a phone one of the pane's tabs under the text. [header] is the
+// pane's title (tablet) or the phone's tabs, as the reader's other panes take it. A source tapped is read below the
+// list (SourcePeek, the user's approval of 2026-12-04), over it in a phone's low pane, a second tap opening it in a new
+// tab.
 
 /**
  * The reader's pane of the topics its [line] is about, from Sefaria's topics: each as a pill with its count of sources,
@@ -217,7 +217,7 @@ internal const val TOPICS_PANE = DesktopStrings.sefariaTopicsPane
 internal const val TOPICS_TOOLTIP = DesktopStrings.sefariaTopicsTooltip
 internal const val TOPICS_NONE_IN_BOOK = DesktopStrings.sefariaTopicsNoneInBook
 private const val TOPICS_SELECT_LINE = DesktopStrings.sefariaTopicsSelectLine
-private const val TOPICS_EMPTY_LINE = DesktopStrings.sefariaTopicsEmptyLine
+internal const val TOPICS_EMPTY_LINE = DesktopStrings.sefariaTopicsEmptyLine
 private const val TOPICS_LINE_COUNT = DesktopStrings.sefariaTopicsLineCount
 private const val TOPIC_OPEN = DesktopStrings.sefariaTopicOpen
 private const val TOPIC_NO_OTHER_SOURCES = DesktopStrings.sefariaTopicNoOtherSources

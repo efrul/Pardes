@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,14 +14,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -32,10 +39,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
+import io.github.kdroidfilter.seforimapp.android.ui.biographies.NameChip
+import io.github.kdroidfilter.seforimapp.android.ui.biographies.cardHead
+import io.github.kdroidfilter.seforimapp.android.ui.biographies.cardHeadItems
+import io.github.kdroidfilter.seforimapp.android.ui.biographies.cardSources
+import io.github.kdroidfilter.seforimapp.android.ui.biographies.cardTail
+import io.github.kdroidfilter.seforimapp.android.ui.biographies.cardTailItems
+import io.github.kdroidfilter.seforimapp.android.ui.biographies.rememberBiographyCard
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidget
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidgetsState
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.PanelCard
@@ -45,6 +61,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.settings.SefariaPackHint
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolPage
 import io.github.kdroidfilter.seforimapp.android.ui.tools.inToolPanel
+import io.github.kdroidfilter.seforimapp.features.biographies.rememberBiographies
 import io.github.kdroidfilter.seforimapp.features.bookcontent.ui.components.revealItem
 import io.github.kdroidfilter.seforimapp.features.home.widgets.CellSpan
 import io.github.kdroidfilter.seforimapp.features.sefaria.AmbiguousSage
@@ -53,12 +70,11 @@ import io.github.kdroidfilter.seforimapp.features.sefaria.ChipFlow
 import io.github.kdroidfilter.seforimapp.features.sefaria.ChipSection
 import io.github.kdroidfilter.seforimapp.features.sefaria.PeekSource
 import io.github.kdroidfilter.seforimapp.features.sefaria.SEFARIA_LOADING
-import io.github.kdroidfilter.seforimapp.features.sefaria.Sage
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaChip
-import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaHint
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLine
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaSages
 import io.github.kdroidfilter.seforimapp.features.sefaria.SefariaWindows
+import io.github.kdroidfilter.seforimapp.features.sefaria.SourcePeek
 import io.github.kdroidfilter.seforimapp.features.sefaria.SourcePeekArea
 import io.github.kdroidfilter.seforimapp.features.sefaria.SourceRow
 import io.github.kdroidfilter.seforimapp.features.sefaria.generationLabel
@@ -66,20 +82,27 @@ import io.github.kdroidfilter.seforimapp.features.sefaria.peekSource
 import io.github.kdroidfilter.seforimapp.features.sefaria.rememberPeekTap
 import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSefaria
 import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSourcePeek
+import io.github.kdroidfilter.seforimapp.features.sefaria.sages.Around
+import io.github.kdroidfilter.seforimapp.features.sefaria.sages.Neighbour
+import io.github.kdroidfilter.seforimapp.features.sefaria.sages.People
+import io.github.kdroidfilter.seforimapp.features.sefaria.sages.Person
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// Port of Pardes desktop's features/sefaria/sages/SagesTool.kt (f80c87c3, fce2c7d4): the persons the Mishnah and the
-// Talmud mention, from Sefaria's data, the most mentioned first, and a person's page (its generation, the persons around
-// it) with every line that mentions it, by tractate, one tapped read below them, a second tap opening it in the reader
-// (SourcePeek). A Home card and a tool page, as the dictionary's, the page opened on a person by a name's link in the
-// Talmud ([SefariaWindows.openSage]). Drawn for touch (desktop's rows are lit under the pointer); the rows and the page
-// are desktop's: the names as the text is, not in the accent, and neither Sefaria's description of a person nor its
+// Port of Pardes desktop's features/sefaria/sages/SagesTool.kt (ea683fbc, 04d047af): the persons of the library, each
+// once (desktop's People.kt, which Android compiles as it is; the user's request of 2026-12-09, "אני רוצה לאחד לגמרי שלא
+// יהיה שתי כרטיסים"): those the Mishnah and the Talmud mention, and the sages of abaye's biographies, from the Tanakh's
+// to our time's, both from Sefaria's pack. An index of them, the most mentioned first, by era, or found by name, and a person's page:
+// its card of abaye's (BiographyCard.kt), the persons around it, its card's and Sefaria's as one, and every line that
+// mentions it, by tractate, one tapped read below them, a second tap opening it in the reader (SourcePeek). A Home card
+// and a tool page, as the dictionary's, the page opened on a person by a name's link in the Talmud
+// ([SefariaWindows.openSage]). Drawn for touch (desktop's rows are lit under the pointer); the rows and the page are
+// desktop's: the names as the text is, not in the accent, and neither Sefaria's description of a person nor its
 // Wikipedia page (desktop's request 104 of its stage 3, and the user's decision of 2026-12-04 that Pardes shows none of
-// Sefaria's own words).
+// Sefaria's own words); abaye's credit wherever his cards are, as his licence asks.
 
-/** The persons of the Mishnah and the Talmud: a Home card, and the tool page that shows it alone. */
+/** The persons of the library: a Home card, and the tool page that shows it alone. */
 internal object SagesTool : HomeWidget {
     override val id = "sefaria_sages"
     override val title = SAGES
@@ -110,7 +133,7 @@ internal fun SagesToolPage(onBack: () -> Unit) {
     }
 }
 
-/** The card: the persons' index, or a person's page; [asked] takes the person a name's link asked for. */
+/** The card: the persons' index, or a person's page on a trail the way back goes down; [asked] takes the person asked for. */
 @Composable
 private fun SagesCard(
     state: HomeWidgetsState,
@@ -119,65 +142,134 @@ private fun SagesCard(
 ) {
     val app = state.app
     val scope = rememberCoroutineScope()
-    // Pardes: Sefaria's data from its file beside the library (SefariaPack), its download offered while it is missing
+    // Pardes: Sefaria's data and abaye's cards from their one file beside the library (SefariaPack), its download
+    // offered while it is missing
     val read = rememberSefaria { it.sages }
-    var trail by remember { mutableStateOf(emptyList<Int>()) }
+    val cards = rememberBiographies()
+    var trail by remember { mutableStateOf(emptyList<String>()) }
     if (asked) {
         val wanted by SefariaWindows.sage.collectAsState()
         LaunchedEffect(wanted) {
-            trail = listOf(wanted ?: return@LaunchedEffect)
+            trail = listOf(People.keyOf(wanted ?: return@LaunchedEffect))
             SefariaWindows.sage.value = null
         }
     }
     val accent = Zayit.colors.accent
     PanelCard(modifier) {
-        if (read == null) return@PanelCard CircularProgressIndicator(Modifier.align(Alignment.Center), color = accent)
-        val loaded = read.value ?: return@PanelCard SefariaPackHint(Modifier.align(Alignment.Center))
+        if (read == null || cards == null) return@PanelCard CircularProgressIndicator(Modifier.align(Alignment.Center), color = accent)
+        val people = remember(read, cards) { People(read.value, cards.value) }
+        if (people.sages == null && cards.value == null) return@PanelCard Missing(Modifier.align(Alignment.Center))
+        // A line or a book opens in a new tab
+        val open: (Long, Long?) -> Unit = { bookId, lineId ->
+            scope.launch {
+                runCatching { app.libraryStore.repository().getBookCore(bookId) }
+                    .getOrNull()
+                    ?.let { state.openBook(it, lineId) }
+            }
+        }
         Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val page = trail.lastOrNull()
-            when {
-                page != null ->
-                    SagePage(loaded, page, accent, onBack = { trail = trail.dropLast(1) }, onSage = { trail = trail + it }) { source ->
-                        scope.launch {
-                            runCatching { app.libraryStore.repository().getBookCore(source.bookId) }
-                                .getOrNull()
-                                ?.let { state.openBook(it, source.lineId) }
-                        }
-                    }
-                else -> SagesIndex(loaded) { trail = listOf(it) }
+            when (val page = trail.lastOrNull()) {
+                null -> PeopleIndex(people, accent) { trail = listOf(it) }
+                else -> Page(people, page, accent, onBack = { trail = trail.dropLast(1) }, onPerson = { trail = trail + it }, open)
             }
         }
     }
 }
 
-/** The persons, the most mentioned first, or those whose name holds what is typed. */
+// Neither Sefaria's data nor abaye's cards: the download of their file
 @Composable
-private fun ColumnScope.SagesIndex(
-    sages: SefariaSages,
-    onSage: (Int) -> Unit,
-) {
-    val c = Zayit.colors
-    var query by remember { mutableStateOf("") }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(SAGES, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.text, modifier = Modifier.weight(1f))
-        Text(SAGES_CREDIT, fontSize = 11.sp, color = c.textSecondary)
-    }
-    SearchField(query, SAGES_SEARCH_HINT) { query = it }
-    val found = remember(sages, query) { sages.search(query, MAX_LISTED) }
-    if (found.isEmpty()) return SefariaHint(SAGES_NONE_FOUND)
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(found, key = { it.id }) { sage -> SageRow(sage, sages.placeCount(sage.id)) { onSage(sage.id) } }
+private fun Missing(modifier: Modifier = Modifier) {
+    Column(modifier.verticalScroll(rememberScrollState())) {
+        SefariaPackHint()
     }
 }
 
-// A person of the index: its name, as the text is, its generation and count
+/** The persons, the most mentioned first, those of an era picked, or those whose name holds what is typed. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SageRow(
-    sage: Sage,
-    places: Int,
+private fun ColumnScope.PeopleIndex(
+    people: People,
+    accent: Color,
+    onPerson: (String) -> Unit,
+) {
+    val c = Zayit.colors
+    var query by remember { mutableStateOf("") }
+    var era by remember(people) { mutableStateOf<String?>(null) }
+    // The title and the credits at its end, on a line of their own when they don't fit
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(SAGES, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 1)
+        Text(credits(people), fontSize = 11.sp, color = c.textSecondary)
+    }
+    SearchField(query, SAGES_SEARCH_HINT) { query = it }
+    if (query.isBlank() && people.eras.isNotEmpty()) {
+        ChipFlow {
+            SefariaChip(SAGE_ALL, people.persons.size, era == null, accent) { era = null }
+            people.eras.forEach { (shown, persons) -> SefariaChip(shown.label, persons.size, era == shown.key, accent) { era = shown.key } }
+        }
+    }
+    val found =
+        remember(people, query, era) {
+            when {
+                query.isNotBlank() -> people.search(query, MAX_LISTED)
+                era != null ->
+                    people.eras
+                        .firstOrNull { it.first.key == era }
+                        ?.second
+                        .orEmpty()
+                else -> people.persons
+            }
+        }
+    LazyColumn(Modifier.fillMaxSize()) {
+        missing(people)
+        if (found.isEmpty()) {
+            item(key = NONE_FOUND) {
+                Text(
+                    SAGES_NONE_FOUND,
+                    fontSize = 13.sp,
+                    color = c.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillParentMaxWidth().padding(vertical = 24.dp),
+                )
+            }
+        }
+        items(found, key = { it.key }) { person -> PersonRow(person, people) { onPerson(person.key) } }
+    }
+}
+
+// What is missing, at the list's head with its update in place: the pack of Sefaria's that carries abaye's cards and
+// tells which of its persons they are
+private fun LazyListScope.missing(people: People) {
+    if (people.waitsForPack) item(key = MISSING) { SefariaPackHint(text = SAGES_CARDS_WAIT) }
+}
+
+// The credits of what the tool shows: Sefaria's, and abaye's while his cards are shown, as his licence asks
+private fun credits(people: People): String =
+    listOfNotNull(
+        SAGES_CREDIT.takeIf { people.sages != null },
+        BIOGRAPHIES_CREDIT.takeIf { people.biographies != null },
+    ).joinToString(" · ")
+
+// A person of the index: its name, as the text is, what it is (by its card, its era and generation and its years; by
+// Sefaria's, its generation) and how many lines mention it
+@Composable
+private fun PersonRow(
+    person: Person,
+    people: People,
     onClick: () -> Unit,
 ) {
     val c = Zayit.colors
+    val card = person.card
+    val biographies = people.biographies
+    val about =
+        if (card != null && biographies != null) {
+            listOfNotNull(biographies.eraLabel(card.era), card.generation, card.died?.hebrew ?: card.born?.hebrew).joinToString(" · ")
+        } else {
+            person.sages.firstNotNullOfOrNull { generationLabel(it.generation) }.orEmpty()
+        }
     Row(
         Modifier
             .fillMaxWidth()
@@ -188,135 +280,232 @@ private fun SageRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(sage.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 1)
-        generationLabel(sage.generation)?.let { Text(it, fontSize = 11.sp, color = c.textSecondary, maxLines = 1) }
-        Text(places.toString(), fontSize = 11.sp, color = c.textSecondary, modifier = Modifier.weight(1f))
+        Text(person.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 1)
+        Text(
+            about,
+            fontSize = 11.sp,
+            color = c.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (person.places > 0) Text(person.places.toString(), fontSize = 11.sp, color = c.textSecondary, maxLines = 1)
+    }
+}
+
+/** The page [key] names: a person's, or that of a name Sefaria could not tell between persons. */
+@Composable
+private fun ColumnScope.Page(
+    people: People,
+    key: String,
+    accent: Color,
+    onBack: () -> Unit,
+    onPerson: (String) -> Unit,
+    onOpen: (bookId: Long, lineId: Long?) -> Unit,
+) {
+    val ambiguous = People.sageOf(key)?.let { people.sages?.ambiguous?.get(it) }
+    val person = people.find(key)
+    when {
+        ambiguous != null -> AmbiguousPage(ambiguous, people, accent, onBack, onPerson)
+        person != null -> PersonPage(people, person, accent, onBack, onPerson, onOpen)
+        else -> BackTitle("", accent, onBack)
     }
 }
 
 /**
- * A person's page: its generation, the persons around it, and the lines that mention it, a tractate's at a time once
- * picked, a line tapped read below them (SourcePeek). For a name Sefaria could not tell between persons, those persons.
+ * A person's page: its card of abaye's (its era, names, dates and roles, its summary and the places it is mentioned in;
+ * its generation without one), the persons around it, its card's and Sefaria's as one, its card's works and what to
+ * remember of it, the lines Sefaria finds it in, a tractate's at a time once picked, a line tapped read below them
+ * (SourcePeek), and its card's sources and credits.
  */
 @Composable
-private fun ColumnScope.SagePage(
-    sages: SefariaSages,
-    id: Int,
+private fun ColumnScope.PersonPage(
+    people: People,
+    person: Person,
     accent: Color,
     onBack: () -> Unit,
-    onSage: (Int) -> Unit,
-    onOpen: (PeekSource) -> Unit,
+    onPerson: (String) -> Unit,
+    onOpen: (bookId: Long, lineId: Long?) -> Unit,
 ) {
-    sages.ambiguous[id]?.let { name -> return AmbiguousPage(name, sages, accent, onBack, onSage) }
-    val sage = sages.sages[id] ?: return BackTitle("", accent, onBack)
-    val app = LocalContext.current.applicationContext as ZayitApplication
     val c = Zayit.colors
-    // Its lines read from the file, off the UI thread, then in the library; null while they are read
-    val lines by produceState<List<SefariaLine>?>(null, sages, id) {
-        value = null
-        val found = app.sefariaLines.linesOf(withContext(Dispatchers.IO) { sages.placesOf(id) })
-        value = found.values.sortedWith(compareBy({ it.bookId }, { it.lineIndex }))
-    }
-    var tractate by remember(id) { mutableStateOf<String?>(null) }
-    val byBook = remember(lines) { lines.orEmpty().groupBy { it.bookTitle } }
-    val shown = remember(lines, tractate) { (tractate?.let(byBook::get) ?: lines.orEmpty()).take(MAX_PLACES) }
-    val peek = rememberSourcePeek(id, onOpen)
+    val card = person.card
+    val biographies = people.biographies
+    val shown = if (card != null && biographies != null) rememberBiographyCard(biographies, card, accent) else null
+    val generation = person.sages.firstNotNullOfOrNull { generationLabel(it.generation) }.takeIf { shown == null }
+    val around = remember(people, person) { Around.entries.associateWith { people.around(person, it) }.filterValues { it.isNotEmpty() } }
+    val places = rememberPlaces(people.sages, person)
+    val peek = rememberSourcePeek(person) { onOpen(it.bookId, it.lineId) }
     val tap = rememberPeekTap(peek)
-    val list = remember(id) { LazyListState() }
-    // The lines listed are those the arrows go through; the one read kept in view, after the person's and the chips' items
-    LaunchedEffect(peek, shown) { peek.list(shown.map { it.peekSource() }) }
+    // The items above the lines: the card's (or the generation), the persons around, then the count and the tractates
+    val aboveCard = shown?.let { cardHeadItems(it.card) + cardTailItems(it.card) } ?: listOfNotNull(generation).size
+    val above = aboveCard + around.size.coerceAtMost(1) + 2
+    // The lines listed are those the arrows go through; the one read kept in view
+    LaunchedEffect(peek, places.shown) { peek.list(places.shown.map { it.peekSource() }) }
     LaunchedEffect(peek.shown) {
-        val at = shown.indexOfFirst { it.id == peek.shown?.lineId }
-        if (at >= 0) list.revealItem(at + 2)
+        val at = places.shown.indexOfFirst { it.id == peek.shown?.lineId }
+        if (at >= 0) places.list.revealItem(at + above)
     }
-    BackTitle(sage.name, c.text, onBack)
+    BackTitle(listOfNotNull(person.name, card?.honorific).joinToString(" "), c.text, onBack)
     SourcePeekArea(peek, Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { SageAbout(sage, sages, sages.placeCount(id), accent, onSage) }
-            val found = lines
-            if (found == null) {
-                item { Text(SEFARIA_LOADING, fontSize = 12.sp, color = c.textSecondary) }
-            } else {
-                item {
-                    ChipFlow {
-                        SefariaChip(SAGE_ALL, found.size, tractate == null, accent) { tractate = null }
-                        byBook.entries.sortedByDescending { it.value.size }.take(TRACTATES).forEach { (book, bookLines) ->
-                            SefariaChip(book, bookLines.size, tractate == book, accent) { tractate = book }
-                        }
+        LazyColumn(Modifier.fillMaxSize(), state = places.list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (shown != null) {
+                cardHead(shown, people.alsoNamed(person), onOpen)
+            } else if (generation != null) {
+                item(key = "generation") { Text(generation, fontSize = 13.sp, color = c.textSecondary) }
+            }
+            if (around.isNotEmpty()) item(key = "around") { PeopleAround(around, accent, onPerson) }
+            shown?.let { cardTail(it, accent, onOpen) }
+            if (person.sages.isNotEmpty()) places(person, places, accent, peek, tap)
+            shown?.let { cardSources(it) }
+        }
+    }
+}
+
+/**
+ * The lines Sefaria finds a person in ([lines], null while they are read in the library), the tractate picked of them
+ * and those shown, and the page's list.
+ */
+@Stable
+private class Places(
+    val sages: SefariaSages?,
+) {
+    var lines by mutableStateOf<List<SefariaLine>?>(null)
+    var tractate by mutableStateOf<String?>(null)
+    val list = LazyListState()
+    val byBook by derivedStateOf { lines.orEmpty().groupBy { it.bookTitle } }
+    val shown by derivedStateOf { (tractate?.let(byBook::get) ?: lines.orEmpty()).take(MAX_PLACES) }
+}
+
+// [person]'s lines, read from the file off the UI thread, then in the library: those of each of Sefaria's persons it is
+@Composable
+private fun rememberPlaces(
+    sages: SefariaSages?,
+    person: Person,
+): Places {
+    val app = LocalContext.current.applicationContext as ZayitApplication
+    val places = remember(sages, person) { Places(sages) }
+    LaunchedEffect(places) {
+        val refs = withContext(Dispatchers.IO) { person.sages.flatMap { sages?.placesOf(it.id).orEmpty() } }
+        places.lines =
+            app.sefariaLines
+                .linesOf(refs)
+                .values
+                .sortedWith(compareBy({ it.bookId }, { it.lineIndex }))
+    }
+    return places
+}
+
+// How many lines mention [person], then once they are read, its tractates, the lines of the one picked (all at first), the
+// one read below the list marked, and Sefaria's credit
+private fun LazyListScope.places(
+    person: Person,
+    places: Places,
+    accent: Color,
+    peek: SourcePeek,
+    tap: (PeekSource) -> Unit,
+) {
+    item(key = "mentioned") {
+        Text(SAGE_MENTIONED.format(person.places), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Zayit.colors.text)
+    }
+    val found = places.lines
+    if (found == null) {
+        item(key = "loading") { Text(SEFARIA_LOADING, fontSize = 12.sp, color = Zayit.colors.textSecondary) }
+        return
+    }
+    item(key = "tractates") {
+        ChipFlow {
+            SefariaChip(SAGE_ALL, found.size, places.tractate == null, accent) { places.tractate = null }
+            places.byBook.entries.sortedByDescending { it.value.size }.take(TRACTATES).forEach { (book, bookLines) ->
+                SefariaChip(book, bookLines.size, places.tractate == book, accent) { places.tractate = book }
+            }
+        }
+    }
+    items(places.shown, key = { it.id }) { line ->
+        PlaceRow(line, places.sages, person, accent, selected = line.id == peek.shown?.lineId) { tap(line.peekSource()) }
+    }
+    item(key = "sefaria-credit") { Text(SAGES_CREDIT, fontSize = 11.sp, color = Zayit.colors.textSecondary) }
+}
+
+// A line that mentions [person], with its name as the line writes it bold, read from the file off the UI thread
+@Composable
+private fun PlaceRow(
+    line: SefariaLine,
+    sages: SefariaSages?,
+    person: Person,
+    accent: Color,
+    selected: Boolean,
+    onTap: () -> Unit,
+) {
+    val name by produceState(person.sages.first().name, line.heRef) {
+        val ids = person.sages.mapTo(HashSet()) { it.id }
+        val mentions = withContext(Dispatchers.IO) { sages?.at(line.heRef).orEmpty() }
+        mentions.firstOrNull { it.sageId in ids && it.text.isNotEmpty() }?.let { value = it.text }
+    }
+    SourceRow(line, accent, around = name, selected = selected, onOpen = onTap)
+}
+
+// The persons around it, its card's and Sefaria's as one: a pill that opens the page of each that has one, its name in
+// the text's colour (request 104 of desktop's stage 3), the others as they are named, dimmer
+@Composable
+private fun PeopleAround(
+    around: Map<Around, List<Neighbour>>,
+    accent: Color,
+    onPerson: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        around.forEach { (kind, neighbours) ->
+            ChipSection(kind.title, neighbours.size) {
+                neighbours.forEach { neighbour ->
+                    val person = neighbour.person
+                    if (person == null) {
+                        NameChip(neighbour.name)
+                    } else {
+                        SefariaChip(neighbour.name, person.places.takeIf { it > 0 }, false, accent) { onPerson(person.key) }
                     }
                 }
-                items(shown, key = { it.id }) { line ->
-                    // The name as the line writes it, read from the file off the UI thread
-                    val name by produceState(sage.name, line.heRef) {
-                        val mentions = withContext(Dispatchers.IO) { sages.at(line.heRef) }
-                        value = mentions.firstOrNull { it.sageId == id && it.text.isNotEmpty() }?.text ?: sage.name
-                    }
-                    SourceRow(line, accent, around = name, selected = line.id == peek.shown?.lineId) { tap(line.peekSource()) }
-                }
-                item { Text(SAGES_CREDIT, fontSize = 11.sp, color = c.textSecondary) }
             }
         }
     }
 }
 
+// The title of a section of the persons around
+private val Around.title: String
+    get() =
+        when (this) {
+            Around.TEACHERS -> SAGE_TEACHERS
+            Around.STUDENTS -> SAGE_STUDENTS
+            Around.FAMILY -> SAGE_FAMILY
+            Around.GROUPS -> SAGE_GROUPS
+        }
+
 /** A name Sefaria could not tell between persons: those persons, to pick one. */
 @Composable
 private fun ColumnScope.AmbiguousPage(
     name: AmbiguousSage,
-    sages: SefariaSages,
+    people: People,
     accent: Color,
     onBack: () -> Unit,
-    onSage: (Int) -> Unit,
+    onPerson: (String) -> Unit,
 ) {
+    val options = remember(name, people) { name.options.mapNotNull(people::of).distinctBy { it.key } }
     BackTitle(name.name, Zayit.colors.text, onBack)
-    Text(SAGE_AMBIGUOUS.format(name.options.size), fontSize = 15.sp, color = Zayit.colors.text)
-    ChipFlow {
-        name.options.mapNotNull(sages.sages::get).forEach { sage ->
-            SefariaChip(sage.name, sages.placeCount(sage.id), false, accent) { onSage(sage.id) }
-        }
-    }
-}
-
-/** What a person's page says of it above its places: its generation and the persons around it. */
-@Composable
-private fun SageAbout(
-    sage: Sage,
-    sages: SefariaSages,
-    places: Int,
-    accent: Color,
-    onSage: (Int) -> Unit,
-) {
-    val c = Zayit.colors
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        generationLabel(sage.generation)?.let { Text(it, fontSize = 13.sp, color = c.textSecondary) }
-        PeopleChips(SAGE_TEACHERS, sages.teachers(sage.id), sages, accent, onSage)
-        PeopleChips(SAGE_STUDENTS, sages.students(sage.id), sages, accent, onSage)
-        PeopleChips(SAGE_FAMILY, sages.family(sage.id), sages, accent, onSage)
-        PeopleChips(SAGE_GROUPS, sages.groups(sage.id), sages, accent, onSage)
-        Text(SAGE_MENTIONED.format(places), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.text)
-    }
-}
-
-@Composable
-private fun PeopleChips(
-    title: String,
-    people: List<Sage>,
-    sages: SefariaSages,
-    accent: Color,
-    onSage: (Int) -> Unit,
-) = ChipSection(title, people.size) {
-    people.distinctBy { it.id }.forEach { sage -> SefariaChip(sage.name, sages.placeCount(sage.id), false, accent) { onSage(sage.id) } }
+    Text(SAGE_AMBIGUOUS.format(options.size), fontSize = 15.sp, color = Zayit.colors.text)
+    ChipFlow { options.forEach { person -> SefariaChip(person.name, person.places, false, accent) { onPerson(person.key) } } }
 }
 
 private const val MAX_LISTED = 300
 private const val MAX_PLACES = 400
 private const val TRACTATES = 12
+private const val MISSING = "missing"
+private const val NONE_FOUND = "none-found"
 
-// Desktop's strings (home_widget_name_sages, sefaria_sages_*, sefaria_sage_*)
+// Desktop's strings (home_widget_name_sages, sefaria_sages_*, sefaria_sage_*, biographies_credit)
 internal const val SAGES = DesktopStrings.homeWidgetNameSages
 private const val SAGES_CREDIT = DesktopStrings.sefariaSagesCredit
+private const val BIOGRAPHIES_CREDIT = DesktopStrings.biographiesCredit
 private const val SAGES_SEARCH_HINT = DesktopStrings.sefariaSagesSearchHint
 private const val SAGES_NONE_FOUND = DesktopStrings.sefariaSagesNoneFound
+private const val SAGES_CARDS_WAIT = DesktopStrings.sefariaSagesCardsWait
 private const val SAGE_TEACHERS = DesktopStrings.sefariaSageTeachers
 private const val SAGE_STUDENTS = DesktopStrings.sefariaSageStudents
 private const val SAGE_FAMILY = DesktopStrings.sefariaSageFamily

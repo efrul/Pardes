@@ -17,6 +17,8 @@ class SefariaRow internal constructor(
     fun getInt(column: Int): Int = cursor.getInt(column - 1)
 
     fun getLong(column: Int): Long = cursor.getLong(column - 1)
+
+    fun getBytes(column: Int): ByteArray = cursor.getBlob(column - 1) ?: ByteArray(0)
 }
 
 /**

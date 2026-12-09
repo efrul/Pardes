@@ -26,10 +26,12 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
+import java.util.zip.ZipFile
 
 /**
  * The layouts as released for download (.github/workflows/daf-release.yml, a daf-<n> release of Pardes's repository):
@@ -123,6 +125,9 @@ class DafReleases(
         const val RELEASES_PAGE = "https://github.com/${SemanticPack.REPOSITORY}/releases"
         const val MANIFEST_NAME = "pardes-daf.manifest.json"
 
+        /** The release's zip of all its tractates, to unpack beside the library or to import. */
+        const val ZIP_NAME = "pardes-daf.zip"
+
         private val TAG = Regex("""daf-(\d+)""")
         private val json = Json { ignoreUnknownKeys = true }
 
@@ -180,6 +185,13 @@ class DafDownloads(
     /** A tractate of the release, as the folder has it. */
     enum class Installed { MISSING, CURRENT, OTHER }
 
+    /** What an import of files picked brought: the tractates put in the folder, the files no layout, and why others failed. */
+    data class Imported(
+        val tractates: List<String>,
+        val notLayouts: List<String>,
+        val failed: List<String>,
+    )
+
     /** A download under way: the tractate now, its place among [count], and the bytes of all of them. */
     data class Work(
         val tractateHe: String,
@@ -199,6 +211,9 @@ class DafDownloads(
         /** The version of each tractate's file in the folder, where it has one. */
         val versions: Map<String, Int> = emptyMap(),
         val work: Work? = null,
+        /** Whether files picked are imported ([importFiles]), and what the last import brought. */
+        val importing: Boolean = false,
+        val imported: Imported? = null,
         /** Why the last check or download stopped. */
         val problem: String? = null,
         /** Bumped by every tractate put in the folder, for the views to read it again. */
@@ -264,7 +279,7 @@ class DafDownloads(
     /** Downloads [entries] one after the other; a tractate that fails stops the rest, and is said. */
     fun download(entries: List<DafManifest.Entry>) {
         val release = _state.value.release ?: return
-        if (entries.isEmpty() || _state.value.work != null) return
+        if (entries.isEmpty() || _state.value.work != null || _state.value.importing) return
         val total = entries.sumOf { it.size }
         _state.update { it.copy(problem = null, work = Work(entries.first().tractateHe, 0, entries.size, 0, total)) }
         job =
@@ -297,6 +312,64 @@ class DafDownloads(
 
     fun cancel() {
         job?.cancel()
+    }
+
+    /**
+     * Imports [files], picked (a release's tractates, gzipped as it has them or not, its zip of them all, brought from
+     * another computer, or layouts of one's own), one after the other, each as [DafLayouts.import] does; what each became
+     * is said ([State.imported]).
+     */
+    fun importFiles(files: List<File>) {
+        val now = _state.value
+        if (files.isEmpty() || now.work != null || now.importing) return
+        _state.update { it.copy(problem = null, importing = true, imported = null) }
+        scope.launch {
+            val tractates = mutableListOf<String>()
+            val notLayouts = mutableListOf<String>()
+            val failed = mutableListOf<String>()
+            for (file in files) {
+                // A file that could not be read or copied is not "not a layout file": its error is said
+                val imported = runSuspendCatching { withContext(io) { layoutsIn(file) } }
+                imported.exceptionOrNull()?.let { failed += "${file.name}: ${it.message ?: it}" }
+                for ((name, layout) in imported.getOrNull().orEmpty()) {
+                    if (layout == null) notLayouts += name else tractates += layout.tractateHe
+                }
+            }
+            val manifest = _state.value.manifest
+            val folder = runSuspendCatching { withContext(io) { installedOf(manifest) to versionsOf(manifest) } }.getOrNull()
+            _state.update { s ->
+                s.copy(
+                    importing = false,
+                    imported = Imported(tractates, notLayouts, failed),
+                    installed = folder?.first ?: s.installed,
+                    versions = folder?.second ?: s.versions,
+                    revision = if (tractates.isEmpty()) s.revision else s.revision + 1,
+                )
+            }
+        }
+    }
+
+    // What [file] brings, imported: its layout, or each of its own when it is a zip of them (the release's pardes-daf.zip)
+    private fun layoutsIn(file: File): List<Pair<String, DafLayoutFile?>> {
+        if (!zipped(file)) return listOf(file.name to layouts.import(file))
+        return ZipFile(file).use { zip ->
+            zip
+                .entries()
+                .asSequence()
+                .filter { !it.isDirectory && it.name.endsWith(".json") }
+                .map { entry ->
+                    // Its name only said, never a path: an entry's may climb out of the folder
+                    val name = entry.name.substringAfterLast('/').substringAfterLast('\\')
+                    // Beside the folder, not as .json: the folder's reading takes only those
+                    val json = File(dir.apply { mkdirs() }, "pardes-daf-import.download")
+                    try {
+                        zip.getInputStream(entry).use { copy(it, json, MAX_LAYOUT_BYTES, name) }
+                        name to layouts.import(json)
+                    } finally {
+                        json.delete()
+                    }
+                }.toList()
+        }
     }
 
     /** [entry] downloaded beside the folder, checked, unzipped, checked again and imported. */
@@ -360,5 +433,45 @@ class DafDownloads(
             // Kotlin's hex, not Java 17's HexFormat, which Android has only from 14: Pardes for Android compiles this file
             return digest.digest().toHexString()
         }
+
+        /** Whether [file] is gzipped (a release's file), read from its first two bytes. */
+        internal fun gzipped(file: File): Boolean = file.inputStream().use { it.read() == GZIP_FIRST && it.read() == GZIP_SECOND }
+
+        /** Whether [file] is a zip (a release's pardes-daf.zip of all its tractates), read from its first two bytes. */
+        internal fun zipped(file: File): Boolean = file.inputStream().use { it.read() == 'P'.code && it.read() == 'K'.code }
+
+        /** [source], a file picked, unzipped into [dest]: more than [max] bytes is no release's file, and stops it. */
+        internal fun gunzip(
+            source: File,
+            dest: File,
+            max: Long,
+        ) {
+            GZIPInputStream(source.inputStream()).use { copy(it, dest, max, source.name) }
+        }
+
+        // [input], of the file [name], written to [dest]: more than [max] bytes is no release's file, and stops it
+        private fun copy(
+            input: InputStream,
+            dest: File,
+            max: Long,
+            name: String,
+        ) {
+            dest.outputStream().use { output ->
+                val buffer = ByteArray(1 shl 16)
+                var total = 0L
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    total += read
+                    if (total > max) throw IOException("$name holds more than a release's file")
+                    output.write(buffer, 0, read)
+                }
+            }
+        }
+
+        // A tractate's layout is a few megabytes: a file picked holding one of more than this is not one
+        internal const val MAX_LAYOUT_BYTES = 64L shl 20
+        private const val GZIP_FIRST = 0x1f
+        private const val GZIP_SECOND = 0x8b
     }
 }

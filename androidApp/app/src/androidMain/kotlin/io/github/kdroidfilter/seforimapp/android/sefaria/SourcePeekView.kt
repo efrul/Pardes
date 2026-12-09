@@ -10,6 +10,7 @@ package io.github.kdroidfilter.seforimapp.features.sefaria
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -216,12 +217,18 @@ private fun PeekHeader(
     }
 }
 
-/** The passage around [source]: its line at full strength with a bar on its side, the others faded; a tap opens one. */
+/**
+ * The passage around [source]: its line at full strength with a bar on its side, the others faded; a tap opens one, or
+ * with [byKeyOnly] only a long press (desktop's Ctrl with a click), a tap doing nothing. The tab's link pane draws its
+ * source so too (LinkSourcePane, request 114 of stage 3), and the related book's pane its place, by a long press
+ * (RelatedBookPane, request 115).
+ */
 @Composable
-private fun ColumnScope.PeekPassage(
+internal fun ColumnScope.PeekPassage(
     source: PeekSource,
     lines: List<SefariaLine>,
     diacritics: DiacriticsMode,
+    byKeyOnly: Boolean = false,
     onOpenLine: (SefariaLine) -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as ZayitApplication
@@ -262,13 +269,24 @@ private fun ColumnScope.PeekPassage(
                                 val x = if (layoutDirection == LayoutDirection.Rtl) size.width - bar else 0f
                                 drawRect(accent, Offset(x, 0f), Size(bar, size.height))
                             }
-                        }.clickable { onOpenLine(line) }
+                        }.opensOnTap(byKeyOnly) { onOpenLine(line) }
                         .onGloballyPositioned { if (isSource) sourceTop = it.positionInParent().y.toInt() }
                         .padding(start = 11.dp, end = 4.dp),
             )
         }
     }
 }
+
+// A line of the passage opened by a tap, or with [byKeyOnly] by a long press alone, with no ripple at a tap
+private fun Modifier.opensOnTap(
+    byKeyOnly: Boolean,
+    onOpen: () -> Unit,
+): Modifier =
+    if (byKeyOnly) {
+        combinedClickable(interactionSource = null, indication = null, onLongClickLabel = PEEK_OPEN, onClick = {}, onLongClick = onOpen)
+    } else {
+        clickable(onClick = onOpen)
+    }
 
 private const val PEEK_WEIGHT = 1.2f
 private const val PEEK_TEXT_SCALE = 0.9f

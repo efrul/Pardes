@@ -228,7 +228,7 @@ internal val ToolKind.panelSize: DpSize?
             ToolKind.ShnayimMikra -> DpSize(320.dp, 360.dp)
             ToolKind.DailyPrayer -> DpSize(380.dp, 320.dp)
             ToolKind.Measures -> DpSize(400.dp, 400.dp)
-            ToolKind.Sages -> DpSize(560.dp, 700.dp)
+            ToolKind.Sages -> DpSize(560.dp, 720.dp)
             ToolKind.Topics -> DpSize(560.dp, 680.dp)
             else -> null
         }

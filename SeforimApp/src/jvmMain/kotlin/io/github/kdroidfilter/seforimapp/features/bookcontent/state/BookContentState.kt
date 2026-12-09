@@ -208,6 +208,8 @@ data class ContentState(
     val showTargum: Boolean = false,
     val showSources: Boolean = false,
     val showReferences: Boolean = false,
+    // Pardes: the line's topics, from Sefaria (LineTopicsPane), each tab its own as the references (request 113)
+    val showTopics: Boolean = false,
     // Each verse twice, then its targum
     val shnayimMikra: Boolean = false,
     // A Talmud tractate drawn as its Vilna page (צורת הדף) in place of its text

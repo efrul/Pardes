@@ -110,11 +110,29 @@ tools and the code did when it was written.
   (and not 81's fits), and `git diff <the parent> -- <file>` that nothing but the new change was left (2026-11-23).
 - **Scratch tests and benches** (`Tmp*`) are deleted before the commit. A benchmark runs alone: mockk in the same JVM
   slows the real repository's calls.
+- **detekt's `TooManyFunctions` counts an object's private functions too** (15 at most): the related books' one object
+  of queries and rules had 16 (2026-12-09). The rules went to a file of their own, which needs no database to test
+  (`RelatedRules.kt` beside `RelatedLinks.kt`).
+- **A Home card whose data is downloaded is measured on data made up for the test.** `WidgetSizesScreenshotTest`
+  draws every card at every size, and the tests have nothing downloaded: the biographies' card showed its download
+  offer alone and failed at all 49 sizes (2026-12-09). Point its data at a file the test writes (`SyntheticBiographies`,
+  as `SefariaPackBuilder.showRepositoryData()` for Sefaria's), then look at the smallest size in
+  `SeforimApp/build/screenshots/sizes/`: there abaye's credit had squeezed the card's title to "ביוג".
 
 ## Compose and Jewel
 
 - `VerticallyScrollableContainer(scrollState)` scrolls its content itself. An inner `verticalScroll` on the same state
   fails with "measured with an infinity maximum height".
+- **Jewel's horizontal scrollbar is not mirrored in a right-to-left layout** (Compose's own is). In the book tree its
+  thumb stood on the side away from the rows in view and moved against them (request 111, 2026-12-08). Give the list
+  its own `horizontalScroll(state)` and Jewel's `HorizontallyScrollableContainer` the same state as a `ScrollableState`
+  (the overload that does not scroll its content) with `reverseLayout` in RTL: the container then draws the bar alone.
+  Reversing the container's own scroll would reverse the rows with the bar.
+- **A text shown outside the reader goes without what the reader adds to its lines.** The search's preview read its
+  lines with `repository.getLines` alone, so the Talmud's verses, which `ContentUseCase` links (`installedQuoteLinks`),
+  were plain text there, and a link pane meant for "the search's results too" had nothing to open in a Talmud result
+  (request 114, 2026-12-08). A new place that shows a book's lines goes through the same decoration
+  (`PassageReading.kt`'s `linkedLines`), off the UI thread.
 - **`remember` does not outlive a rebuilt screen.** A step of the install wizard that reloads, or a tab dragged to
   another window, comes back empty. What must stay goes in a small `ViewModel` of the window's store
   (`viewModel(viewModelStoreOwner = LocalWindowViewModelStoreOwner.current, key = …)`) or in the tab's persisted state.
@@ -317,6 +335,23 @@ tools and the code did when it was written.
   generator put under OTHER and RELATED what it could not sort: the Bavli's links to the Tanakh are OTHER (8,894 one
   way, 15,079 the other; 17,195 lines of the Bavli have one). Count a kind before building on it:
   `sqlite3 "file:seforim.db?mode=ro"`, on the whole library, not a cut one.
+- **A link's line index is its line's, a line's id is not its place** (2026-12-09, the related books):
+  `link.targetLineIndex` was the target line's `lineIndex` in 4,000 links of 4,000 sampled, but the ids of 1,425 books'
+  lines do not follow their order (6,375 books of 7,889 have contiguous ids). Order and measure a book's lines by
+  `lineIndex`, never by id.
+- **Some COMMENTARY links quote** (2026-12-09): Tosafot on Berakhot 2a are linked from a line of 27a that discusses
+  them. A place picked from a book's links keeps the longest run of them that goes on in both books' order
+  (`RelatedRules.inOrder`), not the nearest link alone.
+- **SQLite may take an index that reads a whole book's links** (2026-12-09): the related books' place query, with
+  `l.sourceBookId = …` beside a join on a line's links, chose `idx_link_source_book` and took 17 s cold on the whole
+  library. A `+` before a column (`+l.sourceBookId`, `+l.connectionTypeId`) keeps the planner off its index: read every
+  new query's `EXPLAIN QUERY PLAN` on the whole library, and time it cold.
+- **A place in running text is a link only where the text writes it as a place** (2026-12-09, the biographies): the
+  reader of the cards' "מוזכר" field, run on their summaries, also took the words a sentence goes on with ("מוצאי שבת
+  עד ערב שבת", "ובשבת לא דיבר", "חלה עד שסברו", "הזוהר, ושלח את פסקו"). There it takes only a daf with its amud, an
+  abbreviation, a place's own word or brackets (`MentionRefs.prose`): 517 places left of 525, the seven false ones out
+  and one real one with them ("ביצה כד ע"ב", an amud it does not read). Read every hit of a parser on a new kind of
+  text before showing it.
 - Zayit's code checks category ids with `> 0`: a made-up category (a group of commentaries of one time) takes a large
   positive id, from 10,000,000.
 - The reader's selection is never empty: a line is selected as a book opens, a heading selects up to 128 lines.
@@ -444,6 +479,15 @@ tools and the code did when it was written.
   (`SEFORIM_DB=…/seforim.db`), and say so in the commit.
 - **A change to someone else's engine is offered back** (an issue or a comment where they offered it), with the diff,
   so that Pardes's copy can drop it at the next update.
+- **Someone else's data comes from their own releases, as they publish it** (abaye's biographies, 2026-12-09):
+  - the file their releases make for applications, checked against the release's `SHA256SUMS`, downloaded beside the
+    library when the user asks, never in the installer when its licence forbids commercial use (CC BY-NC-SA);
+  - their credit where the data is shown, in their words, when their licence asks for it visibly (abaye's NOTICE,
+    AGPL §7(b): "הביוגרפיות נערכו ע״י abaye"), and the credit of each source the data is based on;
+  - their scripts are read, never run: a copy for a check in the app is made by a script of one's own, kept out of the
+    repository, run with `python3 -I`;
+  - github.com's release files (`/<owner>/<repo>/releases/latest/download/<file>`) answered here, from the shell and
+    from the app, although other paths outside efrul's answer 403.
 
 ## Zayit's later code, and its licence
 

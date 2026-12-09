@@ -10,9 +10,12 @@ import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.HexFormat
 import java.util.zip.GZIPOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -135,6 +138,52 @@ class DafDownloadsTest {
             assertEquals("35b", assertNotNull(layouts.tractate("ברכות")).amudim.single().amud)
             // Nothing left of the download beside the layout
             assertEquals(listOf("Berakhot.json"), dir.listFiles().orEmpty().map { it.name })
+        }
+
+    @Test
+    fun filesPickedAreImportedGzippedOrNotOrAsTheReleasesZip() =
+        runBlocking<Unit> {
+            val test = TestScope(StandardTestDispatcher())
+            val downloads = downloads(scope = test)
+            downloads.refresh()
+            test.advanceUntilIdle()
+            val picked = Files.createTempDirectory("pardes-daf-picked").toFile()
+            try {
+                // A release's tractate as it has it, gzipped, and a file that is no layout
+                val gz = File(picked, "Berakhot.json.gz").apply { writeBytes(gzip(fixture.readBytes())) }
+                val notes = File(picked, "notes.json").apply { writeText("{}") }
+                downloads.importFiles(listOf(gz, notes))
+                test.advanceUntilIdle()
+                val state = downloads.state.value
+                assertEquals(DafDownloads.Imported(listOf("ברכות"), listOf("notes.json"), emptyList()), state.imported)
+                assertFalse(state.importing)
+                assertEquals(1, state.revision)
+                assertEquals(DafDownloads.Installed.CURRENT, state.installedOf(assertNotNull(state.manifest).tractates.single()))
+                // Nothing left of the import beside the layout
+                assertEquals(listOf("Berakhot.json"), dir.listFiles().orEmpty().map { it.name })
+
+                // The release's zip of all its tractates, and a file that can't be read
+                File(dir, "Berakhot.json").delete()
+                val zip = File(picked, DafReleases.ZIP_NAME)
+                ZipOutputStream(zip.outputStream()).use { out ->
+                    out.putNextEntry(ZipEntry("pardes-daf/Berakhot.json"))
+                    out.write(fixture.readBytes())
+                    out.closeEntry()
+                    out.putNextEntry(ZipEntry("pardes-daf/README.txt"))
+                    out.write("x".toByteArray())
+                    out.closeEntry()
+                }
+                downloads.importFiles(listOf(zip, File(picked, "missing.json")))
+                test.advanceUntilIdle()
+                val again = assertNotNull(downloads.state.value.imported)
+                assertEquals(listOf("ברכות"), again.tractates)
+                assertTrue(again.notLayouts.isEmpty())
+                assertTrue(again.failed.single().startsWith("missing.json: "))
+                assertEquals(2, downloads.state.value.revision)
+                assertEquals(listOf("Berakhot.json"), dir.listFiles().orEmpty().map { it.name })
+            } finally {
+                picked.deleteRecursively()
+            }
         }
 
     @Test

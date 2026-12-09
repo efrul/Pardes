@@ -1,8 +1,7 @@
 // Android variant of Pardes desktop's SeforimApp/src/jvmMain/.../features/sefaria/SefariaWindows.kt (f80c87c3, 14d7ed23,
 // 1992779e), same package and name. Android: the topics' and the persons' tools are pages over the tabs (Overlay.Tool)
 // where desktop opens tool windows, so SefariaWindows is an object that asks the app's AppViewModel for the page, and what
-// was asked for waits in a flow until the page takes it (desktop's count of asks). Desktop's SefariaSettings, the setting
-// of the line's topics' pane, is AppPrefs.topicsPaneShown here.
+// was asked for waits in a flow until the page takes it (desktop's count of asks).
 package io.github.kdroidfilter.seforimapp.features.sefaria
 
 import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel

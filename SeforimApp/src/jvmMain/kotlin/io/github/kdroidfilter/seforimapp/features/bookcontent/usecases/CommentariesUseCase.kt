@@ -1171,6 +1171,16 @@ class CommentariesUseCase(
             ?: resolveGroupLabel(loadBookMetadata(commentatorId, mutableMapOf()), groupCategoryCache)
                 .also { commentatorGroupCache[commentatorId] = it }
 
+    /**
+     * [names] (a book's id and the name shown for it) grouped and ordered as the commentaries pane groups a line's
+     * commentators, for the open book's related books (RelatedBooks).
+     */
+    suspend fun groupCommentators(names: Map<Long, String>): List<CommentatorGroup> =
+        groupCommentatorEntries(
+            names.map { (bookId, name) -> CommentatorEntry(bookId, name, loadBookMetadata(bookId, commentatorBookCache)) },
+            groupCategoryCache,
+        )
+
     /** A line's commentators list (its groups') as [CommentatorSelection] reads it. */
     suspend fun listedCommentators(lineId: Long): Map<Long, String> = getCommentatorGroups(lineId).listedCommentators()
 

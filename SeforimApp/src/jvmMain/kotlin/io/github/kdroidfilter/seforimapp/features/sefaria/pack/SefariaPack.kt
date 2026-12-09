@@ -34,7 +34,10 @@ import java.util.zip.GZIPInputStream
 // Pardes: Sefaria's data as a pack of its own, the user's word of 2026-11-27 ("עשה זאת ויציע אוטומטית ויזהה עדכונים
 // לאותו קובץ"): released in Pardes's repository as sefaria-<n> (.github/workflows/sefaria-release.yml), the app
 // downloading it into the library's folder, offering it at start while it is missing and a newer one once it is out
-// (StartOffers), from Settings › ניהול נתונים (SefariaPackCard), as the daf view's layouts are (DafDownloads).
+// (StartOffers), from Settings › ניהול נתונים (SefariaPackCard), as the daf view's layouts are (DafDownloads). Its file
+// is imported there too, brought from another computer ("ושיוכלו הכל לייבא גם אופליין מקובץ", 2026-12-09). Since pack 3
+// it carries abaye's biographies too, one download and one import for both ("שספריא וביוגרפיות יהיו קובץ אחד", the same
+// day).
 
 /**
  * The pack: its release's manifest ([SefariaManifest]) names its one file, the data's SQLite file gzipped, with its
@@ -160,7 +163,9 @@ class SefariaDownloads(
         /** The pack the folder has; null when it has none. */
         val installed: Int? = null,
         val work: Work? = null,
-        /** Why the last check, download or removal stopped. */
+        /** Whether a file picked is checked and put in place ([importFile]). */
+        val importing: Boolean = false,
+        /** Why the last check, download, import or removal stopped. */
         val problem: String? = null,
     ) {
         /** Whether a newer pack than the folder's is out (or one is, and the folder has none). */
@@ -227,6 +232,29 @@ class SefariaDownloads(
             }
     }
 
+    /**
+     * Puts the pack in [source], a file picked (the release's file, the data gzipped, or the data's own file), in place of
+     * the folder's: checked as a download is, but for the manifest's sums, which a file brought from elsewhere has not.
+     */
+    fun importFile(source: File) {
+        val folder = dir() ?: return
+        val now = _state.value
+        if (now.work != null || now.importing) return
+        _state.update { it.copy(problem = null, importing = true) }
+        job =
+            scope.launch {
+                try {
+                    val pack = place(folder, source.name) { db -> withContext(io) { unpack(source, db) } }
+                    _state.update { it.copy(importing = false, installed = pack) }
+                } catch (e: CancellationException) {
+                    _state.update { it.copy(importing = false) }
+                    throw e
+                } catch (e: Exception) {
+                    _state.update { it.copy(importing = false, problem = e.message ?: e.toString()) }
+                }
+            }
+    }
+
     fun cancel() {
         job?.cancel()
     }
@@ -234,7 +262,7 @@ class SefariaDownloads(
     /** Takes the folder's pack out: its features show nothing until one is downloaded again. */
     fun remove() {
         val folder = dir() ?: return
-        if (_state.value.work != null) return
+        if (_state.value.work != null || _state.value.importing) return
         scope.launch {
             val removed =
                 withContext(io) {
@@ -253,29 +281,58 @@ class SefariaDownloads(
         asset: SemanticPackReleases.Asset,
         onBytes: (Long) -> Unit,
     ) {
-        val work = File(folder, SefariaPack.DOWNLOAD_DIR).apply { mkdirs() }
-        val gz = File(work, manifest.file)
-        val db = File(work, SefariaPack.DB_NAME)
-        try {
+        place(folder, manifest.file) { db ->
+            val gz = File(db.parentFile, manifest.file)
             fetchFile(asset.url, gz, manifest.size, manifest.sha256, onBytes)
             withContext(io) {
                 GZIPInputStream(gz.inputStream()).use { input -> db.outputStream().use { input.copyTo(it) } }
                 check(
                     DafDownloads.sha256(db).equals(manifest.dbSha256, ignoreCase = true),
                 ) { "${manifest.file}: the data is not the manifest's" }
-                checkNotNull(SefariaDb.open(db)?.use { it.pack }) { "${manifest.file} is not Sefaria's data of format ${SefariaDb.FORMAT}" }
-                // The data in use closed first: Windows renames no open file
-                SefariaData.close()
-                val target = File(folder, SefariaPack.DIR_NAME).apply { mkdirs() }
-                Files.move(db.toPath(), File(target, SefariaPack.DB_NAME).toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
+        }
+    }
+
+    // The data file [fill] writes beside the folder (from the file [name]), checked to be Sefaria's data and put in place
+    // of the folder's; the pack it is
+    private suspend fun place(
+        folder: File,
+        name: String,
+        fill: suspend (db: File) -> Unit,
+    ): Int {
+        val work = File(folder, SefariaPack.DOWNLOAD_DIR).apply { mkdirs() }
+        val db = File(work, SefariaPack.DB_NAME)
+        try {
+            fill(db)
+            val pack =
+                withContext(io) {
+                    val pack =
+                        checkNotNull(SefariaDb.open(db)?.use { it.pack }) { "$name is not Sefaria's data of format ${SefariaDb.FORMAT}" }
+                    // The data in use closed first: Windows renames no open file
+                    SefariaData.close()
+                    val target = File(folder, SefariaPack.DIR_NAME).apply { mkdirs() }
+                    Files.move(db.toPath(), File(target, SefariaPack.DB_NAME).toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    pack
+                }
             SefariaData.changed()
+            return pack
         } finally {
             work.deleteRecursively()
         }
     }
 
+    // [source] as the data's file [db]: unzipped when gzipped (the release's file), copied when it is the data's own
+    private fun unpack(
+        source: File,
+        db: File,
+    ) {
+        if (DafDownloads.gzipped(source)) DafDownloads.gunzip(source, db, MAX_DB_BYTES) else source.copyTo(db, overwrite = true)
+    }
+
     companion object {
+        // The data is some 50 MB: a picked file unzipping to more than this is not a pack's
+        private const val MAX_DB_BYTES = 1L shl 30
+
         /** The downloads into the library's folder (SefariaData's, read when asked), one for the app. */
         val shared: SefariaDownloads by lazy {
             SefariaDownloads(dir = { SefariaData.libraryDir() })

@@ -80,7 +80,7 @@ class WidgetSizesScreenshotTest {
 
     @Test
     fun `no widget size leaves its card half empty`() {
-        // Sefaria's widgets show its data, from its file: the repository's
+        // Sefaria's widgets show its data, from its file: the repository's, with made-up cards for abaye's biographies
         SefariaPackBuilder.showRepositoryData()
         val faults = mutableListOf<String>()
         val report = StringBuilder()

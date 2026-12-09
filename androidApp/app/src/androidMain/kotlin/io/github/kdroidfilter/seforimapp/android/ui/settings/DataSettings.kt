@@ -104,7 +104,7 @@ internal fun DataSettings(wide: Boolean) {
         LibraryLocationSection()
         // Pardes desktop's SemanticPackCard, after the library's location as there (hidden where the model cannot run).
         SemanticPackSection()
-        // Pardes desktop's SefariaPackCard: Sefaria's data, its pack beside the library
+        // Pardes desktop's SefariaPackCard: Sefaria's data and abaye's biographies, their one pack beside the library
         SefariaPackCard()
         // Pardes desktop's PdfBooksCard: the user's folders of PDF books
         PdfBooksCard()

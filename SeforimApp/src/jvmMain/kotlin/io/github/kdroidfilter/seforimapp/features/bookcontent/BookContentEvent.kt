@@ -182,11 +182,29 @@ sealed interface BookContentEvent {
     /** Pardes: shows or hides the pane of a book's find results (in every tab: one setting; request 55 of stage 3). */
     data object ToggleFindResults : BookContentEvent
 
-    /** Pardes: shows or hides the pane of the line's topics, from Sefaria (in every tab: one setting; LineTopicsPane). */
+    /** Pardes: shows or hides the pane of the line's topics, from Sefaria (each tab its own, as the references; LineTopicsPane). */
     data object ToggleTopics : BookContentEvent
 
     /** Pardes: shows or hides the pane of the area beside a search's results (in every search tab: one setting). */
     data object ToggleSearchArea : BookContentEvent
+
+    /**
+     * Pardes: hides the pane of the source a link of the texts was followed to (LinkSources, request 114 of stage 3),
+     * which the window's panes take before the tab: the source is the tab's there, not in its state.
+     */
+    data object ToggleLinkSource : BookContentEvent
+
+    /**
+     * Pardes: hides the pane of the related book the tab reads (RelatedReadings, the related books), which the window's
+     * panes take before the tab, as the link pane's: the book is the tab's there, not in its state.
+     */
+    data object ToggleRelatedBook : BookContentEvent
+
+    /**
+     * Pardes: shows or hides the pane of the related books of the tab's book (RelatedReadings' list), which the window's
+     * panes take before the tab, as the related book's pane's: whether the tab lists them is the tab's there.
+     */
+    data object ToggleRelatedBooks : BookContentEvent
 
     data object CycleDiacritics : BookContentEvent
 

@@ -74,6 +74,7 @@ class BookContentStateManager(
                     showTargum = persisted.showTargum,
                     showSources = persisted.showSources,
                     showReferences = persisted.showReferences,
+                    showTopics = persisted.showTopics,
                     shnayimMikra = persisted.shnayimMikra,
                     dafView = persisted.dafView,
                     scanView = persisted.scanView,
@@ -229,6 +230,7 @@ class BookContentStateManager(
                 scrollOffset = 0,
                 showSources = false,
                 showReferences = false,
+                showTopics = false,
                 topAnchorLineId = -1L,
                 topAnchorRequestTimestamp = 0L,
             )
@@ -283,6 +285,7 @@ class BookContentStateManager(
                 showTargum = currentState.content.showTargum,
                 showSources = currentState.content.showSources,
                 showReferences = currentState.content.showReferences,
+                showTopics = currentState.content.showTopics,
                 shnayimMikra = currentState.content.shnayimMikra,
                 dafView = currentState.content.dafView,
                 scanView = currentState.content.scanView,

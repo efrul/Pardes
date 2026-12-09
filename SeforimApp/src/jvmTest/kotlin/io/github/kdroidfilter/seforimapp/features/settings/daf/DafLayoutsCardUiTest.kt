@@ -57,6 +57,7 @@ class DafLayoutsCardUiTest {
                             onDownload = { entries -> asked += entries.map { it.tractate } },
                             onCancel = {},
                             onRetry = {},
+                            onImport = {},
                         )
                     }
                 }
@@ -88,11 +89,39 @@ class DafLayoutsCardUiTest {
             setContent {
                 IntUiTheme(isDark = false) {
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        DafLayoutsCardContent(state = plain.copy(versions = emptyMap()), onDownload = {}, onCancel = {}, onRetry = {})
+                        DafLayoutsCardContent(
+                            state = plain.copy(versions = emptyMap()),
+                            onDownload = {},
+                            onCancel = {},
+                            onRetry = {},
+                            onImport = {},
+                        )
                     }
                 }
             }
             onNodeWithText("בבא בתרא · מותקן קובץ אחר").assertIsDisplayed()
             onNodeWithText("כריתות · לא מותקנת").assertIsDisplayed()
+        }
+
+    @Test
+    fun `files are imported from the card, and what each became is said`() =
+        runDesktopComposeUiTest(width = 640, height = 640) {
+            var asked = 0
+            val imported =
+                state.copy(imported = DafDownloads.Imported(listOf("ברכות", "שבת"), listOf("notes.json"), listOf("a.json: denied")))
+            setContent {
+                IntUiTheme(isDark = false) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        DafLayoutsCardContent(state = imported, onDownload = {}, onCancel = {}, onRetry = {}, onImport = { asked++ })
+                    }
+                }
+            }
+            onNodeWithText("ייבוא מקבצים…").performClick()
+            waitForIdle()
+            assertEquals(1, asked)
+            onNodeWithText("המסכתות שיובאו: ברכות, שבת").assertIsDisplayed()
+            onNodeWithText("אינם קובצי צורת הדף:", substring = true).assertIsDisplayed()
+            onNodeWithText("ייבוא הקובץ נכשל: a.json: denied").assertIsDisplayed()
+            onNodeWithText("בלי אינטרנט:", substring = true).assertIsDisplayed()
         }
 }

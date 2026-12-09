@@ -76,8 +76,17 @@ enum class ReaderPane(val title: String) {
     // Every match of the find, while it is open (Pardes desktop's FindResultsPane)
     FindResults(FIND_RESULTS_PANE),
 
-    // The line's topics, from Sefaria (Pardes desktop's LineTopicsPane): the phone's tab; the tablet's follows a setting
+    // The line's topics, from Sefaria (Pardes desktop's LineTopicsPane): each tab its own, as desktop's (request 113 of
+    // its stage 3)
     Topics(TOPICS_PANE),
+
+    // The source a link of the text was followed to (Pardes desktop's LinkSourcePane): each tab its own, while it reads
+    // one (request 114 of its stage 3)
+    LinkSource(LINK_SOURCE_PANE),
+
+    // The related book the tab reads, at the place parallel to its line (Pardes desktop's RelatedBookPane): each tab its
+    // own, while it reads one (request 115 of its stage 3)
+    Related(RELATED_BOOK_PANE),
 }
 
 /** A tablet's commentators in panes of their own at most (desktop's are eight, in a window wider than a tablet). */

@@ -129,8 +129,9 @@ private fun rememberToolSubtitles(state: HomeWidgetsState): Map<ToolKind, String
             ToolKind.Molad to safe { moladInfo(now, day, inIsrael, earliest, latest).let { "מולד חודש ${it.month} · ${it.weekday} · ⁦${it.time}⁩" } },
             ToolKind.ShnayimMikra to safe { "שנים מקרא · ${mikraWeek(day, inIsrael).name}" },
             ToolKind.Measures to "אצבע · טפח · אמה · מיל · פרסה",
-            // Desktop's credits under the two tools' titles (sefaria_sages_credit, sefaria_topics_credit)
-            ToolKind.Sages to "מתוך האזכורים של ספריא",
+            // The persons' sources, Sefaria's mentions and abaye's biographies, in a line a phone's row holds (his credit is
+            // on the tool's index and on each card), and desktop's credit under the topics' title (sefaria_topics_credit)
+            ToolKind.Sages to "מתוך ספריא והביוגרפיות של abaye",
             ToolKind.Topics to SEFARIA_TOPICS_CREDIT,
             ToolKind.YearCycle to
                 safe {

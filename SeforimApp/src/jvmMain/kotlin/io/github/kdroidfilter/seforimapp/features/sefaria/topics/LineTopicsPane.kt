@@ -66,7 +66,7 @@ import seforimapp.seforimapp.generated.resources.sefaria_topics_select_line
  * The reader's pane of the topics its [line] is about, from Sefaria's topics: each as a pill with its count of sources,
  * the one picked (the first at first) read below, with the way to its page in the topics' window and all its sources,
  * listed as the references pane lists a line's places, tabs by category (request 105 of docs/DESKTOP_STAGE3_PLAN.md).
- * Beside the text as the references pane, one setting for every tab (SefariaSettings.topicsPane).
+ * Beside the text as the references pane, and as it each tab's own (ContentState.showTopics, request 113).
  */
 @Composable
 fun LineTopicsPane(

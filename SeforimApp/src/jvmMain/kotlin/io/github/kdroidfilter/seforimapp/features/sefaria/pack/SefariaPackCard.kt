@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +24,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kdroidfilter.seforimapp.core.presentation.components.AnimatedHorizontalProgressBar
+import io.github.kdroidfilter.seforimapp.features.search.semantic.pack.SemanticPackReleases
+import io.github.kdroidfilter.seforimapp.features.settings.library.isolatedName
 import io.github.kdroidfilter.seforimapp.framework.di.LocalAppGraph
+import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.openFilePicker
+import io.github.vinceglb.filekit.path
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.component.CheckboxRow
@@ -32,32 +42,40 @@ import org.jetbrains.jewel.ui.component.InlineErrorBanner
 import org.jetbrains.jewel.ui.component.OutlinedButton
 import org.jetbrains.jewel.ui.component.Text
 import seforimapp.seforimapp.generated.resources.Res
+import seforimapp.seforimapp.generated.resources.biographies_credit
+import seforimapp.seforimapp.generated.resources.biographies_license
 import seforimapp.seforimapp.generated.resources.sefaria_pack_available
 import seforimapp.seforimapp.generated.resources.sefaria_pack_cancel
 import seforimapp.seforimapp.generated.resources.sefaria_pack_checking
 import seforimapp.seforimapp.generated.resources.sefaria_pack_current
 import seforimapp.seforimapp.generated.resources.sefaria_pack_description
 import seforimapp.seforimapp.generated.resources.sefaria_pack_download
+import seforimapp.seforimapp.generated.resources.sefaria_pack_import
+import seforimapp.seforimapp.generated.resources.sefaria_pack_importing
 import seforimapp.seforimapp.generated.resources.sefaria_pack_installed
 import seforimapp.seforimapp.generated.resources.sefaria_pack_missing
 import seforimapp.seforimapp.generated.resources.sefaria_pack_needed
 import seforimapp.seforimapp.generated.resources.sefaria_pack_none
+import seforimapp.seforimapp.generated.resources.sefaria_pack_offline
 import seforimapp.seforimapp.generated.resources.sefaria_pack_problem
 import seforimapp.seforimapp.generated.resources.sefaria_pack_progress
 import seforimapp.seforimapp.generated.resources.sefaria_pack_prompt
 import seforimapp.seforimapp.generated.resources.sefaria_pack_remove
 import seforimapp.seforimapp.generated.resources.sefaria_pack_title
 import seforimapp.seforimapp.generated.resources.sefaria_pack_update
+import java.io.File
 import java.util.Locale
 
 /**
- * Settings › ניהול נתונים: Sefaria's data, its pack beside the library (SefariaPack): what the folder has, the newest pack
- * and its size, its download or its update, its removal, and whether a start offers it while it is missing.
+ * Settings › ניהול נתונים: Sefaria's data, its pack beside the library (SefariaPack), and abaye's biographies, which it
+ * carries, with his credit and licence: what the folder has, the newest pack and its size, its download or its update,
+ * its import from a file brought from another computer, its removal, and whether a start offers it while it is missing.
  */
 @Composable
 fun SefariaPackCard() {
     val downloads = SefariaDownloads.shared
     val state by downloads.state.collectAsState()
+    val pick = rememberPackPicker(downloads)
     val appSettings = LocalAppGraph.current.appSettings
     val prompt by appSettings.flow(SefariaPackSettings.prompt).collectAsState()
     LaunchedEffect(Unit) { downloads.refresh() }
@@ -84,7 +102,7 @@ fun SefariaPackCard() {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(text = stringResource(Res.string.sefaria_pack_title), fontSize = 15.sp)
-        Text(text = stringResource(Res.string.sefaria_pack_description), fontSize = 12.sp, color = colors.text.info)
+        PackDescription()
         Text(
             text =
                 state.installed?.let { stringResource(Res.string.sefaria_pack_installed, it) }
@@ -93,7 +111,17 @@ fun SefariaPackCard() {
         )
         Text(text = availableText(state), fontSize = 12.sp, color = colors.text.info)
         PackWork(state)
-        PackButtons(state, downloads)
+        PackButtons(state, downloads, pick)
+        Text(
+            text =
+                stringResource(
+                    Res.string.sefaria_pack_offline,
+                    isolatedName(SemanticPackReleases.RELEASES_PAGE.removePrefix("https://")),
+                    isolatedName(SefariaPack.FILE_NAME),
+                ),
+            fontSize = 12.sp,
+            color = colors.text.info,
+        )
         if (state.installed == null) {
             CheckboxRow(
                 text = stringResource(Res.string.sefaria_pack_prompt),
@@ -105,46 +133,65 @@ fun SefariaPackCard() {
 }
 
 /**
- * Where a feature of Sefaria's data shows it is missing ([SefariaPack]): what it is, and its download in place, with
- * its progress, without opening the settings.
+ * Where a feature of Sefaria's data shows it is missing ([SefariaPack]), or needs a newer pack (the persons' tool, for
+ * abaye's cards): what it is ([text]), and its download or update in place, with its progress, without opening the
+ * settings.
  */
 @Composable
-fun SefariaPackHint(modifier: Modifier = Modifier) {
+fun SefariaPackHint(
+    modifier: Modifier = Modifier,
+    text: String = stringResource(Res.string.sefaria_pack_needed),
+) {
     val downloads = SefariaDownloads.shared
     val state by downloads.state.collectAsState()
+    val pick = rememberPackPicker(downloads)
     LaunchedEffect(Unit) { downloads.refresh() }
     Column(modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.sefaria_pack_needed), fontSize = 13.sp, color = JewelTheme.globalColors.text.info)
+        Text(text, fontSize = 13.sp, color = JewelTheme.globalColors.text.info)
         PackWork(state)
         val manifest = state.manifest
-        when {
-            state.work != null -> OutlinedButton(onClick = downloads::cancel) { Text(stringResource(Res.string.sefaria_pack_cancel)) }
-            manifest != null && state.installed == null ->
-                DefaultButton(onClick = downloads::download) {
-                    Text(stringResource(Res.string.sefaria_pack_download, megabytes(manifest.size)))
-                }
-            state.checking ->
-                Text(
-                    stringResource(Res.string.sefaria_pack_checking),
-                    fontSize = 12.sp,
-                    color = JewelTheme.globalColors.text.info,
-                )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            when {
+                state.work != null -> OutlinedButton(onClick = downloads::cancel) { Text(stringResource(Res.string.sefaria_pack_cancel)) }
+                manifest != null && state.newer && !state.importing ->
+                    DefaultButton(onClick = downloads::download) {
+                        Text(
+                            if (state.installed == null) {
+                                stringResource(Res.string.sefaria_pack_download, megabytes(manifest.size))
+                            } else {
+                                stringResource(Res.string.sefaria_pack_update, manifest.pack, megabytes(manifest.size))
+                            },
+                        )
+                    }
+                state.checking ->
+                    Text(
+                        stringResource(Res.string.sefaria_pack_checking),
+                        fontSize = 12.sp,
+                        color = JewelTheme.globalColors.text.info,
+                    )
+            }
+            // Offline too: a file brought from another computer
+            if (state.work == null && !state.importing) {
+                OutlinedButton(onClick = pick) { Text(stringResource(Res.string.sefaria_pack_import)) }
+            }
         }
     }
 }
 
-// The download or the update while one is out, its cancel while it goes on, and the removal of the folder's pack
+// The download or the update while one is out, its cancel while it goes on, the import of a file, and the removal of the
+// folder's pack
 @Composable
 private fun PackButtons(
     state: SefariaDownloads.State,
     downloads: SefariaDownloads,
+    pick: () -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         val manifest = state.manifest
         when {
             state.work != null ->
                 OutlinedButton(onClick = downloads::cancel) { Text(stringResource(Res.string.sefaria_pack_cancel)) }
-            manifest != null && state.newer ->
+            manifest != null && state.newer && !state.importing ->
                 DefaultButton(onClick = downloads::download) {
                     Text(
                         if (state.installed == null) {
@@ -155,15 +202,46 @@ private fun PackButtons(
                     )
                 }
         }
-        if (state.installed != null && state.work == null) {
+        if (state.work == null && !state.importing) {
+            OutlinedButton(onClick = pick) { Text(stringResource(Res.string.sefaria_pack_import)) }
+        }
+        if (state.installed != null && state.work == null && !state.importing) {
             OutlinedButton(onClick = downloads::remove) { Text(stringResource(Res.string.sefaria_pack_remove)) }
         }
     }
 }
 
-// The download's progress, or why the last check or download stopped
+/** The picker of a pack's file, the release's gzipped or its data unzipped, which [downloads] imports. */
+@Composable
+private fun rememberPackPicker(downloads: SefariaDownloads): () -> Unit {
+    val scope = rememberCoroutineScope()
+    return {
+        scope.launch {
+            // Off the GTK event-loop thread, as the data screen's other pickers (see pickDatabaseParts)
+            val file = withContext(Dispatchers.IO) { FileKit.openFilePicker(type = FileKitType.File(extensions = setOf("gz", "db"))) }
+            file?.let { downloads.importFile(File(it.path)) }
+        }
+    }
+}
+
+// What the pack is, and abaye's credit and licence, as his licence asks wherever his biographies are
+@Composable
+private fun ColumnScope.PackDescription() {
+    val info = JewelTheme.globalColors.text.info
+    Text(text = stringResource(Res.string.sefaria_pack_description), fontSize = 12.sp, color = info)
+    Text(
+        text = stringResource(Res.string.biographies_credit) + " · " + stringResource(Res.string.biographies_license),
+        fontSize = 11.sp,
+        color = info,
+    )
+}
+
+// The download's progress, that a file is imported, or why the last check, download or import stopped
 @Composable
 private fun ColumnScope.PackWork(state: SefariaDownloads.State) {
+    if (state.importing) {
+        Text(stringResource(Res.string.sefaria_pack_importing), fontSize = 12.sp, color = JewelTheme.globalColors.text.info)
+    }
     val work = state.work
     if (work != null) {
         AnimatedHorizontalProgressBar(value = work.done.toFloat() / work.total.coerceAtLeast(1L), modifier = Modifier.fillMaxWidth())
