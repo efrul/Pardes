@@ -251,6 +251,26 @@ val syncDesktopSefaria by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/desktopSefaria"))
 }
 
+// Pardes desktop's biographies that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): abaye's bundle and its
+// cards, read beside the library (Biographies), their download from his releases, checked against their SHA256SUMS
+// (BiographiesPack), the places a card mentions, read from its texts (MentionWords, MentionNames, MentionRefs) and found
+// in the library (BiographyPlaces, through LibraryReader), and a card's texts with their links (BiographyTexts). The tool
+// and the card are drawn by Android's own BiographiesWidget, the download's card by its BiographiesPackCard.
+val syncDesktopBiographies by tasks.registering(Sync::class) {
+    from(desktopApp) {
+        include(
+            "io/github/kdroidfilter/seforimapp/features/biographies/Biographies.kt",
+            "io/github/kdroidfilter/seforimapp/features/biographies/BiographiesPack.kt",
+            "io/github/kdroidfilter/seforimapp/features/biographies/BiographyPlaces.kt",
+            "io/github/kdroidfilter/seforimapp/features/biographies/BiographyTexts.kt",
+            "io/github/kdroidfilter/seforimapp/features/biographies/MentionNames.kt",
+            "io/github/kdroidfilter/seforimapp/features/biographies/MentionRefs.kt",
+            "io/github/kdroidfilter/seforimapp/features/biographies/MentionWords.kt",
+        )
+    }
+    into(layout.buildDirectory.dir("generated/desktopBiographies"))
+}
+
 // Pardes desktop's settings files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the typed settings
 // (core/settings/Setting.kt, Zayit's), what a start offers for download, the settings opened on it (StartOffers,
 // SemanticPackPrompt), which MainActivity runs once the start is Ready, with one window and the session in, the fonts
@@ -579,6 +599,8 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/quotelinks/SageLinksTest.kt",
             // A link of the texts read in the link pane of the tab it was followed in (syncDesktopReader)
             "io/github/kdroidfilter/seforimapp/features/bookcontent/links/LinkSourcesTest.kt",
+            // The places a biography mentions, read from its texts (syncDesktopBiographies)
+            "io/github/kdroidfilter/seforimapp/features/biographies/MentionRefsTest.kt",
             // The daf view: its tractates' index, a dibbur's words in the Gemara, the page's links and marks, the amudim
             // two a row, the find in its comments, the reviews' files and the layouts' folder; a book's own pages' bands,
             // layout, fit to the view's width, places and find, the pages' fits in their view (syncDesktopDaf and its
@@ -689,6 +711,8 @@ kotlin {
             // Desktop's copy of the words alone and the commentator kept from line to line (see syncDesktopReader).
             kotlin.srcDir(syncDesktopReader)
             kotlin.srcDir(syncDesktopSefaria)
+            // abaye's biographies: their cards, their download and the places they mention (see syncDesktopBiographies).
+            kotlin.srcDir(syncDesktopBiographies)
             // Desktop's typed settings, start offers and feedback (see syncDesktopSettings).
             kotlin.srcDir(syncDesktopSettings)
             // Desktop's study plans' store and parts, the learning split and Klei Kodesh's data (see syncDesktopHome).

@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
+import io.github.kdroidfilter.seforimapp.android.ui.biographies.BiographiesTool
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.SagesTool
 import io.github.kdroidfilter.seforimapp.android.ui.sefaria.TopicsTool
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
@@ -109,6 +110,8 @@ object PlatformInfo {
  */
 val availableHomeWidgets: List<HomeWidget> by lazy {
     listOf(
+        // Pardes desktop's abaye's biographies, first as its gallery orders them (features.biographies)
+        BiographiesTool,
         CalendarWidget,
         EarthWidget,
         DictionaryWidget,

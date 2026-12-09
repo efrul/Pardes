@@ -87,6 +87,7 @@ import io.github.kdroidfilter.seforimapp.android.ui.AppViewModel
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.android.ui.Overlay
 import io.github.kdroidfilter.seforimapp.android.ui.ToolKind
+import io.github.kdroidfilter.seforimapp.android.ui.biographies.BiographiesToolPage
 import io.github.kdroidfilter.seforimapp.android.ui.components.ZIconButton
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidgetsState
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.LimudWidget
@@ -228,6 +229,7 @@ internal val ToolKind.panelSize: DpSize?
             ToolKind.ShnayimMikra -> DpSize(320.dp, 360.dp)
             ToolKind.DailyPrayer -> DpSize(380.dp, 320.dp)
             ToolKind.Measures -> DpSize(400.dp, 400.dp)
+            ToolKind.Biographies -> DpSize(560.dp, 720.dp)
             ToolKind.Sages -> DpSize(560.dp, 700.dp)
             ToolKind.Topics -> DpSize(560.dp, 680.dp)
             else -> null
@@ -373,6 +375,7 @@ internal fun ToolContent(
             val open by rememberToolsState().app.prefs.openSiddur.collectAsState()
             if (open) OpenSiddurScreen(onBack) else SiddurTool(onBack)
         }
+        ToolKind.Biographies -> BiographiesToolPage(onBack)
         ToolKind.HebrewCalendar -> HebrewCalendarTool(onBack)
         ToolKind.Dictionary -> DictionaryTool(onBack)
         ToolKind.DailyStudy -> DailyStudyTool(onBack)

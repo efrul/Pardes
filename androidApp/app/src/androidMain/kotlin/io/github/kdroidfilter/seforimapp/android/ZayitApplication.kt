@@ -17,6 +17,7 @@ import io.github.kdroidfilter.seforimapp.android.search.SemanticSearchSupport
 import io.github.kdroidfilter.seforimapp.android.ui.search.SearchFeedbackSink
 import io.github.kdroidfilter.seforimapp.core.feedback.SearchFeedbackStore
 import io.github.kdroidfilter.seforimapp.core.settings.AppSettings
+import io.github.kdroidfilter.seforimapp.features.biographies.BiographyPlaces
 import io.github.kdroidfilter.seforimapp.features.bookcontent.daf.DafScans
 import io.github.kdroidfilter.seforimapp.features.bookcontent.links.LinkSources
 import io.github.kdroidfilter.seforimapp.features.bookcontent.quotelinks.TextLinks
@@ -90,6 +91,9 @@ class ZayitApplication : Application() {
 
     /** The library's lines by their heRef, as Sefaria's data names them (Pardes desktop's SefariaLines). */
     val sefariaLines: SefariaLines by lazy { SefariaLines(libraryReader) }
+
+    /** Where the places a biography mentions are in the library (Pardes desktop's BiographyPlaces). */
+    val biographyPlaces: BiographyPlaces by lazy { BiographyPlaces(libraryReader) }
 
     /** The sources the first results of a search link to, for the area beside them (Pardes desktop's CommonSourcesReader). */
     val commonSources: CommonSourcesQueries by lazy { CommonSourcesQueries(libraryReader) { null } }
