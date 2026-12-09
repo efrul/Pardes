@@ -31,7 +31,7 @@ every file Pardes adds.
   - **Merge risk:** what a merge of the next Zayit release will meet there.
   - **Smaller:** how the change could shrink, when it can.
   - **Tests**, and **Notes** where something needs saying.
-- **Section 2, files Pardes adds inside Zayit's modules** (500 files, by feature): code that sits among
+- **Section 2, files Pardes adds inside Zayit's modules** (512 files, by feature): code that sits among
   Zayit's own and must read like it.
   - **Size**, **What**.
   - **Reached from:** the hook in Zayit's code.
@@ -451,9 +451,10 @@ The entries of this section by kind:
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/framework/di/AppGraph.kt`
 
-- **Change:** modified, +56 −0 lines. Feature: Reading time, Feedback mode, Dictionary window, More links, Search
+- **Change:** modified, +59 −0 lines. Feature: Reading time, Feedback mode, Dictionary window, More links, Search
   speed, Reader's default commentators, Daily study plans, The user's PDF books, Find results pane, A whole page in
-  the view, Daf view, A book's own pages, Search results, Sefaria's content, The search's area pane, Related books.
+  the view, Daf view, A book's own pages, Search results, Sefaria's content, The search's area pane, Related books,
+  abaye's biographies.
 - **What:**
   - `abstract val readingTimeStore: io.github.kdroidfilter.seforimapp.core.reading.ReadingTimeStore`, and after it
     `abstract val studyPlanStore: io.github.kdroidfilter.seforimapp.core.study.StudyPlanStore`.
@@ -486,7 +487,8 @@ The entries of this section by kind:
     io.github.kdroidfilter.seforimapp.features.sefaria.SefariaLines`, fully qualified as the others; and last `abstract
     val searchAreas: …search.area.SearchAreas`, with a KDoc marked "Pardes:": whether each search tab has the pane of
     the area beside its results open; and after it `abstract val relatedBooks: …bookcontent.related.RelatedBooks`,
-    with a KDoc marked "Pardes:": the open book's related books.
+    with a KDoc marked "Pardes:": the open book's related books; and last `abstract val biographyPlaces:
+    …biographies.BiographyPlaces`, with a KDoc marked "Pardes:": where a biography's places and works open.
 - **Why:** composables outside a ViewModel reach the reading-time store (the learning split widget, `0083381e`), the
   study plans (their widget and editor) and the
   feedback sender (`main.kt`, `ddf604d8`) through the graph, as the reader's menu and the dictionary's window reach the
@@ -494,14 +496,14 @@ The entries of this section by kind:
   starts, and the commentators list reads the reader's default; the book tree and a PDF book's tab reach the user's
   PDF books, and the daf view a tractate's scan and its pages cut into images; a book's text and the find results pane
   meet in the find hub; a study plan's field finds books by the search bar's lookup, as the bar does; the end bar's
-  "עמוד שלם" reads the fit its tab's pages tell; a commentary's tab hands its tractate's daf the comment to select. The reader's pane, the search's card, the link handler and the menu open Sefaria's topics and sages in their windows and read the lines their data names. The start bar's button reads the open book's related books.
+  "עמוד שלם" reads the fit its tab's pages tell; a commentary's tab hands its tractate's daf the comment to select. The reader's pane, the search's card, the link handler and the menu open Sefaria's topics and sages in their windows and read the lines their data names. The start bar's button reads the open book's related books. A biography's card reads where its places and works open.
 - **Kind:** Pardes feature hook.
-- **Merge risk:** eighteen declarations among Zayit's, with their comments, and three imports.
+- **Merge risk:** nineteen declarations among Zayit's, with their comments, and three imports.
 - **Smaller:** already minimal.
-- **Tests:** `ReadingTimeStoreTest`, `StudyPlanStoreTest`, `FeedbackAutoSenderTest`, `DictionaryWindowUiTest`, `LibraryLinksTest`, `PdfBookStoreTest`, `FindResultsTest`, `PageFitTest`, `DafFocusRequestsTest`, `SearchMarksTest`. `SefariaDataTest`, `LinkSourcesTest`, `RelatedLinksTest`.
+- **Tests:** `ReadingTimeStoreTest`, `StudyPlanStoreTest`, `FeedbackAutoSenderTest`, `DictionaryWindowUiTest`, `LibraryLinksTest`, `PdfBookStoreTest`, `FindResultsTest`, `PageFitTest`, `DafFocusRequestsTest`, `SearchMarksTest`. `SefariaDataTest`, `LinkSourcesTest`, `RelatedLinksTest`, `BiographyPlacesTest`.
 - **Notes:** the first two types, and those of `libraryLinks`, `pdfBookStore`, `dafScans`, `dafScanPages`,
   `bookFindHub`, `lookupSearch`, `paneFocusRequests`, `pageFits`, `dafFocusRequests`, `dafKeys`, `searchTrees`,
-  `linkSources` and `relatedBooks`, are written fully qualified instead of imported, unlike every
+  `linkSources`, `relatedBooks` and `biographyPlaces`, are written fully qualified instead of imported, unlike every
   other line of the file: fewer import lines to conflict, but not Zayit's way.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/framework/di/modules/AppCoreBindings.kt`
@@ -2849,8 +2851,8 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/commonMain/composeResources/values/strings.xml`
 
-- **Change:** modified, +576 −1 lines. Feature: every Pardes feature with interface text.
-- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 530 Hebrew strings added in twenty-six blocks,
+- **Change:** modified, +610 −1 lines. Feature: every Pardes feature with interface text.
+- **What:** one string removed, `font_rashi_amiti` (the font is gone), and 563 Hebrew strings added in twenty-seven blocks,
   several under a comment naming their feature:
   - library location and move: `library_location_*` (18), `library_move_*` (14), `library_problem_*` (10),
     `library_install_*` (3, the last the library found in the folder chosen for the install);
@@ -2974,12 +2976,21 @@ alone. Every entry below that says "Search in categories" is part of that revers
     name and its button's in the search's end bar, `search_area_pane` ("על החיפוש"), and the button's tooltip,
     `search_area_pane_tooltip` (what the pane shows, and that it is dragged to any side, sized and opened in a window of
     its own).
-  - The related books, under a comment at the file's end (`features/bookcontent/related/`): the start bar's button,
+  - The related books, under a comment (`features/bookcontent/related/`): the start bar's button,
     `related_books` ("ספרים קרובים"), its tooltip `related_books_tooltip` and `related_books_none` ("אין ספרים קרובים
     לספר זה", its tooltip in a book with none, and the menu's word when the list is empty); the menu's switch,
     `related_books_beside` ("פתיחה לצד הלשונית הנוכחית"), and what Ctrl (⌘) with a click does then,
     `related_books_other_beside` or `related_books_other_tab`; `related_books_loading`; the parts' headings,
     `related_books_bases` ("ספרי יסוד") and `related_books_commentators` ("מפרשי %1$s") (9 strings).
+  - abaye's biographies, under a comment at the file's end (`features/biographies/`): the tool's name,
+    `home_widget_name_biographies` ("ביוגרפיות"); the index's `biographies_search_hint`, `biographies_none_found` and
+    `biographies_all` ("הכל"); the card's lines, `biographies_other_names`, `biographies_born`, `biographies_died`,
+    `biographies_buried`, `biographies_roles`, and its parts, `biographies_mentioned` ("אזכורים"), `…_teachers`,
+    `…_students`, `…_family`, `…_works`, `…_remember` ("לזכור:"), `…_sources`; his credit, `biographies_credit`
+    ("הביוגרפיות נערכו ע״י abaye", as his licence asks), and `biographies_license`; the settings' card,
+    `biographies_pack_title`, `…_description`, `…_installed` (how many), `…_release`, `…_missing`, what is out
+    (`…_checking`, `…_current`, `…_available`), its buttons (`…_download`, `…_update`, `…_cancel`, `…_remove`),
+    `…_downloading`, `…_problem`, and `biographies_pack_needed`, the tool's hint while they are missing (33 strings).
 - **Why:** Zayit keeps every interface text here, in Hebrew (`AGENTS.md`), so Pardes's features do too. Pardes's own
   texts that replace Zayit's (the app's name, the about texts) are not here but in the brand overlay
   (`branding/pardes/composeResources`).
@@ -3148,21 +3159,23 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/ui/DataSettingsScreen.kt`
 
-- **Change:** modified, +24 −7 lines. Feature: Library location, Semantic search packs, No error reports, The user's PDF books,
-  Sefaria's content.
+- **Change:** modified, +28 −7 lines. Feature: Library location, Semantic search packs, No error reports, The user's PDF books,
+  Sefaria's content, abaye's biographies.
 - **What:**
-  - Four Pardes cards before the reset: `LibraryLocationCard()`, `SemanticPackCard()`, with a comment Sefaria's data,
-    `SefariaPackCard()` (its pack beside the library, since 2026-11-27), and, with a comment, the folders of the user's
-    PDF books, `PdfBooksCard()` (the daf's layouts card stood among them until 2026-11-10, and the feedback's sending card
-    until 2026-11-12: each is in a settings page of its own); their imports.
+  - Five Pardes cards before the reset: `LibraryLocationCard()`, `SemanticPackCard()`, with a comment Sefaria's data,
+    `SefariaPackCard()` (its pack beside the library, since 2026-11-27), with a comment abaye's biographies,
+    `BiographiesPackCard()` (downloaded from his releases beside the library, since 2026-12-09), and, with a comment, the
+    folders of the user's PDF books, `PdfBooksCard()` (the daf's layouts card stood among them until 2026-11-10, and the
+    feedback's sending card until 2026-11-12: each is in a settings page of its own); their imports.
   - The error-reports card only when `isErrorReportingAvailable`, with a comment.
 - **Why:** each card is the settings page of a Pardes feature (`58586e1a`, `77f5349b`; the PDF books' folders, request 44;
-  Sefaria's data, the user's word of 2026-11-27, "עשה זאת ויציע אוטומטית ויזהה עדכונים לאותו קובץ"); a build without a DSN sends no reports (`fabcf4e8`).
+  Sefaria's data, the user's word of 2026-11-27, "עשה זאת ויציע אוטומטית ויזהה עדכונים לאותו קובץ"; abaye's
+  biographies, the user's request of 2026-12-09); a build without a DSN sends no reports (`fabcf4e8`).
 - **Kind:** Pardes feature hooks.
 - **Merge risk:** small: one call per card in Zayit's column, and one `if` around its last card.
-- **Smaller:** the four cards could be one `PardesDataCards()` call.
+- **Smaller:** the five cards could be one `PardesDataCards()` call.
 - **Tests:** `SemanticPackCardUiTest`; `SefariaPackTest` (the card's downloads); the other cards have none (the PDF
-  books' and Sefaria's, tried in the app).
+  books', Sefaria's and the biographies', tried in the app).
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/settings/navigation/SettingsDestination.kt`
 
@@ -3619,14 +3632,16 @@ alone. Every entry below that says "Search in categories" is part of that revers
 
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/home/widgets/WidgetSizesScreenshotTest.kt`
 
-- **Change:** modified, +19 −2 lines. Feature: Learning split widget, Home widgets loading, Daily study plans, PDF reading experiment,
-  Sefaria's content.
+- **Change:** modified, +22 −2 lines. Feature: Learning split widget, Home widgets loading, Daily study plans, PDF reading experiment,
+  Sefaria's content, abaye's biographies.
 - **What:** it waits until no card shows `WIDGET_LOADING_TAG` (`OFF_MAIN_TIMEOUT_MS`, 10 s) before measuring, and leaves
   out the learning split widget, which reads its books' titles in the library, and the study plans, whose parts come from
   their books' tables of contents, as the dictionary is left out, and the PDF reader, an experiment that draws a file
   opened and is no card; the class KDoc and the list's comment say so. Sefaria's two tools are measured on the
   repository's data, built into the file the app reads (`SefariaPackBuilder.showRepositoryData()`, `hideData()` after),
-  with a comment: the app has its data only from its pack beside the library, which the test has none of.
+  with a comment: the app has its data only from its pack beside the library, which the test has none of. abaye's
+  biographies are measured on made-up cards (`SyntheticBiographies.show()`, `hide()` after; the comment says so), the
+  test having none of his.
 - **Why:** the cards read off the UI thread were measured while loading (`022af5bb`); the learning split widget has no
   library in the test (`0083381e`; `LearningSplitCardUiTest` draws it), nor do the study plans (`StudyCardUiTest` draws
   their card).
@@ -8559,12 +8574,13 @@ which comes first and needs no free space for it. Hooks: `main.kt`,
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/framework/database/LibraryLocation.kt`
 
 - **Feature:** Library location.
-- **Size:** 535 lines.
+- **Size:** 537 lines.
 - **What:** `LibraryLocation`, where the library is and where it goes: `installDir` (the app's databases folder unless
   the user chose another), `chooseInstallDir` with its `Problem`s, `move` (a rename on one drive, a checked copy across
   drives, the semantic pack's folders carried along, `NAMES` (with `pardes-daf`, since request 56 the scans'
-  pages cut into images, `pardes-scans`, and since 2026-11-27 Sefaria's data, `pardes-sefaria`), `LEFTOVERS` (with
-  `.pardes-sefaria-download`)), the copies kept (`copies`, `isKeptCopy`,
+  pages cut into images, `pardes-scans`, since 2026-11-27 Sefaria's data, `pardes-sefaria`, and since 2026-12-09
+  abaye's biographies, `pardes-biographies`), `LEFTOVERS` (with `.pardes-sefaria-download` and
+  `.pardes-biographies-download`)), the copies kept (`copies`, `isKeptCopy`,
   `deleteCopy`, switching back), a move killed half way undone or finished, `freeBytes`/`totalBytes`, `currentDir`.
 - **Reached from:** `main.kt` (through `PendingLibraryMove`), the onboarding's `DownloadUseCase`, `ExtractUseCase`,
   `AvailableDiskSpaceUseCase`, `InstallLocationRow`, `DatabaseCleanupUseCase.kt`, `DataSettingsViewModel.kt`,
@@ -12472,6 +12488,217 @@ on 2026-12-09); no code or data of its is copied. Hooks: `VerticalBars.kt` (the 
 - **Follows:** `PageFit.kt` (a Material Symbol on its viewport).
 - **Tests:** seen in the app.
 
+### abaye's biographies (ביוגרפיות)
+
+The user's request of 2026-12-09, "תתחיל מספרים קרובים וביוגרפיה, כל מקום שמוזכר שם יוכלו ללחוץ עליו ויפתח", after
+Klei Kodesh's biographies (`docs/KLEI_KODESH_LESSONS.md` › ביוגרפיות). The cards are abaye's "תולדות גדולי ישראל"
+(github.com/abaye123/toldot-gedolei-yisrael): 4,305 sages, from the Tanakh's time to ours, under the AGPL v3 with his
+term that every use credit him visibly ("הביוגרפיות נערכו ע"י abaye"), the collection under CC BY-NC-SA, for no
+commercial use, as its sources ask. They are downloaded beside the library from his releases, never in the installer:
+the file his releases make for applications (`biographies-app.json.gz`, his `scripts/app_bundle.py`) as it is, checked
+against the release's `SHA256SUMS`, from his repository or else from Otzaria's fork, which copies each of his releases.
+A Home card and a tool window, as Sefaria's persons' (`SagesTool`), list them by era or by name; a sage's card shows
+them, and each place its "מוזכר" names opens in the reader at its line, so does each place its summary or "לזכור"
+writes as a place, each teacher, student or relative with a card of their own opens it, and each of its works the
+library has opens its book. His credit and licence are on the index, the card and the settings' card, and each
+source's credit on the card as its licence asks. No code of his or of Klei Kodesh's is copied, and none of his scripts
+is run. Hooks: `DataSettingsScreen.kt` (the card), `AppGraph.kt` (the service), `LibraryLocation.kt` (the folder moved
+with the library), `strings.xml`.
+
+On his data of 2026-12, of the 1,976 places the 1,128 "מוזכר" texts name, 1,264 open at their line and 711 at their
+book's start: the library has no line of the place (an edition's daf, the Mekhilta's pointed headings, the named piskaot
+of the Pesikta Rabbati, the Zohar Chadash), or the text names a book alone. One opens nowhere: a Yerushalmi tractate the
+library lacks. The 7,337 summaries and "לזכור" texts write 517 places, which all open at their line.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/Biographies.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 247 lines.
+- **What:** abaye's bundle as his releases write it for applications (format `biographies-app`, version 1), all
+  `@Serializable` and `@Immutable`: `BiographiesBundle` (its author and licence, its eras in their order, its sources'
+  credits, its cards), `BiographyEra`, `BiographyCredit` (a source's name, author, site, licence and its link, the words
+  that credit it), `Biography` (a card: era, name, other names, honorific, generation, lands, birth, death, burial,
+  roles, teachers, students, family, works, "mentioned in", summary, "remember", sources), `BiographyLife`,
+  `BiographyPerson` (`ref`, the id of their own card), `BiographyWork`, `BiographySource`. `Biographies`: the cards by
+  id and by era, in the bundle's order; `eraLabel`; `search`, by name and other names as the search bar finds authors
+  (Pardes's `BookTitleIndex`, the card more cards name first); `parse` (gzipped or not, keys it does not know ignored,
+  null for another format or version); `values`, a text and the values abaye adds after it as " (או: …)".
+  `BiographiesData`: the file of the library's folder (`pardes-biographies/biographies-app.json.gz`, the folder
+  Sefaria's data finds, `SefariaData.libraryDir()`), read on first use and kept until it is put in place again or taken
+  out (`close`, `changed`, its `revision`); `rememberBiographies()`, read off the UI thread.
+- **Reached from:** `BiographiesTool.kt`, `BiographyCard.kt`, `BiographiesPack.kt`.
+- **Follows:** `SefariaData.kt` (data beside the library, read once and kept, its revision, `rememberSefaria`).
+- **Tests:** none of its own; read in the app from his release v0.3.1 and from a copy made of his entries.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographiesPack.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 262 lines.
+- **What:** `BiographiesPack`: the folder (`DIR_NAME`, `pardes-biographies`), the file and the sums' names, the sources
+  (his releases' `latest/download/`, then Otzaria's), `sumOf` (a file's sum in `SHA256SUMS`), `installedIn` (the folder
+  file's sum, `DafDownloads.sha256`). `BiographiesDownloads`: its `State` (checking, the latest release's sum, the folder
+  file's, how many cards and which release, downloading, why the last check or download stopped; `newer` when the
+  latest is not the folder's); `refresh`, `download`, `cancel`, `remove`; the latest sum read from the first source
+  that answers, the file downloaded whole (64 MB at most), its sum checked, read by `Biographies.parse`, written in
+  `.pardes-biographies-download` and moved into the folder, then `BiographiesData` told; a failure is said, the folder
+  left as it was. `shared`, on the library's folder. Its downloads go through `HttpsConnectionFactory` with the app's
+  user agent.
+- **Reached from:** `BiographiesPackCard.kt`.
+- **Follows:** `SefariaPack.kt` (a pack beside the library, its state, its download moved in at the end), `DafDownloads`'
+  sum.
+- **Tests:** none of its own; in the app on 2026-12-09 the card found his release v0.3.1 newer than a copy made of his
+  entries, downloaded it, checked it (its sum the release's) and put it in place.
+- **Notes:** the only network it reaches is abaye's and Otzaria's releases on GitHub, when the user asks for it.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographiesPackCard.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 153 lines.
+- **What:** `BiographiesPackCard`, the card of Settings › ניהול נתונים after Sefaria's: what the cards are and where
+  they come from, how many the folder has and of which release, what is out (checking, a newer release, the latest),
+  the download or the update and its cancel, why it stopped, the removal, then abaye's credit and licence.
+  `BiographiesPackHint`, in the tool while the folder has none: what they are, and their download in place.
+- **Reached from:** `DataSettingsScreen.kt`; `BiographiesTool.kt`.
+- **Follows:** `SefariaPackCard.kt` (Jewel's `DefaultButton` and `OutlinedButton`, the card's texts).
+- **Tests:** none of its own; tried in the app (the update to his release, then "זו המהדורה האחרונה").
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographiesTool.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 191 lines.
+- **What:** `BiographiesTool`, a Home card and a tool window ("ביוגרפיות", "person.text.rectangle"; 6×5 cells, 4×4 to
+  10×10; 560×720, 400×440 at least; the loading card's tag until the cards are read): the index (`BiographiesIndex`),
+  abaye's credit at its title's end (a `FlowRow`: on a line of its own when the card is too narrow for both, the title as
+  `WidgetTitle` writes it), a field that finds by name (300 at most), and while nothing is typed a chip for each
+  era with its count, the cards in the bundle's order, each a row (`BiographyRow`: its name, underlined under the
+  pointer, its era and generation, its years); a card picked, its card (`BiographyPage`), a person's card picked there
+  on a trail the back arrow goes down; without the file, `BiographiesPackHint`. A place or a book opens in a new tab of
+  the window (`HomeWidgetsState.openTab`).
+- **Reached from:** the widget processor (a `HomeWidget` object with a `toolWindowSize`: the Home's gallery and the
+  Tools menu).
+- **Follows:** `SagesTool.kt` (its card and window, `PanelCard`, the trail, `ChipFlow`); abaye's viewer for the eras'
+  chips.
+- **Tests:** `WidgetSizesScreenshotTest` (its sizes, on made-up cards: `SyntheticBiographies`); tried in the app (the
+  index, a search, a card, a place opened, a teacher's card).
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographyCard.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 312 lines.
+- **What:** `BiographyPage`, a sage's card: the name and honorific with the back arrow (`BackTitle`); its era,
+  generation and lands, other names, birth, death, burial and roles (`BiographyAbout`, the values abaye adds after "או"
+  as he shows them); the summary; "אזכורים", the "מוזכר" text, each place a link; its teachers, students and family
+  (`BiographyPeople`: a person with a card of their own a lit `SefariaChip` that opens it, the others a plain pill);
+  "חיבורים", each work the library has a link to its book; "לזכור:", set apart as abaye's viewer sets it; "מקורות",
+  each source a link to its page, the credit of each source used with its licence, then abaye's credit and licence. A
+  place the summary or "לזכור" writes as one is a link too (`MentionRefs.prose`). Where each place and each work opens is
+  read off the UI thread (`BiographyPlaces`, through `AppGraph.biographyPlaces`); a link opens it in a new tab.
+  `mentionLinks`, a text with its places the library has as links, accented and underlined under the pointer.
+- **Reached from:** `BiographiesTool.kt`.
+- **Follows:** `SagesTool.kt`'s person's page (`ChipSection`, `SefariaChip`); abaye's viewer for the card's parts and
+  the "לזכור" box.
+- **Tests:** `mentionLinks` through the tool in the app: רב אדא בר מתנא's "כתובות (עז:" opened Ketubot 77b, his
+  "(עירובין כב.)" in "לזכור" Eruvin 22a at the line it tells of, רבא's card opened from his chip.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographyPlaces.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 214 lines.
+- **What:** `MentionPlace` (a book and its line, null for its start) and `BiographyPlaces` (`@Inject`, on
+  `LibraryReader`'s connection, off the UI thread): `placesOf`, each mention's place (`placeOf`): the first of its books
+  the library has, at the most precise of its places it has, at the book's start when it has none; the place's line the
+  first whose heRef, commas and double spaces aside, is the place or starts with it and a space, or the heading just
+  before it when that has no heRef of its own (a daf's "דף לד:"). `booksOf`, the works' books (`worksIn`): a book of the
+  work's title (its gershayim either way, a note in brackets aside) whose author shares a word of the person's names
+  that tells them apart (not a title, a "son of", a lineage or one of the commonest first names; an acronym without its
+  article), so that of two books of a title the person's own opens.
+- **Reached from:** `BiographyCard.kt`, through `AppGraph.biographyPlaces`.
+- **Follows:** `SefariaLines.kt` (lines read by heRef on `LibraryReader`'s connection: the repository has no query by
+  heRef, nor by a book's title).
+- **Tests:** `BiographyPlacesTest`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/MentionNames.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 160 lines.
+- **What:** the works a mention names, with the library's titles: `MentionWork` (its names, titles, how its places
+  follow its name, `MentionSections`, and the Tanchuma's simanim and the Sifrei's books of the Torah),
+  `MentionFamily` and `tractateTitles` (a tractate's books in the Bavli, the Mishnah after it for a tractate the Bavli
+  lacks, the Mishnah, the Tosefta, Kelim's in three books, the Yerushalmi), `TRACTATES` with their spellings ("פרקי
+  אבות" Avot's too), `EVERYDAY_TRACTATES` ("תמיד", "חלה": a tractate only as one is named), `WORKS` (the midrashim, the
+  Zohar, the Sifra and the Sifrei, the minor tractates), `TANAKH`, and the Torah's parashot (`PARASHOT`, `torahBookOf`),
+  written as text, a name's spellings after a "|".
+- **Reached from:** `MentionRefs.kt`.
+- **Follows:** the library's titles, read in its `book` table on 2026-12-09.
+- **Tests:** `MentionRefsTest`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/MentionRefs.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 408 lines.
+- **What:** `Mention` (a place's letters in the text and where it sends) and `MentionTarget` (the books it may be, the
+  likeliest first, and its places as their lines' heRefs name them). `MentionRefs.parse`, the places of a "מוזכר"
+  text, read word by word (`MentionScan`): a tractate and its daf ("חולין נה: וקכב:", a number alone its daf, or the
+  chapter of a tractate the Bavli lacks), its chapter and halacha ("ירושלמי סוכה פ"ד ה"ו"), a place before its tractate
+  ("בפרק ו של ברכות"), "שם" for the tractate named last, a midrash's parasha ("בראשית רבה פרשה סא"), a parasha of the
+  Zohar or the Tanchuma, the Sifrei's by its book of the Torah, a book of the Tanakh after "ספר"; a family's word
+  ("במשנה", "בתוספתא", "בירושלמי") makes the names after it that family's until the clause ends. `MentionRefs.prose`,
+  for the card's other texts: only a place written as one (a daf's amud, an abbreviation, a place's own word) or in
+  brackets, never a name alone nor the words a sentence goes on with ("ונהג לצום מוצאי שבת עד ערב שבת").
+- **Reached from:** `BiographyCard.kt`.
+- **Follows:** a reader's reading of the references abaye's cards write; the heRefs of the library's lines.
+- **Tests:** `MentionRefsTest`; every text of his data read on the whole library (the counts above).
+- **Notes:** `MentionScan` has 15 functions, `detekt.yml`'s limit.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/MentionWords.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 309 lines.
+- **What:** `MentionWord` (a word of a text, its letters' place, its abbreviation marks, the "." or ":" after it,
+  whether it is quoted, whether a ";" ends its clause) and `mentionWords`, the words of a text, a quotation's words
+  marked (the names a person is called by, which name no place); `hebrewNumber` and `hebrewNumeral`, the Hebrew
+  numbers as the library writes them; `MentionLocation` (a daf, a chapter or a section, its last word, its halacha, its
+  amud) and `locationAt`, the place written from a word ("דף מג", "פרק ד הלכה ז", "פ"ב ה"ח", "רפ"ג", "פרשה לב", "סוף פרק
+  ז"); `placeWordAt`, `dafOf`.
+- **Reached from:** `MentionRefs.kt`.
+- **Follows:** the heRefs of the library's lines ("ברכות לד:, א", "משנה חולין א, א").
+- **Tests:** `MentionRefsTest` (its Hebrew numbers too).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/BiographyPlacesTest.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 84 lines.
+- **What:** on a small library made for the test (the four tables a place and a work are read by): a place opens at
+  its first line, on the heading just before it; a heRef is compared without its commas and with its spaces single, the
+  most precise place first; a book without the place opens at its start, and the next of a mention's books is tried
+  before it; a work is the person's book when its author shares a word of theirs that tells them apart.
+- **Reached from:** the JVM tests.
+- **Follows:** `LibraryLinksTest` (its library made with `DriverManager` and read by `JdbcSqliteDriver`).
+- **Tests:** it is one (unit).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/MentionRefsTest.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 143 lines.
+- **What:** on texts written for the test, not abaye's: a tractate's dafs, a family's word to the clause's end, a
+  chapter and those after it, a place before its tractate, a midrash's sections and the Zohar's and the Tanchuma's
+  parashot, "פ'", a chapter's start and end, "שם", the Sifrei's parasha, a minor tractate, a tractate that is an everyday
+  word, a number alone after a tractate, the card's other texts (`prose`), and the Hebrew numbers.
+- **Reached from:** the JVM tests.
+- **Follows:** Zayit's unit tests (`kotlin.test`, names in backticks).
+- **Tests:** it is one (unit).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/biographies/SyntheticBiographies.kt`
+
+- **Feature:** abaye's biographies.
+- **Size:** 52 lines.
+- **What:** `SyntheticBiographies`, a bundle of made-up cards in abaye's format (four eras, ten cards each, "רבי ראובן בן
+  יוסף" and the like, none of his), written once to a temporary file; `show()` points `BiographiesData.locate` at it,
+  `hide()` back at no file.
+- **Reached from:** `WidgetSizesScreenshotTest`, which measures the biographies' card on it.
+- **Follows:** `SefariaPackBuilder.kt` (`showRepositoryData()`, `hideData()`).
+- **Tests:** test code.
+
 ## 3. Pardes's own trees
 
 Every other file Pardes adds (883 files): Pardes for Android (`androidApp/`), branding, documents,
@@ -12532,7 +12759,7 @@ the description where something needs saying.
 | `.claude/skills/zayit-android/scripts/temple-picture.py` | zayit-android script that builds the Temple countdown widget's picture from a public-domain 1850 painting ("The Siege and Destruction of Jerusalem"): Android's still JPG, three desktop JPGs, and Android's animated WebP whose fires flicker. *Note:* Stale for desktop: it writes SeforimApp/.../drawable/temple_jerusalem_in_fire_{small,medium,large}.jpg, which Zayit deleted (0c8e6c3c) and nothing reads; desktop's files/temple_jerusalem_in_fire.webp is a hand copy of the Android WebP (docs/PARDES_PLAN.md › Phase 1). | Pardes's own; its picture replaced the Shutterstock one inherited from Zayit |
 | `.claude/skills/zayit-fidelity/SKILL.md` | Claude Code skill, mandatory for every change: Pardes stays as identical to Zayit as it can be. The smallest change (nothing, a branding value, a new file behind a one-line hook, then an edit), written as Elie Gambache writes Zayit, committed as he commits, every file that differs from Zayit described in docs/ZAYIT_CHANGE_MAP.md in the same commit with check_change_map.py passing, and main reached only through the Change map check (main's ruleset: a pull request, or a fast-forward to a checked commit); merging a Zayit release (its licence first); why GitHub does not show Pardes as a fork. It points to its lessons (references/lessons.md), to the Gradle wrapper of pardes-desktop-run and to scripts/mapedit.py. | Pardes's own |
 | `.claude/skills/zayit-fidelity/references/eli-style.md` | The zayit-fidelity skill's reference on writing as Zayit's author writes it: his guidelines (AGENTS.md, CONTRIBUTING.md, CLAUDE.md, .editorconfig, detekt.yml, SeforimLibrary/AGENTS.md, CI), what his code shows (structure, state and events, Metro, settings, errors, logging, Compose, comments, KDoc, tests), how he works (Conventional Commits with their counts, one topic a branch, docs and tests with the change), and Pardes in his style. | Pardes's own; measured on Zayit v0.6.12 and its history |
-| `.claude/skills/zayit-fidelity/references/lessons.md` | The zayit-fidelity skill's record of what went wrong and what was found while Pardes's desktop features were built on Zayit 0.6.12 (2026-11-05 to 2026-12-09): building and checking (what CI runs where, ktlint's and detekt's findings, detekt counted against main's, escapes turned into characters, a version Maven Central stopped serving), Compose and Jewel, the data and the settings (among them the library's links: a link's line index, quotes typed as commentaries, an index SQLite should not take), the change map's mechanics, an add-on of Pardes's own and a third party's engine as a module, reading Zayit's later code and telling a commit's licence, a testers' build and the public release with the Apple Silicon Mac's slow native image, and what the user asked to be done again. | Pardes's own |
+| `.claude/skills/zayit-fidelity/references/lessons.md` | The zayit-fidelity skill's record of what went wrong and what was found while Pardes's desktop features were built on Zayit 0.6.12 (2026-11-05 to 2026-12-09): building and checking (what CI runs where, ktlint's and detekt's findings, detekt counted against main's, escapes turned into characters, a version Maven Central stopped serving, a Home card whose data is downloaded measured on made-up data), Compose and Jewel, the data and the settings (among them the library's links: a link's line index, quotes typed as commentaries, an index SQLite should not take; a place in running text a link only where it is written as one), the change map's mechanics, an add-on of Pardes's own and a third party's engine as a module, someone else's data from their own releases, reading Zayit's later code and telling a commit's licence, a testers' build and the public release with the Apple Silicon Mac's slow native image, and what the user asked to be done again. | Pardes's own |
 | `.claude/skills/zayit-fidelity/scripts/check_change_map.py` | The change map's check: every file that differs from the map's Zayit base has its entry (a heading with Change, What, Why, Kind, Merge risk and Tests for a Zayit file changed; Feature, Size, What, Reached from, Follows and Tests for a file added in Zayit's modules; at least a row for the others), the line counts of detailed entries match the files, no entry is left for a file back to Zayit's, and the base is the last merged release. Compares the working tree (untracked files included), or HEAD with --committed (CI); --stats prints the counts. | Pardes's own |
 | `.claude/skills/zayit-fidelity/scripts/mapedit.py` | A small Python class for scripts that edit the change map by entry: a file's line counts or size set to what they are now, a text replaced inside one entry or one row, a block put before a heading, each asserting it found its text once; run alone it prints each section's count of entries. *Note:* Written after a global sed hit two entries at once. | Pardes's own |
 
@@ -12611,7 +12838,7 @@ the description where something needs saying.
 | `branding/pardes/composeResources/drawable/zayit_new_logo.png` | 1556x715 base layer of the Home logo (`LogoImage` in HomeView.kt): the word פרדס on one line, in gold. *Note:* Keeps Zayit's file name (the overlay replaces by path). | generated by .claude/skills/zayit-android/scripts/pardes-icon.py; replaces Zayit's drawable/zayit_new_logo.png (the lettering זית between olive branches) |
 | `branding/pardes/composeResources/drawable/zayit_new_logo_text.png` | 1556x715 white mask of the word פרדס, which `LogoImage` paints over the base layer in gold in light mode and in the accent colour in dark mode. *Note:* Keeps Zayit's file name (the overlay replaces by path). | generated by .claude/skills/zayit-android/scripts/pardes-icon.py; replaces Zayit's drawable/zayit_new_logo_text.png (the mask of זית) |
 | `branding/pardes/composeResources/drawable/zayit_transparent.png` | 645x746 picture of the onboarding's welcome (InitScreen): the Pardes icon, 560 px, centred on a transparent ground. *Note:* Keeps Zayit's file name (the overlay replaces by path). | generated by .claude/skills/zayit-android/scripts/pardes-icon.py; replaces Zayit's drawable/zayit_transparent.png (a gold olive branch) |
-| `branding/pardes/composeResources/files/ABOUT.md` | Pardes for desktop's About page (Settings › אודות, AboutSettingsScreen), in Hebrew: based on Zayit by Elie Gambache and not on his behalf, built from Zayit 0.6.12's open source, his copyright, AGPL v3, the §7b line, Pardes's source, Zayit's private modules left out, and thanks (Zayit and SeforimLibrary, Sefaria and Otzaria, Sefaria again for its topics, sages, passages and Krupnik's dictionary, Klei Kodesh's book search and dictionary data, the libraries, fonts, Emoji One, the licences folder, the temple picture's painting). *Note:* The §7b line ends with a space before U+2069, so the autolinker keeps the mark out of the link (branding/README.md › Texts); Klei Kodesh's line, whose address stood right before the mark and was no link, has it as a Markdown link, and no longer says how Klei Kodesh came by Torat Emet's dictionary (the user's request of 2026-11-10; the licences index still does). It does not credit Dicta's model, which CONDITIONS.md and the licences index do. | Pardes's own; replaces Zayit's SeforimApp/src/commonMain/composeResources/files/ABOUT.md (the author's first-person About) |
+| `branding/pardes/composeResources/files/ABOUT.md` | Pardes for desktop's About page (Settings › אודות, AboutSettingsScreen), in Hebrew: based on Zayit by Elie Gambache and not on his behalf, built from Zayit 0.6.12's open source, his copyright, AGPL v3, the §7b line, Pardes's source, Zayit's private modules left out, and thanks (Zayit and SeforimLibrary, Sefaria and Otzaria, Sefaria again for its topics, sages, passages and Krupnik's dictionary, Klei Kodesh's book search and dictionary data, abaye's biographies (his credit and licence, since 2026-12-09), the libraries, fonts, Emoji One, the licences folder, the temple picture's painting). *Note:* The §7b line ends with a space before U+2069, so the autolinker keeps the mark out of the link (branding/README.md › Texts); Klei Kodesh's line, whose address stood right before the mark and was no link, has it as a Markdown link, and no longer says how Klei Kodesh came by Torat Emet's dictionary (the user's request of 2026-11-10; the licences index still does). It does not credit Dicta's model, which CONDITIONS.md and the licences index do. | Pardes's own; replaces Zayit's SeforimApp/src/commonMain/composeResources/files/ABOUT.md (the author's first-person About) |
 | `branding/pardes/composeResources/files/CONDITIONS.md` | Pardes for desktop's terms (the onboarding's licence step and Settings › תנאים, through `ConditionsText`), in Hebrew: the books' sources and rights, Rashi Amiti left out, Culmus, Emoji One, the temple painting, the app's licence (based on Zayit and not on his behalf, his copyright, AGPL v3, §7b, built from 0.6.12), the private modules left out, Dicta's models (neodictabert-bilingual-embed under CC BY 4.0, BEREL_3.0 under Apache 2.0), the licence of the semantic search's files (CC BY-NC 4.0; versions 2 to 7 were released under Dicta's models' licences until December 2026, and a copy received under those keeps them) and privacy: no error reports, and the feedback sent only with the user's consent (what, where to, the question asked at the first install with its boxes checked at first, the searches made in Zayit and in Otzaria on the same computer when the user leaves them checked, their files read only then and never changed; what the open site shows everyone: the figures and the daf marks, and the searches' words only when "פרסום במאגר הפתוח" stayed checked, else to the maintainer alone, never the sender's id; how to stop it and delete it, and that copies others downloaded stay). *Note:* Keeps Zayit's `<!-- if:self-update -->` and `<!-- if:update-helper -->` blocks. | Pardes's own; replaces Zayit's SeforimApp/src/commonMain/composeResources/files/CONDITIONS.md |
 | `branding/pardes/composeResources/values/strings.xml` | The ten strings Pardes for desktop changes, each put by BrandResources in place of Zayit's string of the same name: app_name (פרדס), the onboarding's title bar, welcome title and subtitle, extraction tip and finish message, the Settings › כללי header's created-by, licence and private-modules lines (the §7b line in LRI…PDI), and update_dialog_message. *Note:* Never Zayit's "נוצר על ידי אליהו גמבש" or "שנבנה באהבה…" (the zayit-android skill's authorship rules). | Pardes's own; overrides those names in Zayit's SeforimApp/src/commonMain/composeResources/values/strings.xml |
 | `branding/pardes/desktopAppIcons/LinuxIcon.png` | 1024x1024 Pardes icon of the Linux packages (deb, rpm, pacman), which brand.gradle sets as `linux.iconFile`. *Note:* Not an overlay: brand.gradle points Nucleus at it. The same bytes as the brand's AppIcon.png. | generated by .claude/skills/zayit-android/scripts/pardes-icon.py; used in place of Zayit's SeforimApp/desktopAppIcons/LinuxIcon.png (the olive branch icon) |

@@ -113,6 +113,11 @@ tools and the code did when it was written.
 - **detekt's `TooManyFunctions` counts an object's private functions too** (15 at most): the related books' one object
   of queries and rules had 16 (2026-12-09). The rules went to a file of their own, which needs no database to test
   (`RelatedRules.kt` beside `RelatedLinks.kt`).
+- **A Home card whose data is downloaded is measured on data made up for the test.** `WidgetSizesScreenshotTest`
+  draws every card at every size, and the tests have nothing downloaded: the biographies' card showed its download
+  offer alone and failed at all 49 sizes (2026-12-09). Point its data at a file the test writes (`SyntheticBiographies`,
+  as `SefariaPackBuilder.showRepositoryData()` for Sefaria's), then look at the smallest size in
+  `SeforimApp/build/screenshots/sizes/`: there abaye's credit had squeezed the card's title to "ביוג".
 
 ## Compose and Jewel
 
@@ -341,6 +346,12 @@ tools and the code did when it was written.
   `l.sourceBookId = …` beside a join on a line's links, chose `idx_link_source_book` and took 17 s cold on the whole
   library. A `+` before a column (`+l.sourceBookId`, `+l.connectionTypeId`) keeps the planner off its index: read every
   new query's `EXPLAIN QUERY PLAN` on the whole library, and time it cold.
+- **A place in running text is a link only where the text writes it as a place** (2026-12-09, the biographies): the
+  reader of the cards' "מוזכר" field, run on their summaries, also took the words a sentence goes on with ("מוצאי שבת
+  עד ערב שבת", "ובשבת לא דיבר", "חלה עד שסברו", "הזוהר, ושלח את פסקו"). There it takes only a daf with its amud, an
+  abbreviation, a place's own word or brackets (`MentionRefs.prose`): 517 places left of 525, the seven false ones out
+  and one real one with them ("ביצה כד ע"ב", an amud it does not read). Read every hit of a parser on a new kind of
+  text before showing it.
 - Zayit's code checks category ids with `> 0`: a made-up category (a group of commentaries of one time) takes a large
   positive id, from 10,000,000.
 - The reader's selection is never empty: a line is selected as a book opens, a heading selects up to 128 lines.
@@ -468,6 +479,15 @@ tools and the code did when it was written.
   (`SEFORIM_DB=…/seforim.db`), and say so in the commit.
 - **A change to someone else's engine is offered back** (an issue or a comment where they offered it), with the diff,
   so that Pardes's copy can drop it at the next update.
+- **Someone else's data comes from their own releases, as they publish it** (abaye's biographies, 2026-12-09):
+  - the file their releases make for applications, checked against the release's `SHA256SUMS`, downloaded beside the
+    library when the user asks, never in the installer when its licence forbids commercial use (CC BY-NC-SA);
+  - their credit where the data is shown, in their words, when their licence asks for it visibly (abaye's NOTICE,
+    AGPL §7(b): "הביוגרפיות נערכו ע״י abaye"), and the credit of each source the data is based on;
+  - their scripts are read, never run: a copy for a check in the app is made by a script of one's own, kept out of the
+    repository, run with `python3 -I`;
+  - github.com's release files (`/<owner>/<repo>/releases/latest/download/<file>`) answered here, from the shell and
+    from the app, although other paths outside efrul's answer 403.
 
 ## Zayit's later code, and its licence
 

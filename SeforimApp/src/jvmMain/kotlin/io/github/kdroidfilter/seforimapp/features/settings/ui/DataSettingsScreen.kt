@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.kdroidfilter.seforimapp.core.presentation.utils.LocalWindowViewModelStoreOwner
+import io.github.kdroidfilter.seforimapp.features.biographies.BiographiesPackCard
 import io.github.kdroidfilter.seforimapp.features.pdf.PdfBooksCard
 import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPackCard
 import io.github.kdroidfilter.seforimapp.features.settings.data.DataSettingsViewModel
@@ -169,6 +170,9 @@ fun DataSettingsScreen() {
 
             // Pardes: Sefaria's data, a pack of its own beside the library (SefariaPack)
             SefariaPackCard()
+
+            // Pardes: abaye's biographies, downloaded from his releases beside the library (BiographiesPack)
+            BiographiesPackCard()
 
             // Pardes: the folders of the user's PDF books (requests 28 and 44)
             PdfBooksCard()

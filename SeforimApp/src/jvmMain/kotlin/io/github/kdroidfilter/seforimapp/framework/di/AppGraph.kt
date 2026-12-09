@@ -132,4 +132,7 @@ abstract class AppGraph : ViewModelGraph {
 
     /** Pardes: the open book's related books, up to its bases and down to their commentaries (RelatedBooksButton). */
     abstract val relatedBooks: io.github.kdroidfilter.seforimapp.features.bookcontent.related.RelatedBooks
+
+    /** Pardes: where the places a biography mentions and its works open in the library (features/biographies). */
+    abstract val biographyPlaces: io.github.kdroidfilter.seforimapp.features.biographies.BiographyPlaces
 }
