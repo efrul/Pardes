@@ -1,6 +1,7 @@
 package io.github.kdroidfilter.seforimapp.features.sefaria
 
 import java.io.File
+import java.sql.DriverManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -16,9 +17,10 @@ class SefariaDataTest {
         sages: Sequence<String> = emptySequence(),
         sugyot: Sequence<String> = emptySequence(),
         krupnik: Sequence<String> = emptySequence(),
+        cards: Map<Pair<String, String>, String> = emptyMap(),
     ): SefariaDb {
         val file = File.createTempFile("sefaria", ".db").apply { deleteOnExit() }
-        SefariaPackBuilder.build(file, topics = topics, sages = sages, sugyot = sugyot, krupnik = krupnik)
+        SefariaPackBuilder.build(file, topics = topics, sages = sages, sugyot = sugyot, krupnik = krupnik, cards = cards)
         return assertNotNull(SefariaDb.open(file))
     }
 
@@ -153,6 +155,21 @@ class SefariaDataTest {
         assertEquals(listOf(13), sages.search("טרפן", 10).map { it.id })
         assertEquals(listOf(10), sages.search("עקיבה", 10).map { it.id })
         assertEquals(listOf(12), sages.search("רבי יהושע", 10).map { it.id })
+    }
+
+    @Test
+    fun `a person's card is the one its name and generation are given, none in a pack before them`() {
+        val akiva = listOf("P", "10", "רבי עקיבא", "", "", "T3", "")
+        val cards = mapOf(("רבי עקיבא" to "T3") to "Q1", ("רבי עקיבא" to "T4") to "Q2", ("רבי מאיר" to "T4") to "Q3")
+        val read = SefariaSages.read(db(sages = rows(akiva, listOf("P", "11", "רבי מאיר", "", "", "", "")), cards = cards))
+        assertEquals(mapOf(10 to "Q1"), read.cards)
+        // A pack before 3 has no table of them: the app can't tell a person's card
+        val file = File.createTempFile("sefaria", ".db").apply { deleteOnExit() }
+        SefariaPackBuilder.build(file, sages = rows(akiva), cards = cards)
+        DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { connection ->
+            connection.createStatement().use { it.execute("DROP TABLE sage_card") }
+        }
+        assertNull(SefariaSages.read(assertNotNull(SefariaDb.open(file))).cards)
     }
 
     @Test

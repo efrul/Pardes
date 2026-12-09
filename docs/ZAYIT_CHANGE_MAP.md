@@ -31,13 +31,13 @@ every file Pardes adds.
   - **Merge risk:** what a merge of the next Zayit release will meet there.
   - **Smaller:** how the change could shrink, when it can.
   - **Tests**, and **Notes** where something needs saying.
-- **Section 2, files Pardes adds inside Zayit's modules** (516 files, by feature): code that sits among
+- **Section 2, files Pardes adds inside Zayit's modules** (523 files, by feature): code that sits among
   Zayit's own and must read like it.
   - **Size**, **What**.
   - **Reached from:** the hook in Zayit's code.
   - **Follows:** the Zayit code it copies or extends.
   - **Tests**, and **Notes** where something needs saying.
-- **Section 3, Pardes's own trees** (886 files: androidApp/, semantic-model/, branding/, siddur-open/, docs/,
+- **Section 3, Pardes's own trees** (891 files: androidApp/, semantic-model/, branding/, siddur-open/, docs/,
   workflows, skills, …): a row each, what the file is and where it comes from.
 - **Section 4** lists the departures from Zayit's style still to fix. **Section 5** is Zayit after the base,
   **section 6** why GitHub does not show Pardes as a fork.
@@ -11693,7 +11693,7 @@ is read in place below its list (`SourcePeek.kt`).
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SefariaData.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 456 lines.
+- **Size:** 467 lines.
 - **What:** `SefariaData`, the data in use: its file in the library's folder (`fileIn`, `pardes-sefaria/sefaria.db`, found by
   the library's folder main.kt gives, `libraryDir`, from `LibraryLocation`, or Pardes for Android's application,
   which compiles the file as it is since 2026-12-02; a test gives its own, `locate`), opened read-only on first use (`current`,
@@ -11716,7 +11716,9 @@ is read in place below its list (`SourcePeek.kt`).
     from the file, the mentions of a line (`at`) and a person's lines (`placesOf`, a line once); a person named for the
     search's area (`named`, by the topics' rules: by `searchKey`, then in another spelling, with or without the article,
     its words in any order, never a typo; the most mentioned first), its students, teachers, family and groups, and the
-    search, by the same rules as the topics' search, the most mentioned first;
+    search, by the same rules as the topics' search, the most mentioned first; and the card of abaye's biographies each
+    person is (`cards`, by id, the review's matching that the pack carries since 3, `SageCards`; null in a pack before
+    it, which has no table of them: the user's request of 2026-12-09, one card for a person);
   - `SefariaSugyot` (`Sugya`): the passage of a line, read from the file, a sugya over the Mishnah it shares lines with;
   - `KrupnikDictionary`: Krupnik's headwords, each other headword of an entry with its text (`entries`, none without
     the data).
@@ -11733,13 +11735,15 @@ is read in place below its list (`SourcePeek.kt`).
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SefariaDb.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 96 lines.
+- **Size:** 99 lines.
 - **What:** `SefariaDb`, Sefaria's data file opened read-only (`SefariaConnection`): its tables (`SCHEMA`: `meta`, a `line` by its heRef once, the topics (their
   description's column written empty since 2026-12-04, and kept for the apps of format 1 that read it), the tree's
   roots, their relations, a
   topic's lines (`topic_line`, a source of its own or a line of a source's range, in Sefaria's order, indexed by line and
   by topic), the persons with their generations and counts (their
-  description's and Wikipedia page's columns written empty too), the ambiguous names, their relations, the mentions (indexed by line and by
+  description's and Wikipedia page's columns written empty too), the ambiguous names, their relations, the card of
+  abaye's biographies each person is (`sage_card`, the review's matching, in the packs since 3, which the apps of
+  format 1 before them don't read), the mentions (indexed by line and by
   person), the passages and each line's (`sugya_line`), Krupnik's entries), its format (`FORMAT` 1, `META_FORMAT`: a
   file of another format is not opened) and its pack's number (`pack`, `META_PACK`); `rows`, a query at a time, its
   rows read as `SefariaRow`s; once closed, or when the file can't be read, a query gives no rows, so that a screen still
@@ -12075,12 +12079,13 @@ is read in place below its list (`SourcePeek.kt`).
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SefariaDataTest.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 246 lines.
+- **Size:** 263 lines.
 - **What:** the topics, the sages, the passages and Krupnik's rows built into the data's file (`SefariaPackBuilder`) from
   small fixtures, and read as the app reads it (a line's topics and their order, the tree, the neighbours both ways, a
   name as typed, the index and the search, in another spelling, with a typo and in another order; the topic the
   search's card names, in another spelling or order and never by a typo; mentions, places, relations, an ambiguous
-  name, a person found in another spelling, with a typo or a leading רבי; the person the search's area names, whole, in
+  name, a person found in another spelling, with a typo or a leading רבי; a person's card, the one its name and
+  generation are given, and none in a pack before 3 (its table dropped); the person the search's area names, whole, in
   another spelling or order and never by a typo; a sugya over its Mishnah; other headwords), and the repository's data
   built into the pack the app reads (its number, the topics and roots, a line's topics, a sage's mentions, the counts,
   the passages, Krupnik's entries, the topics its review leaves out or renames, and none of Sefaria's own words).
@@ -12091,15 +12096,16 @@ is read in place below its list (`SourcePeek.kt`).
 #### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SefariaPackBuilder.kt`
 
 - **Feature:** Sefaria's content.
-- **Size:** 225 lines.
+- **Size:** 237 lines.
 - **What:** `SefariaPackBuilder`, the data's file (`SefariaDb.SCHEMA`) built from the rows `scripts/sefaria_content.py`
-  writes under `sefaria-data/` (`buildFrom`, with the topics its review keeps, `SefariaTopicReview`; `build`: a line written once, a
+  writes under `sefaria-data/` (`buildFrom`, with the topics its review keeps, `SefariaTopicReview`, and the persons'
+  cards, `SageCards`; `build`: a person's card by its name and generation in `sage_card`, a line written once, a
   topic's description and a person's, and a person's Wikipedia page, written empty since 2026-12-04, the topics' counts of sources and the
   persons' of lines, a sugya over the Mishnah it shares lines with, each other headword of Krupnik's its row, batches,
   then `VACUUM`): for the tests, and for the pack's release (`SefariaPackGen`); the app only reads the file. The
   repository's data built once for the tests whose screens show it (`showRepositoryData`, `hideData`).
 - **Reached from:** the JVM tests (`SefariaDataTest`, `SefariaPackTest`, `SearchPanelsSettingsUiTest`,
-  `WidgetSizesScreenshotTest`), `SefariaPackGen`.
+  `WidgetSizesScreenshotTest`), `SefariaPackGen`; it reads `SageCards`'s file.
 - **Follows:** `scripts/sefaria_content.py`'s rows, which it reads as the app's parsing of them did until 2026-11-27.
 - **Tests:** the tests that read it.
 - **Notes:** a test source, so that the app carries no writer of the file; the release builds the file with it, in a
@@ -12140,6 +12146,60 @@ is read in place below its list (`SourcePeek.kt`).
   topic renamed keeping Sefaria's name first among its others; the lists read without their comments, a name that
   starts with # kept (#גםאני); and the repository's lists over the repository's rows: every topic named, none in both
   lists, no name of a topic the data does not have.
+- **Reached from:** the JVM tests.
+- **Follows:** Kotlin Test, names in backticks as Zayit's.
+- **Tests:** it is one (unit).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SageCards.kt`
+
+- **Feature:** Sefaria's content: one card for a person, the user's request of 2026-12-09 ("אני רוצה לאחד לגמרי שלא
+  יהיה שתי כרטיסים").
+- **Size:** 368 lines.
+- **What:** `SageCards`, which of abaye's cards (`Biographies.kt`) each person of Sefaria's is (`match`): of the cards
+  of the Talmud's eras (mikra, zugot, tannaim, amoraim, savoraim), the one whose era and generation fit the person's
+  (Sefaria's code, T3, A5/A6, Z2, TA; a card's generations read after the word דור alone, `generations`; one
+  generation off allowed), and that, in this order: has the person's Wikipedia page (wiki); is named as the page's
+  title (page); is named as the person, or as one of its other names no shorter, a spelling of it and not a part of
+  it (name; of several, the one of its very generation, then of the next); so in a looser spelling (spelling: the
+  patronymic's title dropped, a doubled yod or vav single, a final יהו as יה); for a person of the Tanakh named by one
+  word, its page that word, the one card of the Tanakh's era that begins with it (mikra); or is the one the card of a
+  person around it names it by (relation, three passes). Then the review's decisions (`decisions`, a card or none by
+  name and generation). Persons of one name and generation are one row, and two cards found for them fail until a
+  decision says which. Names compared as both sides write them (`norm`: no vowels or marks of direction, the maqaf a
+  space, ר' as רבי, בן as בר, בריה ד־ as בר, ברבי as בר רבי, the other values of a card's name dropped; `spelled`).
+  `persons` and `around` read `sages.tsv.gz`'s rows; `write` and `read`: `sefaria-data/sage-cards.tsv`, a row a
+  person's name and generation, its card's id (`-` for none), its name and the rule that found it.
+- **Reached from:** `SageCardsGen`, `SefariaPackBuilder.buildFrom` (`read`).
+- **Follows:** `SefariaTopicReview` (a review in sefaria-data/ that the pack's builder reads, in the tests' sources).
+  Its rules were tried in Python first, and their every card reviewed (526 of the 1,557 persons, 75.3% of the
+  mentions); a name alone gave 9 wrong cards (משה took ירד, one of Moses's other names in Sefaria's export), so the app
+  guesses none and reads the pack's table.
+- **Tests:** `SageCardsTest`.
+- **Notes:** a test source, as `SefariaPackBuilder`: the app carries no matching, only its result in the pack.
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SageCardsGen.kt`
+
+- **Feature:** Sefaria's content: one card for a person.
+- **Size:** 68 lines.
+- **What:** `sefaria-data/sage-cards.tsv` written again (`SageCards`) when `BIOGRAPHIES_FILE` names abaye's bundle
+  (biographies-app.json.gz of his release), from `sages.tsv.gz` and the review's decisions, under a header in English
+  and Hebrew naming his release, the counts (the persons with a card, their share of the mentions) and his credit;
+  printing the rows of each rule. Nothing otherwise.
+- **Reached from:** by hand, after a new export of Sefaria's, a new release of abaye's or a change of the decisions,
+  its file's changes then reviewed.
+- **Follows:** `SefariaPackGen` (a generator in a test).
+- **Tests:** it is one (a generator, which passes doing nothing without its variable).
+
+#### `SeforimApp/src/jvmTest/kotlin/io/github/kdroidfilter/seforimapp/features/sefaria/SageCardsTest.kt`
+
+- **Feature:** Sefaria's content: one card for a person.
+- **Size:** 152 lines.
+- **What:** names compared as both sides write them (vowels, ר', בן, בריה ד־, the maqaf, a mark of direction, a
+  card's other value); a card's generations read after the word דור alone (not "הבית השני"'s); each rule's card found,
+  of the person's era and generation, on made-up cards and persons (a Tanna gets no Amora's card, nor a person the card
+  of its shorter other name); the decisions over the rules, a card of another era refused; persons of one name and
+  generation one row, two cards failing until a decision; the file read back without its persons of no card; and the
+  repository's file over its data: every row a person of the data's, once, as the review decides.
 - **Reached from:** the JVM tests.
 - **Follows:** Kotlin Test, names in backticks as Zayit's.
 - **Tests:** it is one (unit).
@@ -12932,7 +12992,7 @@ library lacks. The 7,337 summaries and "לזכור" texts write 517 places, whic
 
 ## 3. Pardes's own trees
 
-Every other file Pardes adds (886 files): Pardes for Android (`androidApp/`), branding, documents,
+Every other file Pardes adds (891 files): Pardes for Android (`androidApp/`), branding, documents,
 workflows, skills, the feedback service and the rest, a row each: what the file is, and where it comes from
 (Pardes's own, a port or a copy of a named Zayit or Pardes for desktop file, or a third party's). A note follows
 the description where something needs saying.
@@ -13338,9 +13398,11 @@ one test added; `siddur-open/README.md`).
 
 | File | What it is | Where it comes from |
 |---|---|---|
-| `sefaria-data/NOTICE.txt` | The credit and terms of the four files beside it: Sefaria's dump of 2026-11-25; its topics, passages and mentions carry no licence in the dump, and are used crediting Sefaria while Pardes asks it; Krupnik's dictionary is in the public domain. Since 2026-12-04 the pack carries none of Sefaria's own words (the topics' and persons' descriptions, the persons' Wikipedia pages) and only the topics its review keeps (the two lists beside it). The pack's release notes repeat it. *Note:* in SeforimApp/src/jvmMain/resources/sefaria/ until 2026-11-27, when the data left the app for a pack of its own. | Pardes's own, after Pardes's kleikodesh/NOTICE.txt |
+| `sefaria-data/NOTICE.txt` | The credit and terms of the files beside it: Sefaria's dump of 2026-11-25; its topics, passages and mentions carry no licence in the dump, and are used crediting Sefaria while Pardes asks it; Krupnik's dictionary is in the public domain. Since 2026-12-04 the pack carries none of Sefaria's own words (the topics' and persons' descriptions, the persons' Wikipedia pages) and only the topics its review keeps (the two lists beside it). Since 2026-12-09, abaye's credit for the matching of the persons to his cards (sage-cards.tsv and its decisions: his cards' ids and names, from his release v0.3.1, AGPL v3 with his term that every use credit him; הביוגרפיות נערכו ע״י abaye). The pack's release notes repeat it. *Note:* in SeforimApp/src/jvmMain/resources/sefaria/ until 2026-11-27, when the data left the app for a pack of its own. | Pardes's own, after Pardes's kleikodesh/NOTICE.txt |
 | `sefaria-data/topics-kept.txt` | The topics of Sefaria's that the pack keeps, by their Hebrew names as the export has them, one a line under a header in English and Hebrew: 4,707, three of them under a name of their own (`name = shown`: אלוהים as אלקים, בני האלהים as בני האלקים, שלילת גשמות האל as שלילת הגשמות), Sefaria's name kept among their others. A topic of a new export in neither list stays out of the pack until a reviewer puts it in one (`SefariaTopicReview`). *Note:* The user's decision of 2026-12-04 (`docs/DESKTOP_STAGE3_PLAN.md` › 103–110); its first pass kept every topic the other list does not name. | Pardes's own, from Sefaria's topic names in topics.tsv.gz |
 | `sefaria-data/topics-left-out.txt` | The topics of Sefaria's that the pack leaves out, with their sources, their place in the tree and their relations: 50, in five groups, each under a comment in Hebrew saying why (gender and sexuality in today's terms, 16; Zionism and the state's days, 6; other religions, their feasts and figures, 7; views the Haredi public rejects, 3; America's politics and society, 18, a group without offence but foreign to the public, which a reviewer may bring back). The pack has 4,785 topics, of the export's 4,835, and 338,906 of their 340,112 rows of lines. *Note:* The user's decision of 2026-12-04; its first pass went over every name, and over the sources of a topic in doubt. | Pardes's own |
+| `sefaria-data/sage-cards.tsv` | Which of abaye's cards each person of Sefaria's is, written by SageCardsGen (SageCards.kt) under a header in English and Hebrew: 529 rows, a person's name and generation as sages.tsv.gz has them, the card's id (`-` for none), its name and the rule that found it (by name 369, and 4 more by generation; by the Wikipedia page 70; by its title 30; spelling 14; the Tanakh's one word 13; a relation 1; the review's decisions 28, 4 of them none): 526 of the 1,557 persons have a card, 516 cards, 75.3% of the mentions. Built into the pack's file (its `sage_card` table, since pack 3), by which the persons' tool shows a person and its card as one. *Note:* written, never edited by hand: a change goes in the decisions or the rules. The user's request of 2026-12-09. | Pardes's own, from sages.tsv.gz and abaye's release v0.3.1 (his cards' ids and names, credited in NOTICE.txt) |
+| `sefaria-data/sage-cards-decisions.tsv` | The review's decisions on the matching, under a header in English and Hebrew: 28, a card or none (`-`) for a person by its name and generation, and why in English (a page that is another person's, as יואש's, the king's; a person abaye names otherwise, as רבי יצחק נפחא; one abaye lacks, as the Yerushalmi's רבי חונה; Sefaria's own error, as the page of רבן גמליאל ברבי, Yavneh's). They go over the rules (SageCards). *Note:* The user's request of 2026-12-09; its first review went over every card the rules found and every person left without one that a card is named as. | Pardes's own |
 | `sefaria-data/topics.tsv.gz` | Sefaria's topics with Hebrew names, gzipped TSV (2.1 MB): 4,835 topics, the tree's 14 roots, 7,912 relations, and 340,112 rows of a topic's lines (168,976 of Sefaria's 190,289 links mapped to the library's lines). Built into the pack's file by SefariaPackBuilder (sefaria-release.yml). | Packed by scripts/sefaria_content.py from Sefaria's data; terms in NOTICE.txt |
 | `sefaria-data/sages.tsv.gz` | The persons the library's lines mention, gzipped TSV (1.1 MB): 1,557 persons, 88 ambiguous names, 649 relations and 226,297 mentions with the name as written (the people of Israel and the Name left out). Built into the pack's file. | Packed by scripts/sefaria_content.py from Sefaria's data; terms in NOTICE.txt |
 | `sefaria-data/sugyot.tsv.gz` | Sefaria's passages, gzipped TSV (306 KB): 14,261 sugyot, Mishnayot in the Gemara and stories of the Tanakh, each with its lines in the library. Built into the pack's file. | Packed by scripts/sefaria_content.py from Sefaria's data; terms in NOTICE.txt |

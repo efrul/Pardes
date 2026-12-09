@@ -35,7 +35,10 @@ internal object SefariaPackBuilder {
         SefariaData.locate = { null }
     }
 
-    /** [file] built from the repository's files in [dir], with the topics its review keeps (SefariaTopicReview). */
+    /**
+     * [file] built from the repository's files in [dir], with the topics its review keeps (SefariaTopicReview) and the
+     * persons' cards (SageCards).
+     */
     fun buildFrom(
         dir: File,
         file: File,
@@ -49,9 +52,10 @@ internal object SefariaPackBuilder {
         sages = read(File(dir, "sages.tsv.gz")),
         sugyot = read(File(dir, "sugyot.tsv.gz")),
         krupnik = read(File(dir, "krupnik.tsv.gz")),
+        cards = File(dir, SageCards.FILE).takeIf { it.isFile }?.let(SageCards::read).orEmpty(),
     )
 
-    /** [file] made anew from the rows given. */
+    /** [file] made anew from the rows given, and the [cards] of the persons by their name and generation. */
     fun build(
         file: File,
         pack: Int = 1,
@@ -60,6 +64,7 @@ internal object SefariaPackBuilder {
         sages: Sequence<String> = emptySequence(),
         sugyot: Sequence<String> = emptySequence(),
         krupnik: Sequence<String> = emptySequence(),
+        cards: Map<Pair<String, String>, String> = emptyMap(),
     ) {
         file.delete()
         file.parentFile?.mkdirs()
@@ -71,7 +76,7 @@ internal object SefariaPackBuilder {
             writer.meta(SefariaDb.META_PACK, pack.toString())
             if (dump.isNotEmpty()) writer.meta("dump", dump)
             writer.topics(topics)
-            writer.sages(sages)
+            writer.sages(sages, cards)
             writer.sugyot(sugyot)
             writer.krupnik(krupnik)
             writer.close()
@@ -136,8 +141,12 @@ internal object SefariaPackBuilder {
             insert("INSERT INTO topic_line (line, topic, source, ord) VALUES (?, ?, ?, ?)", topicLines)
         }
 
-        fun sages(rows: Sequence<String>) {
+        fun sages(
+            rows: Sequence<String>,
+            cards: Map<Pair<String, String>, String>,
+        ) {
             val sages = ArrayList<List<Any>>()
+            val sageCards = ArrayList<List<Any>>()
             val ambiguous = ArrayList<List<Any>>()
             val relations = ArrayList<List<Any>>()
             val mentions = ArrayList<List<Any>>()
@@ -145,7 +154,7 @@ internal object SefariaPackBuilder {
             for ((index, row) in rows.withIndex()) {
                 val f = row.split('\t')
                 when (f[0]) {
-                    "P" ->
+                    "P" -> {
                         sages +=
                             listOf(
                                 f[1].toInt(),
@@ -155,6 +164,8 @@ internal object SefariaPackBuilder {
                                 f.getOrElse(5) { "" },
                                 "",
                             )
+                        cards[f[2] to f.getOrElse(5) { "" }]?.let { sageCards += listOf(f[1].toInt(), it) }
+                    }
                     "W" -> ambiguous += listOf(f[1].toInt(), f[2], f.getOrElse(3) { "" })
                     "R" -> relations += listOf(f[1].toInt(), f[2], f[3].toInt(), index)
                     "M" -> {
@@ -171,6 +182,7 @@ internal object SefariaPackBuilder {
             )
             insert("INSERT INTO ambiguous (id, name, options) VALUES (?, ?, ?)", ambiguous)
             insert("INSERT INTO sage_relation (src, kind, dst, ord) VALUES (?, ?, ?, ?)", relations)
+            insert("INSERT INTO sage_card (sage, card) VALUES (?, ?)", sageCards)
             insert("INSERT INTO mention (line, sage, text, ord) VALUES (?, ?, ?, ?)", mentions)
         }
 

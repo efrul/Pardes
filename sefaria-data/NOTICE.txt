@@ -12,3 +12,10 @@ From Sefaria — https://www.sefaria.org
   and Wikipedia pages. It keeps the topics its review keeps (topics-kept.txt, topics-left-out.txt), some under a
   name of their own, and leaves the others out with their links.
 - A Dictionary of the Talmud by B. Krupnik (London, 1927), Hebrew, as Sefaria's version of it records: public domain.
+
+sage-cards.tsv, sage-cards-decisions.tsv: which of abaye's biographies each person of Sefaria's is, by Pardes's
+matching (SageCards in the app's tests) and its review, written with the ids and names of his cards.
+
+From Toldot Gedolei Yisrael (תולדות גדולי ישראל) by abaye — https://github.com/abaye123/toldot-gedolei-yisrael
+- The cards' ids and names are abaye's, from his release v0.3.1: AGPL v3 with his term that every use of the
+  biographies credit him, the collection CC BY-NC-SA for the sources it is based on. הביוגרפיות נערכו ע״י abaye.
