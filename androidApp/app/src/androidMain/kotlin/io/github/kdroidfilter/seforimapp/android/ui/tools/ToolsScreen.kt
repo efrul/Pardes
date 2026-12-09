@@ -21,7 +21,6 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ContactPage
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.Public
@@ -65,7 +64,6 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidgetsStat
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberMinute
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsState
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.tefilaDayAt
-import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.Limud
 import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.TefilaLine
@@ -88,7 +86,6 @@ private val ToolKind.icon: ImageVector
     get() =
         when (this) {
             ToolKind.Siddur -> Icons.AutoMirrored.Outlined.MenuBook
-            ToolKind.Biographies -> Icons.Outlined.ContactPage
             ToolKind.HebrewCalendar -> Icons.Outlined.CalendarMonth
             ToolKind.Dictionary -> Icons.Outlined.Translate
             ToolKind.DailyStudy -> Icons.Outlined.School
@@ -132,9 +129,9 @@ private fun rememberToolSubtitles(state: HomeWidgetsState): Map<ToolKind, String
             ToolKind.Molad to safe { moladInfo(now, day, inIsrael, earliest, latest).let { "מולד חודש ${it.month} · ${it.weekday} · ⁦${it.time}⁩" } },
             ToolKind.ShnayimMikra to safe { "שנים מקרא · ${mikraWeek(day, inIsrael).name}" },
             ToolKind.Measures to "אצבע · טפח · אמה · מיל · פרסה",
-            // Desktop's credits under the tools' titles (biographies_credit, sefaria_sages_credit, sefaria_topics_credit)
-            ToolKind.Biographies to DesktopStrings.biographiesCredit,
-            ToolKind.Sages to "מתוך האזכורים של ספריא",
+            // The persons' sources, Sefaria's mentions and abaye's biographies, in a line a phone's row holds (his credit is
+            // on the tool's index and on each card), and desktop's credit under the topics' title (sefaria_topics_credit)
+            ToolKind.Sages to "מתוך ספריא והביוגרפיות של abaye",
             ToolKind.Topics to SEFARIA_TOPICS_CREDIT,
             ToolKind.YearCycle to
                 safe {

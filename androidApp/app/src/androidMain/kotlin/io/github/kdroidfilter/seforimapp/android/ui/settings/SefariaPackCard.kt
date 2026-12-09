@@ -35,10 +35,11 @@ import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPackSettin
 import kotlinx.coroutines.flow.map
 import java.util.Locale
 
-// Port of Pardes desktop's features/sefaria/pack/SefariaPackCard.kt (44ea7afc): Sefaria's data, its pack beside the
-// library, in Settings › ניהול נתונים, whether a start offers it while it is missing (StartOffers), marked and brought into
-// view when a start opened the settings for it, and the hint a screen of its data shows while it is missing, with the
-// download in place; its file imported, brought from another computer (PickedFiles.kt: the picker gives no path).
+// Port of Pardes desktop's features/sefaria/pack/SefariaPackCard.kt (44ea7afc, ea683fbc): Sefaria's data, its pack beside
+// the library, in Settings › ניהול נתונים, whether a start offers it while it is missing (StartOffers), marked and brought
+// into view when a start opened the settings for it, and the hint a screen of its data shows while it is missing, or
+// while it needs a newer pack (the persons' tool, for abaye's cards), with the download or the update in place; its file
+// imported, brought from another computer (PickedFiles.kt: the picker gives no path).
 
 /**
  * Settings › ניהול נתונים: Sefaria's data, its pack beside the library (SefariaPack): what the folder has, the newest pack
@@ -87,24 +88,35 @@ internal fun SefariaPackCard() {
 }
 
 /**
- * Where a feature of Sefaria's data shows it is missing ([SefariaDownloads]): what it is, and its download in place, with
- * its progress, without opening the settings.
+ * Where a feature of Sefaria's data shows it is missing ([SefariaDownloads]), or needs a newer pack (the persons' tool, for
+ * abaye's cards): what it is ([text]), and its download or update in place, with its progress, without opening the
+ * settings.
  */
 @Composable
-internal fun SefariaPackHint(modifier: Modifier = Modifier) {
+internal fun SefariaPackHint(
+    modifier: Modifier = Modifier,
+    text: String = SefariaPackStrings.NEEDED,
+) {
     val downloads = SefariaDownloads.shared
     val state by downloads.state.collectAsState()
     val pick = rememberPackImport(downloads)
     LaunchedEffect(Unit) { downloads.refresh() }
     val c = Zayit.colors
     Column(modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(SefariaPackStrings.NEEDED, fontSize = 13.sp, lineHeight = 19.sp, color = c.textSecondary)
+        Text(text, fontSize = 13.sp, lineHeight = 19.sp, color = c.textSecondary)
         PackWork(state)
         val manifest = state.manifest
         when {
             state.work != null -> OutlineButton(SefariaPackStrings.CANCEL, downloads::cancel)
-            manifest != null && state.installed == null && !state.importing ->
-                AccentButton(SefariaPackStrings.DOWNLOAD.format(megabytes(manifest.size)), downloads::download)
+            manifest != null && state.newer && !state.importing ->
+                AccentButton(
+                    if (state.installed == null) {
+                        SefariaPackStrings.DOWNLOAD.format(megabytes(manifest.size))
+                    } else {
+                        SefariaPackStrings.UPDATE.format(manifest.pack, megabytes(manifest.size))
+                    },
+                    downloads::download,
+                )
             state.checking -> Text(SefariaPackStrings.CHECKING, fontSize = 12.sp, color = c.textSecondary)
         }
         // Offline too: a file brought from another computer

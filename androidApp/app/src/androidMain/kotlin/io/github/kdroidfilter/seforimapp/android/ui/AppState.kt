@@ -173,9 +173,6 @@ sealed interface Overlay {
 
 enum class ToolKind(val title: String) {
     Siddur("סידור חכם"),
-
-    // Pardes desktop's abaye's biographies (features/biographies/), first of the Home's widgets as its gallery orders them
-    Biographies("ביוגרפיות"),
     HebrewCalendar("לוח עברי"),
     Dictionary("מילון"),
     DailyStudy("לימוד יומי"),

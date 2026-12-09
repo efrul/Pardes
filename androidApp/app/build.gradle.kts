@@ -229,8 +229,9 @@ val syncDesktopReader by tasks.registering(Sync::class) {
 // library (SefariaDb), its topics, sages and sugyot, and a line's (SefariaData), the library's folder given by
 // ZayitApplication, the library's lines it names (SefariaLines), its pack: the release chosen, downloaded beside the
 // library and offered at start (SefariaPack), what its windows read of a line and of the data (SefariaReading), a
-// topic's sources listed as a line's places (TopicPlaces), whether a book has topics (BookTopics) and a source read in
-// place below its list, what is shown and the keys (SourcePeek).
+// topic's sources listed as a line's places (TopicPlaces), whether a book has topics (BookTopics), a source read in
+// place below its list, what is shown and the keys (SourcePeek), and the persons of the persons' tool, Sefaria's and
+// abaye's cards as one (People).
 // Where Android differs, its files in src/androidMain/.../android/desktop declare desktop's names: the file's
 // connection (SefariaConnection, Android's own SQLite), the library's (LibraryReader, the app's connection), the
 // downloads (HttpFileDownloader), the places listed (ReferencesNames, the port's) and the graph (AppGraph). Its other
@@ -246,6 +247,7 @@ val syncDesktopSefaria by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/sefaria/topics/TopicPlaces.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/topics/BookTopics.kt",
             "io/github/kdroidfilter/seforimapp/features/sefaria/SourcePeek.kt",
+            "io/github/kdroidfilter/seforimapp/features/sefaria/sages/People.kt",
         )
     }
     into(layout.buildDirectory.dir("generated/desktopSefaria"))
@@ -254,8 +256,9 @@ val syncDesktopSefaria by tasks.registering(Sync::class) {
 // Pardes desktop's biographies that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): abaye's bundle and its
 // cards, read beside the library (Biographies), their download from his releases, checked against their SHA256SUMS
 // (BiographiesPack), the places a card mentions, read from its texts (MentionWords, MentionNames, MentionRefs) and found
-// in the library (BiographyPlaces, through LibraryReader), and a card's texts with their links (BiographyTexts). The tool
-// and the card are drawn by Android's own BiographiesWidget, the download's card by its BiographiesPackCard.
+// in the library (BiographyPlaces, through LibraryReader), and a card's texts with their links (BiographyTexts). The
+// card's parts on its person's page are drawn by Android's own BiographyCard, in the persons' tool (SagesWidget), the
+// download's card by its BiographiesPackCard.
 val syncDesktopBiographies by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
