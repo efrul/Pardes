@@ -254,16 +254,14 @@ val syncDesktopSefaria by tasks.registering(Sync::class) {
 }
 
 // Pardes desktop's biographies that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): abaye's bundle and its
-// cards, read beside the library (Biographies), their download from his releases, checked against their SHA256SUMS
-// (BiographiesPack), the places a card mentions, read from its texts (MentionWords, MentionNames, MentionRefs) and found
-// in the library (BiographyPlaces, through LibraryReader), and a card's texts with their links (BiographyTexts). The
-// card's parts on its person's page are drawn by Android's own BiographyCard, in the persons' tool (SagesWidget), the
-// download's card by its BiographiesPackCard.
+// cards, read from Sefaria's pack, which carries them since pack 3 (Biographies), the places a card mentions, read from
+// its texts (MentionWords, MentionNames, MentionRefs) and found in the library (BiographyPlaces, through LibraryReader),
+// and a card's texts with their links (BiographyTexts). The card's parts on its person's page are drawn by Android's own
+// BiographyCard, in the persons' tool (SagesWidget); the pack's card is SefariaPackCard's.
 val syncDesktopBiographies by tasks.registering(Sync::class) {
     from(desktopApp) {
         include(
             "io/github/kdroidfilter/seforimapp/features/biographies/Biographies.kt",
-            "io/github/kdroidfilter/seforimapp/features/biographies/BiographiesPack.kt",
             "io/github/kdroidfilter/seforimapp/features/biographies/BiographyPlaces.kt",
             "io/github/kdroidfilter/seforimapp/features/biographies/BiographyTexts.kt",
             "io/github/kdroidfilter/seforimapp/features/biographies/MentionNames.kt",

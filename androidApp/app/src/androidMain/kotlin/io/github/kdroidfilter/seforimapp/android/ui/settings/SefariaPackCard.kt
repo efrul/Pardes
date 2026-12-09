@@ -35,16 +35,17 @@ import io.github.kdroidfilter.seforimapp.features.sefaria.pack.SefariaPackSettin
 import kotlinx.coroutines.flow.map
 import java.util.Locale
 
-// Port of Pardes desktop's features/sefaria/pack/SefariaPackCard.kt (44ea7afc, ea683fbc): Sefaria's data, its pack beside
-// the library, in Settings › ניהול נתונים, whether a start offers it while it is missing (StartOffers), marked and brought
-// into view when a start opened the settings for it, and the hint a screen of its data shows while it is missing, or
-// while it needs a newer pack (the persons' tool, for abaye's cards), with the download or the update in place; its file
-// imported, brought from another computer (PickedFiles.kt: the picker gives no path).
+// Port of Pardes desktop's features/sefaria/pack/SefariaPackCard.kt (44ea7afc, ea683fbc, 04d047af): Sefaria's data and
+// abaye's biographies, their one pack beside the library, in Settings › ניהול נתונים, with his credit and licence, whether
+// a start offers it while it is missing (StartOffers), marked and brought into view when a start opened the settings for
+// it, and the hint a screen of its data shows while it is missing, or while it needs a newer pack (the persons' tool, for
+// abaye's cards), with the download or the update in place; its file imported, brought from another computer
+// (PickedFiles.kt: the picker gives no path).
 
 /**
- * Settings › ניהול נתונים: Sefaria's data, its pack beside the library (SefariaPack): what the folder has, the newest pack
- * and its size, its download or its update, its import from a file, its removal, and whether a start offers it while it
- * is missing.
+ * Settings › ניהול נתונים: Sefaria's data, its pack beside the library (SefariaPack), and abaye's biographies, which it
+ * carries, with his credit and licence: what the folder has, the newest pack and its size, its download or its update,
+ * its import from a file, its removal, and whether a start offers it while it is missing.
  */
 @Composable
 internal fun SefariaPackCard() {
@@ -66,6 +67,8 @@ internal fun SefariaPackCard() {
     val c = Zayit.colors
     SettingsCard(Modifier.bringIntoViewRequester(inView), title = SefariaPackStrings.TITLE, marked = marked) {
         Text(SefariaPackStrings.DESCRIPTION, fontSize = 13.sp, lineHeight = 19.sp, color = c.textSecondary)
+        // abaye's credit and licence, as his licence asks wherever his biographies are
+        Text(SefariaPackStrings.BIOGRAPHIES, fontSize = 12.sp, lineHeight = 17.sp, color = c.textSecondary)
         Text(
             state.installed?.let { SefariaPackStrings.INSTALLED.format(it) } ?: SefariaPackStrings.MISSING,
             fontSize = 14.sp,
@@ -198,12 +201,12 @@ private fun availableText(state: SefariaDownloads.State): String {
 // Bytes as megabytes, one decimal
 private fun megabytes(bytes: Long): String = String.format(Locale.US, "%.1f", bytes / (1024.0 * 1024.0))
 
-// Desktop's strings (sefaria_pack_*), its "התוכן של ספריא" card and its hint
+// Desktop's strings (sefaria_pack_*, biographies_credit, biographies_license), its "התוכן של ספריא והביוגרפיות" card and
+// its hint
 private object SefariaPackStrings {
     const val TITLE = DesktopStrings.sefariaPackTitle
-    const val DESCRIPTION =
-        "הנושאים של כל שורה ודפי נושא, שמות החכמים במשנה ובתלמוד וכרטיסי חכם, הסוגיות ומילון קרופניק, מתוך הנתונים הפתוחים של ספריא. " +
-            "נשמר בתיקייה pardes-sefaria ליד הספרייה ונקרא לפי שורה, בלי לטעון הכול לזיכרון."
+    const val DESCRIPTION = DesktopStrings.sefariaPackDescription
+    const val BIOGRAPHIES = DesktopStrings.biographiesCredit + " · " + DesktopStrings.biographiesLicense
     const val INSTALLED = DesktopStrings.sefariaPackInstalled
     const val MISSING = DesktopStrings.sefariaPackMissing
     const val PROMPT = DesktopStrings.sefariaPackPrompt
@@ -220,6 +223,5 @@ private object SefariaPackStrings {
     const val IMPORT = DesktopStrings.sefariaPackImport
     const val IMPORTING = DesktopStrings.sefariaPackImporting
     const val OFFLINE = DesktopStrings.sefariaPackOffline
-    const val NEEDED =
-        "התוכן של ספריא לא הורד עדיין. הנושאים, החכמים והסוגיות נמצאים בקובץ נפרד, שאפשר להוריד כאן או בהגדרות › ניהול נתונים."
+    const val NEEDED = DesktopStrings.sefariaPackNeeded
 }

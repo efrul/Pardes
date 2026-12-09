@@ -57,7 +57,6 @@ import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.HomeWidgetsStat
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.PanelCard
 import io.github.kdroidfilter.seforimapp.android.ui.home.widgets.rememberToolsState
 import io.github.kdroidfilter.seforimapp.android.ui.onboarding.DesktopStrings
-import io.github.kdroidfilter.seforimapp.android.ui.settings.BiographiesPackHint
 import io.github.kdroidfilter.seforimapp.android.ui.settings.SefariaPackHint
 import io.github.kdroidfilter.seforimapp.android.ui.theme.Zayit
 import io.github.kdroidfilter.seforimapp.android.ui.tools.ToolPage
@@ -91,10 +90,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// Port of Pardes desktop's features/sefaria/sages/SagesTool.kt (ea683fbc): the persons of the library, each once
-// (desktop's People.kt, which Android compiles as it is; the user's request of 2026-12-09, "אני רוצה לאחד לגמרי שלא יהיה
-// שתי כרטיסים"): those the Mishnah and the Talmud mention, from Sefaria's data, and the sages of abaye's biographies, from
-// the Tanakh's to our time's. An index of them, the most mentioned first, by era, or found by name, and a person's page:
+// Port of Pardes desktop's features/sefaria/sages/SagesTool.kt (ea683fbc, 04d047af): the persons of the library, each
+// once (desktop's People.kt, which Android compiles as it is; the user's request of 2026-12-09, "אני רוצה לאחד לגמרי שלא
+// יהיה שתי כרטיסים"): those the Mishnah and the Talmud mention, and the sages of abaye's biographies, from the Tanakh's
+// to our time's, both from Sefaria's pack. An index of them, the most mentioned first, by era, or found by name, and a person's page:
 // its card of abaye's (BiographyCard.kt), the persons around it, its card's and Sefaria's as one, and every line that
 // mentions it, by tractate, one tapped read below them, a second tap opening it in the reader (SourcePeek). A Home card
 // and a tool page, as the dictionary's, the page opened on a person by a name's link in the Talmud
@@ -143,8 +142,8 @@ private fun SagesCard(
 ) {
     val app = state.app
     val scope = rememberCoroutineScope()
-    // Pardes: Sefaria's data from its file beside the library (SefariaPack) and abaye's cards from theirs
-    // (BiographiesPack), the download of each offered while it is missing
+    // Pardes: Sefaria's data and abaye's cards from their one file beside the library (SefariaPack), its download
+    // offered while it is missing
     val read = rememberSefaria { it.sages }
     val cards = rememberBiographies()
     var trail by remember { mutableStateOf(emptyList<String>()) }
@@ -177,12 +176,11 @@ private fun SagesCard(
     }
 }
 
-// Neither Sefaria's data nor abaye's cards: the download of each
+// Neither Sefaria's data nor abaye's cards: the download of their file
 @Composable
 private fun Missing(modifier: Modifier = Modifier) {
     Column(modifier.verticalScroll(rememberScrollState())) {
         SefariaPackHint()
-        BiographiesPackHint()
     }
 }
 
@@ -242,14 +240,10 @@ private fun ColumnScope.PeopleIndex(
     }
 }
 
-// What is missing, at the list's head with its download in place: the pack of Sefaria's that tells which of its persons
-// abaye's cards are, the cards, or Sefaria's data
+// What is missing, at the list's head with its update in place: the pack of Sefaria's that carries abaye's cards and
+// tells which of its persons they are
 private fun LazyListScope.missing(people: People) {
-    when {
-        people.waitsForPack -> item(key = MISSING) { SefariaPackHint(text = SAGES_CARDS_WAIT) }
-        people.biographies == null -> item(key = MISSING) { BiographiesPackHint() }
-        people.sages == null -> item(key = MISSING) { SefariaPackHint(text = SAGES_SEFARIA_NEEDED) }
-    }
+    if (people.waitsForPack) item(key = MISSING) { SefariaPackHint(text = SAGES_CARDS_WAIT) }
 }
 
 // The credits of what the tool shows: Sefaria's, and abaye's while his cards are shown, as his licence asks
@@ -512,7 +506,6 @@ private const val BIOGRAPHIES_CREDIT = DesktopStrings.biographiesCredit
 private const val SAGES_SEARCH_HINT = DesktopStrings.sefariaSagesSearchHint
 private const val SAGES_NONE_FOUND = DesktopStrings.sefariaSagesNoneFound
 private const val SAGES_CARDS_WAIT = DesktopStrings.sefariaSagesCardsWait
-private const val SAGES_SEFARIA_NEEDED = DesktopStrings.sefariaSagesSefariaNeeded
 private const val SAGE_TEACHERS = DesktopStrings.sefariaSageTeachers
 private const val SAGE_STUDENTS = DesktopStrings.sefariaSageStudents
 private const val SAGE_FAMILY = DesktopStrings.sefariaSageFamily

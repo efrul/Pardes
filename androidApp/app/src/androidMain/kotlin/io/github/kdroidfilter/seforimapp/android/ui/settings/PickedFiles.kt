@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-// Android: the imports of desktop's packs from files (Sefaria's data, abaye's biographies, the daf's layouts), whose
+// Android: the imports of desktop's packs from files (Sefaria's data with abaye's biographies, the daf's layouts), whose
 // code reads files, from the system's picker, which gives the files' content and not their paths.
 
 /**
