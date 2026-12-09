@@ -63,19 +63,21 @@ internal fun LinkSourcePane(
         val lines by produceState(emptyList<SefariaLine>(), source) {
             value = app.sefariaLines.range(source.bookId, source.lineIndex - LINES_BEFORE, source.lineIndex + LINES_AFTER)
         }
-        LinkSourceHeader(source) { onOpenLine(source.bookId, source.lineId) }
+        LinkSourceHeader(source.book, source.place) { onOpenLine(source.bookId, source.lineId) }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zayit.colors.divider))
         PeekPassage(source, lines, diacritics) { line -> onOpenLine(line.bookId, line.id) }
     }
 }
 
 /**
- * The source's book and place over the pane's width, as the search's preview names its result, and "פתח בלשונית ›": a
- * tap anywhere on them opens it in a new tab (the user's answer: a tap on the title).
+ * The source's [book] and [place] over the pane's width, as the search's preview names its result, and "פתח בלשונית ›": a
+ * tap anywhere on them opens it in a new tab (the user's answer: a tap on the title). The related book's pane names its
+ * book and place so too (RelatedBookPane).
  */
 @Composable
-private fun LinkSourceHeader(
-    source: PeekSource,
+internal fun LinkSourceHeader(
+    book: String,
+    place: String,
     onOpen: () -> Unit,
 ) {
     val c = Zayit.colors
@@ -88,15 +90,15 @@ private fun LinkSourceHeader(
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                source.book,
+                book,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = c.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (source.place.isNotEmpty()) {
-                Text(source.place, fontSize = 13.sp, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (place.isNotEmpty()) {
+                Text(place, fontSize = 13.sp, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Text(LINK_SOURCE_OPEN, fontSize = 13.sp, color = c.accent, modifier = Modifier.padding(8.dp))

@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import io.github.kdroidfilter.seforimapp.android.data.AppPrefs
 import io.github.kdroidfilter.seforimapp.android.data.LibraryStore
 import io.github.kdroidfilter.seforimapp.android.data.ReadingHistory
+import io.github.kdroidfilter.seforimapp.android.data.RelatedBooks
 import io.github.kdroidfilter.seforimapp.android.data.UserDataStore
 import io.github.kdroidfilter.seforimapp.android.search.SearchService
 import io.github.kdroidfilter.seforimapp.android.search.SemanticSearchSupport
@@ -94,6 +95,9 @@ class ZayitApplication : Application() {
 
     /** Where the places a biography mentions are in the library (Pardes desktop's BiographyPlaces). */
     val biographyPlaces: BiographyPlaces by lazy { BiographyPlaces(libraryReader) }
+
+    /** The open book's related books and their places, and the one each tab reads (Pardes desktop's RelatedBooks). */
+    val relatedBooks: RelatedBooks by lazy { RelatedBooks(libraryReader) { libraryStore.repository() } }
 
     /** The sources the first results of a search link to, for the area beside them (Pardes desktop's CommonSourcesReader). */
     val commonSources: CommonSourcesQueries by lazy { CommonSourcesQueries(libraryReader) { null } }

@@ -203,6 +203,7 @@ import io.github.kdroidfilter.seforimapp.features.sefaria.rememberSugyaMenu
 import io.github.kdroidfilter.seforimapp.features.sefaria.topics.rememberBookHasTopics
 import io.github.kdroidfilter.seforimapp.features.sefaria.topics.rememberLineHasTopics
 import io.github.kdroidfilter.seforimapp.icons.Article
+import io.github.kdroidfilter.seforimapp.icons.BookCopy
 import io.github.kdroidfilter.seforimapp.icons.Contextual_token
 import io.github.kdroidfilter.seforimapp.icons.ColorMode
 import io.github.kdroidfilter.seforimapp.icons.GemaraPage
@@ -388,6 +389,10 @@ fun ReaderScreen(
             if (reading) app.userData.readingTime.track(readingBookId)
         }
     }
+
+    // Pardes desktop: a related book picked from another book's list is let go once the tab reads another book
+    // (RelatedReadings.keepFor, request 115 of its stage 3)
+    LaunchedEffect(tabId, state.book?.id) { state.book?.id?.let { app.relatedBooks.readings.keepFor(tabId, it) } }
 
     // Citation links (seforim://line/<id>) are read in the tab's link pane, which rises from below on a phone and docks
     // under the text on a tablet (Pardes desktop's LinkSources, request 114 of its stage 3: one tap, a touch having no
@@ -1106,6 +1111,11 @@ private fun WideReader(
     // Pardes desktop's link pane: the source a link of the text was followed to, while the tab reads one (request 114 of
     // its stage 3), under the text beside the commentaries
     val linkSource = app.linkSources.of(tabId)
+    // Pardes desktop's related books (request 115 of its stage 3): their list, opened by the start rail's button, and the
+    // book the tab reads in its pane, left of the text
+    val relatedReading = app.relatedBooks.readings.of(tabId)
+    var relatedList by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val shown =
         buildList {
             if (showComments) add(PaneIds.COMMENTS)
@@ -1116,6 +1126,7 @@ private fun WideReader(
             if (showDetails) add(PaneIds.BOOK_DETAILS)
             if (showFindResults) add(PaneIds.FIND_RESULTS)
             if (linkSource != null && book != null) add(PaneIds.LINK_SOURCE)
+            if (relatedReading != null && book != null) add(PaneIds.RELATED)
             // Pardes desktop: the commentators taken out of the commentaries pane, each in a pane of its own
             state.ownCommentators.forEach { add(commentatorPaneId(it)) }
         }
@@ -1149,6 +1160,13 @@ private fun WideReader(
             ) {
                 ReaderRailButton(LibraryIcon, "ספרים", selected = state.showTree) { vm.toggleTree() }
                 if (book != null) ReaderRailButton(Icons.AutoMirrored.Outlined.FormatListBulleted, "תוכן עניינים", selected = state.showToc) { vm.toggleToc() }
+                // Pardes desktop's related books, under the contents as on its start bar: dimmed for a book with none
+                if (book != null) {
+                    val noRelated = !book.hasRelatedBooks
+                    ReaderRailButton(BookCopy, RELATED_BOOKS, selected = relatedList, dimmed = noRelated, description = if (noRelated) RELATED_BOOKS_NONE else RELATED_BOOKS) {
+                        if (noRelated) Toast.makeText(context, RELATED_BOOKS_NONE, Toast.LENGTH_SHORT).show() else relatedList = true
+                    }
+                }
                 Spacer(Modifier.weight(1f))
                 if (book != null) ReaderRailButton(NotebookPen, "הערות", selected = showNotes) { vm.togglePane(ReaderPane.Notes) }
             }
@@ -1240,6 +1258,14 @@ private fun WideReader(
                                     DockedPaneHeader(LINK_SOURCE_PANE, drag, id, {
                                         app.linkSources.close(tabId)
                                         vm.closePane(ReaderPane.LinkSource)
+                                    })
+                                }
+                            // Following the reader's line; closed, it lets the tab's related book go, as desktop's hide does
+                            PaneIds.RELATED ->
+                                RelatedBookPane(tabId, state.placeLineId ?: state.primaryLineId, state.diacritics, actions.openBookAt, Modifier.fillMaxSize()) {
+                                    DockedPaneHeader(RELATED_BOOK_PANE, drag, id, {
+                                        app.relatedBooks.readings.close(tabId)
+                                        vm.closePane(ReaderPane.Related)
                                     })
                                 }
                             else ->
@@ -1359,6 +1385,14 @@ private fun WideReader(
         }
         // Over the whole reader: where a dragged pane will go, and its card under the finger
         PaneDragOverlay(drag)
+    }
+    if (relatedList && book != null && isTabInFront()) {
+        RelatedBooksSheet(
+            book,
+            onDismiss = { relatedList = false },
+            onRead = { picked -> readRelatedBook(app, vm, tabId, book.id, picked) },
+            onOpenInNewTab = { picked -> scope.openRelatedBook(app, picked, state.placeLineId ?: state.primaryLineId, actions.openBookAt) },
+        )
     }
 }
 
@@ -1568,6 +1602,7 @@ private fun PhoneReader(
                         onFind = if (narrowPhone) ({ vm.openFind() }) else null,
                         onNotesPage = onNotesPage,
                         onBreadcrumb = onBreadcrumb,
+                        onOpenBookAt = onOpenBookAt,
                     )
                 }
                 val navigationStrip by animateColorAsState(if (barsHidden) c.ground else c.panel, label = "navigation strip")
@@ -1606,7 +1641,8 @@ internal fun drawerWidthFor(screenWidthDp: Int): Dp = minOf(300, screenWidthDp -
  * in and away, settles half open or almost to the top (a line of the text left, the one the pane is about), flung or
  * dragged by its handle or tabs, a drag down closes it, and its lists scroll it open before they scroll. It stays a
  * split, not a sheet over the text: the text above stays tappable, and the commentaries follow the line tapped. A link
- * of the text tapped is read in the link pane, the source the tab [tabId] reads (LinkSources), let go once it is closed.
+ * of the text tapped is read in the link pane, the source the tab [tabId] reads (LinkSources), let go once it is closed,
+ * and a related book picked in the related book's pane (RelatedReadings), so too.
  */
 @Composable
 private fun PhoneBody(
@@ -1626,6 +1662,8 @@ private fun PhoneBody(
     val pane = state.phonePane
     // Pardes desktop's link pane: the source a link of the text was followed to, while the tab reads one
     val linkSource = app.linkSources.of(tabId)
+    // Pardes desktop's related book's pane: the book of the related books the tab reads, while it reads one
+    val relatedReading = app.relatedBooks.readings.of(tabId)
     // The pane shown: the one open, or the one sliding away
     var shownPane by remember { mutableStateOf(pane) }
     if (pane != null) shownPane = pane
@@ -1655,12 +1693,18 @@ private fun PhoneBody(
             }
         }
         // Opened or closed by the toolbar, ✕ or Back: it slides in, or away; the link pane, gone, lets its source go, as
-        // desktop's hide does (its tab is the link's no more)
+        // desktop's hide does (its tab is the link's no more), and the related book's pane its book
         LaunchedEffect(pane != null) {
             if (pane != null) {
                 slideTo(place())
             } else {
-                slideTo(0f) { if (shownPane == ReaderPane.LinkSource) app.linkSources.close(tabId) }
+                slideTo(0f) {
+                    when (shownPane) {
+                        ReaderPane.LinkSource -> app.linkSources.close(tabId)
+                        ReaderPane.Related -> app.relatedBooks.readings.close(tabId)
+                        else -> Unit
+                    }
+                }
             }
         }
         // Its places moved (the find bar, the window): it moves with them
@@ -1754,6 +1798,7 @@ private fun PhoneBody(
                         add(ReaderPane.BookInfo)
                         if (state.find.open) add(ReaderPane.FindResults)
                         if (linkSource != null) add(ReaderPane.LinkSource)
+                        if (relatedReading != null) add(ReaderPane.Related)
                     }
                     val tabs: @Composable () -> Unit = { PhonePaneTabs(shown, kinds, vm::showPane, vm::closePhonePane, dragModifier) }
                     when (shown) {
@@ -1779,6 +1824,8 @@ private fun PhoneBody(
                             )
                         ReaderPane.LinkSource ->
                             LinkSourcePane(linkSource, state.diacritics, actions.openBookAt, Modifier.fillMaxSize(), tabs)
+                        ReaderPane.Related ->
+                            RelatedBookPane(tabId, state.placeLineId ?: state.primaryLineId, state.diacritics, actions.openBookAt, Modifier.fillMaxSize(), tabs)
                     }
                 }
             }
@@ -1833,6 +1880,7 @@ private fun PhoneToolbar(
     onFind: (() -> Unit)?,
     onNotesPage: () -> Unit,
     onBreadcrumb: () -> Unit,
+    onOpenBookAt: (Long, Long?) -> Unit,
 ) {
     val c = Zayit.colors
     val app = LocalContext.current.applicationContext as ZayitApplication
@@ -1848,6 +1896,8 @@ private fun PhoneToolbar(
     val favKey = book?.let { favorites.keyFor(it.id, toc?.id) }
     val isFavorite by produceState(false, favKey, favRevision) { value = favKey?.let { runCatching { favorites.isFavorite(it) }.getOrDefault(false) } == true }
     var favoriteSheet by remember { mutableStateOf(false) }
+    // Pardes desktop's related books' list (request 115 of its stage 3)
+    var relatedList by remember { mutableStateOf(false) }
     // The place the star and the links name (desktop BreadcrumbActionsView): "<book> - <heading>", at the place on
     // screen, as the menu's breadcrumb row above them (the primary line while it shows)
     val placeLineId = state.placeLineId ?: state.primaryLineId ?: toc?.lineId
@@ -1882,6 +1932,13 @@ private fun PhoneToolbar(
                 })
             }
             if (book?.hasSourceConnection == true) add(ToolbarAction(Icons.Outlined.Source, "מקור", "מקור", state.phonePane == ReaderPane.Sources, !avail.sources) { pane(ReaderPane.Sources, avail.sources, NO_SOURCES_FOR_LINE) })
+            // Pardes desktop's related books: their list in a sheet; dimmed for a book with none, which a tap says
+            if (book != null) {
+                val noRelated = !book.hasRelatedBooks
+                add(ToolbarAction(BookCopy, RELATED_BOOKS, RELATED_BOOKS, relatedList, noRelated) {
+                    if (noRelated) Toast.makeText(context, RELATED_BOOKS_NONE, Toast.LENGTH_SHORT).show() else relatedList = true
+                })
+            }
             // Pardes desktop: the daf's marks in the diacritics' place while the daf is shown (DafMarksButton)
             if (state.dafShown && book?.isBavli == true) {
                 add(ToolbarAction(MarkedLine, DAF_MARKS, DAF_MARKS, dafMarksShown) { prefs.setDafMarksShown(!dafMarksShown) })
@@ -1983,6 +2040,14 @@ private fun PhoneToolbar(
     }
     if (favoriteSheet && favKey != null && placeTitle != null && isTabInFront()) {
         FavoriteEditSheet(favKey, placeTitle, onDismiss = { favoriteSheet = false })
+    }
+    if (relatedList && book != null && isTabInFront()) {
+        RelatedBooksSheet(
+            book,
+            onDismiss = { relatedList = false },
+            onRead = { picked -> readRelatedBook(app, vm, tabId, book.id, picked) },
+            onOpenInNewTab = { picked -> scope.openRelatedBook(app, picked, state.placeLineId ?: state.primaryLineId, onOpenBookAt) },
+        )
     }
 }
 

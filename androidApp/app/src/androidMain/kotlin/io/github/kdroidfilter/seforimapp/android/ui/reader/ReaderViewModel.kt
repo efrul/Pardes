@@ -83,6 +83,10 @@ enum class ReaderPane(val title: String) {
     // The source a link of the text was followed to (Pardes desktop's LinkSourcePane): each tab its own, while it reads
     // one (request 114 of its stage 3)
     LinkSource(LINK_SOURCE_PANE),
+
+    // The related book the tab reads, at the place parallel to its line (Pardes desktop's RelatedBookPane): each tab its
+    // own, while it reads one (request 115 of its stage 3)
+    Related(RELATED_BOOK_PANE),
 }
 
 /** A tablet's commentators in panes of their own at most (desktop's are eight, in a window wider than a tablet). */

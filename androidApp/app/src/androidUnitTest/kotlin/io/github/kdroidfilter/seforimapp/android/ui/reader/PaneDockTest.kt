@@ -102,7 +102,7 @@ class PaneDockTest {
         assertEquals(PaneDrop(PaneSide.Bottom, false, 1), dock.dropTarget(laid, PaneIds.TOPICS, DropZone.Dock, Offset(800f, 500f)))
 
         val moved = dock.moved(PaneIds.COMMENTS, PaneDrop(PaneSide.Left, false, 2))
-        val expected = listOf(PaneIds.BOOK_DETAILS, PaneIds.TARGUM, PaneIds.COMMENTS, PaneIds.REFERENCES, PaneIds.TOPICS)
+        val expected = listOf(PaneIds.BOOK_DETAILS, PaneIds.TARGUM, PaneIds.COMMENTS, PaneIds.REFERENCES, PaneIds.TOPICS, PaneIds.RELATED)
         assertEquals(expected, moved.band(PaneSide.Left, false))
         assertEquals(listOf(PaneIds.SOURCES, PaneIds.LINK_SOURCE), moved.band(PaneSide.Bottom, false))
     }
@@ -112,7 +112,7 @@ class PaneDockTest {
         val dock = PaneDock()
         val laid = dock.laidOut()
 
-        assertEquals(PaneDrop(PaneSide.Left, false, 4), dock.dropTarget(laid, PaneIds.SOURCES, DropZone.Dock, Offset(650f, 150f)))
+        assertEquals(PaneDrop(PaneSide.Left, false, 5), dock.dropTarget(laid, PaneIds.SOURCES, DropZone.Dock, Offset(650f, 150f)))
         assertEquals(PaneDrop(PaneSide.Right, false, 1), dock.dropTarget(laid, PaneIds.SOURCES, DropZone.Dock, Offset(1090f, 150f)))
         // Near its bottom, between the sources (their middle at 918) and the commentaries
         assertEquals(PaneDrop(PaneSide.Bottom, false, 1), dock.dropTarget(laid, PaneIds.TARGUM, DropZone.Dock, Offset(900f, 330f)))
@@ -164,7 +164,8 @@ class PaneDockTest {
             )
 
         val read = Json.decodeFromString(PaneDock.serializer(), Json.encodeToString(PaneDock.serializer(), saved)).normalized()
-        val left = listOf(PaneIds.BOOK_DETAILS, PaneIds.TARGUM, PaneIds.REFERENCES, rashi, PaneIds.TOPICS)
+        // The related book's pane, which an older layout has not, at the end of its home band, left of the text
+        val left = listOf(PaneIds.BOOK_DETAILS, PaneIds.TARGUM, PaneIds.REFERENCES, rashi, PaneIds.TOPICS, PaneIds.RELATED)
         assertEquals(left, read.band(PaneSide.Left, false))
         assertEquals(listOf(PaneIds.FIND_RESULTS), read.band(PaneSide.Right, false))
         // The link pane, which an older layout has not, at the end of its home band, under the text

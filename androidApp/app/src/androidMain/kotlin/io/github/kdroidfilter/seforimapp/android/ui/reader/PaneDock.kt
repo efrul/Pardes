@@ -25,6 +25,7 @@ internal object PaneIds {
     const val BOOK_DETAILS = "book-details"
     const val FIND_RESULTS = "find-results"
     const val LINK_SOURCE = "link-source"
+    const val RELATED = "related-book"
 }
 
 /**
@@ -441,13 +442,14 @@ private const val COMMENTATOR_WIDTH = 300f
 
 private val DEFAULT_BANDS =
     listOf(
-        PaneBand(PaneSide.Left, panes = listOf(PaneIds.BOOK_DETAILS, PaneIds.TARGUM, PaneIds.REFERENCES, PaneIds.TOPICS)),
+        PaneBand(PaneSide.Left, panes = listOf(PaneIds.BOOK_DETAILS, PaneIds.TARGUM, PaneIds.REFERENCES, PaneIds.TOPICS, PaneIds.RELATED)),
         PaneBand(PaneSide.Right, panes = listOf(PaneIds.FIND_RESULTS)),
         PaneBand(PaneSide.Bottom, panes = listOf(PaneIds.SOURCES, PaneIds.COMMENTS, PaneIds.LINK_SOURCE)),
     )
 
 // Each standard pane's home side, desktop's (ReaderPane.home), in desktop's order of the standard panes; the link pane's
-// under the text, as the commentaries' (the user's answer to request 114 of stage 3: desktop's is left of it)
+// under the text, as the commentaries' (the user's answer to request 114 of stage 3: desktop's is left of it); the
+// related book's left of it, as desktop's (request 115)
 private val HOMES =
     linkedMapOf(
         PaneIds.TARGUM to PaneSide.Left,
@@ -458,6 +460,7 @@ private val HOMES =
         PaneIds.FIND_RESULTS to PaneSide.Right,
         PaneIds.TOPICS to PaneSide.Left,
         PaneIds.LINK_SOURCE to PaneSide.Bottom,
+        PaneIds.RELATED to PaneSide.Left,
     )
 private val STANDARD_PANES = HOMES.keys.toList()
 
@@ -471,8 +474,9 @@ private val DEFAULT_WIDTHS =
         PaneIds.TOPICS to 320f,
         PaneIds.COMMENTS to 360f,
         PaneIds.SOURCES to 300f,
-        // Desktop's extent of the link pane, docked beside the text
+        // Desktop's extent of the link pane, docked beside the text, and of the related book's
         PaneIds.LINK_SOURCE to 340f,
+        PaneIds.RELATED to 340f,
     )
 private val WIDTH_RANGES =
     mapOf(

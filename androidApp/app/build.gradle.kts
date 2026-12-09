@@ -271,6 +271,23 @@ val syncDesktopBiographies by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/desktopBiographies"))
 }
 
+// Pardes desktop's related books that compile on Android unchanged (SeforimApp/src/jvmMain, as-is, request 115 of its
+// stage 3): the list's types (RelatedList), its queries on the library's links, through LibraryReader (RelatedLinks), the
+// rules a book is judged based on another by (RelatedRules), and the related book each tab reads in its pane
+// (RelatedReadings). The list is read by Android's own RelatedBooks (src/androidMain/.../android/data, desktop's
+// CommentariesUseCase grouping it there, CommentatorGrouping here), and drawn by its RelatedBooksSheet and RelatedBookPane.
+val syncDesktopRelated by tasks.registering(Sync::class) {
+    from(desktopApp) {
+        include(
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedLinks.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedList.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedReadings.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRules.kt",
+        )
+    }
+    into(layout.buildDirectory.dir("generated/desktopRelated"))
+}
+
 // Pardes desktop's settings files that compile on Android unchanged (SeforimApp/src/jvmMain, as-is): the typed settings
 // (core/settings/Setting.kt, Zayit's), what a start offers for download, the settings opened on it (StartOffers,
 // SemanticPackPrompt), which MainActivity runs once the start is Ready, with one window and the session in, the fonts
@@ -601,6 +618,9 @@ val syncDesktopSemanticTests by tasks.registering(Sync::class) {
             "io/github/kdroidfilter/seforimapp/features/bookcontent/links/LinkSourcesTest.kt",
             // The places a biography mentions, read from its texts (syncDesktopBiographies)
             "io/github/kdroidfilter/seforimapp/features/biographies/MentionRefsTest.kt",
+            // The related books' rules and the book each tab reads in its pane (syncDesktopRelated)
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedReadingsTest.kt",
+            "io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedRulesTest.kt",
             // The daf view: its tractates' index, a dibbur's words in the Gemara, the page's links and marks, the amudim
             // two a row, the find in its comments, the reviews' files and the layouts' folder; a book's own pages' bands,
             // layout, fit to the view's width, places and find, the pages' fits in their view (syncDesktopDaf and its
@@ -713,6 +733,8 @@ kotlin {
             kotlin.srcDir(syncDesktopSefaria)
             // abaye's biographies: their cards, their download and the places they mention (see syncDesktopBiographies).
             kotlin.srcDir(syncDesktopBiographies)
+            // The related books: their list's types, its queries and rules, the book each tab reads (see syncDesktopRelated).
+            kotlin.srcDir(syncDesktopRelated)
             // Desktop's typed settings, start offers and feedback (see syncDesktopSettings).
             kotlin.srcDir(syncDesktopSettings)
             // Desktop's study plans' store and parts, the learning split and Klei Kodesh's data (see syncDesktopHome).
