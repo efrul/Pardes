@@ -75,8 +75,9 @@ The rules below are mandatory for every change, in every session, desktop or And
      gives Gradle a mirror of it.
    - Only the Change map check runs on a push to a branch. CI's lint and test jobs run on a pull request to `main`:
      run them here before every push, and open a pull request when the user asks.
-5. **Commit as he commits:** `type(scope): summary`, signed off, as efrul (references/eli-style.md › How he works, and
-   › Pardes in his style for Pardes's own scopes).
+5. **Commit as he commits:** `type(scope): summary`, signed off: as efrul in the owner's sessions only, under one's own
+   name in any other (CLAUDE.md › Authorship; references/eli-style.md › How he works, and › Pardes in his style for
+   Pardes's own scopes).
 6. **Never**:
    - edit `SeforimLibrary/` or `SeforimAcronymizer/` (Zayit's submodules, at Zayit's pins);
    - push Zayit's `v*` tags, or open a pull request on Zayit;
@@ -218,5 +219,6 @@ The user decided on 2026-11-09 to keep it as it is: don't do it, and don't start
 - [ ] It reads like the code around it (rule 2): comments, names, structure, strings, tests.
 - [ ] Every file touched has its entry, true to the file as it is now, and `check_change_map.py` passes.
 - [ ] ktlint and detekt pass on the module; the tests pass; a UI change was seen in the app.
-- [ ] The commit message is `type(scope): summary`, its body says what the user sees and why, signed off as efrul.
+- [ ] The commit message is `type(scope): summary`, its body says what the user sees and why, signed off: as efrul in
+      the owner's sessions only (CLAUDE.md › Authorship).
 - [ ] It reaches main only through the Change map check: a pull request, or a fast-forward to a checked commit.
