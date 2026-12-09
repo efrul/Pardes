@@ -1,6 +1,5 @@
 package io.github.kdroidfilter.seforimapp.features.bookcontent.related
 
-import androidx.compose.runtime.Immutable
 import app.cash.sqldelight.db.SqlDriver
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -27,37 +26,8 @@ import kotlinx.coroutines.withContext
 // Pardes (the user's request of 2026-12-09, "תתחיל מספרים קרובים", Klei Kodesh's related books,
 // docs/KLEI_KODESH_LESSONS.md › ספרים קרובים): the books related to the open one, up from it to the books it is based on
 // and down from each to all that are based on it, so that a Rishon on the Gemara lists every Rishon on its tractate;
-// each read at the place linked to the reader's. The list and its places, apart from the start bar's button that
-// shows them (RelatedBooksButton.kt) and the pane a book of it is read in (RelatedBookPane.kt).
-
-/** A step of the road from the open book to a related one: [up] to a book it is based on, or down to one based on it. */
-@Immutable
-data class RelatedStep(
-    val bookId: Long,
-    val up: Boolean,
-)
-
-/** A related book, named as its part of the list names it, and its road from the open book ([RelatedBooks.lineIn]). */
-@Immutable
-data class RelatedBook(
-    val bookId: Long,
-    val name: String,
-    val road: ImmutableList<RelatedStep>,
-)
-
-/** A group of a part of the list, labelled as the commentaries pane labels a line's ("ראשונים על התלמוד"), or not at all. */
-@Immutable
-data class RelatedGroup(
-    val label: String,
-    val books: ImmutableList<RelatedBook>,
-)
-
-/** A part of the list: the books based on [commentatorsOf] (the open book, or one of its bases), or its bases (null). */
-@Immutable
-data class RelatedPart(
-    val commentatorsOf: String?,
-    val groups: ImmutableList<RelatedGroup>,
-)
+// each read at the place linked to the reader's. The list and its places, apart from its types (RelatedList.kt), the
+// start bar's button that shows them (RelatedBooksButton.kt) and the pane a book of it is read in (RelatedBookPane.kt).
 
 /**
  * The books related to a book, as Klei Kodesh lists them: the books it is based on, then the books based on it, then

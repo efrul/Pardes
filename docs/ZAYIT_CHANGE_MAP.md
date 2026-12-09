@@ -31,7 +31,7 @@ every file Pardes adds.
   - **Merge risk:** what a merge of the next Zayit release will meet there.
   - **Smaller:** how the change could shrink, when it can.
   - **Tests**, and **Notes** where something needs saying.
-- **Section 2, files Pardes adds inside Zayit's modules** (513 files, by feature): code that sits among
+- **Section 2, files Pardes adds inside Zayit's modules** (516 files, by feature): code that sits among
   Zayit's own and must read like it.
   - **Size**, **What**.
   - **Reached from:** the hook in Zayit's code.
@@ -12421,18 +12421,16 @@ it (the menu's switch, `RelatedBooksSettings`, and `TabSplitView.kt`'s `splitWit
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedBooks.kt`
 
 - **Feature:** Related books.
-- **Size:** 173 lines.
-- **What:** `RelatedStep` (a step of a road: up to a base, or down to a book based on one), `RelatedBook` (a book, its
-  name in its part, its road from the open book), `RelatedGroup` and `RelatedPart` (`commentatorsOf`, the book whose
-  commentaries it lists, null for the bases), all `@Immutable`; and `RelatedBooks` (`@Inject @SingleIn(AppScope)`):
-  `of(bookId, title)`, the parts (`RelatedLinks.tree`, on the library's connection of `LibraryReader`, off the UI
-  thread), the bases one group with no label, each other part grouped by a `CommentariesUseCase` of no tab's
-  (`groupCommentators`), the lists of the last 8 books kept; `readerLine(selected, topLineId)`, the line selected while
-  it is at most 30 lines below the top line, else the top line, where the reader scrolled to; `lineIn(book, from)`, the
-  line a book opens at (`RelatedLinks.lineAlong`), null to open it at its start. A read that fails is logged and gives
-  nothing. Since 2026-12-09 `readings`, the related book each tab reads in its pane (`RelatedReadings`); `sourceAt(lineId)`,
-  a line as the pane reads its place (`peekSourceAt`), and `titleOf(bookId)`, a book's title, both off the UI thread,
-  null on a failure.
+- **Size:** 143 lines.
+- **What:** `RelatedBooks` (`@Inject @SingleIn(AppScope)`): `of(bookId, title)`, the parts (`RelatedLinks.tree`, on the
+  library's connection of `LibraryReader`, off the UI thread), the bases one group with no label, each other part
+  grouped by a `CommentariesUseCase` of no tab's (`groupCommentators`), the lists of the last 8 books kept;
+  `readerLine(selected, topLineId)`, the line selected while it is at most 30 lines below the top line, else the top
+  line, where the reader scrolled to; `lineIn(book, from)`, the line a book opens at (`RelatedLinks.lineAlong`), null to
+  open it at its start. A read that fails is logged and gives nothing. Since 2026-12-09 `readings`, the related book
+  each tab reads in its pane (`RelatedReadings`); `sourceAt(lineId)`, a line as the pane reads its place
+  (`peekSourceAt`), and `titleOf(bookId)`, a book's title, both off the UI thread, null on a failure. The list's types
+  are `RelatedList.kt`'s, taken out of it on 2026-12-09.
 - **Reached from:** `RelatedBooksButton.kt`, `RelatedBookPane.kt` and `ReaderPanes.kt` (its `readings`), through
   `AppGraph.relatedBooks`.
 - **Follows:** `LibraryLinks.kt` (a service on `LibraryReader`'s connection, its `read` and what it gives on a failure),
@@ -12478,6 +12476,19 @@ it (the menu's switch, `RelatedBooksSettings`, and `TabSplitView.kt`'s `splitWit
 - **Follows:** `LibraryLinks.kt` (its `forEachRow`, copied, and its subquery of the kinds' ids); the order of
   `LinkQueries.sq`'s `selectSourcesByBook`.
 - **Tests:** `RelatedLinksTest`.
+
+#### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedList.kt`
+
+- **Feature:** Related books.
+- **Size:** 37 lines.
+- **What:** the list's types, all `@Immutable`: `RelatedStep` (a step of a road: up to a base, or down to a book based
+  on one), `RelatedBook` (a book, its name in its part, its road from the open book), `RelatedGroup` and `RelatedPart`
+  (`commentatorsOf`, the book whose commentaries it lists, null for the bases); apart from the service that reads them,
+  so that Pardes for Android, which reads the list its own way, compiles them as they are, with `RelatedLinks.kt`,
+  `RelatedRules.kt` and `RelatedReadings.kt`.
+- **Reached from:** `RelatedBooks.kt`, `RelatedLinks.kt`, `RelatedReadings.kt`, `RelatedBooksButton.kt`.
+- **Follows:** `RelatedBooks.kt`, from which it was taken out on 2026-12-09 (its own words unchanged).
+- **Tests:** `RelatedLinksTest`, `RelatedReadingsTest`.
 
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/related/RelatedReadings.kt`
 
