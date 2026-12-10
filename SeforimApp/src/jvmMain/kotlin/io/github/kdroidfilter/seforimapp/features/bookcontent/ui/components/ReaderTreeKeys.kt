@@ -22,19 +22,16 @@ import kotlinx.coroutines.flow.update
 // in trees of its own.
 
 /**
- * The tree of [keys] in a reader's pane: a part its window's focus keys stop at, which takes the keyboard's focus once
- * drawn when the pane was just opened ([PaneFocusRequests], by [LocalPaneFocusKey]).
+ * The tree of [keys] in a reader's pane: a part its window's focus keys stop at while the pane is docked in it, which
+ * takes the keyboard's focus once drawn when the pane was just opened ([PaneFocusRequests], by [LocalPaneFocusKey]).
  */
 @Composable
 internal fun TreePaneFocus(keys: TreeKeys) {
     // Only in a reader's pane, which has the graph (a test of the tree alone has neither)
     val focusKey = LocalPaneFocusKey.current
     if (focusKey != null) {
-        val stops = LocalOpenWindow.current.focusStops
-        DisposableEffect(keys, stops) {
-            stops.add(keys.stop)
-            onDispose { stops.remove(keys.stop) }
-        }
+        // A pane pulled out is drawn in a window of its own, which has no OpenWindow and none of its window's keys
+        if (LocalPaneSatellite.current?.isDocked != false) TreeFocusStop(keys)
         val requests = LocalAppGraph.current.paneFocusRequests
         LaunchedEffect(keys, focusKey) {
             requests.await(focusKey)
@@ -42,6 +39,16 @@ internal fun TreePaneFocus(keys: TreeKeys) {
             withFrameNanos { }
             runCatching { keys.focusRequester.requestFocus() }
         }
+    }
+}
+
+// The tree of [keys] as a part its window's focus keys stop at, while drawn
+@Composable
+private fun TreeFocusStop(keys: TreeKeys) {
+    val stops = LocalOpenWindow.current.focusStops
+    DisposableEffect(keys, stops) {
+        stops.add(keys.stop)
+        onDispose { stops.remove(keys.stop) }
     }
 }
 
