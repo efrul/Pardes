@@ -6293,11 +6293,13 @@ list takes Home, End and the page keys too (the plan's "where else" 1). Hooks: `
 #### `SeforimApp/src/jvmMain/kotlin/io/github/kdroidfilter/seforimapp/features/bookcontent/ui/components/ReaderTreeKeys.kt`
 
 - **Feature:** Keys in the book tree and the contents.
-- **Size:** 82 lines.
+- **Size:** 89 lines.
 - **What:** the trees' keys (`TreeKeys.kt`) in the reader's window. `TreePaneFocus(keys)`, called by
   `rememberTreeKeys`: a tree in a reader's pane (by `LocalPaneFocusKey`; none outside one, as in a test of the tree
-  alone, which has neither the pane nor the graph) is a part the window's focus keys stop at (`TreeKeys.stop`, in the
-  window's `focusStops` while it is drawn, request 100 of stage 3), and takes the keyboard's focus once drawn when the
+  alone, which has neither the pane nor the graph) is a part the window's focus keys stop at (`TreeFocusStop`:
+  `TreeKeys.stop`, in the window's `focusStops` while it is drawn, request 100 of stage 3) while its pane is docked
+  (`LocalPaneSatellite`'s `isDocked`: a pane pulled out is drawn in a window of its own, which has no `OpenWindow`, so
+  reading it there crashed as the related books pane was dragged out, 2026-12-10), and takes the keyboard's focus once drawn when the
   pane was just opened (`PaneFocusRequests`, `@Inject @SingleIn(AppScope)`, in `AppGraph`: the panes just opened, by
   "<window>:<pane>", each request once; then a frame), as a code editor's tree does as it opens.
   `NavigationState.treeSelectedKey`: the book tree's key of its row selected, an override first. Moved word for word
