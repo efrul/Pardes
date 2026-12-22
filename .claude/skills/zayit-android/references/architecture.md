@@ -84,7 +84,7 @@ Shared sources compiled through `srcDir` (not copied): `../SeforimLibrary` core,
 - **Deep links:**
   - `zayit://book/{bookId}/line/{lineId}` is desktop's "copy link" format.
   - `zayit://search?q=`.
-  - `zayit://ref/{source}` is Pardes's own: a source by the name Sefaria's links give it (`Genesis.23`, `Shabbat.31b`), for other apps, with `VIEW` or the action `io.github.efrul.pardes.action.OPEN_REF` (`ui/shell/SourceLink.kt`).
+  - `zayit://ref/{source}` is Pardes's own: a source by the name Sefaria's links give it (`Genesis.23`, `Shabbat.31b`), for other apps, with `VIEW` or the action `io.github.efrul.pardes.action.OPEN_REF` (`ui/shell/SourceLink.kt`). In Hebrew it is any book by the words people say, "רמב״ם הלכות שבת פרק ב" (`ui/shell/SourceWords.kt`, `ui/shell/SourcePlaces.kt`).
 
 ## Data and storage
 

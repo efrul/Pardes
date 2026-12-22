@@ -197,7 +197,7 @@ fun ZayitApp(
                 appVm.newHomeTab()
             }
             // A link that is none of desktop's may name a source (SourceLink.kt): it is looked for in the library.
-            is ShellEntry.Link -> when (val d = parseZayitDeepLink(e.uri) ?: app.libraryStore.repository().sourceLinked(e.uri)) {
+            is ShellEntry.Link -> when (val d = parseZayitDeepLink(e.uri) ?: app.sourceLinked(e.uri)) {
                 // Guard against dangling references (e.g. a link from a newer database).
                 is Destination.Book -> runCatching { app.libraryStore.repository().getBookCore(d.bookId) }.getOrNull()?.let { book ->
                     appVm.openLink(d.copy(title = book.title), book.title)

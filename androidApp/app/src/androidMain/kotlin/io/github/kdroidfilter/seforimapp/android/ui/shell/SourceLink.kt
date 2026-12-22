@@ -1,9 +1,11 @@
 package io.github.kdroidfilter.seforimapp.android.ui.shell
 
+import io.github.kdroidfilter.seforimapp.android.ZayitApplication
 import io.github.kdroidfilter.seforimapp.android.data.resolvePlace
 import io.github.kdroidfilter.seforimapp.android.ui.Destination
 import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.LibraryPlace
 import io.github.kdroidfilter.seforimapp.features.home.widgets.luach.hebrewNumeral
+import io.github.kdroidfilter.seforimapp.features.search.domain.reference.RepositoryReferenceSource
 import io.github.kdroidfilter.seforimlibrary.dao.repository.SeforimRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -16,6 +18,9 @@ private const val PREFIX = "$ZAYIT_SCHEME://ref/"
 
 // A daf, with its amud when it is said: "31", "31a", "31b"
 private val DAF = Regex("""(\d{1,3})([ab]?)""")
+
+// The titles a name said is compared with: "רמב״ם הלכות תפילה" is in those of dozens of commentaries, before the book itself
+private const val MAX_TITLES = 200
 
 /** Whether [uri] names a source, one of this library's or not. */
 fun isSourceLink(uri: String): Boolean = uri.startsWith(PREFIX)
@@ -61,16 +66,34 @@ private fun bavliPlaces(
     return headings.map { LibraryPlace(title, toc = listOf(it)) }
 }
 
+/** The words [uri] says a source in ("רמב״ם הלכות שבת פרק ב"); null when it names none, or in Sefaria's names. */
+internal fun saidSource(uri: String): String? {
+    if (!isSourceLink(uri)) return null
+    val said = runCatching { URLDecoder.decode(uri.removePrefix(PREFIX), "UTF-8") }.getOrNull() ?: return null
+    return said.trim().takeIf { text -> text.any { it in 'א'..'ת' } }
+}
+
 /**
  * What the source [uri] names opens: its book at its line, or at its beginning when the library has no such perek or
- * daf; null when it does not have the book, or [uri] names none.
+ * daf; null when it does not have the book, or [uri] names none. Words that are no book's name are searched for.
  */
-internal suspend fun SeforimRepository.sourceLinked(uri: String): Destination.Book? =
+internal suspend fun ZayitApplication.sourceLinked(uri: String): Destination? =
     withContext(Dispatchers.IO) {
-        val opened = sourcePlaces(uri).mapNotNull { runCatching { resolvePlace(it) }.getOrNull() }
-        val place = opened.firstOrNull { it.lineId != null } ?: opened.firstOrNull()
-        place?.let { Destination.Book(bookId = it.book.id, lineId = it.lineId, title = it.book.title) }
+        val repository = libraryStore.repository()
+        val said = saidSource(uri) ?: return@withContext repository.sourceNamed(uri)
+        // Without the title index the books are found as the library writes their names
+        val lookup = runCatching { search.lookup() }.getOrNull()
+        val titles = { name: String -> lookup?.booksByName(name, MAX_TITLES).orEmpty() }
+        val source = SaidSource(RepositoryReferenceSource(repository), titles, repository::getBookCore)
+        val place = runCatching { source.find(said) }.getOrNull() ?: return@withContext Destination.Search(said)
+        Destination.Book(bookId = place.book.id, lineId = place.lineId, title = place.book.title)
     }
+
+private suspend fun SeforimRepository.sourceNamed(uri: String): Destination.Book? {
+    val opened = sourcePlaces(uri).mapNotNull { runCatching { resolvePlace(it) }.getOrNull() }
+    val place = opened.firstOrNull { it.lineId != null } ?: opened.firstOrNull()
+    return place?.let { Destination.Book(bookId = it.book.id, lineId = it.lineId, title = it.book.title) }
+}
 
 /** Sefaria's names of the Tanakh's books, and the library's titles. */
 internal val TANAKH: Map<String, String> =

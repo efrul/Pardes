@@ -8,6 +8,7 @@ package io.github.kdroidfilter.seforimapp.framework.search
 
 import io.github.kdroidfilter.seforimapp.features.search.domain.AuthorNames
 import io.github.kdroidfilter.seforimapp.framework.search.titles.BookTitleIndex
+import io.github.kdroidfilter.seforimapp.framework.search.titles.TitleBook
 import io.github.kdroidfilter.seforimlibrary.core.models.Book
 import org.apache.lucene.analysis.Analyzer
 import org.apache.lucene.analysis.standard.StandardAnalyzer
@@ -281,6 +282,12 @@ class LuceneLookupSearchService(
         val more = runCatching { searchBooksWithScoring(sanitizeHebrewForAcronym(q), limit) }.getOrDefault(emptyList())
         return (named + more.filter { it.id !in ids }).take(limit)
     }
+
+    /** The books the words of [name] are found in by the title index, best first; empty without the index. */
+    fun booksByName(
+        name: String,
+        limit: Int,
+    ): List<TitleBook> = titleIndex()?.searchBooks(name, limit).orEmpty().map { it.book }
 
     /** The authors of the book [bookId], with their number of books; empty without the title index. */
     fun authorsOfBook(bookId: Long): List<AuthorHit> =
