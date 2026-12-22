@@ -196,13 +196,14 @@ fun ZayitApp(
                 repeat(appVm.state.value.overlays.size) { appVm.pop() }
                 appVm.newHomeTab()
             }
-            is ShellEntry.Link -> when (val d = parseZayitDeepLink(e.uri)) {
+            // A link that is none of desktop's may name a source (SourceLink.kt): it is looked for in the library.
+            is ShellEntry.Link -> when (val d = parseZayitDeepLink(e.uri) ?: app.libraryStore.repository().sourceLinked(e.uri)) {
                 // Guard against dangling references (e.g. a link from a newer database).
                 is Destination.Book -> runCatching { app.libraryStore.repository().getBookCore(d.bookId) }.getOrNull()?.let { book ->
                     appVm.openLink(d.copy(title = book.title), book.title)
                 }
                 is Destination.Search -> appVm.openLink(d, d.query)
-                else -> Unit
+                else -> if (isSourceLink(e.uri)) Toast.makeText(context, "הספר לא נמצא בספרייה", Toast.LENGTH_SHORT).show()
             }
         }
         onEntryHandled()

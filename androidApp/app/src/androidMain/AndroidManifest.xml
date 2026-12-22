@@ -37,6 +37,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="zayit" />
             </intent-filter>
+            <!-- A source by its name, from another app (SourceLink.kt). VIEW takes such a link too, but so does a Pardes
+                 from before it, which opens on nothing: with this action, the app that sends it is told there is none. -->
+            <intent-filter>
+                <action android:name="io.github.efrul.pardes.action.OPEN_REF" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="zayit" android:host="ref" />
+            </intent-filter>
         </activity>
         <service
             android:name=".data.LibraryInstallService"

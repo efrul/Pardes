@@ -76,6 +76,7 @@ Pardes updates itself from within, as desktop Zayit does with its Nucleus update
 
 - `zayit://book/{bookId}/line/{lineId}` opens a passage (the same link as desktop's "copy link"). The scheme stays `zayit`: it is the format desktop Zayit and the library data use, not this app's name.
 - `zayit://search/{url-encoded query}` opens a search (desktop's share link for a search tab). `zayit://search?q=…` works too.
+- `zayit://ref/{source}` opens a source by its name, for another app to send: a line's id belongs to one version of the library, a name to all of them. The names are those of Sefaria's own links, for the Tanakh and the Bavli: `Genesis.23`, `Genesis.23.2`, `Shabbat.31b`, `Bava_Metzia.29a`, or a book alone, `Ruth`. A perek or a daf the book does not have opens its beginning; a book the library does not have, a short notice. Send it with the action `io.github.efrul.pardes.action.OPEN_REF` rather than `VIEW`: a Pardes from before 0.10.5 also takes such a link with `VIEW`, and opens nothing, while the action of its own is refused, so the sender knows.
 
 ## Known differences from desktop
 
